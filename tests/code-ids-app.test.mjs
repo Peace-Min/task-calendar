@@ -286,7 +286,8 @@ test('번호 앱 변이⑨: 비관리자 명부에 titleId 를 실으면 ④ 가
 // ══ 시험 — 동작(Node 샌드박스 · jsdom) ═══════════════════════════════
 //  카탈로그 판정 — 앱의 함수를 그대로 떼어 와 돌린다(DOM 없음).
 function catalogCtx(src = app) {
-  const body = [extractCodeIdsBlock(src), constLine(src, 'offTrim'), constLine(src, 'offNorm'), constLine(src, 'OFF_NO_STATUS'),
+  //  offStatuses: offStatusKind 가 진행, 종료 밖의 상태 색을 코드표 순서로 정한다(DATA-TABLE D3). 여기서는 빈 코드표(모르는 번호 = p0)
+  const body = [extractCodeIdsBlock(src), constLine(src, 'offTrim'), constLine(src, 'offNorm'), constLine(src, 'OFF_NO_STATUS'), 'let offStatuses = [];',
     extractFunction(src, 'offStatusKind'), extractFunction(src, 'offMatches'), extractFunction(src, 'mapDbRows'),
     'return { offStatusKind, offMatches, mapDbRows, sectionColor, OFF_NO_STATUS };'].join('\n');
   return new Function(body)();
@@ -309,7 +310,7 @@ const behave = {
     assert.strictEqual(X.offMatches(none, F({ stOff: new Set([X.OFF_NO_STATUS]) })), false, '상태 없음을 껐는데 상태 없는 과제가 보인다');
     assert.strictEqual(X.offMatches(ended, F({ stOff: new Set([X.OFF_NO_STATUS]) })), true);
     assert.strictEqual(X.offStatusKind(2), 'end'); assert.strictEqual(X.offStatusKind(1), 'run');
-    assert.strictEqual(X.offStatusKind(3), 'warn'); assert.strictEqual(X.offStatusKind(null), 'none');
+    assert.strictEqual(X.offStatusKind(3), 'p0'); assert.strictEqual(X.offStatusKind(null), 'none');   // 코드표에 없는 번호 = p0(옛 'warn' 주황과 같은 색)
     assert.strictEqual(X.offStatusKind('종료'), 'none', "이름 '종료'를 넣었는데 종료 색이 나온다(이름이 아직 열쇠다)");
     assert.strictEqual(X.offMatches(ended, F({ sectionId: '1' })), false, '구분 필터가 번호로 거르지 않는다');
   },

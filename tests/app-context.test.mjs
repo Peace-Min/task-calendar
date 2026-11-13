@@ -2087,7 +2087,7 @@ if (!JSDOM) {
       for (const s of ['.rlp-head', '.rlp-nm', '.rlp-sec', '.rlp-st', '.rlp-meta']) assert.strictEqual(has(s), true, s + ' 가 없다');
       // 상태 색 규약(offStatusKind) + 색점은 그대로
       assert.strictEqual(ev("document.querySelector('#rlpList .off-row[data-rlpid=\"db-u1\"] .rlp-st').className"), 'rlp-st run',
-        '상태 종류 클래스(run/warn/end/none) 규약이 깨졌다');
+        '상태 종류 클래스(run, end, none, p0, p1, p2) 규약이 깨졌다');
       assert.strictEqual(has('.off-dot.run'), true, '상태 색점(.off-dot)이 사라졌다');
       // 값이 빈 행도 무너지지 않는다(선진행 u3 — 계약명·상태·날짜 없음)
       const t3 = ev("(function(){var r=document.querySelector('#rlpList .off-row[data-rlpid=\"db-u3\"]'); return r?r.textContent:'';})()");

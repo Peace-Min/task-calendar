@@ -35,6 +35,7 @@
      불투명 토큰으로 고정해 5개 테마 모두 .num.sun/.num.sat 이 AA(4.5:1) 이상: light/forest/contrast 4.58·5.23 · sepia 4.91·4.87 · dark 5.74·5.72 */
   --wknd-sun-bg:#faedee; --wknd-sat-bg:#eff1f6;
   --ok:#1f7a4d; --warn-text:#8a6400;   /* 상태 의미색(진행중=초록 / 주의=앰버) — 둘 다 흰 배경에서 텍스트 AA(5.3:1·5.4:1). 점·텍스트 공용 */
+  --st-blue:#3554c4; --st-violet:#7344c2;   /* 상태 점 p1, p2(DATA-TABLE D3). 테마 accent 를 쓰지 않는다(숲 테마 accent 는 초록이라 진행과 겹친다). 흰 배경 텍스트 AA */
   --r-sm:6px; --r-md:10px; --r-lg:14px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;  /* 8그리드 간격 스케일 */
   --shadow:0 10px 32px rgba(20,28,55,.16);   /* --radius(=--r-md 중복) 제거 */
@@ -817,7 +818,7 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .ca-strow{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;min-width:0}
 .ca-count{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
 .ca-res{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm);container-type:inline-size}
-.ca-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1.1fr) minmax(0,1fr) 64px 168px 74px;gap:10px;align-items:center;padding:8px 12px}
+.ca-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1.1fr) minmax(0,1fr) var(--ca-st-w, 64px) 168px 74px;gap:10px;align-items:center;padding:8px 12px}
 .ca-h{position:sticky;top:0;z-index:2;background:var(--dim-bg);border-bottom:1px solid var(--line-2);font-size:var(--fs-micro);font-weight:600;color:var(--muted);padding-top:6px;padding-bottom:6px}
 .ca-h-narrow{display:none}
 .ca-g{display:flex;gap:6px;align-items:center;padding:5px 12px;font-size:var(--fs-meta);font-weight:600;background:var(--dim-bg);border-bottom:1px solid var(--line);cursor:pointer}
@@ -830,6 +831,9 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .ca-r.have .cat-nm{color:var(--muted)}
 .ca-r .cat-nm{font-weight:600}
 .ca-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta)}
+/* 상태 칸 폭(--ca-st-w)은 코드표 상태 이름 전부를 재서 정한다(caFitCols, docs/DATA-TABLE.md D1, D2). 최대 160px 를 넘는 이름은 글자만 말줄임(점은 남는다) */
+.ca-c-st .off-st{max-width:100%}
+.ca-stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ca-sub-cust{display:none;color:var(--muted);font-size:var(--fs-micro);margin-top:2px}
 .ca-act{text-align:right}
 .ca-have{font-size:var(--fs-micro);font-weight:600;color:var(--accent-2);white-space:nowrap}
@@ -872,7 +876,7 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .ca-who.act .k{color:var(--accent-2)}
 .ca-stsep{width:1px;height:16px;background:var(--line-2);flex:none}   /* 상태 체크 줄 끝, 일정 없는 과제 숨김 앞 세로 구분선(§7.3) */
 #catAddModal .ca-strow .check{margin:0}
-.ca-grid.ca-w{grid-template-columns:28px minmax(0,1.8fr) minmax(0,1fr) 64px minmax(0,1.2fr) 84px 96px}
+.ca-grid.ca-w{grid-template-columns:28px minmax(0,1.8fr) minmax(0,1fr) var(--ca-st-w, 64px) minmax(0,1.2fr) 84px 96px}
 .ca-c-no{text-align:right;color:var(--faint-text);font-variant-numeric:tabular-nums}
 /* 정렬 머리(앱 공용 sortHeadHtml): 글자 단추 + ▼ ▲ */
 .sort-h{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:var(--r-sm)}
@@ -1038,14 +1042,25 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .off-meta > * + *::before{content:"·";margin-right:6px;color:var(--faint)}
 .off-cust,.off-sec{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .off-per{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 상태 점 색(docs/DATA-TABLE.md D3, offStatusKind): 진행 run 초록, 종료 end 연회색, 상태 없음 none 속이 빈 회색 점,
+   나머지는 코드표 순서대로 p0 주황, p1 파랑, p2 보라를 돌린다. 앱의 상태 점(.off-st, .off-dot, .rlp-st)이 모두 이 규칙이다 */
 .off-st{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .off-st.run{color:var(--ok)}
-.off-st.warn{color:var(--warn-text)}
-.off-st.none{color:var(--faint-text)}
+.off-st.end,.off-st.none{color:var(--faint-text)}
+.off-st.p0{color:var(--warn-text)}
+.off-st.p1{color:var(--st-blue)}
+.off-st.p2{color:var(--st-violet)}
+.off-stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .off-dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
 .off-dot.run{background:var(--ok)}
-.off-dot.warn{background:var(--warn-text)}
-.off-dot.end{background:var(--muted)}
+.off-dot.end{background:var(--faint)}
+.off-dot.none{background:none;border:1.5px solid currentColor}
+.off-dot.p0{background:var(--warn-text)}
+.off-dot.p1{background:var(--st-blue)}
+.off-dot.p2{background:var(--st-violet)}
+/* 내용 폭 재기 칸(dtFitWidth): 재는 표 안에 잠깐 붙여 같은 글꼴로 재고 곧바로 뗀다 */
+.dt-meas{position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none}
+.dt-meas-i{display:inline-block}
 .off-mut{color:var(--faint-text)}
 /* ---------- 과제 순서(PROJECT-ADMIN-UX §1.1) ----------
    No = 그 구분 안에서 몇 번째(구분마다 1부터, 거른 뒤에도 전체 목록 기준). 끌기 손잡이(⠿)와 ⋯ 메뉴는 관리 화면(도킹)에서만 그린다(목록에 .ord).
@@ -1156,16 +1171,18 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
 }
 .off-row.on .rlp-nm{color:var(--accent-2)}
 .rlp-sec{
-  flex:none;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  flex:none;max-width:var(--rlp-sec-w, 10em);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;   /* --rlp-sec-w: 구분 코드표 이름 전부를 잰 폭(rlpFitCols, 최대 160px) */
   font-size:var(--fs-micro);font-weight:700;line-height:1.7;padding:0 7px;border-radius:var(--r-sm);
   background:var(--dim-bg);border:1px solid var(--line-2);color:var(--muted);
 }
 .rlp-sec.rlp-mut{color:var(--faint-text);border-style:dashed}
-/* 상태 칩 — 색 규약은 카탈로그와 동일(offStatusKind → run/warn/none)하고 색점도 .off-dot을 그대로 쓴다. */
+/* 상태 칩: 색 규약은 카탈로그와 같고(offStatusKind 의 run, end, none, p0, p1, p2) 색점도 .off-dot 을 그대로 쓴다. */
 .rlp-st{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:var(--fs-micro);font-weight:700;color:var(--muted)}
 .rlp-st.run{color:var(--ok)}
-.rlp-st.warn{color:var(--warn-text)}
-.rlp-st.none{color:var(--faint-text)}
+.rlp-st.end,.rlp-st.none{color:var(--faint-text)}
+.rlp-st.p0{color:var(--warn-text)}
+.rlp-st.p1{color:var(--st-blue)}
+.rlp-st.p2{color:var(--st-violet)}
 /* 2행 = 레이블 붙은 필드(발주처|사업 / 계약|기간). 열이 고정이라 값의 시작선이 행마다 정렬된다.
    ★ 4열 한 줄로 펴지 않는 이유: 이 팝업의 최대 폭은 .modal.wide=min(720px,100%)이고, 위젯 실폭은 ≈380px다.
      4열이면 어느 폭에서도 값 칸이 5~6글자로 좁아져 '동명 과제 식별'이라는 목적 자체가 무너진다.
@@ -1210,12 +1227,12 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
   #officialModal .off-h{font-size:var(--fs-micro);font-weight:700;color:var(--muted);white-space:nowrap}
   #officialModal .off-grp{top:30px}
   #officialModal #offList .off-row,#officialModal #offList .off-hrow{
-    /* 고정폭은 최장 실값 기준(구분='사업부관리' · 상태='1차 납품완료' · 기간=21자 tabular), 나머지를 이름·발주처에 준다.
-       맨 앞 칸은 No(PROJECT-ADMIN-UX §1.1). 관리 화면(.ord)은 앞에 손잡이, 뒤에 ⋯ 칸이 더 선다 */
-    grid-template-columns:3.6em minmax(0,1.6fr) minmax(0,1fr) 72px 96px 148px;align-items:center;gap:0 var(--sp-2);
+    /* 구분, 상태 칸 폭은 코드표 이름 전부를 잰 값(--off-sec-w, --off-st-w, offFitCols, 최대 160px. 못 재면 옛 72px, 96px).
+       기간은 21자 tabular 고정, 나머지를 이름, 발주처에 준다. 맨 앞 칸은 No(PROJECT-ADMIN-UX §1.1). 관리 화면(.ord)은 앞에 손잡이, 뒤에 ⋯ 칸이 더 선다 */
+    grid-template-columns:3.6em minmax(0,1.6fr) minmax(0,1fr) var(--off-sec-w, 72px) var(--off-st-w, 96px) 148px;align-items:center;gap:0 var(--sp-2);
   }
   #officialModal #offList.ord .off-row,#officialModal #offList.ord .off-hrow{
-    grid-template-columns:18px 3.6em minmax(0,1.6fr) minmax(0,1fr) 72px 96px 148px 30px;
+    grid-template-columns:18px 3.6em minmax(0,1.6fr) minmax(0,1fr) var(--off-sec-w, 72px) var(--off-st-w, 96px) 148px 30px;
   }
   #officialModal .off-meta{display:contents}
   #officialModal .off-meta > * + *::before{content:none}
@@ -1225,7 +1242,7 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
   #officialModal #offList .off-nm{grid-column:2}
   #officialModal #offList .off-cust{grid-column:3;grid-row:1}
   #officialModal #offList .off-sec{grid-column:4;grid-row:1}
-  #officialModal #offList .off-st{grid-column:5;grid-row:1}
+  #officialModal #offList .off-st{grid-column:5;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis}   /* 긴 상태가 옆 계약기간 칸으로 넘치지 않게(글자는 .off-stx 가 말줄임) */
   #officialModal #offList .off-per{grid-column:6;grid-row:1}
   #officialModal #offList.ord .off-nm{grid-column:3}
   #officialModal #offList.ord .off-cust{grid-column:4}
@@ -1236,8 +1253,10 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
   #officialModal .off-h.off-h-no{text-align:right;padding-right:var(--sp-4)}
   #officialModal .off-cust,#officialModal .off-sec,#officialModal .off-st,#officialModal .off-per{font-size:var(--fs-meta);color:var(--muted)}
   #officialModal .off-st.run{color:var(--ok)}
-  #officialModal .off-st.warn{color:var(--warn-text)}
-  #officialModal .off-st.none{color:var(--faint-text)}
+  #officialModal .off-st.end,#officialModal .off-st.none{color:var(--faint-text)}
+  #officialModal .off-st.p0{color:var(--warn-text)}
+  #officialModal .off-st.p1{color:var(--st-blue)}
+  #officialModal .off-st.p2{color:var(--st-violet)}
 }
 
 /* ---------- search modal ---------- */
@@ -2267,6 +2286,7 @@ html.dark{
   --danger-line:#5c3439;   /* 라이트값(#efc7c9)을 그대로 두면 다크 패널 위에서 형광 분홍 테두리가 된다 — 채움(--danger-soft) 계열로 낮춘다 */
   --sun:#ff7d82; --sat:#90a4e8;
   --ok:#6fd49a; --warn-text:#e3b766;   /* 다크 패널에서 텍스트 AA(8.9:1·8.6:1) */
+  --st-blue:#8ea6ff; --st-violet:#b99dff;   /* 상태 점 p1, p2 다크 값(패널 대비 텍스트 AA) */
   --hover-bg:#222b3e;
   --shadow:0 12px 34px rgba(0,0,0,.55);
   --seg-sh:rgba(0,0,0,.55);   /* 다크는 패널이 트랙보다 '밝아' 떠오르므로 그림자를 더 진하게 */
@@ -14440,15 +14460,81 @@ function offPeriod(c){
   const a = offDate(c.startDate), b = offDate(c.endDate);
   return (a || b) ? ((a || '미정') + ' ~ ' + (b || '미정')) : '';   // 한쪽만 있으면 반대쪽은 '미정'
 }
-// 상태 번호 → 표시 종류. 진행중(1)=초록 / 종료(2)=회색 / 그 외(1차 납품완료·미정)=앰버 / 없음=약화
-//   ★ 이름이 아니라 고정 번호(CODE_ID)로 판정한다 — 이름을 바꿔도 색이 따라간다(CODE-TABLE-IDS §3).
+// 상태 번호 → 표시 종류(docs/DATA-TABLE.md D3). 진행(STATUS_ACTIVE)=run 초록, 종료(STATUS_ENDED)=end 연회색, 없음=none 속이 빈 점.
+//   나머지는 상태 코드표(offStatuses) 순서에서 진행, 종료를 뺀 자리로 p0 주황, p1 파랑, p2 보라를 돌린다(DB 변경 없음).
+//   코드표에 없는 번호(데이터에만 남은 상태)는 p0.
+//   ★ 이름이 아니라 고정 번호(CODE_ID)로 판정한다. 이름을 바꿔도 색이 따라간다(CODE-TABLE-IDS §3).
 function offStatusKind(statusId){
   const id = codeIdOf(statusId);
   if(id == null) return 'none';
   if(id === CODE_ID.STATUS_ACTIVE) return 'run';
   if(id === CODE_ID.STATUS_ENDED) return 'end';
-  return 'warn';
+  const rest = (offStatuses || []).map(o => codeIdOf(o.id)).filter(x => x != null && x !== CODE_ID.STATUS_ACTIVE && x !== CODE_ID.STATUS_ENDED);
+  const i = rest.indexOf(id);
+  return 'p' + (i < 0 ? 0 : i % 3);
 }
+/* ---------- 내용 폭 재기(공용 표 1단계, docs/DATA-TABLE.md D1, D2) ----------
+   dtFitWidth(root, htmls): html 조각들을 root 안의 숨은 칸에 그려 가장 넓은 폭(px, 올림)을 돌려준다.
+   root 안에서 재므로 글꼴과 물려받는 모양이 실제 칸과 같다. root 가 화면에 없으면(offsetParent 가 null) 0 이라 부르는 쪽은 건너뛴다.
+   재는 칸은 root 마다 하나를 다시 쓰고, 재고 나면 비워서 뗀다(목록의 :last-child, 줄 찾기 질의를 건드리지 않게). */
+const __dtMeas = new WeakMap();
+const DT_FIT_MAX = 160;   // 내용 폭 열의 최대(D2). 넘는 이름은 말줄임과 title
+function dtFitWidth(root, htmls){
+  if(!root || !root.offsetParent || !htmls || !htmls.length) return 0;
+  let m = __dtMeas.get(root);
+  if(!m){ m = document.createElement('div'); m.className = 'dt-meas'; m.setAttribute('aria-hidden', 'true'); __dtMeas.set(root, m); }
+  m.innerHTML = htmls.map(h => `<div><span class="dt-meas-i">${h}</span></div>`).join('');
+  root.appendChild(m);
+  let w = 0;
+  m.querySelectorAll('.dt-meas-i').forEach(x => { const r = x.getBoundingClientRect(); if(r && r.width > w) w = r.width; });
+  m.innerHTML = ''; m.remove();
+  return Math.ceil(w);
+}
+//  잰 폭을 CSS 변수로 싣는다(최대 DT_FIT_MAX). 0(숨은 표)이면 그대로 둬서 지난 값이나 CSS 기본값(var 의 둘째 값)이 남는다.
+function dtFitVar(root, prop, htmls){
+  const w = dtFitWidth(root, htmls);
+  if(w > 0) root.style.setProperty(prop, Math.min(w, DT_FIT_MAX) + 'px');
+  return w;
+}
+//  잴 상태 이름 [{t, k}]: 상태 코드표 전부, 데이터에만 있는 상태(offStOptions 와 같은 셈), 그리고 '미정'.
+//  보이는 줄이 아니라 코드표에서 뽑으므로 찾기와 거르기가 폭을 바꾸지 않는다.
+function offStatusFitNames(){
+  const out = (offStatuses || []).map(o => ({ t:String(o.name), k:offStatusKind(o.id) }));
+  offStOptions().forEach(o => { if(o.k !== OFF_NO_STATUS && !out.some(x => x.t === o.t)) out.push({ t:o.t, k:'p0' }); });
+  out.push({ t:'미정', k:'none' });
+  return out;
+}
+//  잴 구분 이름: 구분 코드표 전부, 데이터에만 있는 구분, 그리고 '구분 없음'
+function offSectionFitNames(){
+  const out = (offSections || []).map(o => String(o.name));
+  for(const c of (dbCatalog || [])){ const t = offTrim(c.section); if(t && !out.includes(t)) out.push(t); }
+  out.push('구분 없음');
+  return out;
+}
+//  과제 추가 창, 보기 모드 상태 칸(.ca-c-st 와 같은 마크업. .ca-c-st 는 붙이지 않는다: 좁은 폭에서 글자를 숨기는 규칙을 피한다)
+function caStatusFitHtml(){
+  return offStatusFitNames().map(o => `<span class="ca-c"><span class="off-st ${o.k}"><i class="off-dot ${o.k}"></i><span class="ca-stx">${esc(o.t)}</span></span></span>`)
+    .concat([`<span style="font-size:var(--fs-micro);font-weight:600">상태</span>`]);   // 머리(.ca-h 의 글자 크기와 굵기)
+}
+//  공식 과제 관리 넓은 표의 구분, 상태 칸(.off-meta 안의 칸과 같은 마크업)
+function offSectionFitHtml(){
+  return offSectionFitNames().map(t => `<span class="off-meta"><span class="off-sec">${esc(t)}</span></span>`).concat([`<span class="off-h">구분</span>`]);
+}
+function offStatusFitHtml(){
+  return offStatusFitNames().map(o => `<span class="off-meta"><span class="off-st ${o.k}"><i class="off-dot ${o.k}"></i><span class="off-stx">${esc(o.t)}</span></span></span>`)
+    .concat([`<span class="off-h">상태</span>`]);
+}
+//  연결 과제 고르기의 구분 표(.rlp-sec)
+function rlpSectionFitHtml(){
+  return offSectionFitNames().map(t => `<span class="rlp-sec${t === '구분 없음' ? ' rlp-mut' : ''}">${esc(t)}</span>`);
+}
+//  표가 보일 때 잰다. 그리는 함수 끝과 창을 연 뒤(처음 그릴 때는 창이 숨어 있어 0) 부른다
+function caFitCols(){ const b = document.getElementById('caList'); if(b) dtFitVar(b, '--ca-st-w', caStatusFitHtml()); }
+function offFitCols(){
+  const b = document.getElementById('offList'); if(!b) return;
+  dtFitVar(b, '--off-sec-w', offSectionFitHtml()); dtFitVar(b, '--off-st-w', offStatusFitHtml());
+}
+function rlpFitCols(){ const b = document.getElementById('rlpList'); if(b) dtFitVar(b, '--rlp-sec-w', rlpSectionFitHtml()); }
 function offSectionOf(c){ return offTrim(c.section) || '구분 없음'; }
 // 필터 셀렉트 하나 읽기: 값(v)은 번호, 글자(t)는 고른 옵션의 이름이다.
 //   ★ 판정은 번호(customerId·sectionId)로 하고 이름(customer·section)은 추출 정보줄에만 쓴다.
@@ -14627,7 +14713,7 @@ function offRowHtml(c, no, ord){
     + `<span class="off-meta" role="none">`
     +   `<span class="off-cust${cust ? '' : ' off-mut'}" role="cell">${esc(cust || '-')}</span>`
     +   `<span class="off-sec${sec ? '' : ' off-mut'}" role="cell">${esc(sec || '-')}</span>`
-    +   `<span class="off-st ${k}" role="cell"><i class="off-dot ${k}" aria-hidden="true"></i>${esc(st || '-')}</span>`
+    +   `<span class="off-st ${k}" role="cell" title="${esc(st || '미정')}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="off-stx">${esc(st || '-')}</span></span>`
     +   `<span class="off-per${per ? '' : ' off-mut'}" role="cell">${per ? esc(per) : '미정'}</span>`
     + `</span>` + more + `</div>`;
 }
@@ -14672,6 +14758,7 @@ function renderOfficialList(){
   }
   box.innerHTML = html;
   offSyncTabstops();
+  offFitCols();
 }
 function renderOfficialDetail(){
   const box = document.getElementById('offDetail'); if(!box) return;
@@ -14803,6 +14890,7 @@ function renderCaList(keepScroll){
   }
   box.innerHTML = html;
   box.scrollTop = keep;
+  caFitCols();
   catFitNames(box);
 }
 function caToggleGroup(sec){
@@ -14830,6 +14918,7 @@ function caSetTab(t){
   $('#caPaneOwn').hidden = !own;
   $('#caAdded').classList.toggle('hidden', own);   // 하단: 공식 탭 = 이번에 추가한 개수, 일반 탭 = [추가]. [닫기] 는 두 탭에서 같은 자리다
   $('#caAddOwn').classList.toggle('hidden', !own);
+  if(!own) caFitCols();   // 일반 탭으로 연 창에서 공식 탭으로 오면 그때 처음 보인다
 }
 // 과제 추가 창 열기. tab = 'off'(공식, 기본) | 'own'(일반). 근태 창의 「캘린더에 새 과제 만들기」는 일반 탭으로 연다.
 //  tab = 'watch' 면 같은 창을 "다른 과제 보기"(보기 모드)로 연다(docs/PC-WATCH.md §5.2). 그 밖은 과제 추가 모드 그대로.
@@ -14847,6 +14936,7 @@ function openCatAdd(tab){
   const own = (tab === 'own');
   caSetTab(own ? 'own' : 'off');
   openModal('#catAddModal');
+  caFitCols();   // 위 renderCaList 는 창이 숨은 채라 재지 못했다
   setTimeout(() => { const f = own ? $('#caName') : $('#caSearch'); try{ f.focus(); }catch(_){} }, 30);
   if(watch) caWatchLoad();
 }
@@ -14934,6 +15024,7 @@ function openOfficialModal(){
   // 발주처 마스터·구분/상태 코드목록을 미리 싣는다(필터·드롭다운·관리가 최신을 쓰도록). 결과는 __applyCustomers/__applyCodes.
   if(HOST){ hpost({ cmd: 'loadCustomers' }); hpost({ cmd: 'loadCodes' }); }
   openModal('#officialModal');
+  offFitCols();   // 위 renderOfficial 은 창이 숨은 채라 재지 못했다
   //  ⚙ 관리 화면이면 openModal 이 방금 도킹했다. 순서 옮기기(손잡이, ⋯)는 도킹된 창에서만 서므로 목록을 한 번 더 그린다.
   if(offOrderAllowed()) renderOfficialList();
 }
@@ -16614,6 +16705,7 @@ function renderRlpList(){
     if(!col) html += rows.map(rlpRowHtml).join('');
   }
   box.innerHTML = html;
+  rlpFitCols();
 }
 function rlpResetFilters(){
   ['rlpSearch', 'rlpCustomer', 'rlpSection'].forEach(id => { const e = document.getElementById(id); if(e) e.value = ''; });
@@ -16638,6 +16730,7 @@ function openRelinkPick(catId){
   rlpFillSelects();
   renderRlpList();
   openModal('#relinkPickModal');
+  rlpFitCols();   // 위 renderRlpList 는 창이 숨은 채라 재지 못했다
   setTimeout(() => { const e = document.getElementById('rlpSearch'); if(e){ try{ e.focus(); }catch(_){} } }, 30);
 }
 // 팝업에서 공식 과제 1건 선택 → 그 개인 과제 행에 매핑하고 닫는다.
@@ -25965,6 +26058,7 @@ function renderCaWatchList(box, keep){
   }
   box.innerHTML = html;
   box.scrollTop = keep;
+  caFitCols();
   catFitNames(box);
 }
 //  참여자 수 단추: 과제 탭의 참여자 명단 창(#pcMembersModal)을 그대로 연다(창 위에 창). 사람으로 걸렸으면 그 사람들 줄을 강조한다.
