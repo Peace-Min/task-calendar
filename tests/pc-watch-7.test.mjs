@@ -61,7 +61,9 @@ test('(S) 7.3: "상태 미지정"(과제 추가 창과 관리 창 공통 offStOp
   assert.ok(app.includes('> 일정 없는 과제 숨김</label>'), '"일정 없는 과제 숨김"이 없다');
   assert.ok(/<span class="ca-stsep ca-wo" aria-hidden="true"><\/span><label class="check ca-wo"><input type="checkbox" id="caOnlyAct" checked> 일정 없는 과제 숨김<\/label><span class="ca-count"/.test(app), '"일정 없는 과제 숨김"이 상태 줄 끝(구분선 뒤, 개수 앞)이 아니다');
   assert.ok(/<button type="button" class="sort-h/.test(extractFunction(app, 'sortHeadHtml')), '정렬 머리가 button 이 아니다');
-  assert.ok(/aria-sort="' \+ sortAria\(CAW\.sort\)/.test(extractFunction(app, 'renderCaWatchList')), '열 머리에 aria-sort 가 없다');
+  //  열 머리는 공용 표(dtCreate)가 그린다: 정렬 열의 머리 칸에 aria-sort(sortAria), 단추는 sortHeadHtml. 최근 활동은 최근 순부터(docs/DATA-TABLE.md D7)
+  assert.ok(/aria-sort="\$\{sortAria\(cur\)\}"/.test(extractFunction(app, 'dtCreate')) && /sortHeadHtml\(/.test(extractFunction(app, 'dtCreate')), '열 머리에 aria-sort 가 없다');
+  assert.ok(/key: 'rec'[^\n]*sortFirst: 'desc', sort: \{ key: r => r\.t \}, sortLast: r => !r\.t/.test(extractFunction(app, 'caWatchTable')), '최근 활동 열이 최근 순부터, 일정 없는 과제 끝 정렬이 아니다');
 });
 test('(S) 7.3: 조직도 함수는 P 를 생략하면 사람 고르기(__pk) 그대로(한 명 고르기 불변), 체크 모드는 P.check 일 때만', () => {
   for (const fn of ['pkTreeEl', 'pkUnitListEl', 'pkRenderOrg', 'pkSelectUnit', 'pkToggleOpen', 'pkTreeKey']) assert.ok(/\n  P = P \|\| __pk;/.test(extractFunction(app, fn)), `${fn} 가 P 를 생략하면 __pk 를 보지 않는다`);

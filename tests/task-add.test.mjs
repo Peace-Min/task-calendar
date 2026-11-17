@@ -47,7 +47,7 @@ function stripJs(s) {
   return out;
 }
 const NEW_FNS = ['catRowHtml', 'catMenuHtml', 'renderCatModal', 'openCatMoveModal', 'runCatMove', 'catUnsub', 'catDelete', 'saveCatEdit',
-  'openCatEdit', 'ceGrow', 'caRowHtml', 'renderCaList', 'openCatAdd', 'catAddOfficial', 'catAddOwn', 'catAnnounce'];
+  'openCatEdit', 'ceGrow', 'caColsCommon', 'caAddTable', 'caDetailHtml', 'renderCaList', 'caRefilter', 'openCatAdd', 'catAddOfficial', 'catAddOwn', 'catAnnounce'];
 
 /* ── (a) 정적 ──────────────────────────────────────────────────────────── */
 
@@ -96,8 +96,11 @@ const statics = {
     //  표 칸이 열 줄이기의 기준이다(container, 680px 미만, 360px 미만)
     const css = app.slice(0, app.indexOf('</style>'));
     assert.ok(/\.ca-res\{[^}]*container-type:inline-size/.test(css), '추가 창 표 칸(.ca-res)이 container 가 아니다(D11)');
-    assert.ok(/@container \(max-width:679px\)\{[^@]*\.ca-c-ctr,\.ca-c-per\{display:none\}/.test(css), '680px 미만에서 계약명, 계약기간을 숨기지 않는다(D11)');
-    assert.ok(/@container \(max-width:359px\)\{[^@]*\.ca-c-cust,\.ca-c-st\{display:none\}/.test(css), '360px 미만에서 발주처, 상태를 숨기지 않는다(D11)');
+    //  열 줄이기는 공용 표(dtCreate)의 규칙이다: 열 정의 narrow:'hide' 는 680px 미만, tiny:'hide' 는 360px 미만에 숨는다(docs/DATA-TABLE.md D10)
+    assert.ok(/@container \(max-width:679px\)\{[^@]*\.dt-nh\{display:none!important\}/.test(css) && /@container \(max-width:359px\)\{[^@]*\.dt-th\{display:none!important\}/.test(css), '공용 표의 좁은 창 열 숨김 규칙(.dt-nh, .dt-th)이 없다(D11)');
+    const t1 = extractFunction(app, 'caAddTable'), cc = extractFunction(app, 'caColsCommon');
+    assert.ok(/key: 'ctr'[^\n]*narrow: 'hide'/.test(t1) && /key: 'per'[^\n]*narrow: 'hide'/.test(t1), '680px 미만에서 계약명, 계약기간을 숨기지 않는다(D11)');
+    assert.ok(/C\.cust\(\{ tiny: 'hide' \}\)/.test(t1) && /key: 'st'[^\n]*tiny: 'hide'/.test(cc), '360px 미만에서 발주처, 상태를 숨기지 않는다(D11)');
     assert.ok(/#catAddModal \.modal\{height:/.test(css), '추가 창 높이가 고정이 아니다(탭을 바꾸면 출렁인다, D9)');
     //  버튼과 상태 문구
     assert.ok(app.includes('<span class="ca-have">✓ 내 과제</span>'), '「✓ 내 과제」 표시가 없다(D12)');
@@ -469,7 +472,8 @@ if (!JSDOM) {
         assert.strictEqual(W.$('#caTabOff').getAttribute('aria-selected'), 'true', '처음 탭이 공식 과제가 아니다(D9)');
         assert.ok(!W.$('#caPaneOff').hidden && W.$('#caPaneOwn').hidden, '공식 탭 칸이 보이지 않는다');
         assert.ok(W.$('#caAddOwn').classList.contains('hidden'), '공식 탭에 일반 탭의 [추가] 가 보인다(D16)');
-        const rows = () => W.$$('#caList .ca-r').map((r) => r.dataset.caid);
+        //  보이는 줄(거르기와 접기는 줄을 지우지 않고 hidden 만 바꾼다, docs/DATA-TABLE.md D9)
+        const rows = () => W.$$('#caList .ca-r:not([hidden])').map((r) => r.dataset.caid);
         assert.deepStrictEqual(rows().sort(), ['db-1', 'db-2', 'db-3', 'db-4'], '표 줄이 카탈로그와 다르다');
         //  그룹 순서는 offGroups(코드 순서, 코드표가 없으면 가나다)와 같다
         assert.deepStrictEqual(W.$$('#caList .ca-g').map((g) => g.dataset.casec), ['선진행', '일반계약'], '구분 그룹 머리줄이 다르다(D10)');
@@ -503,14 +507,19 @@ if (!JSDOM) {
         assert.strictEqual(W.$('#caAdded').textContent, '이번에 2개 추가');
         //  그룹 머리줄을 누르면 접힌다
         W.$('#caList .ca-g[data-casec="선진행"]').click();
-        assert.ok(!W.$('#caList .ca-r[data-caid="db-3"]'), '그룹을 눌렀는데 접히지 않았다');
+        assert.ok(W.$('#caList .ca-r[data-caid="db-3"]').hidden && !rows().includes('db-3'), '그룹을 눌렀는데 접히지 않았다');
+        assert.deepStrictEqual(rows().sort(), ['db-1', 'db-2', 'db-4'], '다른 그룹 줄까지 숨었다');
         assert.strictEqual(W.$('#caList .ca-g[data-casec="선진행"]').getAttribute('aria-expanded'), 'false');
         W.$('#caList .ca-g[data-casec="선진행"]').click();
         //  검색: 계약명으로 찾는다 · 없으면 짧은 빈 상태
         W.$('#caSearch').value = '계약 3'; W.$('#caSearch').dispatchEvent(new W.w.Event('input', { bubbles: true }));
         assert.deepStrictEqual(rows(), ['db-3'], '계약명 검색이 다르다');
         W.$('#caSearch').value = '없는 과제'; W.$('#caSearch').dispatchEvent(new W.w.Event('input', { bubbles: true }));
-        assert.strictEqual(W.$('#caList').textContent, '조건에 맞는 공식 과제가 없습니다.');
+        //  걸러 0건이면 표의 빈 줄(머리와 열 폭은 그대로 남는다). 보이는 줄과 묶음 머리는 없다
+        const em = W.$('#caList .dt-empty');
+        assert.ok(em && !em.hidden && em.textContent === '조건에 맞는 공식 과제가 없습니다.', '걸러 0건인 빈 줄이 다르다');
+        assert.deepStrictEqual(rows(), [], '걸러 0건인데 보이는 줄이 있다');
+        assert.ok(!W.$('#caList .ca-g:not([hidden])'), '걸러 0건인데 묶음 머리가 보인다');
       });
       //  연결이 끊겼으면(카탈로그 비어 있음) 연결 안 됨 상태
       await withBoot(source, async (W) => {

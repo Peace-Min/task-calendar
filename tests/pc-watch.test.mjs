@@ -190,7 +190,7 @@ test('보기만D③: 정본 정의(복합 숫자 PK, 과제 FK CASCADE, 사람 F
 const PUNCT = [[/—/, '엠 대시'], [/–/, 'en 대시'], [/「|」/, '낫표'], [/(^|\s)·|·(\s|$)/, '띄어 쓴 가운데 점']];
 test('보기만W①: 새로 쓴 함수와 문구에 엠 대시, en 대시, 낫표, 띄어 쓴 가운데 점이 없다', () => {
   const fns = ['pcWatchFromDto', 'pcRowHtml', 'pcSideHtml', 'pcSideInner', 'pcWatchAdd', 'pcWatchRemove', 'pcWatchDrop', 'caModeSet', 'caWatchSyncChrome', 'caWatchLoad', 'caWatchRows',
-    'caWatchActHtml', 'caWatchRowHtml', 'renderCaWatchList', 'caWatchMembers', 'caWatchToggle', 'caWhoOpen', 'caAgoText',
+    'caWatchActHtml', 'caWatchTable', 'caWatchMatch', 'caWatchMemHtml', 'caWatchDetailHtml', 'renderCaWatchList', 'caWatchMembers', 'caWatchToggle', 'caWhoOpen', 'caAgoText',
     'pcDotCls', 'pcSideTabSet', 'pcSideSelect', 'caWhoText', 'caWhoRender', 'caWhoFoundEl', 'caWhoPlace', 'caWhoClose', 'caWhoKey', 'fbHeadMarkup', 'fbListMarkup', 'fbFill', 'fbListKey', 'fbListClick', 'fbPopKey', 'fbPopEdgeKey',
     'pkCheckRowEl', 'pkAllEl', 'sortHeadHtml', 'sortNext'];
   for (const fn of fns) {
@@ -371,7 +371,8 @@ if (!JSDOM) {
     if (roster) await W.reply('membersGet', { ok: true, data: { members: MEMBERS, units: UNITS, myUnit: '개발1팀' } });
     W.clock.advance(50); await settle();
   }
-  const rowsOf = (W) => W.qa('#caList .ca-r');
+  //  보이는 줄(거르기와 접기는 줄을 지우지 않고 hidden 만 바꾼다, docs/DATA-TABLE.md D9)
+  const rowsOf = (W) => W.qa('#caList .ca-r:not([hidden])');
   const rowNames = (W) => rowsOf(W).map((r) => r.querySelector('.cat-nm').dataset.full);
 
   test('보기만R①: 다른 과제 보기 창은 과제 추가 창의 보기 모드다: 제목, 위 탭 숨김, [추가] 없음, 열, 목록용 읽기 하나', () => withBoot({}, async (W) => {
@@ -441,7 +442,8 @@ if (!JSDOM) {
     assert.deepStrictEqual(rowsOf(W).map((r) => r.querySelector('.ca-c-no').textContent), ['1', '2', '', ''], 'No 열이 구분 안 번호가 아니다');
     assert.ok(/일정 없음/.test(rowsOf(W)[3].querySelector('.ca-c-rec').textContent));
     //  최근 활동 열 머리: button, aria-sort. 누를 때마다 최근 순(▼) → 오래된 순(▲) → 기본 순서. 정렬 중에는 구분 묶음을 풀고, 일정 없는 과제는 어느 방향이든 끝
-    const hb = () => W.q('#caList .ca-h [data-casort]'), hc = () => hb().closest('[role="columnheader"]');
+    //  열 머리 정렬 단추는 공용 표(dtCreate)의 것(data-sort=열 키). 옛 data-casort 는 없앴다
+    const hb = () => W.q('#caList .ca-h [data-sort="rec"]'), hc = () => hb().closest('[role="columnheader"]');
     assert.strictEqual(hb().tagName, 'BUTTON'); assert.strictEqual(hc().getAttribute('aria-sort'), 'none');
     await W.click(hb());
     assert.strictEqual(hc().getAttribute('aria-sort'), 'descending'); assert.ok(/▼/.test(hb().textContent));
@@ -460,7 +462,7 @@ if (!JSDOM) {
     await W.click(hb());
     W.ev('closeModal("#catAddModal")'); await settle(); W.clock.advance(400); await settle();
     await openWatchWin(W);
-    assert.strictEqual(W.q('#caList .ca-h [data-casort]').closest('[role="columnheader"]').getAttribute('aria-sort'), 'none', '창을 다시 열었는데 정렬이 남았다');
+    assert.strictEqual(W.q('#caList .ca-h [data-sort="rec"]').closest('[role="columnheader"]').getAttribute('aria-sort'), 'none', '창을 다시 열었는데 정렬이 남았다');
     await W.change(W.q('#caStChecks [data-offst="2"]'), true);
     assert.ok(rowNames(W).includes('종료 과제'), '종료 상태 체크를 켰는데 종료 과제가 나오지 않는다');
     //  공용 기억은 그대로
@@ -868,14 +870,14 @@ if (!JSDOM) {
     const bad = mutate('return pcAll().filter(p => s.has(p.projectUid) && !p.hidden);', 'return pcAll().filter(p => s.has(p.projectUid));', src);
     let W = await boot({ source: bad });
     try { await enter(W); assert.ok(W.cmds('projectCalendarLoad').at(-1).projectUids.includes(B2), '변이가 숨겨진 과제를 넣지 못했다'); } finally { W.close(); }
-    const bad2 = mutate('!hay.includes(q) && !names.some(n => offNorm(n).includes(q))', '!hay.includes(q) && !false', src);
+    const bad2 = mutate('!hay.includes(q) && !r.names.some(n => offNorm(n).includes(q))', '!hay.includes(q) && !false', src);
     W = await boot({ source: bad2 });
     try {
       await enter(W); await openWatchWin(W);
       await W.type(W.el('caSearch'), '김하늘');
       assert.deepStrictEqual(rowNames(W), [], '변이가 참여자 이름 찾기를 끄지 못했다');
     } finally { W.close(); }
-    const bad3 = mutate('if(ok && CAW.onlyAct && !(info && info.last)) continue;', 'if(false) continue;', src);
+    const bad3 = mutate('if(F.ok && CAW.onlyAct && !(r.info && r.info.last)) return false;', 'if(false) return false;', src);
     W = await boot({ source: bad3 });
     try {
       await enter(W); await openWatchWin(W);

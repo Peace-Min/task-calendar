@@ -35,6 +35,8 @@
      불투명 토큰으로 고정해 5개 테마 모두 .num.sun/.num.sat 이 AA(4.5:1) 이상: light/forest/contrast 4.58·5.23 · sepia 4.91·4.87 · dark 5.74·5.72 */
   --wknd-sun-bg:#faedee; --wknd-sat-bg:#eff1f6;
   --ok:#1f7a4d; --warn-text:#8a6400;   /* 상태 의미색(진행중=초록 / 주의=앰버) — 둘 다 흰 배경에서 텍스트 AA(5.3:1·5.4:1). 점·텍스트 공용 */
+  --rz-line:var(--faint);   /* 공용 표 머리의 끌 수 있는 경계 구분선(D4). 밝은 테마는 잘 보이게 --faint 그대로(사용자 의견), 테마마다 --faint 를 따른다 */
+  --vl:#edf0f5;             /* 공용 표 본문 세로선(켠 표만, D6) */
   --st-blue:#3554c4; --st-violet:#7344c2;   /* 상태 점 p1, p2(DATA-TABLE D3). 테마 accent 를 쓰지 않는다(숲 테마 accent 는 초록이라 진행과 겹친다). 흰 배경 텍스트 AA */
   --r-sm:6px; --r-md:10px; --r-lg:14px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;  /* 8그리드 간격 스케일 */
@@ -801,6 +803,57 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .ce-fixed{font-size:var(--fs-emph);font-weight:600;color:var(--text);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
 .cmv-after{margin-top:var(--sp-3)}
 .modal .cmv-after .check{margin:0;font-weight:400}
+/* ---------- 공용 표(dtCreate, docs/DATA-TABLE.md 3절, D4 D5 D10) ----------
+   root(.dt)는 스크롤 칸이고 container 다. 줄마다 grid, 열 템플릿은 목록(.dt-list)에 단 변수 셋(--dt-cols 넓음, --dt-cols-n 680px 미만,
+   --dt-cols-t 360px 미만)을 모든 줄이 같이 쓴다(JS 가 잰 px). 칸 사이는 --dt-gap(기본 10px), 경계 손잡이가 이 틈 전체다.
+   스크롤 칸 바탕 맨 위에 머리 높이(--dt-hh)만큼 머리색 띠와 그 아래 선을 깔아, 스크롤바 자리에도 머리가 이어져 보인다. */
+.dt{position:relative;overflow:auto;container-type:inline-size;scrollbar-gutter:stable;
+  background:linear-gradient(var(--line-2),var(--line-2)) 0 calc(var(--dt-hh,0px) - 1px) / 100% 1px no-repeat,linear-gradient(var(--dim-bg),var(--dim-bg)) 0 0 / 100% var(--dt-hh,0px) no-repeat}
+.dt-body{display:contents}
+.dt-row{display:grid;grid-template-columns:var(--dt-cols);column-gap:var(--dt-gap,10px);align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.dt-row.dt-full{display:block}
+.dt-row[hidden]{display:none!important}   /* 줄에 display 를 주므로 hidden 이 지지 않게 */
+.dt-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta)}
+.dt-end{text-align:right}
+.dt-sep{padding-left:8px}   /* 동작 단추 열처럼 성격이 다른 열 앞 간격 */
+.dt-h{position:sticky;top:0;z-index:2;background:var(--dim-bg);border-bottom:1px solid var(--line-2);font-size:var(--fs-micro);font-weight:600;color:var(--muted);padding-top:6px;padding-bottom:6px}
+.dt-h > .dt-c{position:relative;overflow:visible;font-size:inherit}
+.dt-row.dt-g{display:flex;gap:6px;align-items:center;padding:5px 12px;font-size:var(--fs-meta);font-weight:600;background:var(--dim-bg);cursor:pointer}
+.dt-car{display:inline-block;width:12px;color:var(--muted)}
+.dt-empty{padding:14px 12px;color:var(--muted);font-size:var(--fs-body)}
+.dt-r[tabindex]:focus-visible,.dt-g:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dt-r:hover{background-color:var(--hover-bg)}
+.dt-meas .dt-hm{font-size:var(--fs-micro);font-weight:600}   /* 머리 글자 재기(머리와 같은 크기, 굵기) */
+/* 두 열 사이 경계: 칸 사이 틈 전체가 잡는 자리. 머리 높이 전체에 늘 보이는 1px 구분선(--rz-line), 올리면 2px 강조색,
+   끄는 동안 표 높이 전체 안내선(.dt-guide). 끌 수 없는 경계(동작 단추 옆)에는 선이 없다 */
+.dt-rz{position:absolute;top:-6px;bottom:-6px;right:calc(-1 * var(--dt-gap,10px));width:var(--dt-gap,10px);cursor:col-resize;z-index:3;touch-action:none}
+.dt-rz::after{content:"";position:absolute;left:calc(var(--dt-gap,10px) / 2 - .5px);width:1px;top:0;bottom:0;background:var(--rz-line)}
+.dt-rz:hover::after,.dt-rz.on::after,.dt.dt-near-hit .dt-rz.near::after{left:calc(var(--dt-gap,10px) / 2 - 1px);width:2px;background:var(--accent)}
+.dt-guide{position:absolute;width:2px;background:var(--accent);opacity:.55;pointer-events:none;z-index:4}
+body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none}
+/* 본문 세로선(표마다 고름, 기본 끔 D6): 데이터 줄 바탕에만 그린다 */
+.dt.dt-vlines .dt-r{background-image:var(--dt-vl-img,none);background-position:var(--dt-vl-pos,0 0);background-size:1px 100%;background-repeat:no-repeat}
+.dt.dt-near .dt-r{cursor:col-resize}
+/* 좁은 창(680px 미만): 기본 폭만, 숨기는 열과 상태 글자를 뺀다. 구분선은 남기고 잡는 자리만 끈다(폭에 따라 선이 있다 없다 하지 않게) */
+@container (max-width:679px){
+  .dt-row{grid-template-columns:var(--dt-cols-n)}
+  .dt-nh{display:none!important}
+  .dt-nt .dt-t{display:none}
+  .dt-nt{text-align:center}
+  .dt-rz{pointer-events:none;cursor:auto}
+  .dt.dt-vlines .dt-list .dt-r{background-image:none}
+  .dt.dt-near .dt-list .dt-r{cursor:auto}
+}
+/* 아주 좁은 창(360px 미만): 앱 표의 두 번째 경계 */
+@container (max-width:359px){
+  .dt-row{grid-template-columns:var(--dt-cols-t)}
+  .dt-th{display:none!important}
+}
+/* 정렬 머리에 올리거나 포커스하면 비어 있는 화살표 자리에 연한 ▲(정렬할 수 있는 머리임을 알린다, 자리는 늘 잡혀 있어 흔들리지 않는다) */
+.sort-h:hover .sort-ar:empty::before,.sort-h:focus-visible .sort-ar:empty::before{content:"▲";opacity:.4}
+.dt-end .sort-h{flex-direction:row-reverse}   /* 오른쪽 맞춤 열은 화살표를 글자 왼쪽에, 글자 끝이 값 끝과 맞는다 */
+/* 터치 폭(440px 이하)의 누르는 자리 하한 24px(앱 규칙, loop-ui-visual V7). 위아래 음수 여백으로 머리 높이는 그대로 둔다(2026-11-17 QA) */
+@media (max-width:440px){ .dt-h .sort-h{min-height:24px;margin:-5px 0} }
 /* ---------- 과제 추가 창(#catAddModal, docs/TASK-ADD-UX.md D9~D16) ----------
    창 높이를 고정해 탭을 바꿔도 출렁이지 않는다. 공식 탭은 표 한 장(열: 통상명칭, 계약명, 발주처, 상태, 계약기간, 동작)이고
    구분은 접히는 그룹 머리줄이다. 열 줄이기는 표 칸(.ca-res)의 폭으로 정한다(680px 미만, 360px 미만). */
@@ -818,20 +871,16 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .ca-strow{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;min-width:0}
 .ca-count{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
 .ca-res{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm);container-type:inline-size}
-.ca-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1.1fr) minmax(0,1fr) var(--ca-st-w, 64px) 168px 74px;gap:10px;align-items:center;padding:8px 12px}
-.ca-h{position:sticky;top:0;z-index:2;background:var(--dim-bg);border-bottom:1px solid var(--line-2);font-size:var(--fs-micro);font-weight:600;color:var(--muted);padding-top:6px;padding-bottom:6px}
+/* 표 줄과 칸, 열 폭, 680px 미만과 360px 미만 열 줄이기는 공용 표(.dt-*, caAddTable, caWatchTable)가 맡는다.
+   아래는 이 표만의 모양: 두 줄 이름(.cat-nm, catFitNames), 내 과제 줄 흐림(.have), 펼침(.ca-x), 아주 좁을 때 이름 아래 발주처 */
 .ca-h-narrow{display:none}
-.ca-g{display:flex;gap:6px;align-items:center;padding:5px 12px;font-size:var(--fs-meta);font-weight:600;background:var(--dim-bg);border-bottom:1px solid var(--line);cursor:pointer}
 .ca-g .ca-g-n{color:var(--muted);font-weight:400;font-size:var(--fs-micro)}
-.ca-g:focus-visible,.ca-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.ca-caret{display:inline-block;width:12px;color:var(--muted)}
-.ca-r{border-bottom:1px solid var(--line);cursor:pointer}
-.ca-r:hover{background:var(--hover-bg)}
+.ca-r{cursor:pointer}
 .ca-r.have{background:var(--dim-bg)}
 .ca-r.have .cat-nm{color:var(--muted)}
 .ca-r .cat-nm{font-weight:600}
-.ca-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta)}
-/* 상태 칸 폭(--ca-st-w)은 코드표 상태 이름 전부를 재서 정한다(caFitCols, docs/DATA-TABLE.md D1, D2). 최대 160px 를 넘는 이름은 글자만 말줄임(점은 남는다) */
+.dt-c.ca-nmcell{white-space:normal;font-size:inherit}   /* 통상명칭은 두 줄 맞춤(본문 글자 크기, 지금 모양) */
+/* 상태 칸 폭은 코드표 상태 이름 전부를 재서 정한다(열 정의의 fit, docs/DATA-TABLE.md D1, D2). 최대 160px 를 넘는 이름은 글자만 말줄임(점은 남는다) */
 .ca-c-st .off-st{max-width:100%}
 .ca-stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ca-sub-cust{display:none;color:var(--muted);font-size:var(--fs-micro);margin-top:2px}
@@ -845,17 +894,12 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .ca-empty{padding:14px 12px;color:var(--muted);font-size:var(--fs-body)}
 .modal-foot > .ca-added{flex:1 1 0;min-width:0;font-size:var(--fs-meta);color:var(--muted)}
 .modal-foot > .ca-added ~ .spacer{flex:none}
+/* 좁은 창에서 숨는 열(계약명, 계약기간 narrow:'hide', 발주처와 상태 tiny:'hide')의 값은 펼침에 나온다 */
 @container (max-width:679px){
-  .ca-grid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 30px 74px}
-  .ca-c-ctr,.ca-c-per{display:none}
-  .ca-c-st .ca-stx{display:none}
-  .ca-c-st{text-align:center}
   .ca-x .x-ctr,.ca-x .x-st,.ca-x .x-per{display:block}
 }
 @container (max-width:359px){
-  .ca-grid{grid-template-columns:minmax(0,1fr) 74px}
-  .ca-c-cust,.ca-c-st{display:none}
-  .ca-sub-cust,.ca-h-narrow{display:block}
+  .ca-sub-cust{display:block}
   .ca-h-narrow{display:inline}
   .ca-x .x-cust{display:block}
 }
@@ -876,7 +920,6 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .ca-who.act .k{color:var(--accent-2)}
 .ca-stsep{width:1px;height:16px;background:var(--line-2);flex:none}   /* 상태 체크 줄 끝, 일정 없는 과제 숨김 앞 세로 구분선(§7.3) */
 #catAddModal .ca-strow .check{margin:0}
-.ca-grid.ca-w{grid-template-columns:28px minmax(0,1.8fr) minmax(0,1fr) var(--ca-st-w, 64px) minmax(0,1.2fr) 84px 96px}
 .ca-c-no{text-align:right;color:var(--faint-text);font-variant-numeric:tabular-nums}
 /* 정렬 머리(앱 공용 sortHeadHtml): 글자 단추 + ▼ ▲ */
 .sort-h{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:var(--r-sm)}
@@ -895,15 +938,10 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .ca-mine{color:var(--faint-text)}
 .ca-watching{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-2);min-width:74px}
 .ca-who:focus-visible,.ca-mbc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 보기 모드 열 줄이기: 680px 미만 발주처(narrow:'hide'), 360px 미만 상태, 참여자, 최근 활동(tiny:'hide')은 열 정의가 정한다 */
 @container (max-width:679px){
-  .ca-grid.ca-w{grid-template-columns:24px minmax(0,1.5fr) 30px minmax(0,1.2fr) 70px 84px}
-  .ca-w .ca-c-cust{display:none}
   .ca-w .ca-hitn{display:none}
   .ca-x .x-cust{display:block}
-}
-@container (max-width:359px){
-  .ca-grid.ca-w{grid-template-columns:22px minmax(0,1fr) 84px}
-  .ca-w .ca-c-st,.ca-w .ca-c-mem,.ca-w .ca-c-rec{display:none}
 }
 /* 장소 칸(일정 입력 창 #fLoc, 빠른 추가 #qaLoc): 직접 입력 + 공용 회의실 추천 펼침 목록(콤보박스, docs/SHARED-ROOMS.md A안).
    ★ 목록은 칸 아래에 뜨고, 스크롤 상자 아래가 좁으면 위로 뜬다(.up). 지우기 ×, 목록 열기 ▾ 는 칸 오른쪽 안에 둔다. */
@@ -1134,15 +1172,13 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
 }
 .off-ed-req{color:var(--danger-text);font-weight:700}
 /* ---------- 기존 과제 재연결(P3.4) ---------- */
+/* 표는 공용 표(rlTable). 열 폭은 열 정의(일반 과제 흡수, 사용 중 내용 폭, 연결할 공식 과제), 칸 사이는 지금처럼 --sp-2.
+   창 본문이 스크롤하므로 표 칸은 스크롤하지 않는다(스크롤바 자리도 두지 않는다) */
 .rl-list{margin-top:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
-.rl-hrow,.rl-row{
-  display:grid;grid-template-columns:minmax(0,1.2fr) 82px minmax(0,1.4fr);
-  align-items:center;gap:var(--sp-2);padding:8px 10px;border-bottom:1px solid var(--line);
-}
-.rl-row:last-child,.rl-hrow:last-child{border-bottom:none}
-.rl-hrow{background:var(--dim-bg)}
-.rl-h{font-size:var(--fs-micro);font-weight:700;color:var(--muted);white-space:nowrap}
-.rl-row:hover{background:var(--hover-bg)}
+#rlList.dt{overflow:hidden;scrollbar-gutter:auto;--dt-gap:var(--sp-2)}
+.rl-hrow,.rl-row{padding:8px 10px}
+#rlList .rl-row:nth-last-child(2){border-bottom:none}   /* 마지막 줄(맨 끝 자식은 숨은 빈 목록 줄) 아래 선은 표 테두리와 겹친다 */
+.rl-h,.rl-hrow.dt-h{font-size:var(--fs-micro);font-weight:700;color:var(--muted);white-space:nowrap}
 .rl-nm{display:flex;align-items:center;gap:7px;min-width:0;font-size:var(--fs-body);font-weight:600;color:var(--text)}
 .rl-nm span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rl-sw{width:10px;height:10px;border-radius:50%;flex:none}
@@ -1205,10 +1241,11 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
 /* 계약기간만 한 단계 작게 — 'YYYY-MM-DD ~ YYYY-MM-DD'는 23자 고정이라 12px로는 위젯 실폭(≈380px)에서 반드시 잘린다.
    숫자 필드라 11px tabular에서도 또렷하고, 여기만 줄이면 잘림 없이 전부 읽힌다(다른 값은 12px 유지). */
 .rlp-per .rlp-v{font-variant-numeric:tabular-nums;font-size:var(--fs-micro)}
-@media (max-width:560px){
-  .rl-hrow{display:none}
-  .rl-row{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
-  .rl-cell{grid-column:1 / -1}
+/* 좁은 표(표 칸 520px 미만 = 옛 화면 폭 560px 경계에서 창 안쪽 여백을 뺀 값): 머리를 숨기고 연결 칸을 둘째 줄로 */
+@container (max-width:519px){
+  #rlList .rl-hrow{display:none}
+  #rlList .rl-row{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
+  #rlList .rl-c-to{grid-column:1 / -1}
 }
 /* 넓은 폭 — 5열 표 + 우측 상세(master-detail). #reportModal의 2단 규약과 같은 900px 분기. */
 @media (min-width:900px){
@@ -2286,6 +2323,7 @@ html.dark{
   --danger-line:#5c3439;   /* 라이트값(#efc7c9)을 그대로 두면 다크 패널 위에서 형광 분홍 테두리가 된다 — 채움(--danger-soft) 계열로 낮춘다 */
   --sun:#ff7d82; --sat:#90a4e8;
   --ok:#6fd49a; --warn-text:#e3b766;   /* 다크 패널에서 텍스트 AA(8.9:1·8.6:1) */
+  --rz-line:#4a5468; --vl:#2a303d;   /* 공용 표 경계 구분선은 어두운 테마에서 한 단계 낮게(D4), 본문 세로선 */
   --st-blue:#8ea6ff; --st-violet:#b99dff;   /* 상태 점 p1, p2 다크 값(패널 대비 텍스트 AA) */
   --hover-bg:#222b3e;
   --shadow:0 12px 34px rgba(0,0,0,.55);
@@ -14487,6 +14525,10 @@ function dtFitWidth(root, htmls){
   root.appendChild(m);
   let w = 0;
   m.querySelectorAll('.dt-meas-i').forEach(x => { const r = x.getBoundingClientRect(); if(r && r.width > w) w = r.width; });
+  //  창이 열리는 애니메이션(mdIn, scale .97 에서 1)이나 다른 transform 중에 재면 화면 폭이 줄어 보인다. root 의 화면 폭과 배치 폭 비로 되돌린다
+  //  (2026-11-17 QA: 창을 연 직후 재서 상태 80px, 계약기간 134px 로 2px, 4px 좁게 잡혀 말줄임이 생겼다)
+  const rb = root.getBoundingClientRect(), sc = root.offsetWidth && rb && rb.width ? rb.width / root.offsetWidth : 1;
+  if(sc > 0 && Math.abs(sc - 1) > 0.001) w = w / sc;
   m.innerHTML = ''; m.remove();
   return Math.ceil(w);
 }
@@ -14511,11 +14553,6 @@ function offSectionFitNames(){
   out.push('구분 없음');
   return out;
 }
-//  과제 추가 창, 보기 모드 상태 칸(.ca-c-st 와 같은 마크업. .ca-c-st 는 붙이지 않는다: 좁은 폭에서 글자를 숨기는 규칙을 피한다)
-function caStatusFitHtml(){
-  return offStatusFitNames().map(o => `<span class="ca-c"><span class="off-st ${o.k}"><i class="off-dot ${o.k}"></i><span class="ca-stx">${esc(o.t)}</span></span></span>`)
-    .concat([`<span style="font-size:var(--fs-micro);font-weight:600">상태</span>`]);   // 머리(.ca-h 의 글자 크기와 굵기)
-}
 //  공식 과제 관리 넓은 표의 구분, 상태 칸(.off-meta 안의 칸과 같은 마크업)
 function offSectionFitHtml(){
   return offSectionFitNames().map(t => `<span class="off-meta"><span class="off-sec">${esc(t)}</span></span>`).concat([`<span class="off-h">구분</span>`]);
@@ -14528,13 +14565,334 @@ function offStatusFitHtml(){
 function rlpSectionFitHtml(){
   return offSectionFitNames().map(t => `<span class="rlp-sec${t === '구분 없음' ? ' rlp-mut' : ''}">${esc(t)}</span>`);
 }
-//  표가 보일 때 잰다. 그리는 함수 끝과 창을 연 뒤(처음 그릴 때는 창이 숨어 있어 0) 부른다
-function caFitCols(){ const b = document.getElementById('caList'); if(b) dtFitVar(b, '--ca-st-w', caStatusFitHtml()); }
+//  표가 보일 때 잰다. 그리는 함수 끝과 창을 연 뒤(처음 그릴 때는 창이 숨어 있어 0) 부른다.
+//  과제 추가 창과 보기 모드는 공용 표(dtCreate)가 상태 칸을 잰다. 여기서는 지금 보이는 표에 다시 재라고만 한다(폭을 정하는 곳은 열 정의 하나)
+function caFitCols(){ if(__caShown) caTable().remeasure(); }
 function offFitCols(){
   const b = document.getElementById('offList'); if(!b) return;
   dtFitVar(b, '--off-sec-w', offSectionFitHtml()); dtFitVar(b, '--off-st-w', offStatusFitHtml());
 }
 function rlpFitCols(){ const b = document.getElementById('rlpList'); if(b) dtFitVar(b, '--rlp-sec-w', rlpSectionFitHtml()); }
+/* ---------- 공용 표(공용 표 2단계, docs/DATA-TABLE.md 3절, 시안 docs/prototypes/data-table.html 3판) ----------
+   dtCreate(o) 는 표 하나를 맡는다. 거르기 칸, 개수 칸은 표 밖 지금 자리에 두고 표는 받아 쓰기만 한다.
+   표: root(스크롤 칸, .dt 와 container 가 붙는다), label(aria-label), rows()(거르기 전 전체, 이 순서가 기본 순서), id(r),
+       find(찾기 칸, find:true 열의 text 를 본다), match(r)(바깥 거르기), group{ of(r), head(키, 보임, 전체), flat, fold, cls, attrs(키) },
+       detail(r)(펼침 줄 안쪽 html, 줄의 aria-expanded="true" 일 때 보인다. 펼친 집합은 부르는 쪽이 갖는다), detailCls,
+       rowClass(r), rowAttrs(r), headCls, open(id, 줄)(줄 누름, Enter, Space), empty(글 또는 html 을 돌려주는 함수), minHeight, vlines,
+       onCount(보임, 전체), afterRender(el)(다시 그린 칸이나 줄. catFitNames 같은 뒤처리)
+   열: key, label, headHtml(머리 글자 뒤 html), w('NNpx' | { fr } | 'fit'), grow, resize, sep, end, cell(r), text(r),
+       sort('text' | 'num' | 'date' | (a, b) => n | { key: r => 값 }), sortFirst('asc' 기본 | 'desc'), sortLast(r)(어느 방향이든 끝),
+       find, narrow('hide' | 'text'), tiny('hide'), fit{ values(), html(v), sample, max }, cls(머리와 칸에 함께 붙일 기존 클래스)
+   돌려줌: render(), refilter(), update(id), remeasure(), reset(), setVlines(b), state
+   ★ 폭(D1, D2, D5): 내용 폭 열은 값 집합(fit.values + 거르기 전 전체 줄의 text + 머리 글자 + fit.sample)을 dtFitWidth 로 잰 폭, 최대 160px.
+     보이는 줄이 아니라서 걸러도 열이 출렁이지 않는다. 숨은 창에서 재면 0 이라, 창을 연 뒤 remeasure() 를 부르거나 크기 감시가 보인 뒤 다시 잰다.
+   ★ 경계 끌기(D4, D5): 끌 수 있는 두 열 사이 머리 경계를 끌면 그 두 열만 바뀐다. 흡수 열(grow)은 fr 로 남는다. 두 번 클릭은 그 두 열을 원래대로.
+     기억하지 않는다(창을 열 때 reset()). 680px 미만은 기본 폭만(구분선은 남고 잡는 자리만 꺼진다). 마우스만(D11).
+   ★ 거르기(D9): 찾기와 match 는 줄의 hidden 만 바꾼다. 열 폭, 펼친 줄, 포커스, 스크롤이 그대로다.
+   ★ 정렬(D7): 머리 단추(sortHeadHtml), 한 열, 처음 방향(sortFirst) → 반대 → 기본(sortNext). 같은 값은 원래 순서. 묶음이 있으면 묶음 안에서만,
+     group.flat(true 또는 열 키 배열)인 열로 정렬하면 묶음을 푼다. 기억하지 않는다.
+   ★ 한 root 에 표 둘(과제 추가 창의 추가 모드와 보기 모드)이 번갈아 그릴 수 있다. 마지막으로 render() 한 표만 이벤트를 받는다. */
+const DT_GROW_MIN = 120;   // 흡수 열 최소(D5)
+const DT_KO = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' });
+const __dtDot = new Set();
+//  경계를 줄여 내용 폭보다 좁아진 "점만" 열의 규칙(열 키마다 한 번 넣는다)
+function dtDotRule(key){
+  if(__dtDot.has(key)) return; __dtDot.add(key);
+  let st = document.getElementById('dtDyn');
+  if(!st){ st = document.createElement('style'); st.id = 'dtDyn'; document.head.appendChild(st); }
+  st.textContent += `.dt-dot-${key} .dt-nt-${key} .dt-t{display:none}.dt-dot-${key} .dt-nt-${key}{text-align:center}`;
+}
+//  표 대신 안내 글만 둘 때(연결 안 됨, 읽는 중 등) 표가 root 에 단 것을 걷는다
+function dtDetach(root){
+  if(!root) return;
+  root.__dtOwner = null;
+  root.classList.remove('dt', 'dt-vlines', 'dt-near', 'dt-near-hit');
+  root.style.removeProperty('--dt-hh');
+}
+function dtCreate(o){
+  const cols = o.cols, me = {};
+  const S = { sort: null, dir: null, fold: (o.group && o.group.fold) || new Set(), w: {}, vl: !!o.vlines };
+  const ownFold = !(o.group && o.group.fold);   // 부르는 쪽이 준 접힘 집합은 reset() 이 지우지 않는다
+  const own = () => o.root.__dtOwner === me && !!o.root.querySelector('.dt-list');
+  const isFit = c => c.w === 'fit';
+  const fitW = (c, v) => Math.ceil(Math.min(v || 0, (c.fit && c.fit.max) || DT_FIT_MAX));
+  const txt = (c, r) => (c.text ? String(c.text(r) == null ? '' : c.text(r)) : '');
+  //  끌 수 있는 열: 고정 px 열(동작 단추 등)은 기본으로 빠진다. 경계 손잡이는 양옆 두 열이 다 끌 수 있을 때만
+  const movable = c => !!c && (c.resize != null ? !!c.resize : !(typeof c.w === 'string' && c.w !== 'fit'));
+  const split = i => movable(cols[i]) && movable(cols[i + 1]);
+  let px = {}, pxN = {}, hpx = {}, measured = false, byId = new Map();
+  cols.forEach(c => { if(c.narrow === 'text') dtDotRule(c.key); });
+  if(!cols.some(c => c.grow && c.narrow !== 'hide' && c.tiny !== 'hide')) try{ console.warn('dtCreate: 흡수 열(grow)이 없다', o.label); }catch(_){}
+  const flatOn = () => !!(o.group && o.group.flat && S.dir && (o.group.flat === true || (Array.isArray(o.group.flat) && o.group.flat.includes(S.sort))));
+  const grouped = () => !!o.group && !flatOn();
+  function trackOf(c, mode){
+    if(mode === 'w' && S.w[c.key]) return Math.round(S.w[c.key]) + 'px';
+    if(c.grow) return `minmax(${DT_GROW_MIN}px, ${(c.w && c.w.fr) || 1}fr)`;
+    if(typeof c.w === 'string' && c.w !== 'fit') return c.w;
+    if(c.w && c.w.fr) return `minmax(0px, ${c.w.fr}fr)`;
+    const v = (mode !== 'w' && c.narrow === 'text') ? pxN[c.key] : px[c.key];
+    return v > 0 ? fitW(c, v) + 'px' : 'auto';   // 아직 못 쟀으면(숨은 창) 칸 내용대로
+  }
+  //  넓은 창은 손 폭을 쓰고, 좁은 창(680 미만)과 아주 좁은 창(360 미만)은 기본 폭만
+  function templates(){
+    return [cols.map(c => trackOf(c, 'w')).join(' '),
+      cols.filter(c => c.narrow !== 'hide').map(c => trackOf(c, 'n')).join(' '),
+      cols.filter(c => c.narrow !== 'hide' && c.tiny !== 'hide').map(c => trackOf(c, 't')).join(' ')];
+  }
+  const cellCls = c => 'dt-c' + (c.end ? ' dt-end' : '') + (c.sep ? ' dt-sep' : '') + (c.narrow === 'hide' ? ' dt-nh' : '')
+    + (c.narrow === 'text' ? ` dt-nt dt-nt-${c.key}` : '') + (c.tiny === 'hide' ? ' dt-th' : '') + (c.cls ? ' ' + c.cls : '');
+  function sorted(){
+    const rows = o.rows().map((r, i) => ({ r, i }));
+    const c = cols.find(x => x.key === S.sort);
+    if(!c || !S.dir) return rows.map(x => x.r);
+    const s = c.sort, k = (s && s.key) ? s.key : (r => txt(c, r));
+    const cmp = typeof s === 'function' ? s
+      : (s === 'num' || (s && s.key)) ? ((a, b) => { const x = k(a), y = k(b); return (typeof x === 'number' && typeof y === 'number') ? x - y : DT_KO.compare(String(x), String(y)); })
+      : s === 'date' ? ((a, b) => String(k(a)).localeCompare(String(k(b))))
+      : ((a, b) => DT_KO.compare(String(k(a)), String(k(b))));
+    const m = S.dir === 'desc' ? -1 : 1;
+    const last = c.sortLast ? (r => (c.sortLast(r) ? 1 : 0)) : (() => 0);
+    //  묶음 순서는 그대로 두고 그 안에서만(flat 이면 묶음을 푼다). "늘 끝" 줄은 방향과 상관없이 끝. 같은 값은 원래 순서
+    const g = grouped() ? (r => o.group.of(r)) : (() => '');
+    const gi = new Map(); rows.forEach(x => { const key = g(x.r); if(!gi.has(key)) gi.set(key, gi.size); });
+    return rows.sort((a, b) => (gi.get(g(a.r)) - gi.get(g(b.r))) || (last(a.r) - last(b.r)) || m * cmp(a.r, b.r) || (a.i - b.i)).map(x => x.r);
+  }
+  function head(){
+    return `<div class="dt-row dt-h${o.headCls ? ' ' + o.headCls : ''}" role="row">${cols.map((c, i) => {
+      const cur = S.sort === c.key ? S.dir : null;
+      const inner = c.sort ? sortHeadHtml(c.label || '', cur, ` data-sort="${esc(c.key)}"`) : esc(c.label || '');
+      const rz = split(i) ? `<span class="dt-rz" data-rz="${i}" aria-hidden="true"></span>` : '';
+      return `<span class="${cellCls(c)}" role="columnheader"${c.sort ? ` aria-sort="${sortAria(cur)}"` : ''}>${inner}${c.headHtml || ''}${rz}</span>`;
+    }).join('')}</div>`;
+  }
+  function rowHtml(r){
+    const id = String(o.id(r));
+    const cells = cols.map(c => {
+      const t = txt(c, r);
+      return `<span class="${cellCls(c)}" role="cell"${t ? ` title="${esc(t)}"` : ''}>${c.cell ? c.cell(r) : esc(t)}</span>`;
+    }).join('');
+    const d = o.detail ? o.detail(r) : null;
+    return `<div class="dt-row dt-r${o.rowClass ? ' ' + o.rowClass(r) : ''}" role="row" data-id="${esc(id)}"${o.open ? ' tabindex="0"' : ''}${o.rowAttrs ? ' ' + o.rowAttrs(r) : ''}>${cells}</div>`
+      + (d == null ? '' : `<div class="dt-row dt-full dt-x${o.detailCls ? ' ' + o.detailCls : ''}" role="row" data-x="${esc(id)}" hidden>${d}</div>`);
+  }
+  function body(){
+    let h = '', last = null;
+    const gr = grouped();
+    for(const r of sorted()){
+      if(gr){
+        const g = o.group.of(r);
+        if(g !== last){ last = g; h += `<div class="dt-row dt-full dt-g${o.group.cls ? ' ' + o.group.cls : ''}" role="row" tabindex="0" data-g="${esc(g)}"${o.group.attrs ? ' ' + o.group.attrs(g) : ''}></div>`; }
+      }
+      h += rowHtml(r);
+    }
+    return h + `<div class="dt-row dt-full dt-empty" role="row" hidden></div>`;
+  }
+  const mapRows = () => { byId = new Map(o.rows().map(r => [String(o.id(r)), r])); };
+  //  머리 글자 폭(▲ 자리 포함, 머리와 같은 글꼴). 손 폭의 최소값에도 쓴다
+  const headMeas = c => c.sort ? `<span class="dt-hm sort-h">${esc(c.label || '')}<span class="sort-ar">▲</span></span>` : `<span class="dt-hm">${esc(c.label || '')}</span>`;
+  const stripT = h => { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('.dt-t').forEach(x => x.remove()); return d.innerHTML; };
+  function measure(){
+    px = {}; pxN = {}; hpx = {};
+    measured = !!o.root.offsetParent;
+    if(!measured) return;
+    const all = o.rows();
+    for(const c of cols){
+      hpx[c.key] = c.label ? dtFitWidth(o.root, [headMeas(c)]) : 0;
+      if(!isFit(c)) continue;
+      const v = new Set();
+      if(c.fit && c.fit.values) c.fit.values().forEach(x => v.add(String(x)));
+      all.forEach(r => v.add(txt(c, r)));
+      if(c.fit && c.fit.sample) v.add(c.fit.sample);
+      //  잴 때도 칸과 같은 클래스(c.cls)를 붙인다. 빼면 글꼴 설정(숫자 폭 tabular-nums 등)이 달라 계약기간이 3px 좁게 재졌다(2026-11-17 QA)
+      const hs = [...v].filter(x => x !== '').map(x => `<span class="dt-c${c.cls ? ' ' + c.cls : ''}">${c.fit && c.fit.html ? c.fit.html(x) : esc(x)}</span>`);
+      px[c.key] = dtFitWidth(o.root, hs.concat([headMeas(c)]));
+      //  좁은 창에서 글자를 숨기는 열은 글자 없이 잰 폭(머리 글자는 남는다)
+      if(c.narrow === 'text') pxN[c.key] = dtFitWidth(o.root, hs.map(stripT).concat([headMeas(c)]));
+    }
+  }
+  function apply(){
+    const list = o.root.querySelector('.dt-list'); if(!list) return;
+    const [a, n, t] = templates();
+    list.style.setProperty('--dt-cols', a); list.style.setProperty('--dt-cols-n', n); list.style.setProperty('--dt-cols-t', t);
+    //  손 폭이 내용 폭보다 좁아진 "점만" 열
+    cols.forEach(c => { if(c.narrow === 'text') list.classList.toggle(`dt-dot-${c.key}`, !!S.w[c.key] && S.w[c.key] < fitW(c, px[c.key])); });
+    decor();
+  }
+  const narrowNow = () => { const h = o.root.querySelector('.dt-rz'); return !!h && getComputedStyle(h).pointerEvents === 'none'; };
+  //  머리 높이(스크롤바 자리 머리 띠)와 본문 세로선 위치(켠 표만, 데이터 줄 바탕에만)
+  let bx = [];
+  function decor(){
+    const list = o.root.querySelector('.dt-list'), hd = o.root.querySelector('.dt-h'); if(!list || !hd) return;
+    o.root.style.setProperty('--dt-hh', hd.offsetHeight + 'px');
+    const hb = hd.getBoundingClientRect();
+    bx = [...hd.querySelectorAll('.dt-rz')].map(h => { const b = h.getBoundingClientRect(); return { i: +h.dataset.rz, x: b.left + b.width / 2, el: h }; }).filter(v => v.el.offsetParent);
+    const on = S.vl && !narrowNow() && bx.length;
+    o.root.classList.toggle('dt-vlines', !!on);
+    list.style.setProperty('--dt-vl-img', on ? bx.map(() => 'linear-gradient(var(--vl),var(--vl))').join(',') : 'none');
+    list.style.setProperty('--dt-vl-pos', on ? bx.map(v => `${(v.x - 0.5 - hb.left).toFixed(1)}px 0`).join(',') : '0 0');
+  }
+  const after = el => { if(o.afterRender) try{ o.afterRender(el || o.root); }catch(_){} };
+  //  창 폭이 바뀌면 세로선 자리를, 숨은 채 그려 못 쟀으면 보인 뒤 다시 잰다
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if(!own()) return;
+    if(!measured && o.root.offsetParent){ measure(); apply(); after(); } else decor();
+  }) : null;
+  function render(){
+    o.root.__dtOwner = me;
+    o.root.classList.add('dt');
+    if(o.minHeight) o.root.style.minHeight = o.minHeight + 'px';
+    mapRows();
+    o.root.innerHTML = `<div class="dt-list" role="table" aria-label="${esc(o.label || '')}">${head()}<div class="dt-body" role="rowgroup">${body()}</div></div>`;
+    measure(); apply(); refilter();
+    if(ro){ ro.disconnect(); ro.observe(o.root); }
+  }
+  //  정렬이 바뀌면 머리와 본문만 다시(열 폭, 거르기는 그대로)
+  function rebody(){
+    mapRows();
+    o.root.querySelector('.dt-body').innerHTML = body();
+    o.root.querySelector('.dt-h').outerHTML = head();
+    apply(); refilter();
+  }
+  function refilter(){
+    if(!own()) return;
+    const q = o.find ? String(o.find.value || '').trim().toLowerCase() : '';
+    const gr = grouped();
+    let shown = 0; const gShown = new Map(), gAll = new Map();
+    o.root.querySelectorAll('.dt-r').forEach(el => {
+      const r = byId.get(el.dataset.id); if(r === undefined) return;
+      const hit = (!o.match || !!o.match(r)) && (!q || cols.some(c => c.find && txt(c, r).toLowerCase().includes(q)));
+      const g = gr ? o.group.of(r) : '';
+      gAll.set(g, (gAll.get(g) || 0) + 1);
+      if(hit){ gShown.set(g, (gShown.get(g) || 0) + 1); shown++; }
+      el.hidden = !hit || (gr && S.fold.has(g));
+      const x = el.nextElementSibling;
+      if(x && x.classList.contains('dt-x')) x.hidden = el.hidden || el.getAttribute('aria-expanded') !== 'true';
+    });
+    o.root.querySelectorAll('.dt-g').forEach(el => {
+      const g = el.dataset.g, n = gShown.get(g) || 0, f = S.fold.has(g);
+      el.hidden = !n; el.setAttribute('aria-expanded', f ? 'false' : 'true');
+      el.innerHTML = `<span class="dt-car" aria-hidden="true">${f ? '▸' : '▾'}</span>${o.group.head(g, n, gAll.get(g) || 0)}`;
+    });
+    const em = o.root.querySelector('.dt-empty');
+    if(em){
+      em.hidden = shown > 0;
+      if(!shown) em.innerHTML = `<span role="cell">${typeof o.empty === 'function' ? o.empty() : esc(o.empty || '')}</span>`;
+    }
+    if(o.onCount) o.onCount(shown, byId.size);
+    after();
+  }
+  //  줄 하나만 다시(추가 단추가 "✓ 내 과제"로 등). 숨김과 펼침은 그대로, 다른 줄 노드도 그대로
+  function update(id){
+    if(!own()) return null;
+    const key = String(id);
+    const old = [...o.root.querySelectorAll('.dt-r')].find(el => el.dataset.id === key); if(!old) return null;
+    mapRows();
+    const r = byId.get(key); if(r === undefined) return null;
+    const ox = old.nextElementSibling && old.nextElementSibling.classList.contains('dt-x') ? old.nextElementSibling : null;
+    const tpl = document.createElement('div'); tpl.innerHTML = rowHtml(r);
+    const el = tpl.firstElementChild, x = el.nextElementSibling;
+    el.hidden = old.hidden;
+    if(x) x.hidden = el.hidden || el.getAttribute('aria-expanded') !== 'true';
+    const focused = document.activeElement === old;
+    old.replaceWith(el);
+    if(ox){ if(x) ox.replaceWith(x); else ox.remove(); } else if(x) el.after(x);
+    if(focused) try{ el.focus({ preventScroll: true }); }catch(_){}
+    after(el);
+    return el;
+  }
+  /* 경계 끌기: 왼쪽 열이 d 만큼 넓어지면 오른쪽 열이 d 만큼 좁아져 두 열 합과 다른 열은 그대로다(가로 스크롤이 생기지 않는다).
+     흡수 열은 fr 로 두고 상대 열만 px 로 박는다. 최소: 흡수 열 max(120, 머리 + 16), 글자 열 max(머리 + 16, 64)(내용이 더 짧으면 내용 폭),
+     점만 남길 수 있는 열 = 점 폭(내용 폭 아래면 점만 보인다) */
+  let rz = null;
+  const minOf = c => {
+    const h = Math.ceil(hpx[c.key] || 0);
+    if(c.grow) return Math.max(DT_GROW_MIN, h + 16);
+    const t = Math.max(64, h + 16);
+    if(isFit(c)) return c.narrow === 'text' ? Math.max(h, fitW(c, pxN[c.key])) : Math.min(fitW(c, px[c.key]), t);
+    return t;
+  };
+  function guide(){
+    const r = o.root.getBoundingClientRect(), b = rz.el.getBoundingClientRect(), g = rz.guide.style;
+    g.left = (b.left + b.width / 2 - 1 - r.left - o.root.clientLeft + o.root.scrollLeft) + 'px';
+    g.top = o.root.scrollTop + 'px'; g.height = o.root.clientHeight + 'px';
+  }
+  function startRz(i, ev, el){
+    const hc = o.root.querySelector('.dt-h').children, L = cols[i], R = cols[i + 1];
+    const l0 = hc[i].getBoundingClientRect().width, r0 = hc[i + 1].getBoundingClientRect().width;
+    rz = { L, R, l0, r0, x0: ev.clientX, lo: Math.min(0, minOf(L) - l0), hi: Math.max(0, r0 - minOf(R)), el, pid: ev.pointerId };
+    el.classList.add('on'); document.body.classList.add('dt-resizing');
+    rz.guide = document.createElement('div'); rz.guide.className = 'dt-guide'; rz.guide.setAttribute('aria-hidden', 'true');
+    o.root.appendChild(rz.guide); guide();
+  }
+  //  본문 세로선 근처(±4px)도 잡는 자리(세로선을 켠 넓은 창만)
+  const nearAt = x => (S.vl && !narrowNow() ? bx.find(v => Math.abs(v.x - x) <= 4) : null);
+  o.root.addEventListener('pointerdown', ev => {
+    if(!own() || ev.button !== 0 || rz) return;
+    const h = ev.target.closest('.dt-rz');
+    if(h){ ev.preventDefault(); ev.stopPropagation(); startRz(+h.dataset.rz, ev, h); return; }
+    if(!ev.target.closest('.dt-r')) return;
+    const n = nearAt(ev.clientX); if(!n) return;
+    ev.preventDefault(); ev.stopPropagation(); startRz(n.i, ev, n.el);
+  }, true);
+  o.root.addEventListener('pointermove', ev => {
+    if(rz || !own() || !S.vl) return;
+    const n = ev.target.closest && ev.target.closest('.dt-r') ? nearAt(ev.clientX) : null;
+    o.root.classList.toggle('dt-near', !!n); o.root.classList.toggle('dt-near-hit', !!n);
+    o.root.querySelectorAll('.dt-rz.near').forEach(x => { if(!n || x !== n.el) x.classList.remove('near'); });
+    if(n) n.el.classList.add('near');
+  });
+  o.root.addEventListener('pointerleave', () => { o.root.classList.remove('dt-near', 'dt-near-hit'); o.root.querySelectorAll('.dt-rz.near').forEach(x => x.classList.remove('near')); });
+  document.addEventListener('pointermove', ev => {
+    if(!rz || ev.pointerId !== rz.pid) return;
+    const d = Math.round(Math.min(rz.hi, Math.max(rz.lo, ev.clientX - rz.x0)));
+    if(!rz.L.grow) S.w[rz.L.key] = rz.l0 + d;
+    if(!rz.R.grow) S.w[rz.R.key] = rz.r0 - d;
+    apply(); guide();
+  });
+  const rzEnd = ev => {
+    if(!rz || ev.pointerId !== rz.pid) return;
+    rz.el.classList.remove('on'); rz.guide.remove(); document.body.classList.remove('dt-resizing'); rz = null;
+    after();   // 이름 칸 폭이 바뀌었으면 두 줄 맞춤을 다시
+  };
+  document.addEventListener('pointerup', rzEnd); document.addEventListener('pointercancel', rzEnd);
+  o.root.addEventListener('dblclick', ev => {
+    if(!own()) return;
+    const h = ev.target.closest('.dt-rz') || (ev.target.closest('.dt-r') && (nearAt(ev.clientX) || {}).el); if(!h) return;
+    const i = +h.dataset.rz; delete S.w[cols[i].key]; delete S.w[cols[i + 1].key]; apply(); after();
+  });
+  o.root.addEventListener('click', ev => {
+    if(!own() || ev.target.closest('.dt-rz')) return;
+    const b = ev.target.closest('.dt-h .sort-h[data-sort]');
+    if(b){
+      const k = b.dataset.sort, c = cols.find(x => x.key === k) || {};
+      const next = sortNext(S.sort === k ? S.dir : null, c.sortFirst || 'asc');
+      S.sort = next ? k : null; S.dir = next;
+      rebody();
+      const nb = [...o.root.querySelectorAll('.dt-h .sort-h[data-sort]')].find(x => x.dataset.sort === k);
+      if(nb) try{ nb.focus({ preventScroll: true }); }catch(_){}
+      return;
+    }
+    const g = ev.target.closest('.dt-g');
+    if(g){ const k = g.dataset.g; if(S.fold.has(k)) S.fold.delete(k); else S.fold.add(k); refilter(); return; }
+    const r = ev.target.closest('.dt-r');
+    if(r && o.open && !ev.target.closest('button,a,input,select,textarea,label')) o.open(r.dataset.id, r);
+  });
+  //  키보드(D11): 줄과 묶음 머리는 Enter, Space 로 펼침과 접기. 표 안 화살표 이동(role=grid)은 하지 않는다
+  o.root.addEventListener('keydown', ev => {
+    if(!own() || ev.isComposing || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    const g = ev.target.closest('.dt-g');
+    if(g && ev.target === g){ ev.preventDefault(); g.click(); return; }
+    const r = ev.target.closest('.dt-r');
+    if(r && ev.target === r && o.open){ ev.preventDefault(); o.open(r.dataset.id, r); }
+  });
+  return {
+    render, refilter, update,
+    remeasure: () => { if(!own()) return; measure(); apply(); after(); },
+    reset: () => { S.w = {}; S.sort = null; S.dir = null; if(ownFold) S.fold.clear(); },
+    setVlines: b => { S.vl = !!b; if(own()) decor(); },
+    state: S,
+  };
+}
 function offSectionOf(c){ return offTrim(c.section) || '구분 없음'; }
 // 필터 셀렉트 하나 읽기: 값(v)은 번호, 글자(t)는 고른 옵션의 이름이다.
 //   ★ 판정은 번호(customerId·sectionId)로 하고 이름(customer·section)은 추출 정보줄에만 쓴다.
@@ -14840,21 +15198,73 @@ const caOpen = new Set();          // 펼친 줄(공식 과제 id). 창을 열 �
 const caActHtml = (id, have) => have
   ? `<span class="ca-have">✓ 내 과제</span>`
   : `<button type="button" class="btn sm primary" data-caadd="${esc(id)}">추가</button>`;
-// 표 한 줄 + 그 아래 펼침. 표에 보이는 값은 펼침에서 다시 적지 않는다(좁은 폭에서 숨은 열의 값만 펼침에 나온다, CSS @container).
-function caRowHtml(c){
-  const have = catIsSubscribed(c.id), open = caOpen.has(c.id), id = esc(c.id), nm = esc(c.name);
-  const k = offStatusKind(c.statusId), st = offTrim(c.status), cust = offTrim(c.customer), ctr = offTrim(c.contractName),
-        pn = offTrim(c.projectName), per = offPeriod(c);
+/* 표는 공용 표(dtCreate) 둘이 #caList 하나를 번갈아 쓴다: 과제 추가 모드(caAddTable)와 보기 모드(caWatchTable, CAW.on).
+   ★ 거르기(찾기, 발주처, 구분, 상태 체크, 보기 모드의 참여자와 일정 없는 과제 숨김)는 caRefilter 로 줄의 hidden 만 바꾼다(D9).
+     카탈로그나 코드표가 바뀌면 renderCaList 로 다시 그린다. 정렬과 손 폭은 창을 열 때 reset()(D4, D7), 접힘(caCollapsed)은 지금처럼 세션 동안 남는다.
+   ★ 기존 클래스(.ca-grid .ca-r .ca-g .ca-h .ca-c-* .ca-act .ca-x, data-caid, data-casec)는 줄과 칸에 함께 붙인다(D12, 시험과 실DB 루프의 질의). */
+let __caShown = null;              // 지금 #caList 에 그린 표: 'add' | 'watch' | null(안내 글)
+let __caF = null;                  // 과제 추가 모드 거르기 조건(catalogFilters). 거를 때마다 한 번 읽는다
+let __caRows = [];                 // 과제 추가 모드 줄(dbCatalog 를 offGroups 순서로 편 것)
+const __caSec = new Map();         // 공식 과제 → 묶음 이름(offGroups 의 구분 이름)
+//  상태 칸(점 + 글자). 글자(.dt-t)는 좁은 창과 손 폭이 내용 폭보다 좁을 때 숨는다
+const caStHtml = (k, t) => `<span class="off-st ${k}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="ca-stx dt-t">${esc(t)}</span></span>`;
+//  상태 정렬 = 코드표 순서(offStatuses), 코드표에 없는 상태는 그 뒤, 상태 없음은 맨 끝
+function caStOrder(c){
+  const id = codeIdOf(c.statusId); if(id == null) return 1e9;
+  const i = (offStatuses || []).findIndex(s => String(codeIdOf(s.id)) === String(id));
+  return i < 0 ? (offStatuses || []).length : i;
+}
+//  과제 추가 모드와 보기 모드가 함께 쓰는 열. g(r) = 그 줄의 공식 과제
+function caColsCommon(g){
+  let fitK = new Map();   // 잴 상태 이름 → 점 종류(fit.values 가 잴 때마다 다시 만든다)
+  return {
+    nm: (fr) => ({ key: 'nm', label: '통상명칭', headHtml: '<span class="ca-h-narrow"> / 발주처</span>', w: { fr }, grow: true, cls: 'ca-nmcell', sort: 'text',
+      text: r => offTrim(g(r).name),
+      cell: r => { const c = g(r), nm = esc(c.name); return `<span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span><span class="ca-sub-cust">${esc(offTrim(c.customer) || '-')}</span>`; } }),
+    cust: (o) => Object.assign({ key: 'cust', label: '발주처', w: { fr: 1 }, cls: 'ca-c ca-c-cust', sort: 'text',
+      text: r => offTrim(g(r).customer), cell: r => esc(offTrim(g(r).customer) || '-') }, o),
+    st: () => ({ key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide', cls: 'ca-c ca-c-st',
+      text: r => offTrim(g(r).status) || '미정',
+      cell: r => caStHtml(offStatusKind(g(r).statusId), offTrim(g(r).status) || '-'),
+      fit: { values: () => { fitK = new Map(offStatusFitNames().map(o => [o.t, o.k])); return [...fitK.keys()]; }, html: v => caStHtml(fitK.get(v) || 'p0', v) },
+      sort: { key: r => caStOrder(g(r)) } }),
+  };
+}
+const caGroupHead = (k, n) => `<span role="cell">${esc(k)}</span><span class="ca-g-n">${n}건</span>`;
+let __caT = null;
+function caAddTable(){
+  if(__caT) return __caT;
+  const C = caColsCommon(c => c);
+  __caT = dtCreate({
+    root: document.getElementById('caList'), label: '공식 과제 목록', headCls: 'ca-grid ca-h',
+    rows: () => __caRows, id: c => c.id, match: c => offMatches(c, __caF || catalogFilters('caSearch', 'caCustomer', 'caSection')),
+    group: { of: c => __caSec.get(c) || offSectionOf(c), head: caGroupHead, fold: caCollapsed, cls: 'ca-g', attrs: k => `data-casec="${esc(k)}"` },
+    rowClass: c => 'ca-grid ca-r' + (catIsSubscribed(c.id) ? ' have' : ''),
+    rowAttrs: c => `data-caid="${esc(c.id)}" aria-expanded="${caOpen.has(c.id) ? 'true' : 'false'}"`,
+    detail: caDetailHtml, detailCls: 'ca-x',
+    open: (id, el) => caToggleRow(el),
+    empty: () => !dbOnline ? '서버에 연결되지 않아 공식 과제를 불러올 수 없습니다.' : (dbCatalog.length ? '조건에 맞는 공식 과제가 없습니다.' : '등록된 공식 과제가 없습니다.'),
+    onCount: (n, all) => { const cnt = document.getElementById('caCount'); if(cnt) cnt.textContent = all ? `${n} / ${all}건` : ''; },
+    afterRender: el => catFitNames(el),
+    cols: [
+      C.nm(1.7),
+      { key: 'ctr', label: '계약명', w: { fr: 1.1 }, narrow: 'hide', cls: 'ca-c ca-c-ctr', sort: 'text', text: c => offTrim(c.contractName), cell: c => esc(offTrim(c.contractName) || '-') },
+      C.cust({ tiny: 'hide' }),
+      C.st(),
+      //  계약기간: offPeriod 모양(YYYY-MM-DD ~ YYYY-MM-DD) 견본으로 잰다. 처음 누르면 최근 시작 순, 시작일이 없는 과제는 어느 방향이든 끝
+      { key: 'per', label: '계약기간', w: 'fit', narrow: 'hide', cls: 'ca-c ca-c-per', fit: { sample: '0000-00-00 ~ 0000-00-00' },
+        text: c => offPeriod(c) || '미정', sort: { key: c => offDate(c.startDate) }, sortFirst: 'desc', sortLast: c => !offDate(c.startDate) },
+      { key: 'act', label: '', w: '74px', end: true, sep: true, cls: 'ca-act', cell: c => caActHtml(c.id, catIsSubscribed(c.id)) },
+    ],
+  });
+  return __caT;
+}
+function caTable(){ return CAW.on ? caWatchTable() : caAddTable(); }
+// 펼침(표 한 줄 아래). 표에 보이는 값은 펼침에서 다시 적지 않는다(좁은 폭에서 숨은 열의 값만 펼침에 나온다, CSS @container).
+function caDetailHtml(c){
+  const st = offTrim(c.status), cust = offTrim(c.customer), ctr = offTrim(c.contractName), pn = offTrim(c.projectName), per = offPeriod(c);
   const v = s => s ? esc(s) : '미정';
-  return `<div class="ca-grid ca-r${have ? ' have' : ''}" role="row" tabindex="0" data-caid="${id}" aria-expanded="${open ? 'true' : 'false'}">`
-    + `<span class="ca-nmcell" role="cell"><span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span><span class="ca-sub-cust">${esc(cust || '-')}</span></span>`
-    + `<span class="ca-c ca-c-ctr" role="cell" title="${esc(ctr)}">${esc(ctr || '-')}</span>`
-    + `<span class="ca-c ca-c-cust" role="cell" title="${esc(cust)}">${esc(cust || '-')}</span>`
-    + `<span class="ca-c ca-c-st" role="cell" title="${esc(st || '미정')}"><span class="off-st ${k}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="ca-stx">${esc(st || '-')}</span></span></span>`
-    + `<span class="ca-c ca-c-per" role="cell">${per ? esc(per) : '미정'}</span>`
-    + `<span class="ca-act" role="cell">${caActHtml(c.id, have)}</span>`
-    + `</div>`
-    + `<div class="ca-x" role="row" data-cax="${id}"${open ? '' : ' hidden'}><dl role="cell">`
+  return `<dl role="cell">`
     +   `<dt>사업명</dt><dd>${v(pn)}</dd>`
     +   `<dt class="x-ctr">계약명</dt><dd class="x-ctr">${v(ctr)}</dd>`
     +   `<dt class="x-cust">발주처</dt><dd class="x-cust">${v(cust)}</dd>`
@@ -14862,51 +15272,49 @@ function caRowHtml(c){
     +   `<dt class="x-per">계약기간</dt><dd class="x-per">${per ? esc(per) : '미정'}</dd>`
     +   `<dt>개발시작</dt><dd>${c.devStartDate ? esc(offDate(c.devStartDate)) : '미정'}</dd>`
     +   `<dt>개발종료</dt><dd>${c.devEndDate ? esc(offDate(c.devEndDate)) : '미정'}</dd>`
-    + `</dl></div>`;
+    + `</dl>`;
 }
-// 표 그리기. keepScroll = 그룹 접기처럼 같은 결과를 다시 그릴 때 스크롤 자리를 지킨다.
+//  표 대신 안내 글(연결 안 됨, 등록된 과제 없음, 보기 모드의 읽는 중과 실패)
+function caNote(box, html){
+  dtDetach(box); __caShown = null;
+  box.setAttribute('role', 'group');
+  box.innerHTML = `<div class="ca-empty">${html}</div>`;
+}
+// 표 그리기(카탈로그, 코드표, 모드가 바뀌었을 때). keepScroll = 같은 결과를 다시 그릴 때 스크롤 자리를 지킨다.
 //   빈 상태는 공식 과제 화면과 같은 세 갈래다(연결 안 됨 / 조건에 맞는 과제 없음 / 등록된 과제 없음). '못 읽었다'와 '없다'를 섞지 않는다.
+//   카탈로그가 비었으면 표 없이 글만, 걸러서 0건이면 표의 빈 줄(머리와 열 폭은 그대로)이다.
 function renderCaList(keepScroll){
   const box = document.getElementById('caList'); if(!box) return;
   const keep = keepScroll ? box.scrollTop : 0;
-  if(CAW.on){ renderCaWatchList(box, keep); return; }   // 다른 과제 보기(보기 모드). 아래는 과제 추가 모드 그대로
-  const f = catalogFilters('caSearch', 'caCustomer', 'caSection');
-  const all = dbCatalog, list = all.filter(c => offMatches(c, f));
-  const cnt = document.getElementById('caCount'); if(cnt) cnt.textContent = all.length ? `${list.length} / ${all.length}건` : '';
-  box.setAttribute('role', list.length ? 'table' : 'group');
-  if(!list.length){
-    box.innerHTML = `<div class="ca-empty">${!dbOnline ? '서버에 연결되지 않아 공식 과제를 불러올 수 없습니다.'
-      : (all.length ? '조건에 맞는 공식 과제가 없습니다.' : '등록된 공식 과제가 없습니다.')}</div>`;
+  if(CAW.on){ renderCaWatchList(box, keep); return; }   // 다른 과제 보기(보기 모드). 아래는 과제 추가 모드
+  if(!dbCatalog.length){
+    const cnt = document.getElementById('caCount'); if(cnt) cnt.textContent = '';
+    caNote(box, !dbOnline ? '서버에 연결되지 않아 공식 과제를 불러올 수 없습니다.' : '등록된 공식 과제가 없습니다.');
     return;
   }
-  let html = `<div class="ca-grid ca-h" role="row"><span role="columnheader">통상명칭<span class="ca-h-narrow"> / 발주처</span></span>`
-    + `<span class="ca-c-ctr" role="columnheader">계약명</span><span class="ca-c-cust" role="columnheader">발주처</span>`
-    + `<span class="ca-c-st" role="columnheader">상태</span><span class="ca-c-per" role="columnheader">계약기간</span><span role="columnheader"></span></div>`;
-  for(const [sec, rows] of offGroups(list)){
-    const col = caCollapsed.has(sec);
-    html += `<div class="ca-g" role="row" tabindex="0" data-casec="${esc(sec)}" aria-expanded="${col ? 'false' : 'true'}">`
-      + `<span class="ca-caret" aria-hidden="true">${col ? '▸' : '▾'}</span><span role="cell">${esc(sec)}</span><span class="ca-g-n">${rows.length}건</span></div>`;
-    if(!col) html += rows.map(caRowHtml).join('');
-  }
-  box.innerHTML = html;
+  __caF = catalogFilters('caSearch', 'caCustomer', 'caSection');
+  __caRows = []; __caSec.clear();
+  for(const [sec, rows] of offGroups(dbCatalog)) rows.forEach(c => { __caRows.push(c); __caSec.set(c, sec); });
+  box.setAttribute('role', 'group');   // 표 역할은 안쪽 .dt-list 가 진다
+  caAddTable().render(); __caShown = 'add';
   box.scrollTop = keep;
-  caFitCols();
-  catFitNames(box);
 }
-function caToggleGroup(sec){
-  if(caCollapsed.has(sec)) caCollapsed.delete(sec); else caCollapsed.add(sec);
-  renderCaList(true);
-  const box = document.getElementById('caList');
-  const g = box ? [...box.querySelectorAll('.ca-g')].find(x => x.dataset.casec === sec) : null;
-  if(g) try{ g.focus({ preventScroll: true }); }catch(_){}
+//  거르기만 바뀌었을 때(찾기, 발주처, 구분, 상태 체크, 참여자, 일정 없는 과제 숨김): 줄의 hidden 만 바꾼다(D9). 표가 없으면 그린다
+function caRefilter(){
+  const want = CAW.on ? 'watch' : 'add';
+  if(__caShown !== want){ renderCaList(true); return; }
+  if(CAW.on){ caWatchPrep(); caWatchTable().refilter(); caWatchHitsSync(); return; }
+  __caF = catalogFilters('caSearch', 'caCustomer', 'caSection');
+  caAddTable().refilter();
 }
 //  줄 펼침: 그 줄 아래 펼침만 숨기고 보인다(다시 그리지 않는다)
 function caToggleRow(r){
+  if(!r) return;
   const id = r.dataset.caid, x = r.nextElementSibling;
   const on = !caOpen.has(id);
   if(on) caOpen.add(id); else caOpen.delete(id);
-  if(x && x.dataset.cax === id) x.hidden = !on;
   r.setAttribute('aria-expanded', on ? 'true' : 'false');
+  if(x && x.classList.contains('dt-x') && x.dataset.x === id) x.hidden = !on;
 }
 function caSetTab(t){
   const own = (t === 'own');
@@ -14929,6 +15337,7 @@ function openCatAdd(tab){
   caModeSet(watch);
   __caAdded = 0; $('#caAdded').textContent = '';
   $('#caSearch').value = ''; caOpen.clear();
+  caAddTable().reset(); caWatchTable().reset();   // 손 폭과 정렬은 기억하지 않는다(창을 열 때마다 기본, D4 D7)
   fillCatalogFilterSelects('caCustomer', 'caSection'); caFillStatus();
   renderCaList();
   $('#caName').value = ''; $('#caDesc').value = '';
@@ -14952,13 +15361,9 @@ function catAddOfficial(id){
   renderAll(); try{ renderCatModal(); }catch(_){}
   __caAdded++;
   { const s = document.getElementById('caAdded'); if(s) s.textContent = `이번에 ${__caAdded}개 추가`; }
-  const box = document.getElementById('caList');
-  const row = box ? [...box.querySelectorAll('.ca-r')].find(r => r.dataset.caid === id) : null;
-  if(row){
-    row.classList.add('have');
-    const a = row.querySelector('.ca-act'); if(a) a.innerHTML = caActHtml(id, true);
-    try{ row.focus({ preventScroll: true }); }catch(_){}   // 누른 버튼이 사라졌으니 포커스는 그 줄로(body 로 떨어지지 않게)
-  }
+  //  그 줄만 다시(.have 와 "✓ 내 과제"). 다른 줄과 스크롤 자리는 그대로
+  const row = __caShown === 'add' ? caAddTable().update(id) : null;
+  if(row) try{ row.focus({ preventScroll: true }); }catch(_){}   // 누른 버튼이 사라졌으니 포커스는 그 줄로(body 로 떨어지지 않게)
   toast(`'${src.name}'을(를) 내 캘린더에 추가했습니다`, 'success');
   return true;
 }
@@ -15349,6 +15754,8 @@ window.__applyCodes = function(sectionsJson, statusesJson, roomsJson){
     }
   }catch(_){}
   try{ const rp = document.getElementById('relinkPickModal'); if(rp && !rp.classList.contains('hidden')){ rlpFillSelects(); renderRlpList(); } }catch(_){}
+  //  과제 추가 창: 상태 이름이 바뀌면 상태 체크와 표를 다시(상태 칸 폭을 코드표로 다시 잰다)
+  try{ const am = document.getElementById('catAddModal'); if(am && !am.classList.contains('hidden')){ fillCatalogFilterSelects('caCustomer', 'caSection'); caFillStatus(); renderCaList(true); } }catch(_){}
 };
 // 발주처 = 마스터 + 현재 목록에 실제로 쓰인 값 + 편집 중인 값의 합집합(FK가 살아 있는 값이 사라지지 않게)
 //   ★ 옵션 값은 발주처 번호, 글자는 이름이다(CODE-TABLE-IDS §4). cur 는 번호다.
@@ -16598,43 +17005,56 @@ function rlUpdateSummary(){
 function rlPickedMeta(tgt){
   return [offTrim(tgt.customer), offTrim(tgt.contractName)].filter(Boolean).join(', ');
 }
+/* 표는 공용 표(dtCreate, docs/DATA-TABLE.md 3단계 T5). 열: 일반 과제(흡수), 사용 중(내용 폭), 연결할 공식 과제. 정렬 없음.
+   좁을 때(표 칸 520px 미만. 옛 화면 폭 560px 경계에서 창 안쪽 여백 20px 씩을 뺀 값) 머리를 숨기고 연결 칸을 둘째 줄로 내린다(CSS #rlList). */
+let __rlCats = [];   // 연결할 일반 과제(그릴 때 정한다)
+let __rlT = null;
+function rlTable(){
+  if(__rlT) return __rlT;
+  __rlT = dtCreate({
+    root: document.getElementById('rlList'), label: '공식 과제로 연결', headCls: 'rl-hrow',
+    rows: () => __rlCats, id: c => c.id, empty: '연결할 일반 과제가 없습니다.',
+    rowClass: () => 'rl-row', rowAttrs: c => `data-cat="${esc(c.id)}"`,
+    cols: [
+      { key: 'nm', label: '일반 과제', w: { fr: 1.2 }, grow: true, cls: 'rl-c-nm', text: c => c.name,
+        cell: c => `<span class="rl-nm"><i class="rl-sw" aria-hidden="true" style="background:${validColor(c.color)}"></i><span>${esc(c.name)}</span></span>` },
+      { key: 'n', label: '사용 중', w: 'fit', cls: 'rl-c-n', fit: { html: v => `<span class="rl-n">${esc(v)}</span>`, sample: '사용 000건' },
+        text: c => { const n = rlUsageCount(c.id); return n ? n + '건' : '사용 0건'; },
+        cell: c => { const n = rlUsageCount(c.id); return `<span class="rl-n${n ? '' : ' rl-mut'}">${n ? n + '건' : '사용 0건'}</span>`; } },
+      { key: 'to', label: '연결할 공식 과제', w: { fr: 1.4 }, cls: 'rl-c-to', cell: c => `<span class="rl-cell">${rlCellHtml(c)}</span>` },
+    ],
+  });
+  return __rlT;
+}
+//  연결할 공식 과제 칸: 고른 뒤에는 배지 + 해제, 아직이면 선택 단추(서버 미연결이면 대상 목록이 없어 비활성)
+function rlCellHtml(c){
+  const to = rlPick.get(c.id);
+  const tgt = to ? (dbCatalogById(to) || catById(to)) : null;   // 온라인 카탈로그 우선, 이미 편입된 것 폴백
+  if(tgt){
+    const meta = rlPickedMeta(tgt);
+    return `<span class="rl-picked" title="${esc(tgt.name + (meta ? ', ' + meta : ''))}">`
+      + `<span class="rl-picked-nm">${esc(tgt.name)}</span>`
+      + (meta ? `<span class="rl-picked-meta">${esc(meta)}</span>` : '')
+      + `<button type="button" class="lnk rl-clear" data-rlclear="${esc(c.id)}">해제</button></span>`;
+  }
+  // 미선택 = '개인으로 유지'(기본)
+  return `<button type="button" class="btn sm rl-pickbtn" data-rlpick="${esc(c.id)}" aria-label="${esc(c.name)}에 연결할 공식 과제 선택"${dbCatalog.length ? '' : ' disabled'}>공식 과제 선택…</button>`;
+}
 function renderRelink(){
   const box = document.getElementById('rlList'); if(!box) return;
-  // 재연결 대상(왼쪽 행)은 '개인 과제'만 — DB 과제를 다른 DB 과제로 옮길 일은 없다(관리 UI 소유 판별).
+  // 재연결 대상(왼쪽 행)은 '개인 과제'만. DB 과제를 다른 DB 과제로 옮길 일은 없다(관리 UI 소유 판별).
   //   ★ 기본 과제(휴가, 기타)도 뺀다(DEFAULT-TASKS §4.4). 늘 있어야 하는 내 과제라 공식 과제로 갈아탈 대상이 아니다.
-  const cats = (state.categories || []).filter(c => !isOfficialCat(c) && !isDefaultTask(c));
-  if(!cats.length){
+  __rlCats = (state.categories || []).filter(c => !isOfficialCat(c) && !isDefaultTask(c));
+  if(!__rlCats.length){
+    dtDetach(box);
     box.innerHTML = `<div class="rl-empty">연결할 일반 과제가 없습니다.</div>`;
     rlUpdateSummary(); return;
   }
-  const none = !dbCatalog.length;
-  let html = `<div class="rl-hrow"><span class="rl-h">일반 과제</span><span class="rl-h">사용 중</span><span class="rl-h">연결할 공식 과제</span></div>`;
-  for(const c of cats){
-    const n = rlUsageCount(c.id);
-    const to = rlPick.get(c.id);
-    const tgt = to ? (dbCatalogById(to) || catById(to)) : null;   // 온라인 카탈로그 우선, 이미 편입된 것 폴백
-    let cell;
-    if(tgt){
-      const meta = rlPickedMeta(tgt);
-      cell = `<span class="rl-picked" title="${esc(tgt.name + (meta ? ', ' + meta : ''))}">`
-        + `<span class="rl-picked-nm">${esc(tgt.name)}</span>`
-        + (meta ? `<span class="rl-picked-meta">${esc(meta)}</span>` : '')
-        + `<button type="button" class="lnk rl-clear" data-rlclear="${esc(c.id)}">해제</button></span>`;
-    }else{
-      // 미선택 = '개인으로 유지'(기본). 서버 미연결이면 대상 목록이 없어 버튼 비활성.
-      cell = `<button type="button" class="btn sm rl-pickbtn" data-rlpick="${esc(c.id)}" aria-label="${esc(c.name)}에 연결할 공식 과제 선택"${none ? ' disabled' : ''}>공식 과제 선택…</button>`;
-    }
-    html += `<div class="rl-row" data-cat="${esc(c.id)}">`
-      + `<span class="rl-nm"><i class="rl-sw" aria-hidden="true" style="background:${validColor(c.color)}"></i><span>${esc(c.name)}</span></span>`
-      + `<span class="rl-n${n ? '' : ' rl-mut'}">${n ? n + '건' : '사용 0건'}</span>`
-      + `<span class="rl-cell">${cell}</span>`
-      + `</div>`;
-  }
-  // 목록이 빈 이유를 나눠서 말한다 — 연결이 끊긴 것(캐시가 없어 흔한 경우)과 DB에 아무것도 없는 것은 다른 사실이다.
-  if(none) html += !dbOnline
+  rlTable().render();
+  // 목록이 빈 이유를 나눠서 말한다. 연결이 끊긴 것(캐시가 없어 흔한 경우)과 DB에 아무것도 없는 것은 다른 사실이다.
+  if(!dbCatalog.length) box.insertAdjacentHTML('beforeend', !dbOnline
     ? `<div class="rl-empty"><b>서버 연결이 필요합니다.</b><br>공식 과제 목록을 불러오지 못해 연결할 대상이 없습니다. 설정의 '과제 DB'에서 <b>지금 새로고침</b> 후 다시 열어 주세요.</div>`
-    : `<div class="rl-empty">등록된 공식 과제가 없습니다. 공식 과제를 먼저 등록해 주세요.</div>`;
-  box.innerHTML = html;
+    : `<div class="rl-empty">등록된 공식 과제가 없습니다. 공식 과제를 먼저 등록해 주세요.</div>`);
   rlUpdateSummary();
 }
 function rlClearPick(catId){
@@ -16644,8 +17064,10 @@ function rlClearPick(catId){
 function openRelinkModal(){
   rlPick.clear();         // 열 때마다 깨끗한 선택 상태(콤보가 기본값으로 리셋되던 것과 동일)
   rlpFor = null;
+  rlTable().reset();   // 손 폭은 기억하지 않는다(D4)
   renderRelink();
   openModal('#relinkModal');
+  rlTable().remeasure();   // 위 renderRelink 는 창이 숨은 채라 사용 중 칸을 재지 못했다
 }
 
 /* ---------- 재연결 대상 선택 팝업 — 카탈로그(#officialModal)의 검색·필터·그룹 로직 재사용 ----------
@@ -20653,36 +21075,30 @@ function bind(){
     });
     tablistRoving('#caTabs', '[role="tab"]', b => caSetTab(b.dataset.catab === 'own' ? 'own' : 'off'));
   }
-  $('#caSearch').addEventListener('input', () => renderCaList());
+  $('#caSearch').addEventListener('input', () => caRefilter());
   $('#caSearch').addEventListener('keydown', ev => {
     if(ev.key !== 'ArrowDown') return;
-    const f = document.querySelector('#caList .ca-g, #caList .ca-r'); if(f){ ev.preventDefault(); f.focus(); }
+    const f = document.querySelector('#caList .ca-g:not([hidden]), #caList .ca-r:not([hidden])'); if(f){ ev.preventDefault(); f.focus(); }   // 걸러 숨은 줄은 건너뛴다
   });
-  ['#caCustomer', '#caSection'].forEach(sel => $(sel).addEventListener('change', () => renderCaList()));
-  //  상태 체크박스: 기억은 관리 화면, 재연결 고르기와 한 벌(offStToggle). 이 표는 여기서 다시 그린다.
+  ['#caCustomer', '#caSection'].forEach(sel => $(sel).addEventListener('change', () => caRefilter()));
+  //  상태 체크박스: 기억은 관리 화면, 재연결 고르기와 한 벌(offStToggle). 이 표는 여기서 다시 거른다(줄의 hidden 만).
   $('#caStChecks').addEventListener('change', ev => {
     const i = ev.target.closest && ev.target.closest('[data-offst]'); if(!i) return;
-    if(CAW.on){ const off = caStOffSet(); if(i.checked) off.delete(i.dataset.offst); else off.add(i.dataset.offst); renderCaList(); return; }   // 보기 모드: 이 창 안에서만 센다
-    offStToggle(i.dataset.offst, i.checked); renderCaList();
+    if(CAW.on){ const off = caStOffSet(); if(i.checked) off.delete(i.dataset.offst); else off.add(i.dataset.offst); caRefilter(); return; }   // 보기 모드: 이 창 안에서만 센다
+    offStToggle(i.dataset.offst, i.checked); caRefilter();
   });
   //  보기 모드의 것(참여자 고르기, 일정 없는 과제 숨김). 과제 추가 모드에서는 보이지 않아 눌릴 일이 없다. 열 머리 정렬은 아래 표 누름에서
   $('#caWho').addEventListener('click', ev => { ev.preventDefault(); caWhoOpen($('#caWho')); });
-  $('#caOnlyAct').addEventListener('change', ev => { CAW.onlyAct = !!ev.target.checked; renderCaList(); });
+  $('#caOnlyAct').addEventListener('change', ev => { CAW.onlyAct = !!ev.target.checked; caRefilter(); });
   { const box = $('#caList');
     box.addEventListener('click', ev => {
       const ab = ev.target.closest('[data-caadd]'); if(ab){ catAddOfficial(ab.dataset.caadd); return; }
-      //  보기 모드 "최근 활동" 열 머리: 누를 때마다 최근 순 → 오래된 순 → 기본 순서. 다시 그린 뒤 포커스는 같은 머리에
-      if(ev.target.closest('[data-casort]')){ CAW.sort = sortNext(CAW.sort); renderCaList(); const h = box.querySelector('[data-casort]'); if(h) try{ h.focus({ preventScroll: true }); }catch(_){} return; }
+      //  열 머리 정렬, 묶음 접기, 줄 펼침(누름, Enter, Space)은 공용 표(dtCreate)가 받는다. 여기는 줄 안의 단추만
       //  보기 모드의 단추들: 참여자 명단 창, [보기]와 "✓ 보는 중", 다시 시도(과제 추가 모드의 줄에는 이 속성이 없다)
       const wm = ev.target.closest('[data-cawm]'); if(wm){ caWatchMembers(wm.dataset.cawm); return; }
       const wa = ev.target.closest('[data-cawatch]'); if(wa){ caWatchToggle(wa.dataset.cawatch, true); return; }
       const wo = ev.target.closest('[data-cawatchoff]'); if(wo){ caWatchToggle(wo.dataset.cawatchoff, false); return; }
       if(ev.target.closest('[data-caretry]')){ caWatchLoad(); return; }
-      const g = ev.target.closest('.ca-g'); if(g){ caToggleGroup(g.dataset.casec || ''); return; }
-      const r = ev.target.closest('.ca-r'); if(r) caToggleRow(r);
-    });
-    box.addEventListener('keydown', ev => {
-      if((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.ca-r, .ca-g')){ ev.preventDefault(); ev.target.click(); }
     });
   }
   $('#caAddOwn').addEventListener('click', catAddOwn);
@@ -25865,7 +26281,11 @@ async function pcWatchRemove(uid){
 /* ── 정렬 머리(앱 공용, docs/PC-WATCH-2.md §7.3) ───────────────────────────────────────────────
  *  표의 열 머리 하나를 누를 때마다 내림(▼) → 오름(▲) → 기본 순서. 상태는 부른 쪽이 갖는다(null | 'desc' | 'asc').
  *  머리는 <button>(키보드 Enter, Space), 그 열 머리 칸(role=columnheader)에 aria-sort 를 단다. 처음 쓰는 곳: 관심 과제 추가 창의 "최근 활동". */
-function sortNext(cur){ return cur === 'desc' ? 'asc' : cur === 'asc' ? null : 'desc'; }
+//  first = 처음 누를 때의 방향(공용 표 D7: 글자 열은 'asc', 날짜와 최근 활동은 'desc'). 주지 않으면 지금과 같은 'desc'
+function sortNext(cur, first){
+  const f = first === 'asc' ? 'asc' : 'desc', r = f === 'asc' ? 'desc' : 'asc';
+  return cur === f ? r : cur === r ? null : f;
+}
 function sortAria(cur){ return cur === 'desc' ? 'descending' : cur === 'asc' ? 'ascending' : 'none'; }
 function sortHeadHtml(label, cur, attrs){
   return `<button type="button" class="sort-h${cur ? ' on' : ''}"${attrs || ''}>${esc(label)}<span class="sort-ar" aria-hidden="true">${cur === 'desc' ? '▼' : cur === 'asc' ? '▲' : ''}</span></button>`;
@@ -25881,8 +26301,8 @@ function sortHeadHtml(label, cur, attrs){
  *  ★ 상태 체크는 이 창 안에서만 따로 센다(처음엔 종료만 끔). 관리 화면, 재연결과 함께 쓰는 기억(tc_projStatusOff)을 바꾸지 않는다.
  *  ★ 사람 이름, 직급은 사람 고르기와 같은 명부(membersGet)로 붙인다. 호스트의 목록 회신(pcWatchCatalog)은 login_id 만 싣는다.
  *  ★ DB 문자열(과제 이름, 발주처, 사람 이름)은 esc() 나 textContent 로만 그린다. */
-//  sort = "최근 활동" 열 머리 정렬: null 기본 순서(DB 순서, 구분 묶음) | 'desc' 최근 순 | 'asc' 오래된 순. 기억하지 않는다(창 열 때마다 기본)
-const CAW = { on: false, gen: 0, status: 'idle', err: '', cat: new Map(), roster: new Map(), rStatus: 'idle', org: null, myUnit: '', members: [], who: null, onlyAct: true, sort: null, stOff: null, added: 0, busy: new Set() };
+//  열 머리 정렬은 공용 표(caWatchTable)가 갖는다. 기억하지 않는다(창 열 때마다 기본, openCatAdd 의 reset)
+const CAW = { on: false, gen: 0, status: 'idle', err: '', cat: new Map(), roster: new Map(), rStatus: 'idle', org: null, myUnit: '', members: [], who: null, onlyAct: true, stOff: null, added: 0, busy: new Set() };
 //  처음 끈 상태: 종료만. 사용자가 고르면 그 집합을 이 창이 열려 있는 동안만 쓴다.
 function caStOffSet(){ if(!CAW.stOff) CAW.stOff = new Set([String(CODE_ID.STATUS_ENDED)]); return CAW.stOff; }
 function caFillStatus(){ fillStatusChecks('caStChecks', CAW.on ? caStOffSet() : null); }
@@ -25929,7 +26349,7 @@ function caModeSet(on){
   }
   caWhoClose(false);
   if(!CAW.on) return;
-  Object.assign(CAW, { who: null, onlyAct: true, sort: null, stOff: null, added: 0, status: 'loading', err: '', cat: new Map(), busy: new Set() });
+  Object.assign(CAW, { who: null, onlyAct: true, stOff: null, added: 0, status: 'loading', err: '', cat: new Map(), busy: new Set() });
   caWatchSyncChrome();
 }
 //  목록용 읽기(pcWatchCatalog)와 명부를 읽는다. 명부는 기다리지 않는다(이름은 늦게 붙어도 된다).
@@ -25965,37 +26385,46 @@ async function caRosterLoad(){
   } else CAW.rStatus = 'fail';
   if(CAWP.pop) caWhoRender();
 }
-//  보이는 줄(거르고 정렬한 결과). 찾기 칸은 과제 이름, 발주처에 더해 참여자 이름도 찾는다. 고른 사람 중 한 명이라도 참여한 과제가 남는다.
+//  보기 모드 줄 묶음: 거르기 전 전체 공식 과제(DB 순서 = 과제 추가 창과 같은 구분 순서, 구분 안 No). 그릴 때 한 번 만든다.
+//  거르기(찾기 칸은 과제 이름, 발주처에 더해 참여자 이름도, 고른 사람 중 한 명이라도 참여한 과제, 일정 없는 과제 숨김)는 caWatchMatch 가 줄의 hidden 으로.
 function caWatchRows(){
-  const f = catalogFilters('caSearch', 'caCustomer', 'caSection');
-  const off = caStOffSet(), ex = offStOptions().filter(o => off.has(o.k));
-  f.stOff = new Set(ex.map(o => o.k)); f.stOffNames = ex.map(o => o.t);
-  const q = f.q, base = Object.assign({}, f, { q: '' }), ok = CAW.status === 'ok';
   const out = [];
-  for(const c of dbCatalog){
-    if(!offMatches(c, base)) continue;
+  for(const [sec, cs] of offGroups(dbCatalog)) for(const c of cs){
     const uid = offUidOf(c.id), info = CAW.cat.get(uid) || null;
     const ids = info ? info.memberIds : [];
     const names = ids.map(id => (CAW.roster.get(id) || {}).name || '').filter(Boolean);
-    if(q){
-      const hay = offNorm([c.name, c.projectName, c.contractName, c.customer].join(' '));
-      if(!hay.includes(q) && !names.some(n => offNorm(n).includes(q))) continue;
-    }
-    if(CAW.who !== null && !ids.some(id => CAW.who.has(id))) continue;   // null = 전체, 빈 묶음 = 선택 없음(아무 과제도 안 남는다)
-    if(ok && CAW.onlyAct && !(info && info.last)) continue;
-    let hits = [];
-    if(CAW.who !== null) hits = ids.filter(id => CAW.who.has(id)).map(id => CAW.who.get(id) || (CAW.roster.get(id) || {}).name || id);
-    else if(q) hits = names.filter(n => offNorm(n).includes(q));
-    out.push({ c, uid, info, ids, hits, days: info && info.last ? caActDays(info.last) : null, t: info && info.last ? Date.parse(info.last) : 0 });
-  }
-  //  기본 순서 = 과제 추가 창과 같은 DB 순서(구분 순서, 구분 안 No). 정렬 중에도 같은 시각이면 이 순서. 일정 없는 과제는 어느 방향이든 맨 끝
-  const db = new Map(); offGroups(out.map(r => r.c)).forEach(([, cs]) => cs.forEach(c => db.set(c, db.size)));
-  out.sort((a, b) => db.get(a.c) - db.get(b.c));
-  if(CAW.sort === 'desc' || CAW.sort === 'asc'){
-    const dir = CAW.sort === 'desc' ? -1 : 1;
-    out.sort((a, b) => ((a.t === 0) - (b.t === 0)) || (a.t === b.t ? 0 : (a.t < b.t ? -dir : dir)) || (db.get(a.c) - db.get(b.c)));
+    out.push({ c, sec, uid, info, ids, names, hits: [], hk: '', days: info && info.last ? caActDays(info.last) : null, t: info && info.last ? Date.parse(info.last) : 0 });
   }
   return out;
+}
+let __cawRows = [];   // 지금 그린 보기 모드 줄(caWatchRows)
+let __cawF = null;    // 보기 모드 거르기 조건(거를 때마다 한 번 읽는다)
+function caWatchPrep(){
+  const f = catalogFilters('caSearch', 'caCustomer', 'caSection');
+  const off = caStOffSet(), ex = offStOptions().filter(o => off.has(o.k));
+  f.stOff = new Set(ex.map(o => o.k)); f.stOffNames = ex.map(o => o.t);
+  __cawF = { q: f.q, base: Object.assign({}, f, { q: '' }), ok: CAW.status === 'ok' };
+}
+//  한 줄이 보이나. 보이면 참여자 칸의 "X 외 N 포함"(r.hits)도 정한다(찾기와 [참여자]에 따라 바뀐다)
+function caWatchMatch(r){
+  if(!__cawF) caWatchPrep();
+  const F = __cawF, q = F.q;
+  r.hits = [];
+  if(!offMatches(r.c, F.base)) return false;
+  if(q){
+    const hay = offNorm([r.c.name, r.c.projectName, r.c.contractName, r.c.customer].join(' '));
+    if(!hay.includes(q) && !r.names.some(n => offNorm(n).includes(q))) return false;
+  }
+  if(CAW.who !== null && !r.ids.some(id => CAW.who.has(id))) return false;   // null = 전체, 빈 묶음 = 선택 없음(아무 과제도 안 남는다)
+  if(F.ok && CAW.onlyAct && !(r.info && r.info.last)) return false;
+  if(CAW.who !== null) r.hits = r.ids.filter(id => CAW.who.has(id)).map(id => CAW.who.get(id) || (CAW.roster.get(id) || {}).name || id);
+  else if(q) r.hits = r.names.filter(n => offNorm(n).includes(q));
+  return true;
+}
+//  거른 뒤 참여자 칸 글자가 바뀐 줄만 다시(update). 표 전체는 다시 그리지 않는다
+function caWatchHitsSync(){
+  const t = caWatchTable();
+  for(const r of __cawRows) if(r.hits.join('\n') !== r.hk) t.update(r.c.id);
 }
 function caWatchActHtml(uid, id){
   if(catIsSubscribed(id) || PCAL.projects.some(p => p.projectUid === uid)) return '<span class="ca-have ca-mine">내 과제</span>';
@@ -26003,63 +26432,71 @@ function caWatchActHtml(uid, id){
     ? '<button type="button" class="btn sm ca-watching" data-cawatchoff="' + esc(uid) + '" title="누르면 관심 과제에서 뺍니다">✓ 관심 과제</button>'
     : '<button type="button" class="btn sm" data-cawatch="' + esc(uid) + '">추가</button>';
 }
-//  표 한 줄 + 아래 펼침. 열: No(구분 안 번호, 과제 추가 창의 순서와 같은 값. 정렬해도 그대로), 통상명칭, 발주처, 상태, 참여자, 최근 활동, 동작.
-//  계약명, 계약기간, 사업명, 개발 기간은 펼침으로.
-function caWatchRowHtml(r){
-  const c = r.c, uid = r.uid, id = esc(c.id), nm = esc(c.name), open = caOpen.has(c.id);
-  const mine = catIsSubscribed(c.id) || PCAL.projects.some(p => p.projectUid === uid);
-  const k = offStatusKind(c.statusId), st = offTrim(c.status), cust = offTrim(c.customer), ctr = offTrim(c.contractName), pn = offTrim(c.projectName), per = offPeriod(c);
-  const v = t => t ? esc(t) : '미정';
-  const n = r.ids.length;
+const caWatchMine = r => catIsSubscribed(r.c.id) || PCAL.projects.some(p => p.projectUid === r.uid);
+//  참여자 칸: n명 단추(참여자 명단 창) + 찾기나 [참여자]에 걸린 사람
+function caWatchMemHtml(r){
+  const n = r.ids.length, nm = esc(r.c.name);
+  r.hk = r.hits.join('\n');
   const hit = r.hits.length ? '<span class="ca-hitn"><b>' + esc(r.hits[0]) + '</b>' + (r.hits.length > 1 ? ' 외 ' + (r.hits.length - 1) : '') + ' 포함</span>' : '';
-  const mem = n ? '<button type="button" class="ca-mbc" data-cawm="' + esc(uid) + '" title="참여자 보기" aria-label="' + nm + ' 참여자 ' + n + '명 보기">' + n + '명</button>' + hit : '<span class="ca-na">0명</span>';
-  const rec = r.days == null ? '<span class="ca-na">일정 없음</span>' : '<span class="' + (r.days <= 2 ? 'ca-hot' : '') + '">' + esc(caAgoText(r.days)) + '</span>';
-  const quiet = r.days == null || r.days > 60;
-  return '<div class="ca-grid ca-w ca-r' + (mine ? ' have' : '') + (quiet ? ' ca-quiet' : '') + '" role="row" tabindex="0" data-caid="' + id + '" aria-expanded="' + (open ? 'true' : 'false') + '">'
-    + '<span class="ca-c ca-c-no" role="cell">' + (c.sortNo == null ? '' : esc(String(c.sortNo))) + '</span>'
-    + '<span class="ca-nmcell" role="cell"><span class="cat-nm" data-full="' + nm + '" title="' + nm + '">' + nm + '</span><span class="ca-sub-cust">' + esc(cust || '-') + '</span></span>'
-    + '<span class="ca-c ca-c-cust" role="cell" title="' + esc(cust) + '">' + esc(cust || '-') + '</span>'
-    + '<span class="ca-c ca-c-st" role="cell" title="' + esc(st || '미정') + '"><span class="off-st ' + k + '"><i class="off-dot ' + k + '" aria-hidden="true"></i><span class="ca-stx">' + esc(st || '-') + '</span></span></span>'
-    + '<span class="ca-c ca-c-mem" role="cell">' + mem + '</span>'
-    + '<span class="ca-c ca-c-rec" role="cell">' + rec + '</span>'
-    + '<span class="ca-act" role="cell">' + caWatchActHtml(uid, c.id) + '</span>'
-    + '</div>'
-    + '<div class="ca-x" role="row" data-cax="' + id + '"' + (open ? '' : ' hidden') + '><dl role="cell">'
+  return n ? '<button type="button" class="ca-mbc" data-cawm="' + esc(r.uid) + '" title="참여자 보기" aria-label="' + nm + ' 참여자 ' + n + '명 보기">' + n + '명</button>' + hit : '<span class="ca-na">0명</span>';
+}
+//  펼침: 계약명, 계약기간, 사업명, 개발 기간(좁을 때 숨은 발주처, 상태도)
+function caWatchDetailHtml(r){
+  const c = r.c, st = offTrim(c.status), cust = offTrim(c.customer), ctr = offTrim(c.contractName), pn = offTrim(c.projectName), per = offPeriod(c);
+  const v = t => t ? esc(t) : '미정';
+  return '<dl role="cell">'
     +   '<dt>계약명</dt><dd>' + v(ctr) + '</dd>'
     +   '<dt>계약기간</dt><dd>' + (per ? esc(per) : '미정') + '</dd>'
     +   '<dt>사업명</dt><dd>' + v(pn) + '</dd>'
     +   '<dt>개발 기간</dt><dd>' + (c.devStartDate || c.devEndDate ? esc((c.devStartDate ? offDate(c.devStartDate) : '미정') + ' ~ ' + (c.devEndDate ? offDate(c.devEndDate) : '미정')) : '미정') + '</dd>'
     +   '<dt class="x-cust">발주처</dt><dd class="x-cust">' + v(cust) + '</dd>'
     +   '<dt class="x-st">상태</dt><dd class="x-st">' + v(st) + '</dd>'
-    + '</dl></div>';
+    + '</dl>';
+}
+//  보기 모드 표. 열: No(구분 안 번호, 과제 추가 창의 순서와 같은 값. 정렬해도 그대로), 통상명칭, 발주처, 상태, 참여자, 최근 활동, 동작.
+//  정렬: 통상명칭, 발주처(가나다부터), 상태(코드표 순서)는 구분 묶음 안에서. 최근 활동은 최근 순부터, 정렬 중에는 묶음을 풀고(group.flat) 일정 없는 과제는 어느 방향이든 끝(sortLast)
+let __cawT = null;
+function caWatchTable(){
+  if(__cawT) return __cawT;
+  const C = caColsCommon(r => r.c);
+  __cawT = dtCreate({
+    root: document.getElementById('caList'), label: '관심 과제 추가', headCls: 'ca-grid ca-w ca-h',
+    rows: () => __cawRows, id: r => r.c.id, match: caWatchMatch,
+    group: { of: r => r.sec, head: caGroupHead, flat: ['rec'], fold: caCollapsed, cls: 'ca-g', attrs: k => 'data-casec="' + esc(k) + '"' },
+    rowClass: r => 'ca-grid ca-w ca-r' + (caWatchMine(r) ? ' have' : '') + ((r.days == null || r.days > 60) ? ' ca-quiet' : ''),
+    rowAttrs: r => 'data-caid="' + esc(r.c.id) + '" aria-expanded="' + (caOpen.has(r.c.id) ? 'true' : 'false') + '"',
+    detail: caWatchDetailHtml, detailCls: 'ca-x',
+    open: (id, el) => caToggleRow(el),
+    empty: () => !dbCatalog.length ? '등록된 공식 과제가 없습니다.' : CAW.onlyAct ? '조건에 맞고 일정이 있는 과제가 없습니다.' : '조건에 맞는 공식 과제가 없습니다.',
+    onCount: (n, all) => { const cnt = document.getElementById('caCount'); if(cnt) cnt.textContent = all ? n + ' / ' + all + '건' : ''; },
+    afterRender: el => catFitNames(el),
+    cols: [
+      { key: 'no', label: 'No', w: '28px', cls: 'ca-c ca-c-no', cell: r => (r.c.sortNo == null ? '' : esc(String(r.c.sortNo))) },
+      C.nm(1.8),
+      C.cust({ narrow: 'hide' }),
+      C.st(),
+      { key: 'mem', label: '참여자', w: { fr: 1.2 }, tiny: 'hide', cls: 'ca-c ca-c-mem', cell: caWatchMemHtml },
+      { key: 'rec', label: '최근 활동', w: 'fit', tiny: 'hide', cls: 'ca-c ca-c-rec', sortFirst: 'desc', sort: { key: r => r.t }, sortLast: r => !r.t,
+        text: r => (r.days == null ? '일정 없음' : caAgoText(r.days)),
+        cell: r => (r.days == null ? '<span class="ca-na">일정 없음</span>' : '<span class="' + (r.days <= 2 ? 'ca-hot' : '') + '">' + esc(caAgoText(r.days)) + '</span>'),
+        fit: { values: () => ['일정 없음', '1년 넘음', '오늘', '00일 전', '00주 전', '00달 전'] } },
+      { key: 'act', label: '', w: '96px', end: true, sep: true, cls: 'ca-act', cell: r => caWatchActHtml(r.uid, r.c.id) },
+    ],
+  });
+  return __cawT;
 }
 function renderCaWatchList(box, keep){
-  const rows = caWatchRows();
-  const cnt = document.getElementById('caCount'); if(cnt) cnt.textContent = dbCatalog.length ? rows.length + ' / ' + dbCatalog.length + '건' : '';
-  const note = (t, retry) => { box.setAttribute('role', 'group'); box.innerHTML = '<div class="ca-empty">' + esc(t) + (retry ? ' <button type="button" class="btn sm" data-caretry="1">다시 시도</button>' : '') + '</div>'; };
+  const note = (t, retry) => caNote(box, esc(t) + (retry ? ' <button type="button" class="btn sm" data-caretry="1">다시 시도</button>' : ''));
+  const cnt = document.getElementById('caCount'); if(cnt) cnt.textContent = '';
   if(!dbOnline){ note('서버에 연결되지 않아 공식 과제를 불러올 수 없습니다.'); return; }
   if(CAW.status === 'error'){ note('일정 정보를 읽지 못했습니다. ' + (CAW.err || '잠시 뒤 다시 시도하세요.'), true); return; }
   if(CAW.status !== 'ok' && CAW.status !== 'idle'){ note('일정 정보를 읽는 중입니다.'); return; }
-  if(!rows.length){ note(!dbCatalog.length ? '등록된 공식 과제가 없습니다.' : CAW.onlyAct ? '조건에 맞고 일정이 있는 과제가 없습니다.' : '조건에 맞는 공식 과제가 없습니다.'); return; }
-  box.setAttribute('role', 'table');
-  let html = '<div class="ca-grid ca-w ca-h" role="row"><span class="ca-c-no" role="columnheader">No</span><span role="columnheader">통상명칭<span class="ca-h-narrow"> / 발주처</span></span>'
-    + '<span class="ca-c-cust" role="columnheader">발주처</span><span class="ca-c-st" role="columnheader">상태</span>'
-    + '<span class="ca-c-mem" role="columnheader">참여자</span>'
-    + '<span class="ca-c-rec" role="columnheader" aria-sort="' + sortAria(CAW.sort) + '">' + sortHeadHtml('최근 활동', CAW.sort, ' data-casort="rec"') + '</span><span role="columnheader"></span></div>';
-  if(CAW.sort) html += rows.map(caWatchRowHtml).join('');   // 최근 활동 정렬 중: 구분 묶음을 풀고 한 줄 목록
-  else {
-    const byC = new Map(rows.map(r => [r.c, r]));
-    for(const [sec, cs] of offGroups(rows.map(r => r.c))){
-      const col = caCollapsed.has(sec);
-      html += '<div class="ca-g" role="row" tabindex="0" data-casec="' + esc(sec) + '" aria-expanded="' + (col ? 'false' : 'true') + '">'
-        + '<span class="ca-caret" aria-hidden="true">' + (col ? '▸' : '▾') + '</span><span role="cell">' + esc(sec) + '</span><span class="ca-g-n">' + cs.length + '건</span></div>';
-      if(!col) html += cs.map(c => caWatchRowHtml(byC.get(c))).join('');
-    }
-  }
-  box.innerHTML = html;
+  if(!dbCatalog.length){ note('등록된 공식 과제가 없습니다.'); return; }
+  __cawRows = caWatchRows();
+  caWatchPrep(); __cawRows.forEach(caWatchMatch);   // 참여자 칸의 걸린 사람(hits)을 그리기 전에 정한다
+  box.setAttribute('role', 'group');   // 표 역할은 안쪽 .dt-list 가 진다
+  caWatchTable().render(); __caShown = 'watch';
   box.scrollTop = keep;
-  caFitCols();
-  catFitNames(box);
 }
 //  참여자 수 단추: 과제 탭의 참여자 명단 창(#pcMembersModal)을 그대로 연다(창 위에 창). 사람으로 걸렸으면 그 사람들 줄을 강조한다.
 function caWatchMembers(uid){
@@ -26090,12 +26527,8 @@ async function caWatchToggle(uid, on){
     CAW.added = Math.max(0, CAW.added - 1);
   } else if(r.data && r.data.added !== false) CAW.added++;
   caWatchSyncChrome();
-  const box = document.getElementById('caList');
-  const row = box ? [...box.querySelectorAll('.ca-r')].find(x => x.dataset.caid === c.id) : null;
-  if(row){
-    const a = row.querySelector('.ca-act'); if(a) a.innerHTML = caWatchActHtml(uid, c.id);
-    try{ row.focus({ preventScroll: true }); }catch(_){}
-  }
+  const row = __caShown === 'watch' ? caWatchTable().update(c.id) : null;   // 누른 줄만 다시
+  if(row) try{ row.focus({ preventScroll: true }); }catch(_){}
 }
 /* ── [참여자] 필터(docs/PC-WATCH-2.md §7.3) ──────────────────────────────────────────────────────
  *  겉은 개인 보기 팝업 규칙: 위 찾기 칸(이름만 찾기), [전체 선택] [전체 해제](fbHeadMarkup), 칩 없음, Esc 와 바깥 클릭과 Tab 으로 닫힘(fbPopEdgeKey).
@@ -26181,7 +26614,7 @@ function caWhoRender(){
   }
 }
 //  고른 사람이 바뀌면 단추 글자, 표, 팝업을 함께
-function caWhoApply(){ caWatchSyncChrome(); renderCaList(true); caWhoRender(); }
+function caWhoApply(){ caWatchSyncChrome(); caRefilter(); caWhoRender(); }
 //  자리: 단추 아래, 왼쪽 맞춤. 경계는 화면이 아니라 과제 추가 창(.modal)의 안쪽. 두 칸(트리 | 목록)이 들어가면 넓게(사람 고르기와 같은 PK_ORG_MIN_W, PK_ORG_W).
 //  본문 높이는 열 때(그리고 창 크기가 바뀔 때) 한 번 정한다(찾거나 고를 때 출렁이지 않게)
 function caWhoPlace(){
