@@ -14660,7 +14660,9 @@ function dtCreate(o){
   const grouped = () => !!o.group && !flatOn();
   function trackOf(c, mode){
     if(mode === 'w' && S.w[c.key]) return Math.round(S.w[c.key]) + 'px';
-    if(c.grow) return `minmax(${DT_GROW_MIN}px, ${(c.w && c.w.fr) || 1}fr)`;
+    //  흡수 열의 최소 120px 은 넓은 창(경계 끌기)에서만. 좁은 창은 0 까지 줄어 말줄임으로 버틴다
+    //  (2026-11-17 QA: 320px 관심 과제 추가 창은 No 28 + 120 + 동작 96 + 칸 사이와 안쪽 여백이 276px 이라, 세로 스크롤바로 250px 인 표가 옆으로 26px 밀렸다)
+    if(c.grow) return `minmax(${mode === 'w' ? DT_GROW_MIN : 0}px, ${(c.w && c.w.fr) || 1}fr)`;
     if(typeof c.w === 'string' && c.w !== 'fit') return c.w;
     if(c.w && c.w.fr) return `minmax(0px, ${c.w.fr}fr)`;
     const v = (mode !== 'w' && c.narrow === 'text') ? pxN[c.key] : px[c.key];

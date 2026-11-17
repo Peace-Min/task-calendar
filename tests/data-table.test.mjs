@@ -384,7 +384,8 @@ if (JSDOM) {
     const E = dtEnv(); const { t } = mk(E);
     t.render();
     //  상태: '1차 납품완료' 7자 + 점 = 82.4 → 83. 좁을 때 글자 없이 점(12.4)과 머리 '상태▲'(30.4) 중 큰 31. 기간: 견본과 줄 10자 100.4 → 101
-    assert.deepStrictEqual(vars(E), ['minmax(120px, 1.7fr) minmax(0px, 1fr) 83px 101px 60px', 'minmax(120px, 1.7fr) 31px 60px', 'minmax(120px, 1.7fr) 60px'], '열 템플릿이 다르다: ' + JSON.stringify(vars(E)));
+    //  흡수 열 최소 120px 은 넓은 템플릿만. 좁은 템플릿은 0(2026-11-17 QA: 320px 관심 과제 추가 창이 옆으로 26px 밀림)
+    assert.deepStrictEqual(vars(E), ['minmax(120px, 1.7fr) minmax(0px, 1fr) 83px 101px 60px', 'minmax(0px, 1.7fr) 31px 60px', 'minmax(0px, 1.7fr) 60px'], '열 템플릿이 다르다: ' + JSON.stringify(vars(E)));
     //  줄과 칸 클래스(기존 클래스 함께, 숨는 열 표시)
     const a = E.root.querySelector('.dt-r[data-id="a"]');
     assert.ok(a.classList.contains('rx') && a.dataset.rid === 'a' && a.tabIndex === 0 && a.getAttribute('role') === 'row', '줄 클래스, 속성, tabindex 가 다르다');
@@ -510,7 +511,7 @@ if (JSDOM) {
     drag(1, -40);
     assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) 110px 123px 101px 60px', '두 열만 바뀌지 않았다: ' + vars(E)[0]);
     assert.ok(!E.root.querySelector('.dt-guide') && !E.d.body.classList.contains('dt-resizing'), '끝낸 뒤 안내선이나 끄는 중 표시가 남았다');
-    assert.strictEqual(vars(E)[1], 'minmax(120px, 1.7fr) 31px 60px', '좁은 창 템플릿이 손 폭을 썼다');
+    assert.strictEqual(vars(E)[1], 'minmax(0px, 1.7fr) 31px 60px', '좁은 창 템플릿이 손 폭을 썼다');
     //  오른쪽 끝까지: 상태는 점 폭(머리 글자 31)에서 멈추고 점만(dt-dot-st)
     drag(1, 1000);
     assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) 202px 31px 101px 60px', '상태 최소(점 폭)에서 멈추지 않았다: ' + vars(E)[0]);

@@ -43,7 +43,7 @@ const countMine = () => ev(`state.entries.filter(e => String(e.title||'').starts
   let made = null, tab0 = null;
   try {
     // O0 전제
-    if (!(await ev(`typeof selectDate === 'function' && typeof chipHtml === 'function'`))) { undecide('O0 앱', '함수 없음'); return; }
+    if (!(await ev(`typeof selectDate === 'function' && typeof chipHtml === 'function' && typeof viewReset === 'function' && typeof viewRestore === 'function'`))) { undecide('O0 앱', '함수 없음'); return; }
     if (!(await waitFor(healthy, 5000))) { await ev(`(() => { const b = document.getElementById('dsErrorRetry'); if (b) b.click(); else hpost({cmd:'reloadState'}); return 1; })()`); }
     //  월간 막대를 보는 루프다. 위젯이 주간 보기를 기억하고 있으면 월간으로 돌린다(2026-10-30 주간 과제별 줄)
     //  위젯이 과제/근태 탭에 남아 있으면 개인 달력(#cal)이 숨겨져 막대를 누를 수 없다. 개인 탭으로 돌리고(저장 안 함) 끝나면 원래 탭으로 되돌린다.
@@ -57,6 +57,10 @@ const countMine = () => ev(`state.entries.filter(e => String(e.title||'').starts
     made = await ev(`(() => { const e = { id: uid('e'), date:'2026-09-29', endDate:'2026-10-02', allDay:true, startTime:'', endTime:'', title:${JSON.stringify(TAG + ' 기간')}, memo:'', categoryId:(state.categories[0]||{}).id||null, createdAt: nowIso(), updatedAt: nowIso() }; state.entries.push(e); save(); return e.id; })()`);
     await sleep(1500);
     ok('준비: 기간 일정 9/29~10/2 저장', !!made && (await reloadAndWait()) && (await countMine()) === 1);
+    //  보기(기록 종류, 과제 고르기)는 계정별로 이 PC 에 기억된다(tc_view:<계정>). 다른 확인이 '할 일만'이나 과제 몇 개로 두고 가면
+    //  일정 막대가 아예 그려지지 않아 K1~K3 가 판정 불가가 된다(2026-11-17). 다시 받기(reloadState)가 기억한 보기를 되살리므로 그 뒤에 전체로 돌린다.
+    //  viewPersist 는 부르지 않는다(기억은 그대로), 끝나면 viewRestore 로 되돌린다.
+    await ev("(viewReset(), 1)");
 
     // K1 — 10월 달력, 10/1 칸 막대
     await ev(`(() => { view = {y:2026, m:9}; renderGrid(); return 1; })()`);
@@ -83,7 +87,7 @@ const countMine = () => ev(`state.entries.filter(e => String(e.title||'').starts
     const rep = await J(`(() => { const out = []; for (let i = 0; i < 3; i++) { const cell = document.querySelector('#grid .cell[data-date="2026-10-01"]'); if (!(${HIT}(cell, ${JSON.stringify(made)}))) { out.push('none'); continue; } out.push(view.m); } return out; })()`);
     ok('같은 자리 3번 클릭 → 달이 번갈아 바뀌지 않는다(10월 유지)', rep.every(m => m === 9), JSON.stringify(rep));
     // 원래 화면으로
-    await ev(`(() => { view = ${JSON.stringify(view0)}; selectedDate = ${JSON.stringify(sel0)}; renderAll(); return 1; })()`);
+    await ev(`(() => { view = ${JSON.stringify(view0)}; selectedDate = ${JSON.stringify(sel0)}; viewRestore(); renderAll(); return 1; })()`);
   } catch (e) { fail++; console.log('  ✗ 예외 — ' + e.message); }
   finally {
     try {
