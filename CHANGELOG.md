@@ -7,7 +7,28 @@
 
 ---
 
-## 🆕 2026-11-13 (다음 판, 번호는 배포 때): 내 과제 묶음(공식, 일반, 기본), 같은 묶음 안에서만 순서 바꾸기, 휴가와 기타 고정과 합치기 막기
+## 🆕 2026-11-16, v0.29.0: 보고 창 피드백 묶음(내 과제 열기, 근무시간 경고, 주간 보낸 뒤 다시 열기, 일정/할 일 창 고정)
+
+docs/REPORT-FEEDBACK-1116.md. DB 구조, 배포 SQL 그대로. 호스트(C#)는 주석만.
+- 일간, 주간 과제 추가 목록의 "+ 캘린더에 새 과제 만들기"를 "내 과제 열기"로 바꾸고 내 과제 창만 연다(과제 추가 창은 안 연다).
+- 일간 [보고]: 정근, 야근 8, 반차 4 에 초과시간을 더한 근무시간이 과제 시간 합계와 다르면 confirmBox 로 한 번 묻는다(`AT_WORK_HOURS`, `atHoursMismatch`, 보내기는 `atSubmitGo` 로 분리). 막지 않는다.
+- 주간 결함: [보고] 성공 직후 [목록], 창 닫기가 보낸 모양의 임시 저장을 지웠고(`awDraftFlushNow`), DB 기록 알림(`__reportWeeklySaved`, 호스트 Task.Run 저장과 재시도) 전에 다시 열면 처음 여는 주처럼 일간 가져오기 기본 목록으로 열려 더한 과제가 빠졌다. 알림까지 임시 저장을 남기고(`awSentKeep`), 다시 열면 그것을 처음 상태로, 성공 때 목록 캐시를 비운다. 알림의 임시 저장 비교가 제목 차이로 늘 어긋나던 것도 고쳤다.
+- 일정/할 일 창: 새 기록 창을 열 때 일정 모양 높이로 min-height 를 묶어(`qaLockHeight`, `.qa-lock`) 유형을 바꿔도 크기와 자리가 그대로.
+- 시험: attendance-web, attendance-weekly-web, attendance-host, task-add, personal-improve, report-hours-v22, ui-clarity, 실위젯 루프 loop-attendance A7.
+- 일간 [← 불러오기](4-2): `ATE.blocks = atLoadBlocks()` 통째 교체를 `atLoadMerge` 로. 같은 과제(둘 다 catId 면 id, 아니면 이름) 블록만 덮고, 같은 과제 여러 블록은 첫 블록 하나로, 없던 과제는 넣고 `atSortBlocks` 가 자리, 불러오지 않은 과제와 과제 미정 블록은 그대로. 불러온 과제 미정 블록은 내용이 같은 왼쪽 미정 블록이 있으면 시간만 맞춰 두 번 눌러도 늘지 않는다. 덮이거나 들어간 블록은 반짝인다(`atFlash`). 주간 불러오기는 그대로 전체 교체.
+- 근무시간 확인 창이 떠 있는 사이 날짜가 바뀌거나(창 복귀 새로고침, 다른 날짜 열기) 막는 블록이 생기면 [보내기]여도 보내지 않는다(0.29.0 배포 전 검토 P2-1).
+- 실위젯 루프 loop-attendance, loop-attendance-weekly 를 지금 동작으로 고침(근태 창은 닫으면 숨김, 보고서 창과 `__rptSendArmed` 삭제, 구조 22 줄 payload, 주간 목록 기간 거르기, 월~토 제목, 보낸 뒤 `awSentKeep`).
+
+## 🆕 2026-11-16, v0.29.0: 과제 목록 묶음 머리(보기 팝업, 근태 일간 주간 과제 추가, 월간 상자)
+
+docs/CATEGORY-LIST-GROUPS.md(시안 docs/prototypes/category-lists-groups.html, 조사 docs/CATEGORY-LIST-SCREENS.md). DB 구조, 호스트(C#), 배포 SQL 그대로.
+- 보기 팝업(개인, 다른 사람 일정 보기): 기록 수 순(`filterSorted`, 0건 구분선 `fb-gap`)을 없애고 `state.categories` 순서와 묶음 머리(`.fb-cgrp`). 머리는 `.fb-opt` 가 아니라 화살표, 전체 선택, 누름에서 빠진다. 공용 `catGroupWithHeads(items, gOf)`(찾기 뒤 보이는 줄로 개수, 번호 없는 줄이 있으면 머리 없음), `catGroupHeadHtml` 에 class 인자.
+- 근태 일간 `atAddRender`, 주간 `awAddRender`: `atCkGrouped` 로 머리(`.at-grp`). 근태 창 payload 의 과제에 묶음 번호 `g`(`atBuildProjects`, `atNormProjects` 는 0~3 정수만 남김). 번호가 없는 옛 payload 는 머리 없이.
+- 월간: 과제 상자 머리 `.as-boxh.grp-off`(라벨 `.check` 의 `!important` 글자색을 같은 힘으로 덮음, 실위젯 QA 에서 찾음), 기타 상자 일반 다음 첫 기본 과제 줄 `.rptm-it.defgap`. 보고서 내용 불변.
+- 결함 후보 셋(내보내기와 보기 팝업의 삭제된 공식, 근태 이름 중복 거름)은 의도 또는 이름 키 구조라 고치지 않음(기획 §2).
+- 시험: 새 tests/category-list-groups.test.mjs, 고침 filter-multi, pc-watch-2, attend-summary, attendance-web. report-hours-v22 의 임시 저장 시각 고정값(11-01)이 14일 보관(AT_DRAFT_KEEP_DAYS)을 넘겨 날짜에 따라 실패하던 것을 지금 시각으로.
+
+## 🆕 2026-11-13, v0.29.0: 내 과제 묶음(공식, 일반, 기본), 같은 묶음 안에서만 순서 바꾸기, 휴가와 기타 고정과 합치기 막기
 
 docs/CATEGORY-GROUPS.md(시안 docs/prototypes/category-groups.html 의 A'). DB 구조 22 그대로, 호스트(C#)와 인스톨러는 그대로. 배포 SQL 에 판 데이터 단계 하나를 더한다.
 
@@ -20,7 +41,7 @@ docs/CATEGORY-GROUPS.md(시안 docs/prototypes/category-groups.html 의 A'). DB 
 - 판 데이터 단계 `db/deploy/data/0.29.0-category-groups.sql`(계획 판 0.29.0, 배포 판이 다르면 파일 이름과 머리를 그 판으로): `cal_category.sort_order` 를 사람마다 묶음(`source = 'db'` 0, `TRIM(name) = '휴가'` 2, `'기타'` 3, 그 밖 1), `sort_order`, `uid` 순으로 0 부터. 순서가 바뀌는 사람만 `cal_user_rev` +1(먼저, 같은 트랜잭션), 키 칸 WHERE, 한 표 UPDATE 와 창 함수 파생 표, 임시 표와 저장 프로그램 없음(0.28.0 과 같은 꼴). 리허설은 DB-RELEASE-OPS §5.4.
 - 시험: 새 `category-groups`(§4 의 소비처, 묶음 끝, 휴가와 기타, 합치기와 연결 양쪽, 새 과제 자리, 부팅 정리 멱등, 열람 창, 가져오기와 변이 8개). `category-order`, `my-tasks-ui`, `task-add`, `default-tasks` 를 묶음 순서로 고쳤다(공식 표 시험은 "표 없음"으로, 기본 과제 ⋯ 메뉴 시험은 "⋯ 없음"으로). `release-sql` 에 데이터 단계e~g 와 변이 R60~R62.
 
-## 🆕 2026-11-13 (다음 판, 번호는 배포 때): 자정에 달력의 오늘 표시 옮기기, 켜 둔 채 날이 바뀌면 알림 목록 다시 보내기
+## 🆕 2026-11-13, v0.29.0: 자정에 달력의 오늘 표시 옮기기, 켜 둔 채 날이 바뀌면 알림 목록 다시 보내기
 
 docs/DAY-ROLLOVER-FABLE.md(구현 기준, docs/DAY-ROLLOVER.md 는 보류). DB 구조, 호스트(C#), 인스톨러는 그대로.
 

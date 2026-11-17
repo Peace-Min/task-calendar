@@ -285,7 +285,8 @@ if (!JSDOM) {
       assert.strictEqual(X.ev('ATE.memo'), '* 외근', '캘린더 불러오기가 자유 메모를 바꿨다');
       click('atODesc'); click('atOEvent');
       b = loadNow();
-      assert.ok(!b[0].text.includes('로그인 화면 리뷰') && b[0].text.includes('보고서 정리') && !b.some((x) => x.name === '베타'), '일정을 끄면 일정과 일정만 있던 과제가 빠져야 한다');
+      assert.ok(!b[0].text.includes('로그인 화면 리뷰') && b[0].text.includes('보고서 정리') && !X.ev("atLoadBlocks().some(function(x){ return x.name === '베타'; })"), '일정을 끄면 일정과 일정만 있던 과제가 불러올 것에서 빠져야 한다');
+      assert.ok(b.some((x) => x.name === '베타'), '불러오지 않은 과제(베타) 블록은 왼쪽에 그대로 남아야 한다(4-2)');
       click('atOEvent'); click('atOTodo');
       b = loadNow();
       assert.ok(b[0].text.includes('로그인 화면 리뷰') && !b[0].text.includes('보고서 정리') && b.some((x) => x.name === '베타'));
@@ -295,7 +296,8 @@ if (!JSDOM) {
       assert.strictEqual(X.$('#atPick').textContent, '과제 4 / 4개 선택');
       const cb = X.$('#atCards input[data-atid="c:c-b"]'); cb.checked = false; cb.dispatchEvent(new X.w.Event('change', { bubbles: true }));
       assert.deepStrictEqual(names(X), ['알파', '베타', '감마', '델타'], '체크만으로 왼쪽이 바뀌었다');
-      assert.deepStrictEqual(loadNow().map((x) => x.name), ['알파', '감마', '델타']);
+      assert.strictEqual(X.ev('JSON.stringify(atLoadBlocks().map(function(x){ return x.name; }))'), JSON.stringify(['알파', '감마', '델타']));
+      assert.deepStrictEqual(loadNow().map((x) => x.name), ['알파', '베타', '감마', '델타'], '체크를 뺀 과제(베타) 블록은 불러오기 뒤에도 남아야 한다(4-2)');
       X.$('#atNone').click();
       assert.strictEqual(X.$('#atLoad').disabled, true, '고른 과제가 없는데 불러오기가 켜져 있다');
       X.$('#atAll').click();
@@ -371,11 +373,13 @@ if (!JSDOM) {
       esc(X);
       assert.ok(!shown(X, '#atAddMenu') && shown(X, '#atEd'), 'Esc 가 메뉴만 닫지 않았다');
       assert.strictEqual(X.doc.activeElement, X.$('#atAdd'), 'Esc 뒤 포커스가 추가 단추로 돌아가지 않았다');
-      //  브라우저의 새 과제 만들기는 같은 화면의 과제 추가 창(일반 과제 탭)을 연다. 만든 과제는 바로 목록에 나온다(지금 내 달력을 본다)
-      X.$('#atAdd').click(); X.$('#atAddNew').click();
-      assert.ok(shown(X, '#categoryModal') && shown(X, '#catAddModal'), '브라우저에서 과제 추가 창이 열리지 않았다');
-      assert.strictEqual(X.$('#caTabOwn').getAttribute('aria-selected'), 'true', '과제 추가 창이 일반 과제 탭으로 열리지 않았다');
-      X.ev("$('#caName').value = '엡실론'; catAddOwn();");
+      //  브라우저의 [내 과제 열기]는 같은 화면의 내 과제 창만 연다(과제 추가 창은 그 안에서 고른다). 만든 과제는 바로 목록에 나온다(지금 내 달력을 본다)
+      X.$('#atAdd').click();
+      assert.strictEqual(X.$('#atAddNew').textContent.trim(), '내 과제 열기', '단추 이름이 내 과제 열기가 아니다');
+      X.$('#atAddNew').click();
+      assert.ok(shown(X, '#categoryModal'), '브라우저에서 내 과제 창이 열리지 않았다');
+      assert.ok(!shown(X, '#catAddModal'), '브라우저에서 과제 추가 창까지 열었다');
+      X.ev("openCatAdd('own'); $('#caName').value = '엡실론'; catAddOwn();");
       assert.ok(!shown(X, '#catAddModal') || X.$('#catAddModal').classList.contains('closing'), '일반 과제를 추가했는데 과제 추가 창이 닫히지 않았다');
       X.ev("closeTopModal()");
       X.$('#atAdd').click();
@@ -627,7 +631,9 @@ if (!JSDOM) {
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#atCards .at-cnm'), function(x){ return x.textContent; })"), ['[델타]'], '고른 날짜의 캘린더 기록이 아니다');
       X.$('#atLoad').click();
       const b = blk(X);
-      assert.ok(b.length === 1 && b[0].name === '델타' && b[0].hours === 0 && b[0].text.includes('어제 일'), '고른 날짜의 블록으로 바뀌지 않았다: ' + JSON.stringify(b));
+      const d = b.find((x) => x.name === '델타');
+      assert.ok(d && d.hours === 0 && d.text.includes('어제 일'), '고른 날짜의 블록이 들어오지 않았다: ' + JSON.stringify(b));
+      assert.deepStrictEqual(b.map((x) => x.name), ['알파', '베타', '감마', '델타'], '불러오지 않은 과제 블록이 지워졌거나 새 과제가 순서 자리에 들어가지 않았다(4-2)');
       assert.strictEqual(X.ev('ATE.date'), X.T, '가져오기가 보는 날짜를 바꿨다');
       X.$('[data-atsrc="prev"]').click();
       assert.ok(X.$('#atCards').textContent.includes('위젯에서만'), '브라우저에서 이전 보고 안내가 없다');
@@ -852,8 +858,9 @@ if (!JSDOM) {
       assert.deepStrictEqual(p.source.rows[0].titleMeta, [{ kind: 'event', details: ['UI 확인'] }, { kind: 'todo', details: ['세부 메모'] }]);
       assert.ok(!('hours' in p.source), '가져오기 출처에 없앤 작성 중 시간(공수표)이 있다(구조 22)');
       assert.deepStrictEqual(p.source.fmt, { mkSpec: { kind: 'const', ch: '-' }, indent: 2 });
-      assert.deepStrictEqual(p.projects.slice(0, 4), [{ key: 'c-a', name: '알파', color: '#3e5be0' }, { key: 'c-b', name: '베타', color: '#2e9e6b' },
-        { key: 'c-c', name: '감마', color: '#d97706' }, { key: 'c-d', name: '델타', color: '#5b6b7d' }], 'payload 에 내 과제 목록(이름, 키, 색, 목록 순서)이 없다');
+      //  g = 묶음 번호(일반 1), 근태 창 추가 목록의 묶음 머리용(CATEGORY-LIST-GROUPS)
+      assert.deepStrictEqual(p.projects.slice(0, 4), [{ key: 'c-a', name: '알파', color: '#3e5be0', g: 1 }, { key: 'c-b', name: '베타', color: '#2e9e6b', g: 1 },
+        { key: 'c-c', name: '감마', color: '#d97706', g: 1 }, { key: 'c-d', name: '델타', color: '#5b6b7d', g: 1 }], 'payload 에 내 과제 목록(이름, 키, 색, 묶음 번호, 목록 순서)이 없다');
       //  구조 22: 보고한 날은 메모와 줄까지(detail) 그날 하루를 다시 읽는다(달력 목록에는 줄이 없다). 캐시에 없는 날(보고 없음)은 읽지 않는다
       const dl = X.evJSON("__calls.filter(function(c){ return c[0] === 'reportDailyList'; }).map(function(c){ return c[1]; })");
       assert.strictEqual(dl.length, 2, '보고한 날을 줄까지 다시 읽지 않았거나 더 읽었다');
@@ -885,15 +892,13 @@ if (!JSDOM) {
     } finally { X.close(); }
   });
 
-  test('(W) __attendCatNew: 메인 창은 과제 추가 창을 일반 과제 탭으로 연다(근태 창의 새 과제 만들기 요청)', async () => {
+  test('(W) __attendCatNew: 메인 창은 내 과제 창만 연다(근태 창의 [내 과제 열기] 요청, 과제 추가 창은 열지 않는다)', async () => {
     const X = await bootMain();
     try {
       assert.ok(!shown(X, '#categoryModal') && !shown(X, '#catAddModal'));
       X.ev('__attendCatNew()');
       assert.ok(shown(X, '#categoryModal'), '메인 창이 과제 창을 열지 않았다');
-      assert.ok(shown(X, '#catAddModal'), '메인 창이 과제 추가 창을 열지 않았다');
-      assert.strictEqual(X.$('#caTabOwn').getAttribute('aria-selected'), 'true', '과제 추가 창이 일반 과제 탭이 아니다');
-      assert.ok(!X.$('#caPaneOwn').hidden && X.$('#caPaneOff').hidden, '일반 과제 탭의 칸이 보이지 않는다');
+      assert.ok(!shown(X, '#catAddModal'), '메인 창이 과제 추가 창까지 열었다');
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
@@ -993,7 +998,7 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
 
-  test('(A) 새 과제 만들기: [+ 캘린더에 새 과제 만들기]는 attendCatNew 하나를 보내고 안내한다(근태 창은 과제를 만들지 않는다)', () => {
+  test('(A) 내 과제 열기: [내 과제 열기]는 attendCatNew 하나를 보내고 안내한다(근태 창은 과제를 만들지 않는다)', () => {
     const A = bootAttend();
     try {
       openA(A);
@@ -1002,7 +1007,9 @@ if (!JSDOM) {
       A.$('#atAddNew').click();
       assert.deepStrictEqual(A.posted.slice(n), [{ cmd: 'attendCatNew' }], 'attendCatNew 를 보내지 않았다');
       assert.ok(!shown(A, '#atAddMenu'), '메뉴가 닫히지 않았다');
-      assert.ok(A.$('#atMsg').textContent.includes('메인 창'), '안내가 없다');
+      assert.ok(A.$('#atMsg').textContent.includes('메인 창의 내 과제 창'), '안내가 없다');
+      assert.ok(!A.$('#atMsg').textContent.includes('만든 뒤'), '안내가 아직 과제를 만든다고 한다');
+      assert.strictEqual(A.$('#atAddNew').textContent.trim(), '내 과제 열기');
       assert.ok(!shown(A, '#categoryModal'), '근태 창에서 과제 창을 열었다');
     } finally { A.close(); }
   });
@@ -1050,9 +1057,10 @@ if (!JSDOM) {
     assert.deepStrictEqual(A.evJSON("[].map.call(document.querySelectorAll('#atCards .at-cnm'), function(x){ return x.textContent; })"), ['[베타]'], '중계로 받은 기록이 카드가 아니다');
     typeBlock(A, 0, '고친 글');
     A.$('#atLoad').click();
-    const b = blk(A);
-    assert.ok(b.length === 1 && b[0].name === '베타' && b[0].hours === 0 && b[0].text.includes('고객 회신'), '불러오기가 그 날짜의 블록(0시간으로 시작)으로 바로 바꾸지 않았다: ' + JSON.stringify(b));
-    assert.strictEqual(A.ev('ATE.blocks[0].catId'), 'c-b', '불러온 블록에 과제 id 가 없다(구조 22)');
+    const b = blk(A), bi = b.findIndex((x) => x.name === '베타');
+    assert.ok(bi >= 0 && b[bi].hours === 0 && b[bi].text.includes('고객 회신'), '불러오기가 그 날짜의 블록(0시간으로 시작)으로 바로 덮지 않았다: ' + JSON.stringify(b));
+    assert.ok(b[0].name === '알파' && b[0].text === '고친 글', '불러오지 않은 과제(알파)의 고친 글이 바뀌었다(4-2): ' + JSON.stringify(b));
+    assert.strictEqual(A.ev('ATE.blocks[' + bi + '].catId'), 'c-b', '불러온 블록에 과제 id 가 없다(구조 22)');
     assert.strictEqual(A.ev('ATE.date'), A.T);
   }
   test('(A) 가져오기 캘린더: 다른 날짜는 attendSourceReq 로 메인 창에 청하고 __attendSource 회신(그 날짜만)으로 카드, 불러오기는 바로 바꾼다', () => {
@@ -1077,12 +1085,15 @@ if (!JSDOM) {
       assert.ok(!shown(A, '#atOpts'), '이전 보고인데 캘린더 옵션이 보인다');
       assert.deepStrictEqual(A.evJSON("[].map.call(document.querySelectorAll('#atCards .at-cnm'), function(x){ return x.textContent; })"), ['자유 메모', '[알파]', '과제 미정', '[베타]']);
       assert.strictEqual(A.$('#atPick').textContent, '과제 4 / 4개 선택');
+      const gamma = blk(A).find((x) => x.name === '감마');
+      assert.ok(gamma, '처음 블록에 감마가 없다(시험 전제)');
       A.$('#atLoad').click();
       assert.strictEqual(A.ev('ATE.memo'), '* 외근', '이전 보고의 자유 메모를 불러오지 않았다');
-      assert.deepStrictEqual(blk(A), [{ name: '알파', hours: 5, text: '[일정]\n  - 연동' }, { name: '베타', hours: 0, text: '' }, { name: '', hours: 2, text: '[모름] : 2\n- 기타 일' }], '불러온 블록이 캘린더 순서(과제 미정은 맨 끝)가 아니다');
-      assert.ok(isBad(A, 2) && !isBad(A, 0), '과제 미정 블록만 빨갛지 않다');
-      input(A, '#atBlocks select[data-bpick="2"]', '감마');
-      assert.deepStrictEqual(blk(A)[2], { name: '감마', hours: 2, text: '- 기타 일' }, '과제를 고르면 원래 머리 줄을 지워야 한다');
+      //  4-2: 불러온 알파, 베타만 덮고 불러오지 않은 감마는 그대로, 과제 미정은 맨 끝
+      assert.deepStrictEqual(blk(A), [{ name: '알파', hours: 5, text: '[일정]\n  - 연동' }, { name: '베타', hours: 0, text: '' }, gamma, { name: '', hours: 2, text: '[모름] : 2\n- 기타 일' }], '불러온 블록이 캘린더 순서(과제 미정은 맨 끝)가 아니거나 감마가 바뀌었다');
+      assert.ok(isBad(A, 3) && !isBad(A, 0), '과제 미정 블록만 빨갛지 않다');
+      input(A, '#atBlocks select[data-bpick="3"]', '델타');
+      assert.deepStrictEqual(blk(A)[3], { name: '델타', hours: 2, text: '- 기타 일' }, '과제를 고르면 원래 머리 줄을 지워야 한다');
       //  메모 카드를 끄고 불러오면 메모는 그대로
       typeMemo(A, '지금 메모');
       const cm = A.$('#atCards input[data-atid="p:memo"]'); cm.checked = false; cm.dispatchEvent(new A.w.Event('change', { bubbles: true }));
@@ -1110,6 +1121,99 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
 
+  //  4-2(docs/REPORT-FEEDBACK-1116.md): [← 불러오기]는 불러온 과제의 블록만 덮는다. 왼쪽 블록을 직접 놓고 실제 패널 체크와 단추로 누른다.
+  const setLeft = (X, blocks) => X.ev('ATE.blocks = ' + JSON.stringify(blocks) + '; atBlocksRender();');
+  const checkOnly = (X, ids) => {
+    X.$('#atNone').click();
+    for (const id of ids) { const c = X.$(`#atCards input[data-atid="${id}"]`); c.checked = true; c.dispatchEvent(new X.w.Event('change', { bubbles: true })); }
+  };
+  const blkFull = (X) => X.evJSON('ATE.blocks.map(function(b){ return { name: b.name, catId: b.catId || null, hours: b.hours, text: b.text, raw: b.raw || \'\' }; })');
+
+  test('(B) 4-2 캘린더 출처: A, B, C 에 A, B 를 불러오면 C 는 남고 A, B 는 덮인다, 과제 미정 블록과 자유 메모는 그대로, 두 번 눌러도 같다', () => {
+    const X = bootBrowser();
+    try {
+      openB(X);
+      typeMemo(X, '* 외근');
+      setLeft(X, [{ name: '알파', catId: 'c-a', hours: 1, text: 'L-A', raw: '' }, { name: '베타', catId: 'c-b', hours: 2, text: 'L-B', raw: '' },
+        { name: '감마', catId: 'c-c', hours: 3, text: 'L-C', raw: '' }, { name: '', catId: null, hours: 1, text: '[모름] : 1\n- 미정 글', raw: '[모름] : 1' }]);
+      checkOnly(X, ['c:c-a', 'c:c-b']);
+      X.$('#atLoad').click();
+      const b = blkFull(X);
+      assert.deepStrictEqual(b.map((x) => x.name), ['알파', '베타', '감마', ''], '블록 목록이 다르다(C 와 과제 미정이 남아야 한다): ' + JSON.stringify(b));
+      assert.ok(b[0].hours === 0 && b[0].text.includes('로그인 화면 리뷰') && b[0].catId === 'c-a', '알파가 불러온 내용과 시간으로 덮이지 않았다: ' + JSON.stringify(b[0]));
+      assert.ok(b[1].hours === 0 && b[1].text.includes('고객 회신') && b[1].catId === 'c-b', '베타가 불러온 내용과 시간으로 덮이지 않았다: ' + JSON.stringify(b[1]));
+      assert.deepStrictEqual(b[2], { name: '감마', catId: 'c-c', hours: 3, text: 'L-C', raw: '' }, '불러오지 않은 감마가 바뀌었다');
+      assert.deepStrictEqual(b[3], { name: '', catId: null, hours: 1, text: '[모름] : 1\n- 미정 글', raw: '[모름] : 1' }, '과제 미정 블록이 바뀌었다');
+      assert.strictEqual(X.ev('ATE.memo'), '* 외근', '캘린더 불러오기가 자유 메모를 바꿨다');
+      X.$('#atLoad').click();
+      assert.deepStrictEqual(blkFull(X), b, '두 번 누르면 블록이 달라진다');
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
+  });
+
+  test('(B) 4-2 캘린더 출처: 왼쪽에 없던 과제는 과제 순서 자리에 들어가고, 같은 과제 두 블록(id 와 옛 이름)은 첫 블록을 덮고 하나로', () => {
+    const X = bootBrowser();
+    try {
+      openB(X);
+      setLeft(X, [{ name: '알파', catId: 'c-a', hours: 1, text: 'L-A', raw: '' }, { name: '감마', catId: 'c-c', hours: 3, text: 'L-C', raw: '' }]);
+      checkOnly(X, ['c:c-b']);
+      X.$('#atLoad').click();
+      let b = blkFull(X);
+      assert.deepStrictEqual(b.map((x) => x.name), ['알파', '베타', '감마'], '새 과제 베타가 과제 순서 자리에 들어가지 않았다');
+      assert.ok(b[1].catId === 'c-b' && b[1].text.includes('고객 회신'), '새 블록이 불러온 내용이 아니다');
+      assert.ok(b[0].text === 'L-A' && b[2].text === 'L-C', '불러오지 않은 블록이 바뀌었다');
+      //  같은 과제 둘: id 있는 블록과 id 없는 옛 블록(이름으로 맞춘다)
+      setLeft(X, [{ name: '알파', catId: 'c-a', hours: 1, text: 'x1', raw: '' }, { name: '알파', catId: null, hours: 2, text: 'x2', raw: '' }, { name: '감마', catId: 'c-c', hours: 3, text: 'L-C', raw: '' }]);
+      checkOnly(X, ['c:c-a']);
+      X.$('#atLoad').click();
+      b = blkFull(X);
+      assert.deepStrictEqual(b.map((x) => x.name), ['알파', '감마'], '같은 과제 블록이 하나로 줄지 않았다: ' + JSON.stringify(b));
+      assert.ok(b[0].catId === 'c-a' && b[0].hours === 0 && b[0].text.includes('로그인 화면 리뷰'), '남은 알파 블록이 불러온 내용이 아니다');
+      //  id 없는 옛 블록 하나만 있으면 이름으로 맞춰 덮고 id 를 싣는다
+      setLeft(X, [{ name: '알파', catId: null, hours: 2, text: 'old', raw: '' }]);
+      X.$('#atLoad').click();
+      b = blkFull(X);
+      assert.ok(b.length === 1 && b[0].catId === 'c-a' && b[0].text.includes('로그인 화면 리뷰'), '이름으로 옛 블록을 덮지 않았다: ' + JSON.stringify(b));
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
+  });
+
+  test('(A) 4-2 이전 보고 출처: 불러온 과제만 덮고 감마와 과제 미정은 남는다, 불러온 과제 미정은 한 번만 들어간다, 메모는 메모 카드를 체크했을 때만', async () => {
+    const A = bootAttend();
+    try {
+      const Y = A.ev('addDays(todayYmd(), -1)');
+      stubHost(A, `{ reportDailyList: function(p){ return window.__prevReply(p); } }`);
+      A.ev(`window.__prevReply = function(p){ return { ok: true, rows: [{ date: p.from, status: '1', overtime: 0, sentAt: '',
+        content: '* 외근\\n\\n[알파] : 5\\n- 어제 알파\\n\\n[모름] : 2\\n- 기타 일' }] }; }`);
+      openA(A);
+      typeMemo(A, '지금 메모');
+      const sd = A.$('#atSrcDate'); sd.value = Y; sd.dispatchEvent(new A.w.Event('change', { bubbles: true }));
+      A.$('[data-atsrc="prev"]').click();
+      await tick();
+      const mine = { name: '', catId: null, hours: 1, text: '[내 미정] : 1\n- 내 글', raw: '[내 미정] : 1' };
+      setLeft(A, [{ name: '알파', catId: null, hours: 1, text: 'old', raw: '' }, { name: '감마', catId: 'c-c', hours: 3, text: 'L-C', raw: '' }, mine]);
+      //  메모 카드를 빼고 불러오면 메모는 그대로
+      const cm = A.$('#atCards input[data-atid="p:memo"]'); cm.checked = false; cm.dispatchEvent(new A.w.Event('change', { bubbles: true }));
+      A.$('#atLoad').click();
+      assert.strictEqual(A.ev('ATE.memo'), '지금 메모', '메모 카드를 빼고 불러왔는데 메모가 바뀌었다');
+      const b = blkFull(A);
+      assert.deepStrictEqual(b.map((x) => x.name), ['알파', '감마', '', ''], '블록 목록이 다르다: ' + JSON.stringify(b));
+      assert.ok(b[0].hours === 5 && b[0].text === '- 어제 알파' && b[0].catId === 'c-a', '이전 보고의 알파로 덮이지 않았다(옛 블록은 이름으로): ' + JSON.stringify(b[0]));
+      assert.deepStrictEqual(b[1], { name: '감마', catId: 'c-c', hours: 3, text: 'L-C', raw: '' }, '불러오지 않은 감마가 바뀌었다');
+      assert.deepStrictEqual(b[2], mine, '왼쪽의 과제 미정 블록이 바뀌었다');
+      assert.ok(b[3].hours === 2 && b[3].text === '[모름] : 2\n- 기타 일', '불러온 과제 미정 블록이 새로 들어가지 않았다: ' + JSON.stringify(b[3]));
+      //  두 번 눌러도 같다(불러온 과제 미정이 또 붙지 않는다)
+      A.$('#atLoad').click();
+      assert.deepStrictEqual(blkFull(A), b, '두 번 누르면 블록이 달라진다');
+      //  메모 카드를 체크하면 메모도 바꾼다
+      const cm2 = A.$('#atCards input[data-atid="p:memo"]'); cm2.checked = true; cm2.dispatchEvent(new A.w.Event('change', { bubbles: true }));
+      A.$('#atLoad').click();
+      assert.strictEqual(A.ev('ATE.memo'), '* 외근', '메모 카드를 체크했는데 메모를 바꾸지 않았다');
+      assert.deepStrictEqual(blkFull(A), b, '메모를 불러오며 블록이 달라졌다');
+      assert.deepStrictEqual(A.errors, []);
+    } finally { A.close(); }
+  });
+
   //  보내기 + 회신. 변이 시험이 재사용한다.
   function sendFlow(A) {
     openA(A);
@@ -1120,7 +1224,7 @@ if (!JSDOM) {
     typeBlock(A, 0, '\n    - 납품 준비\n\t- 탭 줄\n\n');
     setHours(A, 0, '2.5');
     typeBlock(A, 1, '- 회신');
-    setHours(A, 1, '3');
+    setHours(A, 1, '7.5');   // 합계 10 = 야근 8 + 초과 2(근무시간 확인 창이 뜨지 않는다)
     setHours(A, 2, '0'); typeBlock(A, 2, '');
     A.$('#atSend').click(); A.$('#atSend').click();   // 연속 클릭
     const sub = A.posted.filter((m) => m.cmd === 'netcusSubmit');
@@ -1132,8 +1236,8 @@ if (!JSDOM) {
     try {
       const s = sendFlow(A);
       const NB = '&nbsp;';
-      assert.strictEqual(s.content, '* 대전 출장\n\n[알파] : 2.5\n' + NB.repeat(4) + '- 납품 준비\n' + NB.repeat(4) + '- 탭 줄\n\n[베타] : 3\n- 회신\n\n[감마] : 0');
-      assert.deepStrictEqual(s.hours, [{ name: '알파', catUid: 'c-a', projectUid: null, hours: 2.5, body: '    - 납품 준비\n\t- 탭 줄' }, { name: '베타', catUid: 'c-b', projectUid: null, hours: 3, body: '- 회신' }]);
+      assert.strictEqual(s.content, '* 대전 출장\n\n[알파] : 2.5\n' + NB.repeat(4) + '- 납품 준비\n' + NB.repeat(4) + '- 탭 줄\n\n[베타] : 7.5\n- 회신\n\n[감마] : 0');
+      assert.deepStrictEqual(s.hours, [{ name: '알파', catUid: 'c-a', projectUid: null, hours: 2.5, body: '    - 납품 준비\n\t- 탭 줄' }, { name: '베타', catUid: 'c-b', projectUid: null, hours: 7.5, body: '- 회신' }]);
       assert.strictEqual(s.memo, '* 대전 출장', '자유 메모를 기록용으로 넘기지 않는다(구조 22)');
       assert.strictEqual(s.status, '2', '고른 근태 코드가 아니다(이 화면은 null 을 보내지 않는다)');
       assert.strictEqual(s.overtime, 2);
@@ -1191,6 +1295,95 @@ if (!JSDOM) {
       A.ev("__netcusResult(true, '다음 회신')");
       assert.strictEqual(A.w.__closeCalls, 0, '이미 받은 뒤의 회신에 창을 닫았다');
     } finally { A.close(); }
+  });
+
+  //  근무시간 확인(2026-11-16): 정근, 야근 8, 반차 4 에 초과시간을 더한 값과 과제 시간 합계가 다르면 보내기 전에 한 번 묻는다. 막지는 않는다.
+  const cfOpen = (X) => !X.$('#confirmModal').classList.contains('hidden');
+  const subs = (A) => A.posted.filter((m) => m.cmd === 'netcusSubmit').length;
+  function hoursCase(A, st, ot, hs) {
+    input(A, '#atStatus', st); input(A, '#atOt', String(ot));
+    hs.forEach((h, i) => setHours(A, i, String(h)));
+    A.$('#atSend').click();
+  }
+  test('(A) 근무시간 확인: 합계가 근무시간과 다르면 [보내기] [취소] 창 하나(취소는 보내지 않음, 보내기는 그대로 보냄), 맞거나 보지 않는 근태면 묻지 않는다', async () => {
+    const A = bootAttend();
+    try {
+      openA(A);
+      //  정근 + 6시간: 묻고, [취소]는 아무것도 보내지 않고 편집으로 돌아간다
+      hoursCase(A, '1', 0, [4, 2, 0]);
+      assert.ok(cfOpen(A), '정근인데 합계 6시간에 묻지 않았다');
+      assert.strictEqual(A.$('#cfMsg').textContent, '근무시간 8시간(근태 정근)과 과제 시간 합계 6시간이 맞지 않습니다. 그래도 보낼까요?');
+      assert.strictEqual(A.$('#cfOk').textContent, '보내기');
+      assert.ok(A.$('#cfOk').classList.contains('primary') && !A.$('#cfOk').classList.contains('danger-solid'), '[보내기]가 삭제 확인처럼 빨갛다');
+      assert.strictEqual(A.$('#cfAlt').style.display, 'none', '세 번째 단추가 보인다');
+      assert.strictEqual(subs(A), 0, '묻기 전에 보냈다');
+      A.$('#atSend').click();   // 묻는 동안 다시 눌러도 창은 하나, 보내지 않는다
+      assert.strictEqual(subs(A), 0);
+      A.$('#confirmModal .modal-foot [data-close]').click(); await tick(300);   // 닫힘 움직임(MD_OUT) 뒤에 hidden
+      assert.ok(!cfOpen(A), '[취소]가 창을 닫지 않았다');
+      assert.strictEqual(subs(A), 0, '[취소]인데 보냈다');
+      assert.strictEqual(A.ev('ATE.sending'), false); assert.strictEqual(A.$('#atSend').disabled, false, '[취소] 뒤 편집으로 돌아가지 않았다');
+      //  야근 + 초과 2, 합계 8: 묻고 [보내기]면 그대로 보낸다
+      hoursCase(A, '2', 2, [4, 4, 0]);
+      assert.ok(cfOpen(A), '야근 +2 인데 합계 8시간에 묻지 않았다');
+      assert.strictEqual(A.$('#cfMsg').textContent, '근무시간 10시간(근태 야근, 초과 +2)과 과제 시간 합계 8시간이 맞지 않습니다. 그래도 보낼까요?');
+      A.$('#cfOk').click(); await tick(300);   // 닫힘 움직임(MD_OUT) 뒤에 hidden
+      assert.strictEqual(subs(A), 1, '[보내기]인데 보내지 않았다');
+      const s = A.posted.filter((m) => m.cmd === 'netcusSubmit')[0];
+      assert.deepStrictEqual([s.status, s.overtime], ['2', 2]);
+      assert.strictEqual(A.ev('ATE.sending'), true);
+      A.ev("__netcusResult(false, '시험 실패')");
+      //  맞거나(반차 4, 정근 8) 보지 않는 근태(출장)는 묻지 않고 바로 보낸다
+      for (const [st, hs, n] of [['12', [4, 0, 0], 2], ['1', [5, 3, 0], 3], ['5', [3, 0, 0], 4]]) {
+        hoursCase(A, st, 0, hs);
+        assert.ok(!cfOpen(A), `근태 ${st} 합계 ${hs.reduce((a, b) => a + b, 0)}시간에 물었다`);
+        assert.strictEqual(subs(A), n, `근태 ${st} 를 바로 보내지 않았다`);
+        A.ev("__netcusResult(false, '시험 실패')");
+      }
+      //  0.5 단위 합계도 같은 글자(atHoursText)
+      hoursCase(A, '1', 0, [7.5, 0, 0]);
+      assert.ok(A.$('#cfMsg').textContent.includes('과제 시간 합계 7.5시간'));
+      A.$('#confirmModal .modal-foot [data-close]').click(); await tick(300);   // 닫힘 움직임(MD_OUT) 뒤에 hidden
+      assert.deepStrictEqual(A.errors, []);
+    } finally { A.close(); }
+  });
+  test('(B) 근무시간 확인은 브라우저 보내기에도 같다(정근 + 2시간이면 묻고, [보내기]면 보낸다)', async () => {
+    const X = bootBrowser();
+    try {
+      openB(X);
+      X.ev('window.__cap = []; Platform.report.submitDaily = function(p){ __cap.push(JSON.parse(JSON.stringify(p))); };');
+      input(X, '#atStatus', '1'); input(X, '#atOt', '0');
+      X.ev('ATE.blocks.forEach(function(b, i){ b.hours = i === 0 ? 2 : 0; }); atBlocksRender();');
+      X.$('#atSend').click();
+      assert.ok(cfOpen(X), '브라우저에서 묻지 않았다');
+      assert.ok(X.$('#cfMsg').textContent.startsWith('근무시간 8시간(근태 정근)과 과제 시간 합계 2시간'));
+      assert.strictEqual(X.evJSON('__cap').length, 0);
+      X.$('#cfOk').click(); await tick(300);   // 닫힘 움직임(MD_OUT) 뒤에 hidden
+      assert.strictEqual(X.evJSON('__cap').length, 1, '[보내기]인데 보내지 않았다');
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
+  });
+  //  0.29.0 검토 P2-1: 묻는 사이 날짜가 바뀌면 [보내기]여도 보내지 않는다. 막는 블록(범위 밖 시간)이 생겼어도 보내지 않는다.
+  test('(B) 근무시간 확인 중 날짜가 바뀌거나 막는 블록이 생기면 [보내기]여도 보내지 않는다', async () => {
+    const X = bootBrowser();
+    try {
+      openB(X);
+      X.ev('window.__cap = []; Platform.report.submitDaily = function(p){ __cap.push(JSON.parse(JSON.stringify(p))); };');
+      input(X, '#atStatus', '1'); input(X, '#atOt', '0');
+      X.ev('ATE.blocks.forEach(function(b, i){ b.hours = i === 0 ? 2 : 0; }); atBlocksRender();');
+      X.$('#atSend').click();
+      assert.ok(cfOpen(X));
+      X.ev("ATE.date = addDays(ATE.date, 1);");   // 다른 날짜로 열린 것처럼
+      X.$('#cfOk').click(); await tick(300);
+      assert.strictEqual(X.evJSON('__cap').length, 0, '날짜가 바뀌었는데 보냈다');
+      X.ev("ATE.date = addDays(ATE.date, -1);");
+      X.$('#atSend').click();
+      assert.ok(cfOpen(X));
+      X.ev("ATE.blocks[1].hours = 25;");   // 범위 밖 시간 = 막는 블록(atBlockProblem)
+      X.$('#cfOk').click(); await tick(300);
+      assert.strictEqual(X.evJSON('__cap').length, 0, '막는 블록이 있는데 보냈다');
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
   });
 
   //  닫을 때 묻지 않는다(2026-10-30): 고친 글이 있어도 'close' 이고, 닫기 전에 임시 저장을 쓴다.
