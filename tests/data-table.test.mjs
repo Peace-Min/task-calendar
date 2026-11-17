@@ -506,7 +506,7 @@ if (JSDOM) {
     setW();
     const rz = (i) => E.root.querySelector(`.dt-rz[data-rz="${i}"]`);
     assert.deepStrictEqual([...E.root.querySelectorAll('.dt-rz')].map((x) => x.dataset.rz), ['0', '1', '2'], '끌 수 있는 경계가 다르다(고정 px 동작 열 옆에는 없다)');
-    const drag = (i, dx) => { ev(E, rz(i), 'pointerdown', { clientX: 500 }); assert.ok(E.root.querySelector('.dt-guide'), '끄는 동안 안내선이 없다'); ev(E, E.d, 'pointermove', { clientX: 500 + dx }); ev(E, E.d, 'pointerup', { clientX: 500 + dx }); };
+    const drag = (i, dx) => { ev(E, rz(i), 'pointerdown', { clientX: 500 }); assert.ok(E.root.querySelector('.dt-guide'), '끄는 동안 안내선이 없다'); ev(E, E.d, 'pointermove', { clientX: 500 + dx, buttons: 1 }); ev(E, E.d, 'pointerup', { clientX: 500 + dx }); };
     //  발주처 | 상태 를 왼쪽으로 40: 발주처 150 → 110, 상태 83 → 123, 다른 열 그대로
     drag(1, -40);
     assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) 110px 123px 101px 60px', '두 열만 바뀌지 않았다: ' + vars(E)[0]);
@@ -537,6 +537,38 @@ if (JSDOM) {
     const m2 = mk(E2, { o: { group: { of: (r) => r.sec, head: (k) => k, fold } } });
     m2.t.render(); m2.t.reset(); m2.t.render();
     assert.deepStrictEqual(ids(E2), ['a', 'b'], '부르는 쪽 접힘 집합을 reset 이 지웠다');
+  });
+
+  test('data-table: dtCreate 경계 끌기는 단추를 놓은 채 움직이거나 창이 포커스를 잃으면 끝난다(pointerup 을 못 받은 경우)', () => {
+    const E = dtEnv(); const { t } = mk(E);
+    t.render();
+    const W0 = [300, 150, 83, 101, 60];
+    [...E.root.querySelector('.dt-h').children].forEach((c, i) => { c.__w = W0[i]; });
+    const rz = (i) => E.root.querySelector(`.dt-rz[data-rz="${i}"]`);
+    const T0 = vars(E)[0];
+    const done = (why) => assert.ok(!E.root.querySelector('.dt-guide') && !E.d.body.classList.contains('dt-resizing'), why);
+    //  단추를 놓은 채(buttons 0) 움직이면 폭을 바꾸지 않고 끝낸다
+    ev(E, rz(1), 'pointerdown', { clientX: 500 });
+    ev(E, E.d, 'pointermove', { clientX: 540, buttons: 0 });
+    done('단추를 놓은 채 움직였는데 끄는 중이 남았다');
+    assert.strictEqual(vars(E)[0], T0, '단추를 놓은 채 움직였는데 폭이 바뀌었다');
+    ev(E, E.d, 'pointermove', { clientX: 580, buttons: 1 });
+    assert.strictEqual(vars(E)[0], T0, '끝난 뒤의 움직임이 폭을 바꿨다');
+    //  창이 포커스를 잃으면(Alt+Tab) 끝낸다. 그때까지 끈 폭은 남는다
+    ev(E, rz(1), 'pointerdown', { clientX: 500 });
+    ev(E, E.d, 'pointermove', { clientX: 460, buttons: 1 });
+    E.w.dispatchEvent(new E.w.Event('blur'));
+    done('창이 포커스를 잃었는데 끄는 중이 남았다');
+    const T1 = vars(E)[0];
+    assert.notStrictEqual(T1, T0, '포커스를 잃기 전에 끈 폭이 없다');
+    ev(E, E.d, 'pointermove', { clientX: 400, buttons: 1 });
+    assert.strictEqual(vars(E)[0], T1, '포커스를 잃은 뒤의 움직임이 폭을 바꿨다');
+  });
+
+  test('data-table: 단추 칸(과제 추가 동작, 연결할 공식 과제)은 자르지 않고, 공식 과제로 연결 표에는 끌 수 있는 경계가 없다', () => {
+    assert.match(app, /\.dt-c\.ca-act,\.dt-c\.rl-c-to\{overflow:visible\}/, '단추 칸이 overflow:hidden 이라 포커스 테두리가 잘린다');
+    const rl = extractFunction(app, 'rlTable');
+    assert.match(rl, /key: 'n', [^\n]*resize: false/, '공식 과제로 연결 표의 사용 중 열이 끌 수 있어 보이는 세로선이 남는다(표가 늘 680px 미만이라 잡히지 않는다)');
   });
 
   test('data-table: dtCreate 한 root 에 표 둘이면 마지막에 그린 표만 움직인다, dtDetach 는 표 표시를 걷는다', () => {

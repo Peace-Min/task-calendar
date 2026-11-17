@@ -819,6 +819,7 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .dt-row[hidden]{display:none!important}   /* 줄에 display 를 주므로 hidden 이 지지 않게 */
 .dt-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta)}
 .dt-end{text-align:right}
+.dt-c.ca-act,.dt-c.rl-c-to{overflow:visible}   /* 단추 칸은 자르지 않는다(키보드 포커스 테두리가 칸 밖 4px 로 나간다) */
 .dt-sep{padding-left:8px}   /* 동작 단추 열처럼 성격이 다른 열 앞 간격 */
 .dt-h{position:sticky;top:0;z-index:2;background:var(--dim-bg);border-bottom:1px solid var(--line-2);font-size:var(--fs-micro);font-weight:600;color:var(--muted);padding-top:6px;padding-bottom:6px}
 .dt-h > .dt-c{position:relative;overflow:visible;font-size:inherit}
@@ -14879,17 +14880,20 @@ function dtCreate(o){
   o.root.addEventListener('pointerleave', () => { o.root.classList.remove('dt-near', 'dt-near-hit'); o.root.querySelectorAll('.dt-rz.near').forEach(x => x.classList.remove('near')); });
   document.addEventListener('pointermove', ev => {
     if(!rz || ev.pointerId !== rz.pid) return;
+    if(ev.buttons === 0){ rzStop(); return; }   // 끄는 중 창이 포커스를 잃어 pointerup 을 못 받았다(Alt+Tab 등)
     const d = Math.round(Math.min(rz.hi, Math.max(rz.lo, ev.clientX - rz.x0)));
     if(!rz.L.grow) S.w[rz.L.key] = rz.l0 + d;
     if(!rz.R.grow) S.w[rz.R.key] = rz.r0 - d;
     apply(); guide();
   });
-  const rzEnd = ev => {
-    if(!rz || ev.pointerId !== rz.pid) return;
+  const rzStop = () => {
+    if(!rz) return;
     rz.el.classList.remove('on'); rz.guide.remove(); document.body.classList.remove('dt-resizing'); rz = null;
     after();   // 이름 칸 폭이 바뀌었으면 두 줄 맞춤을 다시
   };
+  const rzEnd = ev => { if(rz && ev.pointerId === rz.pid) rzStop(); };
   document.addEventListener('pointerup', rzEnd); document.addEventListener('pointercancel', rzEnd);
+  window.addEventListener('blur', rzStop);
   o.root.addEventListener('dblclick', ev => {
     if(!own()) return;
     const h = ev.target.closest('.dt-rz') || (ev.target.closest('.dt-r') && (nearAt(ev.clientX) || {}).el); if(!h) return;
@@ -17053,7 +17057,7 @@ function rlTable(){
     cols: [
       { key: 'nm', label: '일반 과제', w: { fr: 1.2 }, grow: true, cls: 'rl-c-nm', text: c => c.name,
         cell: c => `<span class="rl-nm"><i class="rl-sw" aria-hidden="true" style="background:${validColor(c.color)}"></i><span>${esc(c.name)}</span></span>` },
-      { key: 'n', label: '사용 중', w: 'fit', cls: 'rl-c-n', fit: { html: v => `<span class="rl-n">${esc(v)}</span>`, sample: '사용 000건' },
+      { key: 'n', label: '사용 중', w: 'fit', resize: false, cls: 'rl-c-n', fit: { html: v => `<span class="rl-n">${esc(v)}</span>`, sample: '사용 000건' },
         text: c => { const n = rlUsageCount(c.id); return n ? n + '건' : '사용 0건'; },
         cell: c => { const n = rlUsageCount(c.id); return `<span class="rl-n${n ? '' : ' rl-mut'}">${n ? n + '건' : '사용 0건'}</span>`; } },
       { key: 'to', label: '연결할 공식 과제', w: { fr: 1.4 }, cls: 'rl-c-to', cell: c => `<span class="rl-cell">${rlCellHtml(c)}</span>` },
