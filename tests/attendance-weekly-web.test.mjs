@@ -246,7 +246,7 @@ if (!JSDOM) {
       X.ev(`localStorage.setItem('tc_attWDraft:me:${W1}', JSON.stringify({ v:1, subj:'1월 첫째주', picked:'1월 첫째주', prog:[], plan:[], hours:{}, meet:'x', savedAt:'2026-10-29T01:00:00.000Z' }))`);
       X.ev(`localStorage.setItem('tc_attWDraft:other:${W1}', JSON.stringify({ v:1, subj:'남의 것', prog:[], plan:[], hours:{}, meet:'', savedAt:'' }))`);
       X.ev("localStorage.setItem('tc_attKind', 'week'); pcSetTab('attend')");
-      const rows = X.evJSON("[].map.call(document.querySelectorAll('#awList tr.aw-row'), function(r){ return [].map.call(r.cells, function(c){ return c.textContent; }); })");
+      const rows = X.evJSON("[].map.call(document.querySelectorAll('#awList .aw-row'), function(r){ return [].map.call(r.querySelectorAll('[role=cell]'), function(c){ return c.textContent; }); })");
       const per = (m) => X.ev(`awPeriodLabel('${m}')`);
       assert.deepStrictEqual(rows, [['2', '1월 첫째주', per(W1), '작성 중', '2026-10-29'], ['1', X.ev(`calWeekTitle('${W2}')`), per(W2), '작성 중', '2026-10-23']], '목록 줄이 다르다');
       assert.strictEqual(X.$('#awList .aw-cnt').textContent, '2건');
@@ -281,7 +281,7 @@ if (!JSDOM) {
       //  목록의 행을 누르면 그 주(임시 저장으로 안내 없이)
       X.$('#awBack').click();
       assert.ok(shown(X, '#awList'), '← 주간 목록이 목록으로 돌아가지 않았다');
-      X.$(`#awList tr[data-awmon="${W1}"]`).click();
+      X.$(`#awList .aw-row[data-awmon="${W1}"]`).click();
       assert.strictEqual(X.ev('AWE.mon'), W1);
       assert.deepStrictEqual([X.$('#awSubj').value, X.$('#awMeet').value], ['1월 첫째주', 'x'], '임시 저장으로 열리지 않았다(제목은 주 고르기로 정한 것만 잇는다)');
       assert.strictEqual(X.$('#awMsg').textContent, '', '임시 저장을 이어서 열며 안내를 띄웠다(일간처럼 안내 없이)');
@@ -492,7 +492,7 @@ if (!JSDOM) {
       assert.ok(X.ev(`localStorage.getItem('tc_attWDraft:me:${MON}')`).includes('고친 글'), '떠나며 임시 저장을 쓰지 않았다');
       X.ev("pcSetTab('attend')");
       assert.ok(shown(X, '#awList'), '돌아오면 주간 목록이어야 한다');
-      assert.strictEqual(X.$(`#awList tr[data-awmon="${MON}"] .aw-badge`).textContent, '작성 중');
+      assert.strictEqual(X.$(`#awList .aw-row[data-awmon="${MON}"] .aw-badge`).textContent, '작성 중');
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
@@ -526,13 +526,13 @@ if (!JSDOM) {
       for (const [id, v] of [['#awfFrom', '2026-10-01'], ['#awfTo', '2026-12-31']]) { X.$(id).value = v; X.$(id).dispatchEvent(new X.w.Event('change', { bubbles: true })); }
       await tick();
       assert.deepStrictEqual(X.evJSON('__calls').filter((c) => c[0] === 'reportWeeklyList').pop(), ['reportWeeklyList', { from: '2026-09-24', to: '2026-12-31' }], '직접 지정한 기간으로 읽지 않았다');
-      const rows = X.evJSON("[].map.call(document.querySelectorAll('#awList tr.aw-row'), function(r){ return [].map.call(r.cells, function(c){ return c.textContent; }); })");
+      const rows = X.evJSON("[].map.call(document.querySelectorAll('#awList .aw-row'), function(r){ return [].map.call(r.querySelectorAll('[role=cell]'), function(c){ return c.textContent; }); })");
       assert.deepStrictEqual(rows.map((r) => [r[0], r[1], r[3]]), [['3', '10월 다섯째주', '작성 중'], ['2', '10월 넷째주', '완료'], ['1', '10월 셋째주', '완료']], '목록이 DB 기록과 임시 저장을 합치지 않았다(월요일이 아닌 기록은 빠진다)');
       assert.ok(/^\d{4}-\d\d-\d\d$/.test(rows[1][4]), '완료한 주의 날짜(작성한 날)가 없다');
       assert.ok(!shown(X, '#awEd'), '위젯 메인 창에서 편집 화면을 그 자리에 열었다');
       const nList = X.evJSON("__calls.filter(function(c){ return c[0] === 'reportWeeklyList'; })").length;
       //  행 → 그 주의 기록을 실은 attendOpen
-      X.$('#awList tr[data-awmon="2026-10-19"]').click(); await tick();
+      X.$('#awList .aw-row[data-awmon="2026-10-19"]').click(); await tick();
       let ops = X.evJSON("__calls.filter(function(c){ return c[0] === 'attendOpen'; })");
       assert.strictEqual(ops.length, 1);
       const p = ops[0][1].payload;
@@ -779,7 +779,7 @@ if (!JSDOM) {
       assert.ok(!A.$('#awList [data-atkind]'), '근태 창 목록에 [일간][주간]이 있다');
       assert.strictEqual(A.evJSON('__calls').slice(-1)[0][0], 'reportWeeklyList');
       assert.strictEqual(A.ev('__winCloseRequest()'), 'close');
-      A.$('#awList tr[data-awmon="2026-10-19"]').click(); await tick(40);
+      A.$('#awList .aw-row[data-awmon="2026-10-19"]').click(); await tick(40);
       assert.ok(shown(A, '#awEd'));
       assert.strictEqual(A.ev('AWE.mon'), '2026-10-19');
       assert.ok(A.ev('AWE.plan').startsWith('[베타]'), '완료한 주를 기록으로 열지 않았다');
@@ -891,7 +891,7 @@ if (!JSDOM) {
       assert.ok(A.evJSON('AWE.p.saved.hours').some((h) => h.name === '감마' && h.hours === 3), '알림 뒤 이 화면의 기록이 보낸 모양이 아니다');
       //  ① 목록으로 갔다가 그 주 행을 다시 연다
       A.$('#awBack').click(); await tick(40);
-      A.$(`#awList tr[data-awmon="${MON}"]`).click(); await tick(40);
+      A.$(`#awList .aw-row[data-awmon="${MON}"]`).click(); await tick(40);
       assert.deepStrictEqual(hoursRows(A), want, '목록에서 다시 연 주가 보낸 과제투입시간이 아니다');
       //  ② 다른 주로 갔다가 돌아온다
       A.$('#awPrev').click(); await tick(40);

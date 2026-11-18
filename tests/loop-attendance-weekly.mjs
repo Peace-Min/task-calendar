@@ -297,7 +297,7 @@ async function main() {
   ok('W1 [주간]을 기억한다(tc_attKind)', (await M.ev(`localStorage.getItem('tc_attKind')`)) === 'week');
   const L1 = (await sinceM(m1)).filter((x) => x.req === 'reportWeeklyList');
   ok('W1 reportWeeklyList(52주)를 성공으로 읽었다', got1 && L1.some((x) => x.ok === true) && (await M.ev('AWL.err')) === '', JSON.stringify(L1));
-  ok('W1 목록 줄 = 기록과 임시 저장의 주(번호, 제목, 기간, 상태, 날짜 다섯 칸)', await M.ev(`(function(){ const r = document.querySelectorAll('#awList tr.aw-row'); return r.length === awListItems().length && [].every.call(r, function(x){ return x.cells.length === 5; }); })()`));
+  ok('W1 목록 줄 = 기록과 임시 저장의 주(번호, 제목, 기간, 상태, 날짜 다섯 칸)', await M.ev(`(function(){ const r = document.querySelectorAll('#awList .aw-row'); return r.length === awListItems().length && [].every.call(r, function(x){ return x.querySelectorAll('[role=cell]').length === 5; }); })()`));
   ok('W1 목록 아래 안내 줄이 없고 그 말은 [작성] 의 title, [작성]은 작은 단추', await M.ev(`(function(){ const b = document.querySelector('#awList [data-awact="new"]'); return !document.querySelector('#awList .aw-lnote') && !!b && b.classList.contains('sm') && b.title.indexOf('이 앱으로 쓴 주만') === 0; })()`));
 
   /* ── W2 열기 ── */
@@ -353,7 +353,7 @@ async function main() {
   //  목록에는 기간 고르기가 있다(기본 최근 3개월). 2099 주는 그 밖이라 [직접 지정]으로 2099년 12월을 고른 뒤 보고 원래 기간으로 되돌린다
   const awf4 = await M.J('Object.assign({}, AWF)');
   await M.ev(`(function(){ AWF.kind = 'custom'; AWF.from = '2099-12-01'; AWF.to = '2099-12-31'; AWF.q = ''; AWF.page = 1; awListRender(); return 1; })()`);
-  const b4 = await M.J(`(function(){ const r = document.querySelector('#awList tr[data-awmon="${W}"] .aw-badge'); return r ? { t: r.textContent, draft: r.classList.contains('draft') } : null; })()`);
+  const b4 = await M.J(`(function(){ const r = document.querySelector('#awList .aw-row[data-awmon="${W}"] .aw-badge'); return r ? { t: r.textContent, draft: r.classList.contains('draft') } : null; })()`);
   await M.ev(`(function(){ Object.assign(AWF, ${JSON.stringify(awf4)}); awListRender(); return 1; })()`);
   ok('W4 메인 창 목록(기간 2099년 12월)에 그 주가 작성 중', !!b4 && b4.t === '작성 중' && b4.draft, JSON.stringify(b4));
 

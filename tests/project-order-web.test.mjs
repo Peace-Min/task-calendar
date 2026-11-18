@@ -154,7 +154,8 @@ if (!JSDOM) {
   const $ = (B, s) => B.doc.querySelector(s);
   const $$ = (B, s) => [...B.doc.querySelectorAll(s)];
   const calls = (B, cmd) => B.evJSON('__calls').filter((c) => c[0] === cmd);
-  const rowsIn = (B, sid) => $$(B, `#offList .off-row[data-sid="${sid}"]`).map((r) => [r.dataset.id.slice(3), r.querySelector('.off-no').textContent]);
+  //  보이는 줄만(공용 표 2차: 거르기는 줄을 지우지 않고 hidden 으로 숨긴다, docs/DATA-TABLE.md D9)
+  const rowsIn = (B, sid) => $$(B, `#offList .off-row[data-sid="${sid}"]:not([hidden])`).map((r) => [r.dataset.id.slice(3), r.querySelector('.off-no').textContent]);
   const openHub = async (B) => { B.ev("openAdminHub('projects')"); await settle(80);
     assert.ok($(B, '#officialModal').classList.contains('docked'), '전제: 공식 과제가 관리 화면에 도킹되지 않았다'); };
   async function withB(src, url, fn) { const B = boot(src, url); try { await fn(B); assert.deepStrictEqual(B.errors, [], '페이지 오류'); } finally { B.close(); } }
@@ -177,6 +178,9 @@ if (!JSDOM) {
         assert.ok(/No/.test($(B, '#offList .off-hrow').textContent), '머리줄에 No 가 없다');
         B.doc.querySelector('#offStChecks [data-offst="2"]').click(); await settle(10);   // 종료 끄기
         assert.deepStrictEqual(rowsIn(B, 1), [['a', '1'], ['b', '2'], ['d', '4'], ['e', '5']], '상태를 꺼서 줄이 빠지자 No 가 다시 매겨졌다(전체 기준이어야 한다)');
+        //  거른 채 다시 그려도(목록을 새로 받을 때 등) 전체 기준
+        B.ev('renderOfficialList()'); await settle(10);
+        assert.deepStrictEqual(rowsIn(B, 1), [['a', '1'], ['b', '2'], ['d', '4'], ['e', '5']], '거른 채 다시 그리자 No 가 다시 매겨졌다(전체 기준이어야 한다)');
       });
     },
     //  R2 손잡이와 ⋯ 는 도킹(관리 화면)에서만, 단독 찾아보기에는 없다(No 는 둘 다)
@@ -191,7 +195,7 @@ if (!JSDOM) {
         B.ev('openOfficialModal()'); await settle(60);
         assert.ok(!$(B, '#officialModal').classList.contains('docked'), '전제: 단독으로 열리지 않았다');
         assert.strictEqual($$(B, '#offList .off-drag, #offList [data-offmore]').length, 0, '단독 찾아보기(읽기 전용)에 순서 옮기기가 섰다');
-        assert.strictEqual($$(B, '#offList .off-no').length, 6, '단독 찾아보기에 No 칸이 없다');
+        assert.strictEqual($$(B, '#offList .dt-r .off-no').length, 6, '단독 찾아보기에 No 칸이 없다');
         B.ev("offOrderMove('db-b', 0)"); await settle(20);
         assert.strictEqual(calls(B, 'projectReorder').length, 0, '단독 찾아보기에서 순서 저장이 나갔다');
       });
@@ -298,7 +302,7 @@ if (!JSDOM) {
         assert.strictEqual(boxes()[3][2], true, '새 상태가 꺼진 채 나왔다(기본은 켬)');
         const cb = $(B, '#offStChecks [data-offst="2"]'); cb.click(); await settle(10);
         assert.deepStrictEqual(JSON.parse(B.w.localStorage.getItem('tc_projStatusOff')), ['2'], '끈 상태를 이 PC 에 기억하지 않는다(tc_projStatusOff)');
-        assert.ok(!$(B, '#offList .off-row[data-id="db-c"]'), '종료를 껐는데 종료 과제가 보인다');
+        assert.ok(!$(B, '#offList .off-row[data-id="db-c"]:not([hidden])'), '종료를 껐는데 종료 과제가 보인다');
         assert.ok(/필터 1개/.test($(B, '#offFilterCount').textContent), '상태를 끄면 필터 하나로 세야 한다');
         //  다시 그려도(새로 열어도) 기억대로다
         B.ev('offStOff = null; renderOfficial(); 1');
@@ -316,7 +320,7 @@ if (!JSDOM) {
         //  초기화 = 모두 켬(기억도)
         $(B, '#offReset').click(); await settle(10);
         assert.deepStrictEqual(JSON.parse(B.w.localStorage.getItem('tc_projStatusOff')), [], '초기화가 기억을 비우지 않는다');
-        assert.ok($(B, '#offList .off-row[data-id="db-c"]'), '초기화했는데 종료 과제가 안 보인다');
+        assert.ok($(B, '#offList .off-row[data-id="db-c"]:not([hidden])'), '초기화했는데 종료 과제가 안 보인다');
       });
       //  상태 없는 과제가 없으면 '상태 없음' 체크박스도 없다
       await withB(src, ADMIN_URL, async (B) => {
@@ -336,11 +340,11 @@ if (!JSDOM) {
   test('상태(R)⑧: 체크박스는 상태표에서 만들고 이 PC 에 기억, 재연결 고르기와 한 벌, Excel 부제에 뺀 상태', () => dom.statusChecks(app));
 
   test('변이(R)①: No 를 보이는 줄 기준으로 매기면 (R)① 이 잡는다', () => assert.rejects(() => dom.noColumn(
-    mutate(app, 'rows.map(c => offRowHtml(c, no.get(c.id), ord))', 'rows.map((c, i) => offRowHtml(c, i + 1, ord))')), /다시 매겨졌다/));
+    mutate(app, '  for(const [, rows] of offGroups(dbCatalog)) rows.forEach((c, i) => m.set(c.id, i + 1));', '  for(const [, rows] of offGroups(dbCatalog.filter(c => offMatches(c, offFilters())))) rows.forEach((c, i) => m.set(c.id, i + 1));')), /다시 매겨졌다/));
   test('변이(R)②: 단독 찾아보기에도 순서 옮기기를 세우면 (R)② 가 잡는다', () => assert.rejects(() => dom.dockOnly(
     mutate(app, "  return !!(HOST && m && m.classList.contains('docked'));", '  return !!HOST;')), /단독 찾아보기/));
   test('변이(R)③: 필터 중에도 끌기를 켜 두면 (R)③ 이 잡는다', () => assert.rejects(() => dom.dragOffUnderFilter(
-    mutate(app, 'const ord = canOrd ? { drag: nf === 0 } : null;', 'const ord = canOrd ? { drag: true } : null;')), /손잡이가 켜져 있다/));
+    mutate(app, '  const filt = offActiveFilterCount(__offF || offFilters()) > 0, sorted = offSorted();', '  const filt = false, sorted = offSorted();')), /손잡이가 켜져 있다/));
   test('변이(R)④: 옮긴 과제를 늘 맨 뒤에 넣으면 (R)④ 가 잡는다', () => assert.rejects(() => dom.menuMoves(
     mutate(app, '  const next = rows.slice(); next.splice(from, 1); next.splice(t, 0, c);', '  const next = rows.slice(); next.splice(from, 1); next.push(c);')), /맨 위로/));
   test('변이(R)⑤: stale 뒤 새로 받기를 빼면 (R)⑤ 가 잡는다', () => assert.rejects(() => dom.staleReload(

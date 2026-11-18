@@ -58,7 +58,10 @@ const statics = {
   list(app) {
     useCss(app);
     const m = modalBlock(app);
-    assert.ok(/id="catHead"[^>]*>(?:(?!<\/div>)[\s\S])*<span>과제<\/span><span class="ch-tag"><\/span><span class="ch-count">일정<\/span><span class="ch-count">할 일<\/span><span><\/span><\/div>/.test(m), '열 머리글이 과제, (공식 표시 칸, 글자 없음), 일정, 할 일, 빈 칸이 아니다(docs/CAT-COUNTS-SPLIT.md)');
+    //  2026-11-18 공용 표 2차: 열 머리글은 표(catTable)가 열 정의의 label 로 그린다(#catHead). 마크업에는 목록 칸만 있다
+    const tb = app.slice(app.indexOf('function catTable(){'), app.indexOf("//  묶음 머리 줄(A')"));
+    assert.ok(!/id="catHead"/.test(m) && /headCls: 'cat-head', headAttrs: 'id="catHead"'/.test(tb), '열 머리글이 공용 표 머리(#catHead)가 아니다');
+    assert.deepStrictEqual([...tb.matchAll(/\{ key: '\w+', label: '([^']*)'/g)].map((x) => x[1]), ['', '', '과제', '', '일정', '할 일', ''], '열 머리글이 (손잡이, 점), 과제, (공식 표시 칸, 글자 없음), 일정, 할 일, 빈 칸이 아니다(docs/CAT-COUNTS-SPLIT.md)');
     //  공식, 삭제됨 표시는 이름 뒤가 아니라 고정 칸(.cat-tagcol)에 선다(이름 길이와 상관없이 같은 세로줄, 2026-11-02)
     assert.ok(app.includes('<span class="cat-tagcol">${tag}</span>') && !app.includes('title="${nm}">${nm}</span>${tag}'), '공식 표시가 고정 칸이 아니라 이름 뒤에 붙는다');
     assert.ok(!/건수/.test(noHtmlComments(m)), '「건수」가 남았다');
@@ -69,7 +72,8 @@ const statics = {
     assert.ok(/\.cat-row \+ \.cat-row\{border-top:1px solid var\(--line\)\}/.test(css), '줄 사이 1px 가로선이 없다');
     const row = rule('.cat-row');
     assert.ok(/min-height:40px/.test(row) && !/margin-bottom|border:1px/.test(row) && !/background:var\(--panel\)/.test(row), '줄에 카드 테두리, 여백이 남았거나 높이가 40px 이 아니다');
-    assert.ok(/\.cat-row:hover\{background:var\(--hover-bg\)\}/.test(css), '줄 호버 배경이 없다');
+    //  줄 올림 바탕은 공용 표 규칙 하나(시안 E, docs/DATA-TABLE.md 8절). 내 과제 줄은 공용 표 줄(dt-r)이라 그 규칙을 받는다
+    assert.ok(css.includes('.dt .dt-r:hover{background-color:var(--hover-bg)}') && /rowClass: \(\) => 'cat-row'/.test(app), '줄 호버 배경이 없다');
     assert.ok(/\.cat-desc\{[^}]*color:var\(--muted\)/.test(css), '메모 줄이 muted 가 아니다');
     const tag = rule('.cat-tag');
     assert.ok(/font-size:var\(--fs-micro\)/.test(tag) && /color:var\(--accent-2\)/.test(tag) && /background:var\(--accent-soft\)/.test(tag) && /border-radius:4px/.test(tag) && /padding:0 5px/.test(tag) && /font-weight:600/.test(tag), '공식 표 모양이 다르다');
@@ -85,12 +89,13 @@ const statics = {
     assert.ok(/background:var\(--bg\)/.test(grp) && /border-top:1px solid var\(--line\)/.test(grp) && /font-weight:700/.test(grp) && /color:var\(--muted\)/.test(grp), '묶음 머리(.cat-grp)가 표 머리 회색이 아니다');
     assert.ok(/\.cat-grp\.off\{background:var\(--accent-soft\);color:var\(--accent-2\)\}/.test(css), '공식 묶음 머리가 옅은 파랑이 아니다');
     assert.ok(/\.cat-grp\.def\{background:var\(--panel\);border-top:2px solid var\(--line-2\)\}/.test(css), '기본 묶음 머리가 바탕 없이 위 굵은 선이 아니다');
-    assert.ok(/#catList > \.cat-grp:first-child\{border-top:0\}/.test(css), '첫 묶음 머리가 열 머리글 아래에 선을 하나 더 긋는다');
+    assert.ok(/#catList \.dt-body > \.cat-grp:first-child\{border-top:0\}/.test(css), '첫 묶음 머리가 열 머리글 아래에 선을 하나 더 긋는다');
     //  두 칸(일정, 할 일), 칸마다 0 은 흐림, title 은 catUsageTip("과제명, 일정 N개, 할 일 N개") 하나(docs/CAT-COUNTS-SPLIT.md)
     assert.ok(fn.includes('<span class="cat-count${u.ev ? \'\' : \' zero\'}" title="${esc(catUsageTip(c.name, u))}">${u.ev}</span>')
       && fn.includes('<span class="cat-count${u.td ? \'\' : \' zero\'}" title="${esc(catUsageTip(c.name, u))}">${u.td}</span>') && !/\}건/.test(fn), '기록 수가 일정, 할 일 두 칸(catUsageTip title)이 아니거나 「건」이 붙었다');
     assert.ok(app.includes("const catUsageTip = (name, v) => name + ', 일정 ' + v.ev + '개, 할 일 ' + v.td + '개';"), '숫자 title 문구가 "과제명, 일정 N개, 할 일 N개" 가 아니다');
-    assert.ok(/\.cat-head,\.cat-row\{display:grid;grid-template-columns:16px 12px minmax\(0,1fr\) 3\.8em var\(--cnt-w\) var\(--cnt-w\) 30px;/.test(css), '목록 칸이 숫자 두 칸(--cnt-w 둘) 격자가 아니다');
+    //  열 폭은 공용 표 열 정의 하나(머리글과 줄이 같은 템플릿): ⠿ 16px, 점 12px, 과제 흡수, 표시 3.8em, 일정과 할 일 --cnt-w 둘, ⋯ 30px
+    assert.deepStrictEqual([...tb.matchAll(/\{ key: '\w+', label: '[^']*', w: ('[^']+'|\{ fr: 1 \})/g)].map((x) => x[1]), ["'16px'", "'12px'", '{ fr: 1 }', "'3.8em'", "'var(--cnt-w)'", "'var(--cnt-w)'", "'30px'"], '목록 칸이 숫자 두 칸(--cnt-w 둘) 격자가 아니다');
   },
   addButton(app) {
     useCss(app);
@@ -129,7 +134,7 @@ test('변이①s: 줄의 「공식」 표를 되살리면 정적③ 이 실패�
   assert.throws(() => statics.list(MUT_TAG(src)), /「공식」 표가 남았다/);
 });
 test('변이②s: 푸터를 되살리면 정적② 가 실패한다', () => {
-  const bad = mutate('<div id="catList" role="list" aria-label="내 과제 목록"></div>', '<div id="catList" role="list" aria-label="내 과제 목록"></div><div class="modal-foot"><button class="btn" data-close>닫기</button></div>', src);
+  const bad = mutate('<div id="catList" role="group" aria-label="내 과제 목록"></div>', '<div id="catList" role="group" aria-label="내 과제 목록"></div><div class="modal-foot"><button class="btn" data-close>닫기</button></div>', src);
   assert.throws(() => statics.noAdminNoFoot(bad), /푸터/);
 });
 test('변이③s: 단추의 sticky 를 지우면 정적④ 가 실패한다', () => {
@@ -196,7 +201,8 @@ if (!JSDOM) {
         const tags = Object.fromEntries(W.$$('#catList .cat-row').map((r) => [r.dataset.id, r.querySelector('.cat-tag') ? r.querySelector('.cat-tag').textContent : null]));
         assert.deepStrictEqual(tags, { 'c-p': null, 'c-q': null, 'db-1': null, 'db-2': null, 'c-v': null, 'c-e': null }, '줄에 「공식」 표가 붙었다(묶음 머리가 대신한다): ' + JSON.stringify(tags));
         //  묶음 머리 줄과 줄 순서(공식, 일반, 기본)
-        const seq = W.$$('#catList > *').map((x) => x.classList.contains('cat-grp') ? '#' + [...x.classList].filter((k) => k !== 'cat-grp').join('') + ':' + x.textContent : x.dataset.id);
+        //  공용 표 2차: 줄과 묶음 머리는 표 본문(.dt-body) 안에 있다(맨 끝 숨은 빈 목록 줄은 뺀다)
+        const seq = W.$$('#catList .dt-body > :not(.dt-empty)').map((x) => x.classList.contains('cat-grp') ? '#' + [...x.classList].filter((k) => !['cat-grp', 'dt-row', 'dt-full', 'dt-g'].includes(k)).join('') + ':' + x.textContent : x.dataset.id);
         assert.deepStrictEqual(seq, ['#off:공식 과제 2', 'db-1', 'db-2', '#own:일반 과제 2', 'c-p', 'c-q', '#def:기본 2', 'c-v', 'c-e'], '묶음 머리 줄과 순서가 다르다: ' + JSON.stringify(seq));
         assert.ok(!W.$('#catList .cat-kind'), '구분 열이 남았다');
         //  줄마다 일정, 할 일 두 칸(docs/CAT-COUNTS-SPLIT.md). 0 은 흐림, title 은 "과제명, 일정 N개, 할 일 N개"

@@ -36,7 +36,6 @@
   --wknd-sun-bg:#faedee; --wknd-sat-bg:#eff1f6;
   --ok:#1f7a4d; --warn-text:#8a6400;   /* 상태 의미색(진행중=초록 / 주의=앰버) — 둘 다 흰 배경에서 텍스트 AA(5.3:1·5.4:1). 점·텍스트 공용 */
   --rz-line:var(--faint);   /* 공용 표 머리의 끌 수 있는 경계 구분선(D4). 밝은 테마는 잘 보이게 --faint 그대로(사용자 의견), 테마마다 --faint 를 따른다 */
-  --vl:#edf0f5;             /* 공용 표 본문 세로선(켠 표만, D6) */
   --st-blue:#3554c4; --st-violet:#7344c2;   /* 상태 점 p1, p2(DATA-TABLE D3). 테마 accent 를 쓰지 않는다(숲 테마 accent 는 초록이라 진행과 겹친다). 흰 배경 텍스트 AA */
   --r-sm:6px; --r-md:10px; --r-lg:14px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;  /* 8그리드 간격 스케일 */
@@ -722,18 +721,15 @@ body.db-locked #btnAddHere{opacity:.5}
 /* ---------- category modal (내 과제: 목록만, docs/TASK-ADD-UX.md D1~D5, 목록 정리 2026-10-30) ----------
    머리 = 제목과 ✕ 만. 목록은 테두리 하나짜리 한 상자(#catWrap)이고 줄은 1px 가로선으로 가른다.
    줄 = ⠿ 손잡이, 색 점, 이름(그 아래 메모), 기록 수, ⋯ 하나. 상자 맨 위 줄이 열 머리글(과제, 기록). 공식, 일반, 기본은 묶음 머리 줄로 가른다(CATEGORY-GROUPS).
-   ★ 열 폭은 머리글과 줄이 한 규칙이다(두 벌이면 갈린다). 추가는 상자 아래의 점선 단추 하나이고 본문이 스크롤돼도 아래에 붙는다(sticky).
-   ★ 목록 칸(#catWrap)의 폭이 기준이다(container). 380px 미만이면 ⠿ 를 숨기고 순서는 ⋯ 메뉴로 바꾼다.
+   ★ 목록은 공용 표(catTable)다. 열 폭은 머리글과 줄이 한 템플릿(열 정의)이다(두 벌이면 갈린다). 추가는 상자 아래의 점선 단추 하나이고 본문이 스크롤돼도 아래에 붙는다(sticky).
+   ★ 목록 칸의 폭이 기준이다(container). 380px 미만이면 ⠿ 를 숨기고 순서는 ⋯ 메뉴로 바꾼다(아래 #catList 절).
    ★ 상자에 overflow:hidden 을 걸지 않는다(줄 ⋯ 메뉴가 줄 아래로 뜨기 때문). 둥근 모서리는 첫 줄(머리글)과 마지막 줄이 직접 진다. */
 .cat-wrap{container-type:inline-size;border:1px solid var(--line);border-radius:var(--r-md)}
-.cat-head,.cat-row{display:grid;grid-template-columns:16px 12px minmax(0,1fr) 3.8em var(--cnt-w) var(--cnt-w) 30px;align-items:center;column-gap:10px}   /* 4번째 칸 = 공식, 삭제됨 표시 자리(이름 길이와 상관없이 같은 세로줄, 글자 크기 기준 폭) */
 .cat-tagcol{display:flex;justify-content:flex-end}
 .cat-head{height:38px;padding:0 6px 0 8px;background:var(--bg);border-bottom:1px solid var(--line);border-radius:calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0 0;font-size:var(--fs-meta);font-weight:600;color:var(--muted)}
-.cat-head .ch-count{text-align:right}
 .cat-row{position:relative;min-height:40px;padding:6px 6px 6px 8px;cursor:pointer}
 .cat-row + .cat-row{border-top:1px solid var(--line)}
 .cat-row:last-child{border-radius:0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px)}
-.cat-row:hover{background:var(--hover-bg)}
 .cat-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .cat-grip{color:var(--faint);cursor:grab;user-select:none;text-align:center;font-size:16px;line-height:1;touch-action:none}
 .cat-row:hover .cat-grip{color:var(--muted)}
@@ -750,7 +746,6 @@ body.db-locked #btnAddHere{opacity:.5}
 .cat-empty{padding:18px;text-align:center;color:var(--muted);font-size:var(--fs-body)}
 /* 묶음 머리 줄(A', docs/CATEGORY-GROUPS.md): 공식은 옅은 파랑, 일반은 표 머리와 같은 회색, 기본은 바탕 없이 위 굵은 선. 줄 모양은 묶음과 상관없이 같다 */
 .cat-grp{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:var(--bg);border-top:1px solid var(--line);font-size:var(--fs-meta);font-weight:700;color:var(--muted)}
-#catList > .cat-grp:first-child{border-top:0}
 .cat-grp.off{background:var(--accent-soft);color:var(--accent-2)}
 .cat-grp.def{background:var(--panel);border-top:2px solid var(--line-2)}
 .cat-grp-n{font-weight:400}
@@ -797,10 +792,6 @@ body.db-locked #btnAddHere{opacity:.5}
 .todo-row.cat-drag-ghost{padding:7px 8px}
 .cat-drag-ghost{position:fixed;z-index:60;margin:0;pointer-events:none;box-shadow:var(--shadow);opacity:.96;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md)}
 body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none}
-@container (max-width:379px){
-  .cat-head,.cat-row{grid-template-columns:12px minmax(0,1fr) 3.8em var(--cnt-w) var(--cnt-w) 30px;column-gap:8px}
-  .cat-grip,.cat-head .ch-grip{display:none}
-}
 /* 과제 수정 창(#catEditModal, D4): 이름 칸은 한 줄에서 시작해 내용만큼 늘어난다(ceGrow). 손으로 늘이는 손잡이는 없다 */
 .modal textarea#ceName{resize:none;overflow:hidden;min-height:0;line-height:1.4;display:block}
 .ce-count{font-size:var(--fs-micro);color:var(--faint-text);text-align:right;margin-top:2px}
@@ -809,12 +800,14 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .modal .cmv-after .check{margin:0;font-weight:400}
 /* ---------- 공용 표(dtCreate, docs/DATA-TABLE.md 3절, D4 D5 D10) ----------
    root(.dt)는 스크롤 칸이고 container 다. 줄마다 grid, 열 템플릿은 목록(.dt-list)에 단 변수 셋(--dt-cols 넓음, --dt-cols-n 680px 미만,
-   --dt-cols-t 360px 미만)을 모든 줄이 같이 쓴다(JS 가 잰 px). 칸 사이는 --dt-gap(기본 10px), 경계 손잡이가 이 틈 전체다.
+   --dt-cols-t 360px 미만)을 모든 줄이 같이 쓴다(JS 가 잰 px). 칸 사이는 --dt-gap(시안 E: 24px, 680px 미만 12px), 경계 손잡이가 이 틈 전체다.
+   본문 세로선은 없다(시안 E, docs/DATA-TABLE.md 8절). 가로선은 줄 아래 하나, 머리는 바탕색과 아래 선.
    스크롤 칸 바탕 맨 위에 머리 높이(--dt-hh)만큼 머리색 띠와 그 아래 선을 깔아, 스크롤바 자리에도 머리가 이어져 보인다. */
 .dt{position:relative;overflow:auto;container-type:inline-size;scrollbar-gutter:stable;
   background:linear-gradient(var(--line-2),var(--line-2)) 0 calc(var(--dt-hh,0px) - 1px) / 100% 1px no-repeat,linear-gradient(var(--dim-bg),var(--dim-bg)) 0 0 / 100% var(--dt-hh,0px) no-repeat}
 .dt-body{display:contents}
-.dt-row{display:grid;grid-template-columns:var(--dt-cols);column-gap:var(--dt-gap,10px);align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.dt-list{--dt-gap:24px}
+.dt-row{display:grid;grid-template-columns:var(--dt-cols);column-gap:var(--dt-gap,24px);align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .dt-row.dt-full{display:block}
 .dt-row[hidden]{display:none!important}   /* 줄에 display 를 주므로 hidden 이 지지 않게 */
 .dt-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta)}
@@ -827,27 +820,26 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .dt-car{display:inline-block;width:12px;color:var(--muted)}
 .dt-empty{padding:14px 12px;color:var(--muted);font-size:var(--fs-body)}
 .dt-r[tabindex]:focus-visible,.dt-g:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.dt-r:hover{background-color:var(--hover-bg)}
+.dt .dt-r:hover{background-color:var(--hover-bg)}   /* 줄 전체 연한 바탕(묶음 머리 줄 제외). 내 과제 줄(.ca-r.have)보다 위 */
+.dt .off-row.on{background-color:var(--accent-soft)}   /* 고른 줄은 올려도 고른 색 */
 .dt-meas .dt-hm{font-size:var(--fs-micro);font-weight:600}   /* 머리 글자 재기(머리와 같은 크기, 굵기) */
-/* 두 열 사이 경계: 칸 사이 틈 전체가 잡는 자리. 머리 높이 전체에 늘 보이는 1px 구분선(--rz-line), 올리면 2px 강조색,
-   끄는 동안 표 높이 전체 안내선(.dt-guide). 끌 수 없는 경계(동작 단추 옆)에는 선이 없다 */
-.dt-rz{position:absolute;top:-6px;bottom:-6px;right:calc(-1 * var(--dt-gap,10px));width:var(--dt-gap,10px);cursor:col-resize;z-index:3;touch-action:none}
-.dt-rz::after{content:"";position:absolute;left:calc(var(--dt-gap,10px) / 2 - .5px);width:1px;top:0;bottom:0;background:var(--rz-line)}
-.dt-rz:hover::after,.dt-rz.on::after,.dt.dt-near-hit .dt-rz.near::after{left:calc(var(--dt-gap,10px) / 2 - 1px);width:2px;background:var(--accent)}
+/* 두 열 사이 경계: 칸 사이 틈 전체가 잡는 자리. 평소 선이 없고(시안 E), 머리줄에 올리면 끌 수 있는 경계에 1px 연한 선(--rz-line),
+   경계에 올리거나 끄는 동안은 2px 강조색, 끄는 동안 표 높이 전체 안내선(.dt-guide). 끌 수 없는 경계(동작 단추 옆)에는 손잡이가 없다 */
+.dt-rz{position:absolute;top:-6px;bottom:-6px;right:calc(-1 * var(--dt-gap,24px));width:var(--dt-gap,24px);cursor:col-resize;z-index:3;touch-action:none}
+.dt-rz::after{content:"";position:absolute;left:calc(var(--dt-gap,24px) / 2 - .5px);width:1px;top:0;bottom:0;background:transparent}
+.dt-h:hover .dt-rz::after{background:var(--rz-line)}
+.dt-rz:hover::after,.dt-rz.on::after{left:calc(var(--dt-gap,24px) / 2 - 1px);width:2px;background:var(--accent)}
 .dt-guide{position:absolute;width:2px;background:var(--accent);opacity:.55;pointer-events:none;z-index:4}
 body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none}
-/* 본문 세로선(표마다 고름, 기본 끔 D6): 데이터 줄 바탕에만 그린다 */
-.dt.dt-vlines .dt-r{background-image:var(--dt-vl-img,none);background-position:var(--dt-vl-pos,0 0);background-size:1px 100%;background-repeat:no-repeat}
-.dt.dt-near .dt-r{cursor:col-resize}
-/* 좁은 창(680px 미만): 기본 폭만, 숨기는 열과 상태 글자를 뺀다. 구분선은 남기고 잡는 자리만 끈다(폭에 따라 선이 있다 없다 하지 않게) */
+/* 좁은 창(680px 미만): 기본 폭만, 숨기는 열과 상태 글자를 뺀다. 칸 사이 12px. 끌 수 없으니 잡는 자리와 머리 올림 선도 없다 */
 @container (max-width:679px){
   .dt-row{grid-template-columns:var(--dt-cols-n)}
+  .dt-list{--dt-gap:12px}
   .dt-nh{display:none!important}
   .dt-nt .dt-t{display:none}
   .dt-nt{text-align:center}
   .dt-rz{pointer-events:none;cursor:auto}
-  .dt.dt-vlines .dt-list .dt-r{background-image:none}
-  .dt.dt-near .dt-list .dt-r{cursor:auto}
+  .dt-h:hover .dt-rz::after{background:transparent}
 }
 /* 아주 좁은 창(360px 미만): 앱 표의 두 번째 경계 */
 @container (max-width:359px){
@@ -855,10 +847,32 @@ body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none
   .dt-th{display:none!important}
 }
 /* 정렬 머리에 올리거나 포커스하면 비어 있는 화살표 자리에 연한 ▲(정렬할 수 있는 머리임을 알린다, 자리는 늘 잡혀 있어 흔들리지 않는다) */
-.sort-h:hover .sort-ar:empty::before,.sort-h:focus-visible .sort-ar:empty::before{content:"▲";opacity:.4}
+.sort-ar:empty::before{content:"▲";opacity:0}   /* 빈 화살표 자리도 늘 글자를 둔다. 비면 기준선이 없어 오른쪽 맞춤 머리(row-reverse) 높이가 마우스 올림 때 4~5px 바뀌어 목록이 출렁였다 */
+.sort-h:hover .sort-ar:empty::before,.sort-h:focus-visible .sort-ar:empty::before{opacity:.4}
 .dt-end .sort-h{flex-direction:row-reverse}   /* 오른쪽 맞춤 열은 화살표를 글자 왼쪽에, 글자 끝이 값 끝과 맞는다 */
 /* 터치 폭(440px 이하)의 누르는 자리 하한 24px(앱 규칙, loop-ui-visual V7). 위아래 음수 여백으로 머리 높이는 그대로 둔다(2026-11-17 QA) */
 @media (max-width:440px){ .dt-h .sort-h{min-height:24px;margin:-5px 0} }
+/* ---------- 내 과제 목록(#catList, 공용 표 catTable, docs/DATA-TABLE.md 7절) ----------
+   열 폭은 열 정의가 정한다: ⠿ 16px, 색 점 12px, 과제 흡수(상한 없음, growMax Infinity), 삭제됨 표시 칸 3.8em(이름 길이와 상관없이 같은 세로줄), 일정과 할 일 --cnt-w 둘, ⋯ 30px. 칸 사이 10px.
+   아래는 공용 표 기본값(스크롤 칸과 머리 띠, 붙는 머리, 줄 아래 선, 칸 글자 크기와 자르기, 묶음 머리 바탕과 누름)을 지금 내 과제 모양으로 되돌린다. */
+#catList.dt{overflow:visible;scrollbar-gutter:auto;background:none}
+#catList .dt-list{--dt-gap:10px}   /* 칸 사이는 공용 표 기본(24px)이 아니라 지금 값 그대로 */
+#catList .dt-h.cat-head{position:static;height:38px;padding:0 6px 0 8px;background:var(--bg);border-bottom:1px solid var(--line);font-size:var(--fs-meta);font-weight:600;color:var(--muted)}
+#catList .dt-r.cat-row{padding:6px 6px 6px 8px;border-bottom:0}
+#catList .dt-g.cat-grp{padding:0 10px;border-bottom:0;background:var(--bg);font-weight:700;color:var(--muted);cursor:default}
+#catList .dt-g.cat-grp.off{background:var(--accent-soft);color:var(--accent-2)}
+#catList .dt-g.cat-grp.def{background:var(--panel)}
+#catList .dt-body > .cat-grp:first-child{border-top:0}   /* 첫 묶음 머리가 열 머리글 아래에 선을 하나 더 긋지 않게 */
+#catList .dt-body > .cat-row:nth-last-child(2){border-radius:0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px)}   /* 마지막 줄(맨 끝 자식은 숨은 빈 목록 줄) */
+#catList .dt-c.cat-main{white-space:normal;font-size:inherit}   /* 이름 두 줄 맞춤(catFitNames)과 메모 줄은 지금 글자 크기 */
+#catList .dt-c.cat-morec{overflow:visible}   /* ⋯ 단추의 포커스 테두리를 자르지 않는다 */
+#catList .cat-grip,#catList .cat-dot{display:block}
+/* 목록 폭 380px 미만: ⠿ 열을 빼고(순서는 ⋯ 메뉴로) 칸 사이 8px */
+@container (max-width:379px){
+  #catList .dt-row{grid-template-columns:var(--dt-cols-t)}
+  #catList .dt-list{--dt-gap:8px}
+  #catList .dt-th{display:none!important}
+}
 /* ---------- 과제 추가 창(#catAddModal, docs/TASK-ADD-UX.md D9~D16) ----------
    창 높이를 고정해 탭을 바꿔도 출렁이지 않는다. 공식 탭은 표 한 장(열: 통상명칭, 계약명, 발주처, 상태, 계약기간, 동작)이고
    구분은 접히는 그룹 머리줄이다. 열 줄이기는 표 칸(.ca-res)의 폭으로 정한다(680px 미만, 360px 미만). */
@@ -982,8 +996,7 @@ body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none
 }
 
 /* ---------- 공식 과제(DB) 전용 화면 (P3.3 · 읽기 전용) ----------
-   목록은 좁은 폭(위젯 실폭 ≈380px)에서 2줄 카드, ≥900px에서 5열 표 + 우측 상세로 바뀐다.
-   같은 마크업으로 두 배치를 내기 위해 .off-meta가 넓은 폭에서 display:contents로 풀린다. */
+   목록은 공용 표(offTable)이고 폭에 따라 열을 줄인다(아래 공식 과제 관리 목록 절). ≥900px 에서는 목록 + 우측 상세 2단이다. */
 .off-title{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
 .off-badge{
   flex:none;font-size:var(--fs-micro);font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;
@@ -1058,7 +1071,6 @@ body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none
 .off-fcount{font-size:var(--fs-micro);color:var(--faint-text)}
 .off-split{display:flex;flex-direction:column;gap:var(--sp-3)}
 .off-list{border:1px solid var(--line);border-radius:var(--r-md);overflow:auto;height:42vh;min-height:110px}   /* 검색으로 행이 줄어도 같은 높이(위 .cust-list 와 같은 이유) */
-.off-hrow{display:none}                     /* 좁은 폭엔 컬럼 헤더가 없다(행이 2줄 카드) */
 .off-grp{
   position:sticky;top:0;z-index:2;display:block;width:100%;
   border-bottom:1px solid var(--line);background:var(--dim-bg);cursor:pointer;
@@ -1068,21 +1080,17 @@ body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none
 .off-grp-c{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:var(--fs-meta);font-weight:700;color:var(--text)}
 .off-caret{flex:none;width:11px;color:var(--muted)}
 .off-grp-n{margin-left:auto;flex:none;font-size:var(--fs-micro);font-weight:600;color:var(--muted)}
-.off-row{
+/* .off-row 의 두 줄 격자 골격은 연결 과제 고르기(.rlp-row)만 쓴다. 공식 과제 관리 목록 줄은 공용 표 줄(.dt-row)이라 빼고, 특정도는 지금과 같다 */
+:where(.off-row):not(.dt-row){
   display:grid;grid-template-columns:12px minmax(0,1fr);align-items:start;gap:2px var(--sp-2);
   width:100%;border-bottom:1px solid var(--line);background:var(--panel);color:var(--text);
   padding:8px 10px;cursor:pointer;
 }
 .off-row:last-child{border-bottom:none}
-.off-row:hover{background:var(--hover-bg)}
+:where(.off-row):not(.dt-row):hover{background:var(--hover-bg)}   /* 연결 과제 고르기 줄. 공용 표 줄은 .dt .dt-r:hover 하나 */
 .off-row.on{background:var(--accent-soft)}
 .off-row.on .off-nm{color:var(--accent-2)}
-.off-nm{grid-column:2;grid-row:1;font-size:var(--fs-body);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.off-meta{
-  grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;
-  font-size:var(--fs-meta);color:var(--muted);
-}
-.off-meta > * + *::before{content:"·";margin-right:6px;color:var(--faint)}
+.off-nm{font-size:var(--fs-body);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .off-cust,.off-sec{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .off-per{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* 상태 점 색(docs/DATA-TABLE.md D3, offStatusKind): 진행 run 초록, 종료 end 연회색, 상태 없음 none 속이 빈 회색 점,
@@ -1105,21 +1113,28 @@ body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none
 .dt-meas{position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none}
 .dt-meas-i{display:inline-block}
 .off-mut{color:var(--faint-text)}
-/* ---------- 과제 순서(PROJECT-ADMIN-UX §1.1) ----------
-   No = 그 구분 안에서 몇 번째(구분마다 1부터, 거른 뒤에도 전체 목록 기준). 끌기 손잡이(⠿)와 ⋯ 메뉴는 관리 화면(도킹)에서만 그린다(목록에 .ord).
-   좁은 폭: [⠿] No 색점 이름(둘째 줄 발주처…) [⋯]. 넓은 폭은 아래 900px 블록이 칸을 다시 놓는다. 재연결 고르기(.rlp-row)는 이 칸이 없다. */
-#offList .off-row{grid-template-columns:2.8em minmax(0,1fr)}
-#offList .off-no{grid-column:1;grid-row:1;padding-right:var(--sp-2)}
-#offList .off-nm,#offList .off-meta{grid-column:2}
-#offList.ord .off-row{grid-template-columns:18px 2.8em minmax(0,1fr) 30px}
-#offList.ord .off-no{grid-column:2}
-#offList.ord .off-nm,#offList.ord .off-meta{grid-column:3}
-.off-no{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;padding-top:1px}
-.off-drag{grid-column:1;grid-row:1 / span 2;align-self:center;justify-self:center;color:var(--faint-text);font-size:var(--fs-body);line-height:1;padding:4px 2px;cursor:grab;user-select:none;touch-action:none}
+/* ---------- 공식 과제 관리 목록(#offList, 공용 표 offTable, docs/DATA-TABLE.md 7절) ----------
+   줄과 칸, 열 폭, 680px 미만과 360px 미만 열 줄이기는 공용 표(.dt-*)가 맡는다. 좁은 폭의 옛 두 줄 카드는 없앴다.
+   아래는 이 표만의 모양: 붙는 구분 묶음 머리(표 머리 아래), 굵은 이름, 흐린 발주처와 구분과 계약기간, 손잡이와 ⋯ 칸, 아주 좁을 때 이름 아래 발주처.
+   No = 그 구분 안에서 몇 번째(구분마다 1부터, 거른 뒤와 정렬 중에도 전체 목록 기준). 끌기 손잡이(⠿)와 ⋯ 메뉴는 관리 화면(도킹)에서만 그린다(목록에 .ord). */
+#offList .dt-g.off-grp{top:var(--dt-hh,0px);z-index:1;padding:6px 10px;font-weight:700;color:var(--text)}
+#offList .off-cust,#offList .off-sec,#offList .off-per{color:var(--muted)}
+#offList .dt-body > .off-row:nth-last-child(2){border-bottom:none}   /* 마지막 줄(맨 끝 자식은 숨은 빈 목록 줄) 아래 선은 목록 테두리와 겹친다 */
+.off-c-st .off-st{max-width:100%}
+.dt-c.off-c-grip,.dt-c.off-more{overflow:visible}   /* 손잡이와 ⋯ 단추 칸은 자르지 않는다(포커스 테두리, ⋯ 메뉴) */
+.dt-c.off-more{display:flex;justify-content:flex-end}
+.off-sub-cust{display:none;color:var(--muted);font-size:var(--fs-micro);font-weight:400;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.off-h-narrow{display:none}
+@container (max-width:359px){
+  #offList .off-sub-cust{display:block}
+  #offList .off-h-narrow{display:inline}
+}
+.off-no{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.off-drag{display:block;text-align:center;color:var(--faint-text);font-size:var(--fs-body);line-height:1;padding:4px 2px;cursor:grab;user-select:none;touch-action:none}
 .off-row:hover .off-drag{color:var(--muted)}
 .off-drag:hover{color:var(--accent-2)}
 .off-drag.off-drag-off,.off-row:hover .off-drag.off-drag-off{color:var(--faint-text);opacity:.45;cursor:not-allowed}
-.off-more{grid-column:4;grid-row:1 / span 2;align-self:center;justify-self:end;position:relative}
+.off-more{position:relative}
 .off-more-btn{display:grid;place-items:center;width:28px;height:26px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);font:inherit;font-size:var(--fs-emph);line-height:1;cursor:pointer}
 .off-more-btn:hover,.off-more-btn[aria-expanded="true"]{background:var(--hover-bg);color:var(--text)}
 .off-more-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
@@ -1127,7 +1142,7 @@ body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none
 .off-row.off-drag-src{opacity:.45}
 .off-row.off-drop-before{box-shadow:inset 0 2px 0 var(--accent)}
 .off-row.off-drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
-.off-drag-ghost{position:fixed;z-index:60;margin:0;pointer-events:none;border:1px solid var(--line);box-shadow:var(--shadow);opacity:.96}
+.off-drag-ghost{position:fixed;z-index:60;margin:0;pointer-events:none;border:1px solid var(--line);box-shadow:var(--shadow);opacity:.96;background:var(--panel)}
 body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none}
 .off-ordmenu{position:absolute;right:0;top:calc(100% + 2px);z-index:6;min-width:188px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);cursor:default;text-align:left}
 .off-ordmenu.up{top:auto;bottom:calc(100% + 2px)}
@@ -1180,7 +1195,8 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
 /* 표는 공용 표(rlTable). 열 폭은 열 정의(일반 과제 흡수, 사용 중 내용 폭, 연결할 공식 과제), 칸 사이는 지금처럼 --sp-2.
    창 본문이 스크롤하므로 표 칸은 스크롤하지 않는다(스크롤바 자리도 두지 않는다) */
 .rl-list{margin-top:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
-#rlList.dt{overflow:hidden;scrollbar-gutter:auto;--dt-gap:var(--sp-2)}
+#rlList.dt{overflow:hidden;scrollbar-gutter:auto}
+#rlList .dt-list{--dt-gap:var(--sp-2)}   /* 칸 사이는 공용 표 기본(24px)이 아니라 지금 값 그대로 */
 .rl-hrow,.rl-row{padding:8px 10px}
 #rlList .rl-row:nth-last-child(2){border-bottom:none}   /* 마지막 줄(맨 끝 자식은 숨은 빈 목록 줄) 아래 선은 표 테두리와 겹친다 */
 .rl-h,.rl-hrow.dt-h{font-size:var(--fs-micro);font-weight:700;color:var(--muted);white-space:nowrap}
@@ -1200,7 +1216,7 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
 .rl-sum{font-size:var(--fs-meta);color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---------- 재연결 대상 선택 팝업(#relinkPickModal) 행 ----------
    .off-row의 '골격'(2행 그리드·hover·선택·포커스링)만 공유하고, 내용은 전용 클래스(.rlp-*)로 완전히 분리한다.
-   카탈로그(#officialModal)의 .off-meta는 flex + '·' 구분자로 평문을 흘리는 배치라, 여기서 필요한
+   카탈로그(#officialModal)의 목록은 열이 있는 표(공용 표)라, 여기서 필요한
    '레이블-값 정렬'과 성격이 다르다 — 같은 클래스를 공유하면 한쪽을 고칠 때 다른 쪽이 새는 게 확정이다.
    이 팝업의 목적은 '동명 과제 식별'이므로 카탈로그 상세와 같은 6개 축(통상명칭·구분·상태·발주처·사업·계약·기간)을 다 보여준다. */
 .rlp-row{row-gap:4px;grid-template-columns:minmax(0,1fr)}   /* 구분 색 점은 없앴다(구분 배지가 같은 정보, 재연결은 개인 과제의 색을 그대로 쓴다) */
@@ -1262,37 +1278,6 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
     height:auto;max-height:min(56vh,520px);overflow:auto;border-radius:0 var(--r-md) var(--r-md) 0;
     border:1px solid var(--line);background:var(--panel);
   }
-  #officialModal .off-hrow{
-    display:grid;position:sticky;top:0;z-index:3;height:30px;align-items:center;
-    background:var(--panel);border-bottom:1px solid var(--line);padding:0 10px;
-  }
-  #officialModal .off-h{font-size:var(--fs-micro);font-weight:700;color:var(--muted);white-space:nowrap}
-  #officialModal .off-grp{top:30px}
-  #officialModal #offList .off-row,#officialModal #offList .off-hrow{
-    /* 구분, 상태 칸 폭은 코드표 이름 전부를 잰 값(--off-sec-w, --off-st-w, offFitCols, 최대 160px. 못 재면 옛 72px, 96px).
-       기간은 21자 tabular 고정, 나머지를 이름, 발주처에 준다. 맨 앞 칸은 No(PROJECT-ADMIN-UX §1.1). 관리 화면(.ord)은 앞에 손잡이, 뒤에 ⋯ 칸이 더 선다 */
-    grid-template-columns:3.6em minmax(0,1.6fr) minmax(0,1fr) var(--off-sec-w, 72px) var(--off-st-w, 96px) 148px;align-items:center;gap:0 var(--sp-2);
-  }
-  #officialModal #offList.ord .off-row,#officialModal #offList.ord .off-hrow{
-    grid-template-columns:18px 3.6em minmax(0,1.6fr) minmax(0,1fr) var(--off-sec-w, 72px) var(--off-st-w, 96px) 148px 30px;
-  }
-  #officialModal .off-meta{display:contents}
-  #officialModal .off-meta > * + *::before{content:none}
-  #officialModal #offList .off-no,#officialModal #offList .off-nm{grid-row:1}
-  #officialModal #offList .off-no{padding-top:0;padding-right:var(--sp-4)}   /* No 와 통상명칭 사이 숨 쉴 틈(색 점 칸을 뺀 자리) */
-  #officialModal #offList .off-drag,#officialModal #offList .off-more{grid-row:1}
-  #officialModal #offList .off-nm{grid-column:2}
-  #officialModal #offList .off-cust{grid-column:3;grid-row:1}
-  #officialModal #offList .off-sec{grid-column:4;grid-row:1}
-  #officialModal #offList .off-st{grid-column:5;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis}   /* 긴 상태가 옆 계약기간 칸으로 넘치지 않게(글자는 .off-stx 가 말줄임) */
-  #officialModal #offList .off-per{grid-column:6;grid-row:1}
-  #officialModal #offList.ord .off-nm{grid-column:3}
-  #officialModal #offList.ord .off-cust{grid-column:4}
-  #officialModal #offList.ord .off-sec{grid-column:5}
-  #officialModal #offList.ord .off-st{grid-column:6}
-  #officialModal #offList.ord .off-per{grid-column:7}
-  #officialModal #offList.ord .off-more{grid-column:8}
-  #officialModal .off-h.off-h-no{text-align:right;padding-right:var(--sp-4)}
   #officialModal .off-cust,#officialModal .off-sec,#officialModal .off-st,#officialModal .off-per{font-size:var(--fs-meta);color:var(--muted)}
   #officialModal .off-st.run{color:var(--ok)}
   #officialModal .off-st.end,#officialModal .off-st.none{color:var(--faint-text)}
@@ -2333,7 +2318,7 @@ html.dark{
   --danger-line:#5c3439;   /* 라이트값(#efc7c9)을 그대로 두면 다크 패널 위에서 형광 분홍 테두리가 된다 — 채움(--danger-soft) 계열로 낮춘다 */
   --sun:#ff7d82; --sat:#90a4e8;
   --ok:#6fd49a; --warn-text:#e3b766;   /* 다크 패널에서 텍스트 AA(8.9:1·8.6:1) */
-  --rz-line:#4a5468; --vl:#2a303d;   /* 공용 표 경계 구분선은 어두운 테마에서 한 단계 낮게(D4), 본문 세로선 */
+  --rz-line:#4a5468;   /* 공용 표 경계 구분선(머리줄에 올렸을 때)은 어두운 테마에서 한 단계 낮게(D4) */
   --st-blue:#8ea6ff; --st-violet:#b99dff;   /* 상태 점 p1, p2 다크 값(패널 대비 텍스트 AA) */
   --hover-bg:#222b3e;
   --shadow:0 12px 34px rgba(0,0,0,.55);
@@ -2998,18 +2983,17 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
 .aw-pg{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
 /* 표 상자는 행만큼만(빈 테두리 상자를 늘이지 않는다). 행이 많으면 그 안에서 스크롤 */
 .aw-tblwrap{flex:0 1 auto;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r-md)}
-.aw-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
-.aw-tbl th{position:sticky;top:0;background:var(--dim-bg);color:var(--muted);font-weight:600;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-.aw-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
-.aw-tbl tr:last-child td{border-bottom:0}
-.aw-tbl tr.aw-row{cursor:pointer}
-.aw-tbl tr.aw-row:hover td{background:var(--hover-bg)}
-.aw-tbl tr.aw-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.aw-tbl .aw-no{width:56px;color:var(--faint-text);font-variant-numeric:tabular-nums}
-.aw-tbl .aw-ttl{font-weight:700}
-.aw-tbl .aw-per{white-space:nowrap}
-.aw-tbl .aw-st{width:90px}
-.aw-tbl .aw-dt{width:110px;color:var(--muted);white-space:nowrap}
+/* 목록 표(#awTbl, 공용 표 awTable, docs/DATA-TABLE.md 7절): 인트라넷 주간보고 목록 모양. 머리 회색 바탕, 줄 아래 선, 본문 글자 크기, 칸 안쪽 10px(칸 사이는 공용 표 기본 24px, 좁으면 12px).
+   열 폭은 열 정의(번호, 기간, 상태, 날짜는 내용 폭, 제목은 흡수 열 160~340px, 남는 폭은 오른쪽 끝)가 정한다. 제목은 지금처럼 줄을 바꿔 다 보인다 */
+#awTbl.dt{background-color:var(--panel);scrollbar-gutter:auto}
+#awTbl .dt-row{padding:8px 10px}
+#awTbl .dt-h{padding-top:7px;padding-bottom:7px;font-size:var(--fs-body);border-bottom-color:var(--line)}
+#awTbl .dt-c{font-size:var(--fs-body)}
+#awTbl .dt-body > .aw-row:nth-last-child(2){border-bottom:0}   /* 마지막 줄(맨 끝 자식은 숨은 빈 목록 줄) 아래 선은 상자 테두리와 겹친다 */
+#awTbl .aw-row{cursor:pointer}
+#awTbl .aw-no{color:var(--faint-text);font-variant-numeric:tabular-nums}
+#awTbl .dt-c.aw-ttl{font-weight:700;white-space:normal;overflow-wrap:anywhere}
+#awTbl .aw-dt{color:var(--muted)}
 .aw-badge{font-size:var(--fs-micro);padding:1px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
 .aw-badge.done{color:var(--ok);border-color:var(--ok)}
 .aw-badge.draft{color:var(--warn-text);border-color:var(--warn-text)}
@@ -3823,10 +3807,9 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
          TASK-ADD-UX D1~D3(2026-10-30): 목록만 보인다. 추가는 목록 아래의 [+ 과제 추가](#catAddModal), 수정은 줄을 누르면 뜨는 작은 창(#catEditModal)이다. -->
     <div class="modal-head"><h2>🏷️ 내 과제</h2><button type="button" class="cat-x" data-close aria-label="닫기" title="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
     <div class="modal-body">
-      <!-- 목록 칸이 열 줄이기의 기준이다(container). 좁으면(380px 미만) ⠿ 를 숨기고 순서는 ⋯ 메뉴로 바꾼다. -->
+      <!-- 목록은 공용 표(catTable)다. 열 머리글(#catHead: 과제, 일정, 할 일)과 줄은 표가 그린다. 좁으면(380px 미만) ⠿ 를 숨기고 순서는 ⋯ 메뉴로 바꾼다. -->
       <div class="cat-wrap" id="catWrap">
-        <div class="cat-head" id="catHead" aria-hidden="true"><span class="ch-grip"></span><span class="ch-dot"></span><span>과제</span><span class="ch-tag"></span><span class="ch-count">일정</span><span class="ch-count">할 일</span><span></span></div>
-        <div id="catList" role="list" aria-label="내 과제 목록"></div>
+        <div id="catList" role="group" aria-label="내 과제 목록"></div>
       </div>
       <button type="button" class="cat-add" id="btnCatAdd"><span class="cat-plus" aria-hidden="true">+</span>과제 추가</button>
       <!-- 순서 이동 낭독: 「<과제명>: 3번째에서 2번째로 옮겼습니다」(catAnnounce, 끌기와 ⋯ 메뉴의 순서 항목 한 번마다). -->
@@ -12903,7 +12886,7 @@ function dpOrderKey(ev){
    놓을 자리: 포인터 아래 줄이 대상이다. 위로 옮기면 그 줄 위쪽, 아래로 옮기면 아래쪽에 선을 긋고 놓으면 그 줄 자리로 간다.
    자기 자신 위면 아무것도 없다. nearest 면 줄 사이 틈이나 목록 밖도 가장 가까운 줄이다(아래 끝이 포인터보다 아래인 첫 줄, 없으면 끝 줄).
    o: root, grip(손잡이 선택자), row(줄 선택자), rows(src) 같이 옮길 수 있는 줄들(보이는 순서), idOf(row), canStart(row),
-      cls('cat' 기본, 공식 목록은 'off'), ghostIn() 복제본을 붙일 곳, ghost(gh) 부르는 쪽의 복제본 손질, nearest,
+      cls('cat' 기본, 공식 목록은 'off'), ghostIn() 복제본을 붙일 곳, ghost(gh, row) 부르는 쪽의 복제본 손질(row = 잡은 원래 줄), nearest,
       scroller 와 scrollPad()(위쪽 붙은 머리 높이): 그 끝 근처에서 저절로 스크롤, onStart(d), onEnd(drop, d).
    drop = { id, target, after, index }(index 는 rows 안의 끼워 넣을 자리 0..n). 놓을 자리가 없거나 취소면 null. */
 function ordDragInit(o){
@@ -12961,7 +12944,7 @@ function ordDragInit(o){
       const rc = row.getBoundingClientRect();
       d.dx = d.x0 - rc.left; d.dy = d.y0 - rc.top;
       const gh = row.cloneNode(true); gh.classList.add(`${C}-drag-ghost`); gh.setAttribute('aria-hidden', 'true');
-      gh.removeAttribute('data-id'); if(o.ghost) o.ghost(gh);
+      gh.removeAttribute('data-id'); if(o.ghost) o.ghost(gh, row);
       if(rc.width) gh.style.width = rc.width + 'px';
       ((o.ghostIn && o.ghostIn()) || document.body).appendChild(gh); d.ghost = gh;
       row.classList.add(`${C}-drag-src`); document.body.classList.add(`${C}-dragging`);
@@ -13839,32 +13822,62 @@ function catFitWatch(){
     }).observe(el);
   }
 }
-// 줄 하나. 숫자는 일정, 할 일 두 칸(catUsageSplit, 합은 빼기 관문 catUsageCount 와 같다)이고 title 은 catUsageTip(docs/CAT-COUNTS-SPLIT.md).
-//   공식 과제가 DB 에서 사라졌으면(dbGone) 구분 칸에 '삭제됨'(라벨 유지용으로만 남은 과제).
-function catRowHtml(c){
-  const kind = catKindOf(c), nm = esc(c.name), u = catUsageSplit(c.id), g = catGroupRank(c), fixed = kind === 'default';
-  //  "공식" 표는 없다. 묶음 머리(공식 과제 n)가 대신한다(CATEGORY-GROUPS §1-3). 사라진 공식 과제의 "삭제됨" 만 남는다.
-  const tag = (kind === 'official' && c.dbGone)
-    ? `<span class="cat-tag gone" title="공식 과제 목록에서 사라진 과제입니다">삭제됨</span>` : '';
-  //  휴가, 기타는 고정이라 ⠿ 와 ⋯ 가 없다(§1-5). 칸은 비워 둔다(줄 격자가 다른 줄과 같게). 같은 이름의 옛 중복 줄도 ⠿ 는 없다(catOrderable).
-  return `<div class="cat-row" role="listitem" tabindex="0" data-id="${esc(c.id)}" data-kind="${kind}" data-grp="${g > 1 ? 2 : g}"${fixed ? ' data-default="1"' : ''} aria-label="${nm} 수정">`
-    + (catOrderable(c) ? `<span class="cat-grip" data-catgrip aria-hidden="true" title="끌어서 순서 바꾸기">⠿</span>` : `<span class="cat-grip" aria-hidden="true"></span>`)
-    + `<span class="cat-dot" style="background:${validColor(c.color)}"></span>`
-    + `<div class="cat-main"><div class="cat-name"><span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span></div>`
-    +   (c.desc ? `<div class="cat-desc" title="${esc(c.desc)}">${esc(c.desc)}</div>` : '')
-    + `</div>`
-    + `<span class="cat-tagcol">${tag}</span>`   // 공식, 삭제됨 표시는 이름 뒤가 아니라 고정 칸(이름 길이에 따라 움직이지 않게, 2026-11-02 사용자)
-    + `<span class="cat-count${u.ev ? '' : ' zero'}" title="${esc(catUsageTip(c.name, u))}">${u.ev}</span>`
-    + `<span class="cat-count${u.td ? '' : ' zero'}" title="${esc(catUsageTip(c.name, u))}">${u.td}</span>`
-    + (fixed ? `<span></span>` : `<button type="button" class="cat-more" data-catmore aria-haspopup="menu" aria-expanded="false" aria-label="${nm} 더 보기" title="더 보기">⋯</button>`)
-    + `</div>`;
+// 줄 하나의 html(공용 표 catTable 의 줄과 같다. 시험과 다른 곳이 줄 모양을 볼 때 쓴다)
+function catRowHtml(c){ return catTable().rowHtml(c); }
+/* 내 과제 목록 = 공용 표(dtCreate, docs/DATA-TABLE.md 7절). 줄 = ⠿ 손잡이, 색 점, 과제(흡수, 이름과 그 아래 메모), 삭제됨 표시 칸, 일정, 할 일, ⋯ 하나.
+   ★ 머리 정렬과 경계 끌기는 없다(순서는 사용자가 끌어 정한 것, 흡수 열 하나에 숫자 칸뿐). 묶음 머리(공식, 일반, 기본)는 접지 않는다(noFold).
+   ★ 열 폭은 이 열 정의 하나다(머리글과 줄이 같은 템플릿). 목록 폭 380px 미만이면 ⠿ 열을 빼고 칸 사이를 8px 로(CSS #catList 절).
+   ★ 줄 누름(수정), ⋯ 메뉴, 끌어 옮기기는 지금처럼 #catList 위임(초기화의 catList 처리기)이 받는다. 모양은 지금 그대로다(CSS 가 공용 표 기본값을 되돌린다).
+   ★ 숫자는 일정, 할 일 두 칸(catUsageSplit, 합은 빼기 관문 catUsageCount 와 같다)이고 title 은 catUsageTip(docs/CAT-COUNTS-SPLIT.md).
+     공식 과제가 DB 에서 사라졌으면(dbGone) 표시 칸에 '삭제됨'(라벨 유지용으로만 남은 과제). */
+let __catT = null;
+const __catU = new Map();   // 한 번 그리는 동안의 기록 수(catUsageSplit) 기억. renderCatModal, catRowRefresh 가 비운다
+const catU = c => { let u = __catU.get(c.id); if(!u){ u = catUsageSplit(c.id); __catU.set(c.id, u); } return u; };
+function catTable(){
+  if(__catT) return __catT;
+  __catT = dtCreate({
+    root: document.getElementById('catList'), label: '내 과제 목록', headCls: 'cat-head', headAttrs: 'id="catHead"',
+    //  모양 그대로(시안 E 의 흡수 열 상한과 끝 빈 트랙을 쓰지 않는다): 과제 열이 남는 폭을 받고 ⋯ 는 오른쪽 끝, 넓은 창 하한 120px
+    growMin: DT_GROW_MIN, growMax: Infinity,
+    //  실제 순서 그대로(R1). 배열은 늘 공식, 일반, 기본 묶음 순서라(CATEGORY-GROUPS) 묶음이 바뀌는 자리마다 머리 줄이 선다(A').
+    //  이 순서가 근태 보고, 월간, 필터 막대, 과제 선택에 그대로 쓰인다(R4).
+    rows: () => state.categories, id: c => c.id,
+    group: { of: c => String(Math.min(2, catGroupRank(c))), head: (g, n) => catGroupHeadInner(+g, n), noFold: true, cls: g => 'cat-grp ' + CAT_GROUP_HEAD[+g][0] },
+    rowClass: () => 'cat-row',
+    rowAttrs: c => { const kind = catKindOf(c), g = catGroupRank(c); return `tabindex="0" data-kind="${kind}" data-grp="${g > 1 ? 2 : g}"${kind === 'default' ? ' data-default="1"' : ''} aria-label="${esc(c.name)} 수정"`; },
+    afterRender: el => catFitNames(el),
+    cols: [
+      //  휴가, 기타는 고정이라 ⠿ 와 ⋯ 가 없다(§1-5). 칸은 비워 둔다(줄 격자가 다른 줄과 같게). 같은 이름의 옛 중복 줄도 ⠿ 는 없다(catOrderable).
+      { key: 'grip', label: '', w: '16px', resize: false, tiny: 'hide', cls: 'cat-gripc',
+        cell: c => catOrderable(c) ? `<span class="cat-grip" data-catgrip aria-hidden="true" title="끌어서 순서 바꾸기">⠿</span>` : `<span class="cat-grip" aria-hidden="true"></span>` },
+      { key: 'dot', label: '', w: '12px', resize: false, cls: 'cat-dotc', cell: c => `<span class="cat-dot" style="background:${validColor(c.color)}"></span>` },
+      { key: 'nm', label: '과제', w: { fr: 1 }, grow: true, resize: false, cls: 'cat-main',
+        cell: c => { const nm = esc(c.name); return `<div class="cat-name"><span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span></div>`
+          + (c.desc ? `<div class="cat-desc" title="${esc(c.desc)}">${esc(c.desc)}</div>` : ''); } },
+      //  "공식" 표는 없다. 묶음 머리(공식 과제 n)가 대신한다(CATEGORY-GROUPS §1-3). 사라진 공식 과제의 "삭제됨" 만 남는다.
+      //  표시는 이름 뒤가 아니라 고정 칸(이름 길이에 따라 움직이지 않게, 2026-11-02 사용자)
+      { key: 'tag', label: '', w: '3.8em', resize: false,
+        cell: c => { const kind = catKindOf(c); const tag = (kind === 'official' && c.dbGone)
+          ? `<span class="cat-tag gone" title="공식 과제 목록에서 사라진 과제입니다">삭제됨</span>` : '';
+          return `<span class="cat-tagcol">${tag}</span>`; } },
+      { key: 'ev', label: '일정', w: 'var(--cnt-w)', end: true, resize: false,
+        cell: c => { const u = catU(c); return `<span class="cat-count${u.ev ? '' : ' zero'}" title="${esc(catUsageTip(c.name, u))}">${u.ev}</span>`; } },
+      { key: 'td', label: '할 일', w: 'var(--cnt-w)', end: true, resize: false,
+        cell: c => { const u = catU(c); return `<span class="cat-count${u.td ? '' : ' zero'}" title="${esc(catUsageTip(c.name, u))}">${u.td}</span>`; } },
+      { key: 'more', label: '', w: '30px', resize: false, cls: 'cat-morec',
+        cell: c => { const nm = esc(c.name); return catKindOf(c) === 'default' ? ''
+          : `<button type="button" class="cat-more" data-catmore aria-haspopup="menu" aria-expanded="false" aria-label="${nm} 더 보기" title="더 보기">⋯</button>`; } },
+    ],
+  });
+  return __catT;
 }
 //  묶음 머리 줄(A'): 공식 과제 n(옅은 파랑), 일반 과제 n(표 머리 회색), 기본 n(바탕 없이 위 굵은 선). 비는 묶음은 머리도 없다.
 const CAT_GROUP_HEAD = [['off', '공식 과제'], ['own', '일반 과제'], ['def', '기본']];
 function catGroupHeadHtml(g, n, cls){
-  const [k, label] = CAT_GROUP_HEAD[g];
-  return `<div class="${cls || 'cat-grp'} ${k}" role="presentation">${label} <span class="cat-grp-n">${n}</span></div>`;
+  const [k] = CAT_GROUP_HEAD[g];
+  return `<div class="${cls || 'cat-grp'} ${k}" role="presentation">${catGroupHeadInner(g, n)}</div>`;
 }
+const catGroupHeadInner = (g, n) => `${CAT_GROUP_HEAD[g][1]} <span class="cat-grp-n">${n}</span>`;   // 머리 글자(내 과제 표의 묶음 머리와 고르기 목록이 같이 쓴다)
 //  고르기 목록(보기 팝업, 근태 추가 목록)에 머리를 끼운다(docs/CATEGORY-LIST-GROUPS.md). items = 지금 보이는 줄(찾기로 거른 뒤)이라
 //  비는 묶음은 머리도 없고 개수는 보이는 줄 수다. gOf = 묶음 번호(0~3). 번호가 없는 줄이 하나라도 있으면(옛 payload) 머리 없이 둔다.
 //  돌려주는 값 = [{ head: { g, n } } | { item }] (g 는 머리 번호 0~2, 휴가와 기타는 한 머리).
@@ -13930,19 +13943,10 @@ function renderCatModal(){
   catMenuClose(false);
   const list = $('#catList'); if(!list) return;
   const has = state.categories.length > 0;
-  // 실제 순서 그대로(R1). 배열은 늘 공식, 일반, 기본 묶음 순서라(CATEGORY-GROUPS) 묶음이 바뀌는 자리마다 머리 줄을 넣는다(A').
-  //  이 순서가 근태 보고, 월간, 필터 막대, 과제 선택에 그대로 쓰인다(R4).
-  let html = '';
-  if(has){
-    const a = state.categories, grp = c => Math.min(2, catGroupRank(c));
-    for(let i = 0; i < a.length; i++){
-      const g = grp(a[i]);
-      if(i === 0 || grp(a[i - 1]) !== g){ let n = 0; while(i + n < a.length && grp(a[i + n]) === g) n++; html += catGroupHeadHtml(g, n); }
-      html += catRowHtml(a[i]);
-    }
-  }
-  list.innerHTML = has ? html : `<div class="cat-empty">등록된 과제가 없습니다.</div>`;
-  { const h = document.getElementById('catHead'); if(h) h.classList.toggle('hidden', !has); }
+  //  표는 공용 표(catTable): state.categories 를 실제 순서 그대로(R1), 묶음이 바뀌는 자리마다 머리 줄(A'). 과제가 없으면 표 대신 글(머리글도 없다)
+  __catU.clear();
+  if(has) catTable().render();
+  else { dtDetach(list); list.innerHTML = `<div class="cat-empty">등록된 과제가 없습니다.</div>`; }
   // 수정 창이 다루던 과제가 사라졌으면(빼기, 재연결, DB 재조회) 창을 닫는다. 남겨 두면 저장이 조용히 아무 일도 안 하는 유령 창이 된다.
   if(__catEditId && !state.categories.some(c => c.id === __catEditId)){ __catEditId = null; closeModal('#catEditModal'); }
   catFitNames(list);
@@ -13953,10 +13957,8 @@ function catRowRefresh(id){
   const row = list && c ? [...list.querySelectorAll('.cat-row')].find(r => r.dataset.id === id) : null;
   if(!row){ renderCatModal(); return; }
   if(__catMenu && __catMenu.id === id) catMenuClose(false);
-  row.insertAdjacentHTML('afterend', catRowHtml(c));
-  const nr = row.nextElementSibling;
-  row.remove();
-  if(nr) catFitNames(nr);
+  __catU.delete(id);
+  if(!catTable().update(id)) renderCatModal();   // 그 줄만 다시(두 줄 맞춤은 표의 afterRender)
 }
 // 낭독: 「<과제명>: 3번째에서 2번째로 옮겼습니다」(#catLive, aria-live=polite, ADMIN-HUB-3 M8 에서 이어 쓴다).
 function catAnnounce(c, from, to){
@@ -13982,12 +13984,12 @@ function catReorder(id, to){
   const af = document.activeElement, hadFocus = !!(row && af && row.contains(af));
   if(!moveCategory(id, j - i)) return false;
   if(row){
-    //  묶음 안 다음 줄 앞에. 묶음 끝이면 앞 줄 뒤에(다음 묶음의 머리 줄 아래로 들어가지 않게).
-    const next = state.categories[j + 1], prev = state.categories[j - 1];
+    //  묶음 안 다음 줄 앞에. 묶음 끝이면 앞 줄 뒤에(다음 묶음의 머리 줄 아래로 들어가지 않게). 줄의 부모는 공용 표 본문(.dt-body)이다
+    const next = state.categories[j + 1], prev = state.categories[j - 1], body = row.parentNode;
     const rowOf = c => rows.find(r => r.dataset.id === c.id);
-    if(next && catGroupRank(next) === catGroupRank(state.categories[j])) list.insertBefore(row, rowOf(next));
+    if(next && catGroupRank(next) === catGroupRank(state.categories[j])) body.insertBefore(row, rowOf(next));
     else if(prev) rowOf(prev).after(row);
-    else list.insertBefore(row, list.firstChild);
+    else body.insertBefore(row, body.firstChild);
     if(hadFocus){ const b = row.querySelector('[data-catmore]'); if(b) try{ b.focus({ preventScroll: true }); }catch(_){} }
   }else{
     renderCatModal();
@@ -14587,46 +14589,42 @@ function offSectionFitNames(){
   out.push('구분 없음');
   return out;
 }
-//  공식 과제 관리 넓은 표의 구분, 상태 칸(.off-meta 안의 칸과 같은 마크업)
-function offSectionFitHtml(){
-  return offSectionFitNames().map(t => `<span class="off-meta"><span class="off-sec">${esc(t)}</span></span>`).concat([`<span class="off-h">구분</span>`]);
-}
-function offStatusFitHtml(){
-  return offStatusFitNames().map(o => `<span class="off-meta"><span class="off-st ${o.k}"><i class="off-dot ${o.k}"></i><span class="off-stx">${esc(o.t)}</span></span></span>`)
-    .concat([`<span class="off-h">상태</span>`]);
-}
 //  연결 과제 고르기의 구분 표(.rlp-sec)
 function rlpSectionFitHtml(){
   return offSectionFitNames().map(t => `<span class="rlp-sec${t === '구분 없음' ? ' rlp-mut' : ''}">${esc(t)}</span>`);
 }
 //  표가 보일 때 잰다. 그리는 함수 끝과 창을 연 뒤(처음 그릴 때는 창이 숨어 있어 0) 부른다.
-//  과제 추가 창과 보기 모드는 공용 표(dtCreate)가 상태 칸을 잰다. 여기서는 지금 보이는 표에 다시 재라고만 한다(폭을 정하는 곳은 열 정의 하나)
+//  과제 추가 창, 보기 모드, 공식 과제 관리 목록은 공용 표(dtCreate)가 열 정의대로 잰다. 여기서는 지금 보이는 표에 다시 재라고만 한다(폭을 정하는 곳은 열 정의 하나)
 function caFitCols(){ if(__caShown) caTable().remeasure(); }
-function offFitCols(){
-  const b = document.getElementById('offList'); if(!b) return;
-  dtFitVar(b, '--off-sec-w', offSectionFitHtml()); dtFitVar(b, '--off-st-w', offStatusFitHtml());
-}
+function offFitCols(){ if(__offShown) offTable(__offShown === 'ord').remeasure(); }
 function rlpFitCols(){ const b = document.getElementById('rlpList'); if(b) dtFitVar(b, '--rlp-sec-w', rlpSectionFitHtml()); }
 /* ---------- 공용 표(공용 표 2단계, docs/DATA-TABLE.md 3절, 시안 docs/prototypes/data-table.html 3판) ----------
    dtCreate(o) 는 표 하나를 맡는다. 거르기 칸, 개수 칸은 표 밖 지금 자리에 두고 표는 받아 쓰기만 한다.
    표: root(스크롤 칸, .dt 와 container 가 붙는다), label(aria-label), rows()(거르기 전 전체, 이 순서가 기본 순서), id(r),
        find(찾기 칸, find:true 열의 text 를 본다), match(r)(바깥 거르기), group{ of(r), head(키, 보임, 전체), flat, fold, cls, attrs(키) },
        detail(r)(펼침 줄 안쪽 html, 줄의 aria-expanded="true" 일 때 보인다. 펼친 집합은 부르는 쪽이 갖는다), detailCls,
-       rowClass(r), rowAttrs(r), headCls, open(id, 줄)(줄 누름, Enter, Space), empty(글 또는 html 을 돌려주는 함수), minHeight, vlines,
+       rowClass(r), rowAttrs(r), headCls, open(id, 줄)(줄 누름, Enter, Space), empty(글 또는 html 을 돌려주는 함수), minHeight,
        onCount(보임, 전체), afterRender(el)(다시 그린 칸이나 줄. catFitNames 같은 뒤처리)
-   열: key, label, headHtml(머리 글자 뒤 html), w('NNpx' | { fr } | 'fit'), grow, resize, sep, end, cell(r), text(r),
+       2차(docs/DATA-TABLE.md 7절): headAttrs(머리 줄에 붙일 속성), group.cls 는 키를 받는 함수도 된다, group.noFold(접지 않는 묶음 머리:
+       ▾ 없음, 누름과 Tab 없음), view(정렬한 전체 줄 → 그릴 줄. 쪽 나누기는 정렬 뒤에 자른다), onSort(키, 방향)(정렬이 바뀐 직후, 다시 그리기 전)
+       시안 E(docs/DATA-TABLE.md 8절): sortable(기본 false. 켜야 열의 sort 가 머리 정렬 단추가 된다), growMin, growMax(흡수 열 하한과 상한, 기본 160, 340px.
+       growMax Infinity 는 상한 없이 흡수 열이 남는 폭을 받는다. 내 과제, 공식 과제로 연결이 지금 모양을 지키려고 쓴다)
+   열: key, label, headHtml(머리 글자 뒤 html), w('NNpx' | { fr } | 'fit'), grow, resize, sep, end, cell(r), text(r), attrs(r)(칸에 붙일 속성),
        sort('text' | 'num' | 'date' | (a, b) => n | { key: r => 값 }), sortFirst('asc' 기본 | 'desc'), sortLast(r)(어느 방향이든 끝),
        find, narrow('hide' | 'text'), tiny('hide'), fit{ values(), html(v), sample, max }, cls(머리와 칸에 함께 붙일 기존 클래스)
-   돌려줌: render(), refilter(), update(id), remeasure(), reset(), setVlines(b), state
-   ★ 폭(D1, D2, D5): 내용 폭 열은 값 집합(fit.values + 거르기 전 전체 줄의 text + 머리 글자 + fit.sample)을 dtFitWidth 로 잰 폭, 최대 160px.
-     보이는 줄이 아니라서 걸러도 열이 출렁이지 않는다. 숨은 창에서 재면 0 이라, 창을 연 뒤 remeasure() 를 부르거나 크기 감시가 보인 뒤 다시 잰다.
-   ★ 경계 끌기(D4, D5): 끌 수 있는 두 열 사이 머리 경계를 끌면 그 두 열만 바뀐다. 흡수 열(grow)은 fr 로 남는다. 두 번 클릭은 그 두 열을 원래대로.
-     기억하지 않는다(창을 열 때 reset()). 680px 미만은 기본 폭만(구분선은 남고 잡는 자리만 꺼진다). 마우스만(D11).
+   돌려줌: render(), refilter(), update(id), remeasure(), reset(), rowHtml(r)(줄 하나의 html), state
+   ★ 폭(D1, D2, D5, 시안 E): 내용 폭 열('fit', 그리고 흡수 열이 아닌 fr 열 중 text 나 fit 이 있는 열)은 값 집합(fit.values + 거르기 전 전체 줄의 text
+     + 머리 글자 + fit.sample)을 dtFitWidth 로 잰 폭, 최대 160px. 보이는 줄이 아니라서 걸러도 열이 출렁이지 않는다. 숨은 창에서 재면 0 이라,
+     창을 연 뒤 remeasure() 를 부르거나 크기 감시가 보인 뒤 다시 잰다. 흡수 열은 minmax(growMin, growMax), 남는 폭은 오른쪽 끝(마지막 열이
+     라벨 없는 고정 열(동작 단추)이면 그 트랙이 minmax(폭, 1fr), 아니면 끝에 빈 1fr 트랙). 넓은 창에서 자리가 모자라면 흡수 열 하한을 120px 까지
+     내리고, 그래도 모자라면 내용 폭 열이 최소(minOf)까지 줄어 말줄임(tight). 표 폭이 실제로 바뀔 때만 다시 정한다(마우스 올림 등으로 출렁이지 않게).
+   ★ 경계 끌기(D4, D5): 끌 수 있는 두 열 사이 머리 경계를 끌면 그 두 열만 바뀐다. 흡수 열도 상한이 있으면 px 로 박는다(남는 폭은 끝 트랙이 받는다).
+     두 번 클릭은 그 두 열을 원래대로. 기억하지 않는다(창을 열 때 reset()). 680px 미만은 기본 폭만(선과 잡는 자리가 없다). 마우스만(D11).
    ★ 거르기(D9): 찾기와 match 는 줄의 hidden 만 바꾼다. 열 폭, 펼친 줄, 포커스, 스크롤이 그대로다.
    ★ 정렬(D7): 머리 단추(sortHeadHtml), 한 열, 처음 방향(sortFirst) → 반대 → 기본(sortNext). 같은 값은 원래 순서. 묶음이 있으면 묶음 안에서만,
      group.flat(true 또는 열 키 배열)인 열로 정렬하면 묶음을 푼다. 기억하지 않는다.
    ★ 한 root 에 표 둘(과제 추가 창의 추가 모드와 보기 모드)이 번갈아 그릴 수 있다. 마지막으로 render() 한 표만 이벤트를 받는다. */
-const DT_GROW_MIN = 120;   // 흡수 열 최소(D5)
+const DT_GROW_MIN = 120;   // 흡수 열이 줄어드는 바닥(넓은 창에서 자리가 모자랄 때, D5)
 const DT_KO = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' });
 const __dtDot = new Set();
 //  경계를 줄여 내용 폭보다 좁아진 "점만" 열의 규칙(열 키마다 한 번 넣는다)
@@ -14640,40 +14638,119 @@ function dtDotRule(key){
 function dtDetach(root){
   if(!root) return;
   root.__dtOwner = null;
-  root.classList.remove('dt', 'dt-vlines', 'dt-near', 'dt-near-hit');
+  root.classList.remove('dt');
   root.style.removeProperty('--dt-hh');
+}
+//  공용 표의 줄을 끌 때 복제본(ordDragInit 의 ghost)은 목록 밖(창)에 붙어 열 변수(--dt-cols, --dt-gap)와 컨테이너 쿼리를 잃는다(연구 4.6).
+//  원래 줄의 지금 열 폭과 칸 사이를 박고, 원래 줄에서 숨은 칸과 글자(좁은 창의 숨는 열, 점만 상태의 글자)를 지운다. 단추를 지우기 전에 부른다(같은 구조로 짝짓는다)
+function dtGhostFix(gh, row){
+  if(!gh || !row || typeof getComputedStyle !== 'function') return;
+  try{
+    const cs = getComputedStyle(row);
+    if(cs.gridTemplateColumns) gh.style.gridTemplateColumns = cs.gridTemplateColumns;
+    if(cs.columnGap) gh.style.columnGap = cs.columnGap;
+    const a = row.querySelectorAll('*'), b = gh.querySelectorAll('*'), gone = [];
+    a.forEach((x, i) => { if(b[i] && getComputedStyle(x).display === 'none') gone.push(b[i]); });
+    gone.forEach(x => x.remove());
+  }catch(_){}
 }
 function dtCreate(o){
   const cols = o.cols, me = {};
-  const S = { sort: null, dir: null, fold: (o.group && o.group.fold) || new Set(), w: {}, vl: !!o.vlines };
+  const S = { sort: null, dir: null, fold: (o.group && o.group.fold) || new Set(), w: {} };
   const ownFold = !(o.group && o.group.fold);   // 부르는 쪽이 준 접힘 집합은 reset() 이 지우지 않는다
   const own = () => o.root.__dtOwner === me && !!o.root.querySelector('.dt-list');
-  const isFit = c => c.w === 'fit';
+  //  시안 E: 정렬은 표마다 켠다(sortable). 흡수 열 하한과 상한(growMax 가 Infinity 면 상한 없이 fr)
+  const canSort = c => !!o.sortable && !!c.sort;
+  const growMin = o.growMin != null ? o.growMin : 160, growMax = o.growMax != null ? o.growMax : 340, capped = isFinite(growMax);
+  const growLo = Math.min(DT_GROW_MIN, growMin);   // 자리가 모자랄 때 흡수 열 하한의 바닥
+  //  흡수 열이 아닌 fr 열도 잴 글자(text)나 견본(fit)이 있으면 내용 폭으로 잰다. 잴 것이 없는 fr 열(단추 칸 등)은 fr 로 남는다
+  const isFit = c => c.w === 'fit' || (!c.grow && !!(c.w && c.w.fr) && !!(c.text || c.fit));
+  const fixedW = c => typeof c.w === 'string' && c.w !== 'fit';
   const fitW = (c, v) => Math.ceil(Math.min(v || 0, (c.fit && c.fit.max) || DT_FIT_MAX));
   const txt = (c, r) => (c.text ? String(c.text(r) == null ? '' : c.text(r)) : '');
   //  끌 수 있는 열: 고정 px 열(동작 단추 등)은 기본으로 빠진다. 경계 손잡이는 양옆 두 열이 다 끌 수 있을 때만
-  const movable = c => !!c && (c.resize != null ? !!c.resize : !(typeof c.w === 'string' && c.w !== 'fit'));
+  const movable = c => !!c && (c.resize != null ? !!c.resize : !fixedW(c));
   const split = i => movable(cols[i]) && movable(cols[i + 1]);
   let px = {}, pxN = {}, hpx = {}, measured = false, byId = new Map();
   cols.forEach(c => { if(c.narrow === 'text') dtDotRule(c.key); });
   if(!cols.some(c => c.grow && c.narrow !== 'hide' && c.tiny !== 'hide')) try{ console.warn('dtCreate: 흡수 열(grow)이 없다', o.label); }catch(_){}
   const flatOn = () => !!(o.group && o.group.flat && S.dir && (o.group.flat === true || (Array.isArray(o.group.flat) && o.group.flat.includes(S.sort))));
   const grouped = () => !!o.group && !flatOn();
+  //  넓은 창에서 자리가 모자랄 때(calcTight): tight 면 내용 폭 열이 최소까지 줄 수 있고, gLo 는 지금 흡수 열 하한(growMin 에서 growLo 까지)
+  let tight = false, gLo = growMin, lastW = -1, tpx = {};   // tpx: tight 일 때 JS 가 정한 열 폭(px). 격자에 맡기면 남는 폭을 모든 열에 고르게 나눠 계약기간 같은 열이 먼저 잘렸다
   function trackOf(c, mode){
     if(mode === 'w' && S.w[c.key]) return Math.round(S.w[c.key]) + 'px';
-    //  흡수 열의 최소 120px 은 넓은 창(경계 끌기)에서만. 좁은 창은 0 까지 줄어 말줄임으로 버틴다
+    //  흡수 열의 하한은 넓은 창(경계 끌기)에서만. 좁은 창은 0 까지 줄어 말줄임으로 버틴다
     //  (2026-11-17 QA: 320px 관심 과제 추가 창은 No 28 + 120 + 동작 96 + 칸 사이와 안쪽 여백이 276px 이라, 세로 스크롤바로 250px 인 표가 옆으로 26px 밀렸다)
-    if(c.grow) return `minmax(${mode === 'w' ? DT_GROW_MIN : 0}px, ${(c.w && c.w.fr) || 1}fr)`;
-    if(typeof c.w === 'string' && c.w !== 'fit') return c.w;
-    if(c.w && c.w.fr) return `minmax(0px, ${c.w.fr}fr)`;
+    if(c.grow){
+      const lo = mode === 'w' ? gLo : 0;
+      if(mode === 'w' && tight && tpx[c.key] != null) return `minmax(${tpx[c.key]}px, ${capped ? growMax + 'px' : '1fr'})`;
+      return capped ? `minmax(${lo}px, ${growMax}px)` : `minmax(${lo}px, ${(c.w && c.w.fr) || 1}fr)`;
+    }
+    if(fixedW(c)) return c.w;
+    if(!isFit(c)) return `minmax(0px, ${c.w.fr}fr)`;
     const v = (mode !== 'w' && c.narrow === 'text') ? pxN[c.key] : px[c.key];
-    return v > 0 ? fitW(c, v) + 'px' : 'auto';   // 아직 못 쟀으면(숨은 창) 칸 내용대로
+    if(!(v > 0)) return 'auto';   // 아직 못 쟀으면(숨은 창) 칸 내용대로
+    const f = fitW(c, v);
+    //  넓은 창에서 자리가 모자랄 때만 최소까지 줄어든다(가로 스크롤 대신 말줄임). 넉넉하면 내용 폭 고정이라 흡수 열이 상한까지 먼저 큰다
+    return (mode === 'w' && tight && tpx[c.key] != null) ? tpx[c.key] + 'px' : f + 'px';
+  }
+  //  남는 폭을 받을 곳(시안 E): fr 트랙이 남아 있으면(상한 없는 흡수 열, 잴 것 없는 fr 열) 그 열이 받는다('none').
+  //  아니면 마지막 열이 라벨 없는 고정 열(동작 단추)일 때 그 트랙을 늘리고('stretch'), 그 밖에는 끝에 빈 1fr 트랙('push')
+  function tail(cs, mode){
+    const pinned = c => mode === 'w' && !!S.w[c.key];
+    if(cs.some(c => !pinned(c) && ((c.grow && !capped) || (!c.grow && !fixedW(c) && !isFit(c))))) return 'none';
+    const last = cs[cs.length - 1];
+    return last && fixedW(last) && !last.label && !pinned(last) ? 'stretch' : 'push';
+  }
+  function finish(cs, mode){
+    const tr = cs.map(c => trackOf(c, mode)), t = tail(cs, mode);
+    if(t === 'stretch') tr[tr.length - 1] = `minmax(${cs[cs.length - 1].w}, 1fr)`;
+    else if(t === 'push') tr.push('1fr');
+    return tr.join(' ');
   }
   //  넓은 창은 손 폭을 쓰고, 좁은 창(680 미만)과 아주 좁은 창(360 미만)은 기본 폭만
   function templates(){
-    return [cols.map(c => trackOf(c, 'w')).join(' '),
-      cols.filter(c => c.narrow !== 'hide').map(c => trackOf(c, 'n')).join(' '),
-      cols.filter(c => c.narrow !== 'hide' && c.tiny !== 'hide').map(c => trackOf(c, 't')).join(' ')];
+    return [finish(cols, 'w'),
+      finish(cols.filter(c => c.narrow !== 'hide'), 'n'),
+      finish(cols.filter(c => c.narrow !== 'hide' && c.tiny !== 'hide'), 't')];
+  }
+  /* 넓은 창 템플릿이 다 들어가는지: 내용 폭 열 전부 + 고정 열 + 손 폭 + 칸 사이 + 줄 안쪽 여백을 뺀 자리를 흡수 열이 나눈다.
+     그 자리가 growMin 이상이면 하한 growMin, growLo(120)와 growMin 사이면 하한을 그 자리로 내리고, growLo 도 안 되면 tight(내용 폭 열이 줄어든다).
+     표 폭(W)을 모르면(숨은 창, 재지 못함) 넉넉하다고 본다. 부르는 곳은 apply 하나이고, 크기 감시는 표 폭이 바뀐 때만 apply 를 부른다 */
+  function calcTight(){
+    tight = false; gLo = growMin; tpx = {};
+    const list = o.root.querySelector('.dt-list'), hd = o.root.querySelector('.dt-h');
+    const W = list ? list.clientWidth : 0;
+    lastW = W;
+    if(!measured || !hd || !(W > 0)) return;
+    const cs = getComputedStyle(hd), hc = hd.children;
+    const tracks = cols.length + (tail(cols, 'w') === 'push' ? 1 : 0);
+    let need = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.columnGap) || 0) * (tracks - 1), nGrow = 0;
+    cols.forEach((c, i) => {
+      if(S.w[c.key]) need += S.w[c.key];
+      else if(c.grow) nGrow++;
+      else if(fixedW(c)) need += /^[\d.]+px$/.test(c.w) ? parseFloat(c.w) : (hc[i] ? hc[i].offsetWidth : 0);
+      else if(isFit(c)) need += fitW(c, px[c.key]);
+    });
+    const rest = nGrow ? Math.floor((W - need) / nGrow) : W - need;
+    if(rest < (nGrow ? growLo : 0)){ tight = true; gLo = growLo; tightAlloc(W - need); return; }
+    if(nGrow) gLo = Math.max(growLo, Math.min(growMin, rest));
+  }
+  //  tight 배분(넓은 창에서 자리가 모자랄 때). free = 표 폭 - (내용 폭 열 전부 + 고정 열 + 손 폭 + 칸 사이 + 안쪽 여백)(음수).
+  //  줄이는 순서: 글자 열(계약명, 발주처 등, 최소 minOf 까지 같은 비율로) → 흡수 열(growLo 에서 0 까지).
+  //  모양이 정해진 열(fit.sample, 예: 계약기간)과 점만 남길 수 있는 상태 열(narrow 'text')은 줄이지 않는다(다 보여야 뜻이 있다).
+  function tightAlloc(free){
+    tpx = {};
+    const prot = c => !!(c.fit && c.fit.sample) || c.narrow === 'text';
+    const shr = cols.filter(c => !S.w[c.key] && !c.grow && !fixedW(c) && isFit(c) && !prot(c));
+    const grows = cols.filter(c => c.grow && !S.w[c.key]);
+    let over = (grows.length ? growLo * grows.length : 0) - free;   // 흡수 열 하한까지 넣고 넘는 양
+    const room = c => Math.max(0, fitW(c, px[c.key]) - minOf(c));
+    const totalRoom = shr.reduce((a, c) => a + room(c), 0);
+    shr.forEach(c => { const f = fitW(c, px[c.key]), cut = totalRoom > 0 ? Math.min(room(c), Math.ceil(over * room(c) / totalRoom)) : 0; tpx[c.key] = f - Math.max(0, cut); });
+    over -= shr.reduce((a, c) => a + (fitW(c, px[c.key]) - tpx[c.key]), 0);
+    grows.forEach(c => { tpx[c.key] = Math.max(0, growLo - Math.max(0, Math.ceil(over / grows.length))); });
   }
   const cellCls = c => 'dt-c' + (c.end ? ' dt-end' : '') + (c.sep ? ' dt-sep' : '') + (c.narrow === 'hide' ? ' dt-nh' : '')
     + (c.narrow === 'text' ? ` dt-nt dt-nt-${c.key}` : '') + (c.tiny === 'hide' ? ' dt-th' : '') + (c.cls ? ' ' + c.cls : '');
@@ -14694,18 +14771,21 @@ function dtCreate(o){
     return rows.sort((a, b) => (gi.get(g(a.r)) - gi.get(g(b.r))) || (last(a.r) - last(b.r)) || m * cmp(a.r, b.r) || (a.i - b.i)).map(x => x.r);
   }
   function head(){
-    return `<div class="dt-row dt-h${o.headCls ? ' ' + o.headCls : ''}" role="row">${cols.map((c, i) => {
-      const cur = S.sort === c.key ? S.dir : null;
-      const inner = c.sort ? sortHeadHtml(c.label || '', cur, ` data-sort="${esc(c.key)}"`) : esc(c.label || '');
-      const rz = split(i) ? `<span class="dt-rz" data-rz="${i}" aria-hidden="true"></span>` : '';
-      return `<span class="${cellCls(c)}" role="columnheader"${c.sort ? ` aria-sort="${sortAria(cur)}"` : ''}>${inner}${c.headHtml || ''}${rz}</span>`;
+    return `<div class="dt-row dt-h${o.headCls ? ' ' + o.headCls : ''}" role="row"${o.headAttrs ? ' ' + o.headAttrs : ''}>${cols.map((c, i) => {
+      const cur = S.sort === c.key ? S.dir : null, sc = canSort(c);
+      const inner = sc ? sortHeadHtml(c.label || '', cur, ` data-sort="${esc(c.key)}"`) : esc(c.label || '');
+      //  경계선은 양옆 열이 다 보일 때만. 좁은 창에서 한쪽 열이 숨으면 그 선도 숨긴다(남은 열 끝, 동작 칸 옆에 선이 남지 않게)
+      const L = cols[i], R = cols[i + 1];
+      const rzHide = (L.narrow === 'hide' || (R && R.narrow === 'hide') ? ' dt-nh' : '') + (L.tiny === 'hide' || (R && R.tiny === 'hide') ? ' dt-th' : '');
+      const rz = split(i) ? `<span class="dt-rz${rzHide}" data-rz="${i}" aria-hidden="true"></span>` : '';
+      return `<span class="${cellCls(c)}" role="columnheader"${sc ? ` aria-sort="${sortAria(cur)}"` : ''}>${inner}${c.headHtml || ''}${rz}</span>`;
     }).join('')}</div>`;
   }
   function rowHtml(r){
     const id = String(o.id(r));
     const cells = cols.map(c => {
       const t = txt(c, r);
-      return `<span class="${cellCls(c)}" role="cell"${t ? ` title="${esc(t)}"` : ''}>${c.cell ? c.cell(r) : esc(t)}</span>`;
+      return `<span class="${cellCls(c)}" role="cell"${t ? ` title="${esc(t)}"` : ''}${c.attrs ? ' ' + c.attrs(r) : ''}>${c.cell ? c.cell(r) : esc(t)}</span>`;
     }).join('');
     const d = o.detail ? o.detail(r) : null;
     return `<div class="dt-row dt-r${o.rowClass ? ' ' + o.rowClass(r) : ''}" role="row" data-id="${esc(id)}"${o.open ? ' tabindex="0"' : ''}${o.rowAttrs ? ' ' + o.rowAttrs(r) : ''}>${cells}</div>`
@@ -14713,19 +14793,23 @@ function dtCreate(o){
   }
   function body(){
     let h = '', last = null;
-    const gr = grouped();
-    for(const r of sorted()){
+    const gr = grouped(), rs = sorted();
+    for(const r of (o.view ? o.view(rs) : rs)){
       if(gr){
         const g = o.group.of(r);
-        if(g !== last){ last = g; h += `<div class="dt-row dt-full dt-g${o.group.cls ? ' ' + o.group.cls : ''}" role="row" tabindex="0" data-g="${esc(g)}"${o.group.attrs ? ' ' + o.group.attrs(g) : ''}></div>`; }
+        if(g !== last){
+          last = g;
+          const gc = typeof o.group.cls === 'function' ? o.group.cls(g) : o.group.cls;
+          h += `<div class="dt-row dt-full dt-g${gc ? ' ' + gc : ''}" role="row"${o.group.noFold ? '' : ' tabindex="0"'} data-g="${esc(g)}"${o.group.attrs ? ' ' + o.group.attrs(g) : ''}></div>`;
+        }
       }
       h += rowHtml(r);
     }
     return h + `<div class="dt-row dt-full dt-empty" role="row" hidden></div>`;
   }
   const mapRows = () => { byId = new Map(o.rows().map(r => [String(o.id(r)), r])); };
-  //  머리 글자 폭(▲ 자리 포함, 머리와 같은 글꼴). 손 폭의 최소값에도 쓴다
-  const headMeas = c => c.sort ? `<span class="dt-hm sort-h">${esc(c.label || '')}<span class="sort-ar">▲</span></span>` : `<span class="dt-hm">${esc(c.label || '')}</span>`;
+  //  머리 글자 폭(정렬 머리면 ▲ 자리 포함, 머리와 같은 글꼴). 손 폭의 최소값에도 쓴다
+  const headMeas = c => canSort(c) ? `<span class="dt-hm sort-h">${esc(c.label || '')}<span class="sort-ar">▲</span></span>` : `<span class="dt-hm">${esc(c.label || '')}</span>`;
   const stripT = h => { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('.dt-t').forEach(x => x.remove()); return d.innerHTML; };
   function measure(){
     px = {}; pxN = {}; hpx = {};
@@ -14748,30 +14832,27 @@ function dtCreate(o){
   }
   function apply(){
     const list = o.root.querySelector('.dt-list'); if(!list) return;
+    calcTight();
     const [a, n, t] = templates();
-    list.style.setProperty('--dt-cols', a); list.style.setProperty('--dt-cols-n', n); list.style.setProperty('--dt-cols-t', t);
+    //  같은 값이면 다시 넣지 않는다(템플릿이 그대로면 배치도 그대로)
+    [['--dt-cols', a], ['--dt-cols-n', n], ['--dt-cols-t', t]].forEach(([p, v]) => { if(list.style.getPropertyValue(p) !== v) list.style.setProperty(p, v); });
     //  손 폭이 내용 폭보다 좁아진 "점만" 열
     cols.forEach(c => { if(c.narrow === 'text') list.classList.toggle(`dt-dot-${c.key}`, !!S.w[c.key] && S.w[c.key] < fitW(c, px[c.key])); });
     decor();
   }
-  const narrowNow = () => { const h = o.root.querySelector('.dt-rz'); return !!h && getComputedStyle(h).pointerEvents === 'none'; };
-  //  머리 높이(스크롤바 자리 머리 띠)와 본문 세로선 위치(켠 표만, 데이터 줄 바탕에만)
-  let bx = [];
+  //  머리 높이(스크롤바 자리 머리 띠)
   function decor(){
-    const list = o.root.querySelector('.dt-list'), hd = o.root.querySelector('.dt-h'); if(!list || !hd) return;
+    const hd = o.root.querySelector('.dt-h'); if(!hd) return;
     o.root.style.setProperty('--dt-hh', hd.offsetHeight + 'px');
-    const hb = hd.getBoundingClientRect();
-    bx = [...hd.querySelectorAll('.dt-rz')].map(h => { const b = h.getBoundingClientRect(); return { i: +h.dataset.rz, x: b.left + b.width / 2, el: h }; }).filter(v => v.el.offsetParent);
-    const on = S.vl && !narrowNow() && bx.length;
-    o.root.classList.toggle('dt-vlines', !!on);
-    list.style.setProperty('--dt-vl-img', on ? bx.map(() => 'linear-gradient(var(--vl),var(--vl))').join(',') : 'none');
-    list.style.setProperty('--dt-vl-pos', on ? bx.map(v => `${(v.x - 0.5 - hb.left).toFixed(1)}px 0`).join(',') : '0 0');
   }
   const after = el => { if(o.afterRender) try{ o.afterRender(el || o.root); }catch(_){} };
-  //  창 폭이 바뀌면 세로선 자리를, 숨은 채 그려 못 쟀으면 보인 뒤 다시 잰다
+  //  숨은 채 그려 못 쟀으면 보인 뒤 다시 잰다. 표 폭이 실제로 바뀐 때만 열 템플릿을 다시 정하고(calcTight),
+  //  높이만 바뀐 때(거르기, 마우스 올림 등)는 머리 띠 높이만 고친다. 끄는 중에는 끌기가 템플릿을 맡는다
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
     if(!own()) return;
-    if(!measured && o.root.offsetParent){ measure(); apply(); after(); } else decor();
+    if(!measured && o.root.offsetParent){ measure(); apply(); after(); return; }
+    const list = o.root.querySelector('.dt-list');
+    if(!rz && list && list.clientWidth !== lastW) apply(); else decor();
   }) : null;
   function render(){
     o.root.__dtOwner = me;
@@ -14804,10 +14885,12 @@ function dtCreate(o){
       const x = el.nextElementSibling;
       if(x && x.classList.contains('dt-x')) x.hidden = el.hidden || el.getAttribute('aria-expanded') !== 'true';
     });
+    const nf = !!(o.group && o.group.noFold);
     o.root.querySelectorAll('.dt-g').forEach(el => {
       const g = el.dataset.g, n = gShown.get(g) || 0, f = S.fold.has(g);
-      el.hidden = !n; el.setAttribute('aria-expanded', f ? 'false' : 'true');
-      el.innerHTML = `<span class="dt-car" aria-hidden="true">${f ? '▸' : '▾'}</span>${o.group.head(g, n, gAll.get(g) || 0)}`;
+      el.hidden = !n;
+      if(!nf) el.setAttribute('aria-expanded', f ? 'false' : 'true');
+      el.innerHTML = (nf ? '' : `<span class="dt-car" aria-hidden="true">${f ? '▸' : '▾'}</span>`) + o.group.head(g, n, gAll.get(g) || 0);
     });
     const em = o.root.querySelector('.dt-empty');
     if(em){
@@ -14837,12 +14920,12 @@ function dtCreate(o){
     return el;
   }
   /* 경계 끌기: 왼쪽 열이 d 만큼 넓어지면 오른쪽 열이 d 만큼 좁아져 두 열 합과 다른 열은 그대로다(가로 스크롤이 생기지 않는다).
-     흡수 열은 fr 로 두고 상대 열만 px 로 박는다. 최소: 흡수 열 max(120, 머리 + 16), 글자 열 max(머리 + 16, 64)(내용이 더 짧으면 내용 폭),
-     점만 남길 수 있는 열 = 점 폭(내용 폭 아래면 점만 보인다) */
+     흡수 열에 상한이 있으면(시안 E) 흡수 열도 px 로 박는다(fr 이 아니라서 남는 폭은 끝 트랙이 받는다). 상한이 없으면 흡수 열은 fr 로 두고 상대 열만 px.
+     최소: 흡수 열 max(growMin, 머리 + 16), 글자 열 max(머리 + 16, 64)(내용이 더 짧으면 내용 폭), 점만 남길 수 있는 열 = 점 폭(내용 폭 아래면 점만 보인다) */
   let rz = null;
   const minOf = c => {
     const h = Math.ceil(hpx[c.key] || 0);
-    if(c.grow) return Math.max(DT_GROW_MIN, h + 16);
+    if(c.grow) return Math.max(growMin, h + 16);
     const t = Math.max(64, h + 16);
     if(isFit(c)) return c.narrow === 'text' ? Math.max(h, fitW(c, pxN[c.key])) : Math.min(fitW(c, px[c.key]), t);
     return t;
@@ -14860,30 +14943,17 @@ function dtCreate(o){
     rz.guide = document.createElement('div'); rz.guide.className = 'dt-guide'; rz.guide.setAttribute('aria-hidden', 'true');
     o.root.appendChild(rz.guide); guide();
   }
-  //  본문 세로선 근처(±4px)도 잡는 자리(세로선을 켠 넓은 창만)
-  const nearAt = x => (S.vl && !narrowNow() ? bx.find(v => Math.abs(v.x - x) <= 4) : null);
   o.root.addEventListener('pointerdown', ev => {
     if(!own() || ev.button !== 0 || rz) return;
-    const h = ev.target.closest('.dt-rz');
-    if(h){ ev.preventDefault(); ev.stopPropagation(); startRz(+h.dataset.rz, ev, h); return; }
-    if(!ev.target.closest('.dt-r')) return;
-    const n = nearAt(ev.clientX); if(!n) return;
-    ev.preventDefault(); ev.stopPropagation(); startRz(n.i, ev, n.el);
+    const h = ev.target.closest('.dt-rz'); if(!h) return;
+    ev.preventDefault(); ev.stopPropagation(); startRz(+h.dataset.rz, ev, h);
   }, true);
-  o.root.addEventListener('pointermove', ev => {
-    if(rz || !own() || !S.vl) return;
-    const n = ev.target.closest && ev.target.closest('.dt-r') ? nearAt(ev.clientX) : null;
-    o.root.classList.toggle('dt-near', !!n); o.root.classList.toggle('dt-near-hit', !!n);
-    o.root.querySelectorAll('.dt-rz.near').forEach(x => { if(!n || x !== n.el) x.classList.remove('near'); });
-    if(n) n.el.classList.add('near');
-  });
-  o.root.addEventListener('pointerleave', () => { o.root.classList.remove('dt-near', 'dt-near-hit'); o.root.querySelectorAll('.dt-rz.near').forEach(x => x.classList.remove('near')); });
   document.addEventListener('pointermove', ev => {
     if(!rz || ev.pointerId !== rz.pid) return;
     if(ev.buttons === 0){ rzStop(); return; }   // 끄는 중 창이 포커스를 잃어 pointerup 을 못 받았다(Alt+Tab 등)
     const d = Math.round(Math.min(rz.hi, Math.max(rz.lo, ev.clientX - rz.x0)));
-    if(!rz.L.grow) S.w[rz.L.key] = rz.l0 + d;
-    if(!rz.R.grow) S.w[rz.R.key] = rz.r0 - d;
+    if(!rz.L.grow || capped) S.w[rz.L.key] = rz.l0 + d;
+    if(!rz.R.grow || capped) S.w[rz.R.key] = rz.r0 - d;
     apply(); guide();
   });
   const rzStop = () => {
@@ -14896,7 +14966,7 @@ function dtCreate(o){
   window.addEventListener('blur', rzStop);
   o.root.addEventListener('dblclick', ev => {
     if(!own()) return;
-    const h = ev.target.closest('.dt-rz') || (ev.target.closest('.dt-r') && (nearAt(ev.clientX) || {}).el); if(!h) return;
+    const h = ev.target.closest('.dt-rz'); if(!h) return;
     const i = +h.dataset.rz; delete S.w[cols[i].key]; delete S.w[cols[i + 1].key]; apply(); after();
   });
   o.root.addEventListener('click', ev => {
@@ -14906,13 +14976,14 @@ function dtCreate(o){
       const k = b.dataset.sort, c = cols.find(x => x.key === k) || {};
       const next = sortNext(S.sort === k ? S.dir : null, c.sortFirst || 'asc');
       S.sort = next ? k : null; S.dir = next;
+      if(o.onSort) o.onSort(S.sort, S.dir);
       rebody();
       const nb = [...o.root.querySelectorAll('.dt-h .sort-h[data-sort]')].find(x => x.dataset.sort === k);
       if(nb) try{ nb.focus({ preventScroll: true }); }catch(_){}
       return;
     }
     const g = ev.target.closest('.dt-g');
-    if(g){ const k = g.dataset.g; if(S.fold.has(k)) S.fold.delete(k); else S.fold.add(k); refilter(); return; }
+    if(g){ if(o.group.noFold) return; const k = g.dataset.g; if(S.fold.has(k)) S.fold.delete(k); else S.fold.add(k); refilter(); return; }
     const r = ev.target.closest('.dt-r');
     if(r && o.open && !ev.target.closest('button,a,input,select,textarea,label')) o.open(r.dataset.id, r);
   });
@@ -14920,7 +14991,7 @@ function dtCreate(o){
   o.root.addEventListener('keydown', ev => {
     if(!own() || ev.isComposing || (ev.key !== 'Enter' && ev.key !== ' ')) return;
     const g = ev.target.closest('.dt-g');
-    if(g && ev.target === g){ ev.preventDefault(); g.click(); return; }
+    if(g && ev.target === g){ if(o.group.noFold) return; ev.preventDefault(); g.click(); return; }
     const r = ev.target.closest('.dt-r');
     if(r && ev.target === r && o.open){ ev.preventDefault(); o.open(r.dataset.id, r); }
   });
@@ -14928,7 +14999,7 @@ function dtCreate(o){
     render, refilter, update,
     remeasure: () => { if(!own()) return; measure(); apply(); after(); },
     reset: () => { S.w = {}; S.sort = null; S.dir = null; if(ownFold) S.fold.clear(); },
-    setVlines: b => { S.vl = !!b; if(own()) decor(); },
+    rowHtml,
     state: S,
   };
 }
@@ -14990,7 +15061,7 @@ function offStToggle(k, on){
   if(on) off.delete(key); else off.add(key);
   offStSave();
   offStSyncChecks();
-  try{ const om = document.getElementById('officialModal'); if(om && !om.classList.contains('hidden')) renderOfficialList(); }catch(_){}
+  try{ const om = document.getElementById('officialModal'); if(om && !om.classList.contains('hidden')) offRefilter(); }catch(_){}
   try{ const rp = document.getElementById('relinkPickModal'); if(rp && !rp.classList.contains('hidden')) renderRlpList(); }catch(_){}
 }
 // 초기화 = 모두 켬(기억도 비운다)
@@ -15092,70 +15163,130 @@ function offNoMap(){
   for(const [, rows] of offGroups(dbCatalog)) rows.forEach((c, i) => m.set(c.id, i + 1));
   return m;
 }
-function offRowHtml(c, no, ord){
-  const k = offStatusKind(c.statusId), on = (offSelId === c.id);
-  const cust = offTrim(c.customer), sec = offTrim(c.section), st = offTrim(c.status), per = offPeriod(c);
-  const subbed = catIsSubscribed(c.id);   // 편입 상태(단일 목록 헬퍼) — 행에 시각 표시(좌측 강조 + 이름 옆 ✓)
-  const sid = codeIdOf(c.sectionId);
-  //  ord = { drag:끌 수 있나 }: 관리 화면일 때만 넘어온다. 손잡이는 마우스 전용(aria-hidden)이고 키보드는 ⋯ 메뉴가 맡는다.
-  const lead = !ord ? '' : (ord.drag && sid != null
-    ? `<span class="off-drag" data-offdrag="${esc(c.id)}" aria-hidden="true" title="끌어서 순서 바꾸기">⠿</span>`
-    : `<span class="off-drag off-drag-off" aria-hidden="true" title="필터를 쓰는 동안에는 끌어서 옮길 수 없습니다. ⋯ 메뉴로 옮기세요">⠿</span>`);
-  const more = (!ord || sid == null) ? (ord ? `<span class="off-more" aria-hidden="true"></span>` : '')
-    : `<span class="off-more" role="cell"><button type="button" class="off-more-btn" data-offmore="${esc(c.id)}" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(c.name)} 순서 옮기기" title="순서 옮기기">⋯</button></span>`;
-  return `<div class="off-row${on ? ' on' : ''}${subbed ? ' subbed' : ''}" role="row" tabindex="-1" aria-selected="${on ? 'true' : 'false'}" data-id="${esc(c.id)}"${sid != null ? ` data-sid="${sid}"` : ''}>`
-    + lead
-    + `<span class="off-no" role="cell">${no != null ? no : ''}</span>`
-    + `<span class="off-nm" role="cell">${esc(c.name)}${subbed ? `<span class="off-subtick" title="캘린더에 추가됨">✓</span>` : ''}</span>`
-    + `<span class="off-meta" role="none">`
-    +   `<span class="off-cust${cust ? '' : ' off-mut'}" role="cell">${esc(cust || '-')}</span>`
-    +   `<span class="off-sec${sec ? '' : ' off-mut'}" role="cell">${esc(sec || '-')}</span>`
-    +   `<span class="off-st ${k}" role="cell" title="${esc(st || '미정')}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="off-stx">${esc(st || '-')}</span></span>`
-    +   `<span class="off-per${per ? '' : ' off-mut'}" role="cell">${per ? esc(per) : '미정'}</span>`
-    + `</span>` + more + `</div>`;
+/* 목록은 공용 표(dtCreate, docs/DATA-TABLE.md 7절) 둘이 #offList 하나를 번갈아 쓴다: 단독 찾아보기(offTable(false), 읽기 전용)와
+   관리 화면(offTable(true), 앞에 끌기 손잡이, 뒤에 ⋯ 칸). 창이 좁으면 옛 두 줄 카드 대신 다른 표처럼 열을 줄인다(680px 미만은 구분, 계약기간을 빼고
+   상태는 점만, 360px 미만은 발주처와 상태도 빼고 이름 아래 발주처).
+   ★ 거르기(찾기, 발주처, 구분, 상태 체크)는 offRefilter 로 줄의 hidden 만 바꾼다(D9). 카탈로그나 코드표가 바뀌면 renderOfficialList 로 다시 그린다.
+   ★ 머리 정렬(통상명칭, 발주처, 상태 코드표 순서, 계약기간 최근부터)은 구분 묶음 안에서만. 정렬 중에는 끌기를 끄고 손잡이 자리만 남긴다(연구 4.6).
+     No 는 정렬해도 DB 순서 그대로다. 손 폭과 정렬은 창을 열 때 reset(D4, D7), 접힌 구분(offCollapsed)은 지금처럼 세션 동안 남는다.
+   ★ 기존 클래스(.off-row .off-grp .off-hrow .off-no .off-nm .off-cust .off-sec .off-st .off-per .off-drag .off-more, data-id, data-sid, data-sec)는
+     줄과 칸에 함께 붙인다(D12, 시험과 실DB 루프의 질의). */
+let __offShown = null;              // 지금 #offList 에 그린 표: 'view' | 'ord' | null(안내 글)
+let __offF = null;                  // 거르기 조건(offFilters). 거를 때마다 한 번 읽는다
+let __offRows = [];                 // 줄(dbCatalog 를 offGroups 순서로 편 것)
+let __offNo = new Map();            // 공식 과제 id → No(구분 안 몇 번째, 전체 목록 기준)
+const __offSec = new Map();         // 공식 과제 → 묶음 이름(offGroups 의 구분 이름)
+const __offT = [null, null];        // [단독 찾아보기, 관리 화면]
+//  상태 칸(점 + 글자). 글자(.dt-t)는 좁은 창과 손 폭이 내용 폭보다 좁을 때 숨는다
+const offStHtml = (k, t) => `<span class="off-st ${k}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="off-stx dt-t">${esc(t)}</span></span>`;
+const offMutHtml = (v, none) => v ? esc(v) : `<span class="off-mut">${none}</span>`;
+//  정렬 중이면 끌기를 끈다(손잡이 칸은 비워 자리만 남긴다)
+const offSorted = () => !!(__offShown === 'ord' && __offT[1] && __offT[1].state.dir);
+//  손잡이(마우스 전용, aria-hidden). 키보드는 ⋯ 메뉴가 맡는다. 필터 중 꺼짐은 offGripSync 가 맞춘다(거르기는 줄을 다시 그리지 않는다)
+function offGripHtml(c){
+  if(codeIdOf(c.sectionId) == null) return '';   // 정렬 중에도 손잡이는 남기고 흐리게(offGripSync), 사라지면 끌기가 없어진 줄 안다
+  return `<span class="off-drag" data-offgrip="${esc(c.id)}" aria-hidden="true">⠿</span>`;
 }
-function renderOfficialList(){
-  const box = document.getElementById('offList'); if(!box) return;
-  const f = offFilters();
-  const all = dbCatalog, list = all.filter(c => offMatches(c, f));
+function offGripSync(){
+  const b = document.getElementById('offList'); if(!b) return;
+  const filt = offActiveFilterCount(__offF || offFilters()) > 0, sorted = offSorted();
+  const on = offOrderAllowed() && !filt && !sorted;
+  b.querySelectorAll('.off-drag[data-offgrip]').forEach(g => {
+    if(on) g.setAttribute('data-offdrag', g.dataset.offgrip); else g.removeAttribute('data-offdrag');
+    g.classList.toggle('off-drag-off', !on);
+    g.title = on ? '끌어서 순서 바꾸기' : (sorted ? '정렬하는 동안에는 끌어서 옮길 수 없습니다. ⋯ 메뉴로 옮기세요' : '필터를 쓰는 동안에는 끌어서 옮길 수 없습니다. ⋯ 메뉴로 옮기세요');
+  });
+}
+function offMoreHtml(c){
+  if(codeIdOf(c.sectionId) == null) return '';
+  return `<button type="button" class="off-more-btn" data-offmore="${esc(c.id)}" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(c.name)} 순서 옮기기" title="순서 옮기기">⋯</button>`;
+}
+const offGroupHead = (k, n) => `<span role="cell">${esc(k)}</span><span class="off-grp-n">${n}건</span>`;
+function offTable(ord){
+  const k = ord ? 1 : 0;
+  if(__offT[k]) return __offT[k];
+  let fitK = new Map();   // 잴 상태 이름 → 점 종류(fit.values 가 잴 때마다 다시 만든다)
+  const cols = [];
+  if(ord) cols.push({ key: 'grip', label: '', w: '18px', resize: false, cls: 'off-c-grip', cell: offGripHtml });
+  cols.push(
+    { key: 'no', label: 'No', w: 'fit', end: true, resize: false, cls: 'off-no', cell: c => { const n = __offNo.get(c.id); return n != null ? String(n) : ''; },
+      fit: { values: () => [...__offNo.values()].map(String) }, sort: { key: c => { const n = __offNo.get(c.id); return n == null ? Infinity : n; } }, sortFirst: 'desc' },   // No 오름 = 기본 순서라 첫 클릭은 내림
+    { key: 'nm', label: '통상명칭', headHtml: '<span class="off-h-narrow"> / 발주처</span>', w: { fr: 1.6 }, grow: true, cls: 'off-nm', sort: 'text',
+      text: c => offTrim(c.name),
+      cell: c => `${esc(c.name)}${catIsSubscribed(c.id) ? `<span class="off-subtick" title="캘린더에 추가됨">✓</span>` : ''}<span class="off-sub-cust">${esc(offTrim(c.customer) || '-')}</span>` },
+    { key: 'cust', label: '발주처', w: { fr: 1 }, tiny: 'hide', cls: 'off-cust', sort: 'text', text: c => offTrim(c.customer), cell: c => offMutHtml(offTrim(c.customer), '-') },
+    { key: 'sec', label: '구분', w: 'fit', narrow: 'hide', cls: 'off-sec', text: c => offTrim(c.section), cell: c => offMutHtml(offTrim(c.section), '-'),
+      fit: { values: offSectionFitNames } },
+    { key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide', cls: 'off-c-st',
+      text: c => offTrim(c.status) || '미정', cell: c => offStHtml(offStatusKind(c.statusId), offTrim(c.status) || '-'),
+      fit: { values: () => { fitK = new Map(offStatusFitNames().map(o => [o.t, o.k])); return [...fitK.keys()]; }, html: v => offStHtml(fitK.get(v) || 'p0', v) },
+      sort: { key: c => caStOrder(c) } },
+    //  계약기간: offPeriod 모양 견본으로 잰다. 처음 누르면 최근 시작 순, 시작일이 없는 과제는 어느 방향이든 끝
+    { key: 'per', label: '계약기간', w: 'fit', narrow: 'hide', cls: 'off-per', fit: { sample: '0000-00-00 ~ 0000-00-00' },
+      text: c => offPeriod(c) || '미정', cell: c => offMutHtml(offPeriod(c), '미정'),
+      sort: { key: c => offDate(c.startDate) }, sortFirst: 'desc', sortLast: c => !offDate(c.startDate) });
+  if(ord) cols.push({ key: 'more', label: '', w: '30px', end: true, cls: 'off-more', cell: offMoreHtml });
+  __offT[k] = dtCreate({
+    root: document.getElementById('offList'), label: '공식 과제 목록', headCls: 'off-hrow', sortable: true,
+    rows: () => __offRows, id: c => c.id, match: c => offMatches(c, __offF || offFilters()),
+    group: { of: c => __offSec.get(c) || offSectionOf(c), head: offGroupHead, fold: offCollapsed, cls: 'off-grp', attrs: s => `data-sec="${esc(s)}"` },
+    rowClass: c => 'off-row' + (offSelId === c.id ? ' on' : '') + (catIsSubscribed(c.id) ? ' subbed' : ''),
+    rowAttrs: c => { const sid = codeIdOf(c.sectionId); return `tabindex="-1" aria-selected="${offSelId === c.id ? 'true' : 'false'}"${sid != null ? ` data-sid="${sid}"` : ''}`; },
+    //  0건: 걸러서 없을 때만 표 안의 빈 줄(머리와 열 폭은 그대로). 카탈로그가 비면 표 대신 글(renderOfficialList)
+    empty: () => !dbOnline
+      ? `<div class="off-empty">서버에 연결되지 않아 과제 목록을 불러올 수 없습니다.<br>연결된 뒤 아래 <b>지금 새로고침</b>을 눌러 주세요.</div>`
+      : `<div class="off-empty">조건에 맞는 과제가 없습니다.<br><button type="button" class="lnk" id="offResetIn">필터 초기화</button></div>`,
+    onSort: () => offOrdMenuClose(false),
+    afterRender: () => { offGripSync(); offSyncTabstops(); },
+    cols,
+  });
+  return __offT[k];
+}
+//  건수, 필터 개수, 초기화와 추출 단추(거를 때마다)
+function offFilterUi(f){
+  const all = dbCatalog, n = all.filter(c => offMatches(c, f)).length;
   const cnt = document.getElementById('offCount');
-  if(cnt) cnt.textContent = all.length ? `${list.length} / ${all.length}건` : '0건';
+  if(cnt) cnt.textContent = all.length ? `${n} / ${all.length}건` : '0건';
   const nf = offActiveFilterCount(f);
   const fc = document.getElementById('offFilterCount'); if(fc) fc.textContent = nf ? `필터 ${nf}개 적용 중` : '';
   const rb = document.getElementById('offReset'); if(rb) rb.disabled = (nf === 0);
-  offSyncExportBtn(list.length);   // 추출 버튼은 '지금 뽑히는 건수'를 그대로 반영(0건이면 비활성 — 빈 파일 방지)
-  // 빈 상태 3종 — 원인이 다르면 다음 행동도 다르다(필터 해제 / 연결 / 등록 안내).
+  offSyncExportBtn(n);   // 추출 버튼은 '지금 뽑히는 건수'를 그대로 반영(0건이면 비활성, 빈 파일 방지)
+}
+function renderOfficialList(){
+  const box = document.getElementById('offList'); if(!box) return;
+  const f = offFilters(); __offF = f;
+  offFilterUi(f);
+  offOrdMenuState = null;   // 다시 그리면 열린 ⋯ 메뉴는 사라진다
+  // 빈 상태 — 원인이 다르면 다음 행동도 다르다(연결 / 등록 안내). 걸러서 0건은 표의 빈 줄(필터 초기화, offTable 의 empty)이다.
   // ★ '못 읽었다'와 '등록된 게 없다'는 절대 섞지 않는다 — 캐시가 없어 연결이 끊기면 목록은 항상 비는데,
   //   그때 "등록된 과제가 없습니다"라고 하면 사용자가 DB가 빈 줄로 오해한다.
-  box.setAttribute('role', list.length ? 'table' : 'group');   // 행이 없는 role=table은 빈 표로 읽힌다
-  if(!list.length){
+  if(!dbCatalog.length){
+    dtDetach(box); __offShown = null;
+    box.classList.remove('ord');
+    box.setAttribute('role', 'group');   // 행이 없는 role=table은 빈 표로 읽힌다
     box.innerHTML = !dbOnline
       ? `<div class="off-empty">서버에 연결되지 않아 과제 목록을 불러올 수 없습니다.<br>연결된 뒤 아래 <b>지금 새로고침</b>을 눌러 주세요.</div>`
-      : (all.length
-          ? `<div class="off-empty">조건에 맞는 과제가 없습니다.<br><button type="button" class="lnk" id="offResetIn">필터 초기화</button></div>`
-          : `<div class="off-empty">등록된 공식 과제가 없습니다.</div>`);
+      : `<div class="off-empty">등록된 공식 과제가 없습니다.</div>`;
     return;
   }
-  //  순서 옮기기(관리 화면만): 끌기는 필터가 없을 때만, ⋯ 메뉴는 늘(offRowHtml 의 ord).
+  //  순서 옮기기(관리 화면만): 끌기는 필터와 정렬이 없을 때만(offGripSync, offSorted), ⋯ 메뉴는 늘
   const canOrd = offOrderAllowed();
-  const ord = canOrd ? { drag: nf === 0 } : null;
   box.classList.toggle('ord', canOrd);
-  offOrdMenuState = null;   // 다시 그리면 열린 ⋯ 메뉴는 사라진다
-  const no = offNoMap();
-  let html = `<div class="off-hrow" role="row">${canOrd ? '<span aria-hidden="true"></span>' : ''}`
-    + `<span class="off-h off-h-no" role="columnheader">No</span>`
-    + ['통상명칭', '발주처', '구분', '상태', '계약기간'].map(t => `<span class="off-h" role="columnheader">${t}</span>`).join('')
-    + `${canOrd ? '<span aria-hidden="true"></span>' : ''}</div>`;
-  for(const [sec, rows] of offGroups(list)){
-    const col = offCollapsed.has(sec);
-    html += `<div class="off-grp" role="row" tabindex="-1" aria-expanded="${col ? 'false' : 'true'}" data-sec="${esc(sec)}">`
-      + `<span class="off-grp-c" role="cell"><span class="off-caret" aria-hidden="true">${col ? '▸' : '▾'}</span>`
-      + `${esc(sec)}<span class="off-grp-n">${rows.length}건</span></span></div>`;
-    if(!col) html += rows.map(c => offRowHtml(c, no.get(c.id), ord)).join('');
-  }
-  box.innerHTML = html;
-  offSyncTabstops();
-  offFitCols();
+  __offNo = offNoMap();
+  __offRows = []; __offSec.clear();
+  for(const [sec, rows] of offGroups(dbCatalog)) rows.forEach(c => { __offRows.push(c); __offSec.set(c, sec); });
+  box.setAttribute('role', 'group');   // 표 역할은 안쪽 .dt-list 가 진다
+  __offShown = canOrd ? 'ord' : 'view';
+  offTable(canOrd).render();
+}
+//  거르기만 바뀌었을 때(찾기, 발주처, 구분, 상태 체크, 초기화): 줄의 hidden 만 바꾼다(D9). 표가 없거나 관리 화면 여부가 바뀌었으면 그린다
+function offRefilter(){
+  const want = offOrderAllowed() ? 'ord' : 'view';
+  if(__offShown !== want || !dbCatalog.length){ renderOfficialList(); return; }
+  const f = offFilters(); __offF = f;
+  offFilterUi(f);
+  offOrdMenuClose(false);
+  offTable(want === 'ord').refilter();
 }
 function renderOfficialDetail(){
   const box = document.getElementById('offDetail'); if(!box) return;
@@ -15275,7 +15406,7 @@ function caAddTable(){
   if(__caT) return __caT;
   const C = caColsCommon(c => c);
   __caT = dtCreate({
-    root: document.getElementById('caList'), label: '공식 과제 목록', headCls: 'ca-grid ca-h',
+    root: document.getElementById('caList'), label: '공식 과제 목록', headCls: 'ca-grid ca-h', sortable: true,
     rows: () => __caRows, id: c => c.id, match: c => offMatches(c, __caF || catalogFilters('caSearch', 'caCustomer', 'caSection')),
     group: { of: c => __caSec.get(c) || offSectionOf(c), head: caGroupHead, fold: caCollapsed, cls: 'ca-g', attrs: k => `data-casec="${esc(k)}"` },
     rowClass: c => 'ca-grid ca-r' + (catIsSubscribed(c.id) ? ' have' : ''),
@@ -15419,10 +15550,13 @@ function catAddOwn(){
 }
 function renderOfficial(){ offFillSelects(); renderOfficialList(); renderOfficialDetail(); updateOfficialBadge(); }
 // 목록 키보드 이동 대상 — 그룹 헤더와 데이터 행을 한 줄기로 본다(로빙 tabindex).
-function offNavItems(){ const b = document.getElementById('offList'); return b ? [...b.querySelectorAll('.off-grp,.off-row')] : []; }
+//  걸러지거나 접혀 숨은 줄(hidden)은 빼고 본다(공용 표의 거르기는 줄을 지우지 않고 숨긴다)
+function offNavItems(){ const b = document.getElementById('offList'); return b ? [...b.querySelectorAll('.off-grp,.off-row')].filter(el => !el.hidden) : []; }
+//  Tab 이 닿는 자리: 포커스가 목록 안 줄이나 묶음 머리에 있으면 그대로, 아니면 고른 줄, 없으면 첫 줄
 function offSyncTabstops(){
   const items = offNavItems(); if(!items.length) return;
-  let idx = items.findIndex(el => el.classList.contains('off-row') && el.dataset.id === offSelId);
+  let idx = items.indexOf(document.activeElement);
+  if(idx < 0) idx = items.findIndex(el => el.classList.contains('off-row') && el.dataset.id === offSelId);
   if(idx < 0) idx = 0;
   items.forEach((el, i) => { el.tabIndex = (i === idx ? 0 : -1); });
   offSyncMoreTab(items[idx]);
@@ -15448,21 +15582,23 @@ function offSelect(id){
   });
   renderOfficialDetail();
 }
+//  구분 접기(묶음 머리 누름, Enter, Space 는 공용 표가 받는다. 접힘 집합은 같은 offCollapsed). 줄을 다시 그리지 않고 숨기기만 한다
 function offToggleGroup(sec){
   if(offCollapsed.has(sec)) offCollapsed.delete(sec); else offCollapsed.add(sec);
-  renderOfficialList();
+  if(__offShown) offTable(__offShown === 'ord').refilter(); else renderOfficialList();
   const g = offNavItems().find(el => el.classList.contains('off-grp') && el.dataset.sec === sec);
-  if(g){ g.tabIndex = 0; g.focus(); }   // 재렌더로 날아간 포커스를 같은 그룹 헤더로 되돌린다
+  if(g){ offFocusItem(offNavItems().indexOf(g)); }
 }
 function offResetFilters(){
   const set = (id, v) => { const e = document.getElementById(id); if(e) e.value = v; };
   set('offSearch', ''); set('offCustomer', ''); set('offSection', '');
   offStReset();   // 상태 체크는 모두 켬(기억도 함께, 재연결 고르기와 한 벌이다)
-  renderOfficialList();
+  offRefilter();
 }
 function openOfficialModal(){
   offSelId = null;                    // 열 때마다 깨끗한 조회 상태(선택·필터 초기화)
   offResetFiltersSilently();
+  offTable(false).reset(); offTable(true).reset();   // 손 폭과 정렬은 기억하지 않는다(창을 열 때마다 기본, D4 D7)
   const m = document.getElementById('offMsg'); if(m){ m.textContent = ''; m.style.color = ''; }
   renderOfficial();
   // 발주처 마스터·구분/상태 코드목록을 미리 싣는다(필터·드롭다운·관리가 최신을 쓰도록). 결과는 __applyCustomers/__applyCodes.
@@ -17044,7 +17180,7 @@ function rlUpdateSummary(){
 function rlPickedMeta(tgt){
   return [offTrim(tgt.customer), offTrim(tgt.contractName)].filter(Boolean).join(', ');
 }
-/* 표는 공용 표(dtCreate, docs/DATA-TABLE.md 3단계 T5). 열: 일반 과제(흡수), 사용 중(내용 폭), 연결할 공식 과제. 정렬 없음.
+/* 표는 공용 표(dtCreate, docs/DATA-TABLE.md 3단계 T5). 열: 일반 과제(흡수), 사용 중(내용 폭), 연결할 공식 과제. 정렬 없음(sortable 끔).
    좁을 때(표 칸 520px 미만. 옛 화면 폭 560px 경계에서 창 안쪽 여백 20px 씩을 뺀 값) 머리를 숨기고 연결 칸을 둘째 줄로 내린다(CSS #rlList). */
 let __rlCats = [];   // 연결할 일반 과제(그릴 때 정한다)
 let __rlT = null;
@@ -17052,6 +17188,7 @@ function rlTable(){
   if(__rlT) return __rlT;
   __rlT = dtCreate({
     root: document.getElementById('rlList'), label: '공식 과제로 연결', headCls: 'rl-hrow',
+    growMin: DT_GROW_MIN, growMax: Infinity,   // 모양 그대로: 일반 과제 열과 연결 칸(fr)이 폭을 나눈다(시안 E 의 상한과 끝 빈 트랙 없음)
     rows: () => __rlCats, id: c => c.id, empty: '연결할 일반 과제가 없습니다.',
     rowClass: () => 'rl-row', rowAttrs: c => `data-cat="${esc(c.id)}"`,
     cols: [
@@ -21087,7 +21224,7 @@ function bind(){
       root: list, grip: '[data-catgrip]', row: '.cat-row', rows: src => [...list.querySelectorAll('.cat-row')].filter(r => !src || r.dataset.grp === src.dataset.grp),
       canStart: row => catOrderable(catById(row.dataset.id)),
       ghostIn: () => document.getElementById('categoryModal'),
-      ghost: gh => { gh.removeAttribute('tabindex'); gh.querySelectorAll('button').forEach(b => b.remove()); },
+      ghost: (gh, row) => { dtGhostFix(gh, row); gh.removeAttribute('tabindex'); gh.querySelectorAll('button').forEach(b => b.remove()); },
       onStart: () => catMenuClose(false),
       onEnd: drop => {
         if(!drop) return;
@@ -21162,11 +21299,11 @@ function bind(){
   }));
   /* 공식 과제(DB) 전용 화면 — 조회만(쓰기 없음) */
   { const s = $('#offSearch'); if(s){
-      s.addEventListener('input', renderOfficialList);
+      s.addEventListener('input', offRefilter);
       // ↓ 로 목록 첫 줄로 내려간다(검색 → 결과 탐색이 한 손에서 이어지게)
       s.addEventListener('keydown', ev => { if(ev.key === 'ArrowDown'){ ev.preventDefault(); offFocusItem(0); } });
   } }
-  ['#offCustomer', '#offSection'].forEach(sel => { const e = $(sel); if(e) e.addEventListener('change', renderOfficialList); });
+  ['#offCustomer', '#offSection'].forEach(sel => { const e = $(sel); if(e) e.addEventListener('change', offRefilter); });
   //  상태 체크박스(두 화면 공용, 한 벌의 기억): 바꾸면 열린 목록을 다시 그린다(offStToggle)
   ['#offStChecks', '#rlpStChecks'].forEach(sel => { const b = $(sel); if(b) b.addEventListener('change', ev => {
       const i = ev.target.closest && ev.target.closest('[data-offst]'); if(i) offStToggle(i.dataset.offst, i.checked);
@@ -21181,8 +21318,7 @@ function bind(){
         const mv = ev.target.closest('.off-ordmenu [data-offmv]');
         if(mv){ if(!mv.disabled) offOrdMenuPick(mv.dataset.offmv); return; }
         if(ev.target.closest('.off-ordmenu,.off-drag')) return;
-        const g = ev.target.closest('.off-grp');
-        if(g){ offToggleGroup(g.dataset.sec || ''); return; }
+        //  묶음 머리 누름(접기)과 머리 정렬은 공용 표(offTable)가 받는다
         const r = ev.target.closest('.off-row');
         if(r) offSelect(r.dataset.id);
       });
@@ -21223,9 +21359,9 @@ function bind(){
         else if(ev.key === 'Home'){ ev.preventDefault(); offFocusItem(0); }
         else if(ev.key === 'End'){ ev.preventDefault(); offFocusItem(items.length - 1); }
         else if(ev.key === 'Enter' || ev.key === ' '){
+          if(el.classList.contains('off-grp')) return;   // 묶음 머리 접기는 공용 표(offTable)가 받는다
           ev.preventDefault();
-          if(el.classList.contains('off-grp')) offToggleGroup(el.dataset.sec || '');
-          else offSelect(el.dataset.id);
+          offSelect(el.dataset.id);
         }
       });
       //  메뉴 밖으로 포커스가 나가면(Tab) 메뉴를 닫는다
@@ -21239,9 +21375,9 @@ function bind(){
       ordDragInit({
         root: box, grip: '[data-offdrag]', row: '.off-row', cls: 'off',
         rows: r => [...box.querySelectorAll('.off-row')].filter(x => x.dataset.sid === r.dataset.sid),
-        canStart: r => offOrderAllowed() && !!r.dataset.sid,
+        canStart: r => offOrderAllowed() && !!r.dataset.sid && !offSorted(),
         ghostIn: () => document.getElementById('officialModal'),
-        ghost: gh => gh.querySelectorAll('button').forEach(b => b.remove()),
+        ghost: (gh, row) => { dtGhostFix(gh, row); gh.querySelectorAll('button').forEach(b => b.remove()); },
         onStart: () => offOrdMenuClose(false),
         onEnd: (drop, d) => {
           if(!drop) return;
@@ -23591,10 +23727,53 @@ function awListRender(){
   if(q && document.activeElement !== q) q.value = AWF.q;
   awListRows();
 }
+/* 목록 표 = 공용 표(dtCreate, docs/DATA-TABLE.md 7절). 인트라넷 주간보고 목록과 같은 모양(머리 회색 바탕, 줄 아래 선, 줄 누름과 Enter 로 열기, 포커스 테두리)이고
+   열은 번호, 제목(흡수), 기간, 상태(작성 중, 완료 배지), 날짜. 머리 정렬(제목, 기간, 상태, 날짜)은 걸러진 전체 주에 먼저 하고 그다음 쪽(AW_PAGE)으로 자른다(view).
+   정렬을 바꾸면 첫 쪽으로 간다. 손 폭과 정렬은 기억하지 않는다(앱을 다시 열면 기본). 표 칸(#awTbl)은 한 번 만들어 두고 줄을 그릴 때마다 제자리에 다시 붙인다(처리기를 지킨다).
+   ★ 기존 클래스(.aw-row, .aw-no, .aw-ttl, .aw-per, .aw-st, .aw-dt, data-awmon)는 줄과 칸에 함께 붙인다(D12). */
+let __awT = null, __awTblEl = null, __awItems = [], __awAllN = 0;
+const awStText = it => it.status === 'done' ? '완료' : '작성 중';
+function awTable(){
+  if(__awT) return __awT;
+  __awTblEl = document.createElement('div');
+  __awTblEl.className = 'aw-tblwrap'; __awTblEl.id = 'awTbl';
+  __awT = dtCreate({
+    root: __awTblEl, label: '주간보고 목록', sortable: true,
+    rows: () => __awItems, id: it => it.mon,
+    view: rs => rs.slice((AWF.page - 1) * AW_PAGE, AWF.page * AW_PAGE),
+    onSort: () => { AWF.page = 1; awPagerSync(); },
+    rowClass: () => 'aw-row',
+    rowAttrs: it => `data-awmon="${it.mon}" aria-label="${esc(it.title)}, ${awPeriodLabel(it.mon)}, ${awStText(it)}"`,
+    open: mon => awOpen(mon),
+    cols: [
+      //  번호 칸 폭은 걸러지기 전 전체 주 수의 자릿수로 잰다(찾기로 걸러도 열이 출렁이지 않게)
+      { key: 'no', label: '번호', w: 'fit', resize: false, cls: 'aw-no', cell: it => String(it.no), fit: { values: () => [String(__awAllN)] }, sort: { key: it => it.no }, sortFirst: 'asc' },
+      { key: 'ttl', label: '제목', w: { fr: 1 }, grow: true, cls: 'aw-ttl', sort: 'text', text: it => it.title },
+      { key: 'per', label: '기간', w: 'fit', cls: 'aw-per', text: it => awPeriodLabel(it.mon), fit: { sample: '12/28 ~ 12/31' }, sort: { key: it => it.mon }, sortFirst: 'desc' },
+      { key: 'st', label: '상태', w: 'fit', cls: 'aw-st', text: awStText, cell: it => `<span class="aw-badge ${it.status}">${awStText(it)}</span>`,
+        fit: { values: () => ['완료', '작성 중'], html: v => `<span class="aw-badge">${esc(v)}</span>` }, sort: { key: it => it.status === 'draft' ? 0 : 1 } },
+      { key: 'dt', label: '날짜', w: 'fit', tiny: 'hide', cls: 'aw-dt', text: it => it.date, fit: { sample: '0000-00-00' },
+        sort: { key: it => it.date }, sortFirst: 'desc', sortLast: it => !it.date },
+    ],
+  });
+  return __awT;
+}
+//  쪽 넘김 줄(두 쪽 이상일 때만). 정렬을 바꾸면(첫 쪽으로) 이것만 다시 쓴다
+function awPagerHtml(){
+  const pages = Math.max(1, Math.ceil(__awItems.length / AW_PAGE));
+  if(pages <= 1) return '';
+  return '<div class="aw-pager" id="awPager">'
+    + '<button type="button" class="btn sm" data-awpage="-1"' + (AWF.page <= 1 ? ' disabled' : '') + ' aria-label="이전 쪽">‹</button>'
+    + '<span class="aw-pg" aria-live="polite">' + AWF.page + ' / ' + pages + '</span>'
+    + '<button type="button" class="btn sm" data-awpage="1"' + (AWF.page >= pages ? ' disabled' : '') + ' aria-label="다음 쪽">›</button></div>';
+}
+function awPagerSync(){ const p = document.getElementById('awPager'); if(p) p.outerHTML = awPagerHtml(); }
 function awListRows(){
   const rowsBox = document.getElementById('awRows'); if(!rowsBox) return;
   const R = awfRange(), valid = awfValid(R);
-  const items = valid ? awListItems().filter(it => awfMatch(it, R)) : [];
+  const all = valid ? awListItems() : [];
+  const items = all.filter(it => awfMatch(it, R));
+  __awItems = items; __awAllN = all.length;
   const pages = Math.max(1, Math.ceil(items.length / AW_PAGE));
   if(AWF.page > pages) AWF.page = pages;
   if(AWF.page < 1) AWF.page = 1;
@@ -23602,20 +23781,14 @@ function awListRows(){
   const note = (!HOST ? '<div class="at-note">보고 기록은 서버에 연결된 위젯에서만 보입니다. 여기에는 이 PC에 임시 저장한 주만 보입니다.</div>'
     : AWL.err ? '<div class="at-note err" role="alert">' + esc(AWL.err) + '</div>'
     : (AWL.loading && !items.length) ? '<div class="at-note">주간보고 기록을 읽는 중입니다.</div>' : '');
-  const page = items.slice((AWF.page - 1) * AW_PAGE, AWF.page * AW_PAGE);
   let html = note;
   if(!valid) html += '<div class="at-none aw-lempty">기간을 바르게 고르세요.</div>';
   else if(!items.length) html += '<div class="at-none aw-lempty">' + (AWF.q.trim() ? '찾는 주간보고가 없습니다.' : '작성한 주간보고가 없습니다.') + '</div>';
-  else html += '<div class="aw-tblwrap"><table class="aw-tbl"><thead><tr><th>번호</th><th>제목</th><th>기간</th><th>상태</th><th>날짜</th></tr></thead><tbody>'
-    + page.map(it => '<tr class="aw-row" data-awmon="' + it.mon + '" tabindex="0" aria-label="' + esc(it.title) + ', ' + awPeriodLabel(it.mon) + ', ' + (it.status === 'done' ? '완료' : '작성 중') + '">'
-      + '<td class="aw-no">' + it.no + '</td><td class="aw-ttl">' + esc(it.title) + '</td><td class="aw-per">' + awPeriodLabel(it.mon) + '</td>'
-      + '<td class="aw-st"><span class="aw-badge ' + it.status + '">' + (it.status === 'done' ? '완료' : '작성 중') + '</span></td><td class="aw-dt">' + esc(it.date) + '</td></tr>').join('')
-    + '</tbody></table></div>';
-  if(pages > 1) html += '<div class="aw-pager" id="awPager">'
-    + '<button type="button" class="btn sm" data-awpage="-1"' + (AWF.page <= 1 ? ' disabled' : '') + ' aria-label="이전 쪽">‹</button>'
-    + '<span class="aw-pg" aria-live="polite">' + AWF.page + ' / ' + pages + '</span>'
-    + '<button type="button" class="btn sm" data-awpage="1"' + (AWF.page >= pages ? ' disabled' : '') + ' aria-label="다음 쪽">›</button></div>';
+  else html += '<div id="awTblSlot"></div>';
+  html += awPagerHtml();
   rowsBox.innerHTML = html;
+  const slot = document.getElementById('awTblSlot');
+  if(slot){ const t = awTable(); slot.replaceWith(__awTblEl); t.render(); }
 }
 //  기간 고르기, 찾기, 쪽 이동. 기간이 바뀌면 다시 읽고, 찾기와 쪽은 읽어 둔 것에서 거른다.
 function awfBind(box){
@@ -24295,11 +24468,12 @@ function awInit(){
       let b;
       if((b = c('[data-atkind]'))){ atKindSet(b.dataset.atkind); return; }
       if((b = c('[data-awact="new"]')) && !b.disabled){ awNewWeek(); return; }
-      if((b = c('tr[data-awmon]'))) awOpen(b.dataset.awmon);
+      //  목록 줄 누름, Enter, Space 는 공용 표(awTable 의 open)가 받는다
     });
     list.addEventListener('keydown', ev => {
-      const r = ev.target.closest && ev.target.closest('tr[data-awmon]');
-      if(r && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); ev.stopPropagation(); awOpen(r.dataset.awmon); }
+      //  줄에서 Enter, Space 는 공용 표가 연다. 전역 단축키로 새지 않게 여기서 막는다
+      const r = ev.target.closest && ev.target.closest('.aw-row[data-awmon]');
+      if(r && ev.target === r && (ev.key === 'Enter' || ev.key === ' ')) ev.stopPropagation();
     });
   }
   window.addEventListener('pagehide', () => { try{ awDraftFlushNow(); }catch(_){} });
@@ -26584,7 +26758,7 @@ function caWatchTable(){
   if(__cawT) return __cawT;
   const C = caColsCommon(r => r.c);
   __cawT = dtCreate({
-    root: document.getElementById('caList'), label: '관심 과제 추가', headCls: 'ca-grid ca-w ca-h',
+    root: document.getElementById('caList'), label: '관심 과제 추가', headCls: 'ca-grid ca-w ca-h', sortable: true,
     rows: () => __cawRows, id: r => r.c.id, match: caWatchMatch,
     group: { of: r => r.sec, head: caGroupHead, flat: ['rec'], fold: caCollapsed, cls: 'ca-g', attrs: k => 'data-casec="' + esc(k) + '"' },
     rowClass: r => 'ca-grid ca-w ca-r' + (caWatchMine(r) ? ' have' : '') + ((r.days == null || r.days > 60) ? ' ca-quiet' : ''),
@@ -26595,11 +26769,14 @@ function caWatchTable(){
     onCount: (n, all) => { const cnt = document.getElementById('caCount'); if(cnt) cnt.textContent = all ? n + ' / ' + all + '건' : ''; },
     afterRender: el => catFitNames(el),
     cols: [
-      { key: 'no', label: 'No', w: '28px', cls: 'ca-c ca-c-no', cell: r => (r.c.sortNo == null ? '' : esc(String(r.c.sortNo))) },
+      { key: 'no', label: 'No', w: '28px', cls: 'ca-c ca-c-no', cell: r => (r.c.sortNo == null ? '' : esc(String(r.c.sortNo))),
+        sort: { key: r => (r.c.sortNo == null ? Infinity : r.c.sortNo) }, sortFirst: 'desc' },   // No 오름 = 기본 순서라 첫 클릭은 내림
       C.nm(1.8),
       C.cust({ narrow: 'hide' }),
       C.st(),
-      { key: 'mem', label: '참여자', w: { fr: 1.2 }, tiny: 'hide', cls: 'ca-c ca-c-mem', cell: caWatchMemHtml },
+      //  참여자: 내용 폭(시안 E). 찾기로 "X 외 N 포함" 이 붙어도 열이 출렁이지 않게 그 꼴의 견본으로 잰다(상한 160, 넘으면 말줄임)
+      { key: 'mem', label: '참여자', w: 'fit', tiny: 'hide', cls: 'ca-c ca-c-mem', cell: caWatchMemHtml,
+        fit: { sample: '000명', html: v => '<button type="button" class="ca-mbc">' + esc(v) + '</button><span class="ca-hitn"><b>홍길동</b> 외 0 포함</span>' } },
       { key: 'rec', label: '최근 활동', w: 'fit', tiny: 'hide', cls: 'ca-c ca-c-rec', sortFirst: 'desc', sort: { key: r => r.t }, sortLast: r => !r.t,
         text: r => (r.days == null ? '일정 없음' : caAgoText(r.days)),
         cell: r => (r.days == null ? '<span class="ca-na">일정 없음</span>' : '<span class="' + (r.days <= 2 ? 'ca-hot' : '') + '">' + esc(caAgoText(r.days)) + '</span>'),

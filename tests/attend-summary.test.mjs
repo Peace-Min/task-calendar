@@ -352,18 +352,18 @@ if (!JSDOM) {
     stub(X, '{ reportWeeklyList: function(p){ return { ok:true, rows: ' + JSON.stringify(rows) + '.filter(function(r){ return r.periodStart >= p.from && r.periodStart <= p.to; }) }; } }');
     X.ev('awListLoad()'); await tick(80);
     //  최근 3개월: 약 13주
-    const n3 = X.d.querySelectorAll('#awRows tr.aw-row').length;
+    const n3 = X.d.querySelectorAll('#awRows .aw-row').length;
     assert.ok(n3 >= 12 && n3 <= 15, '최근 3개월 줄 수: ' + n3);
     const sel = X.$('#awfKind'); sel.value = 'all'; sel.dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick(100);
-    assert.strictEqual(X.d.querySelectorAll('#awRows tr.aw-row').length, 20, '한 쪽 20건');
+    assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 20, '한 쪽 20건');
     assert.ok(X.$('#awPager'), '쪽 이동이 없다');
     assert.strictEqual(X.$('#awCnt').textContent, '25건');
     X.$('#awPager [data-awpage="1"]').click();
-    assert.strictEqual(X.d.querySelectorAll('#awRows tr.aw-row').length, 5);
+    assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 5);
     const q = X.$('#awfQ'); q.value = '유일한 진행사항낱말'; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
-    assert.strictEqual(X.d.querySelectorAll('#awRows tr.aw-row').length, 1);
+    assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 1);
     q.value = '특수과제명'; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
-    assert.strictEqual(X.d.querySelectorAll('#awRows tr.aw-row').length, 1);
+    assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 1);
     q.value = '없는낱말'; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
     assert.strictEqual(X.$('#awCnt').textContent, '0건');
     //  직접 지정: 호스트 상한(400일)을 넘는 범위는 나눠 읽는다

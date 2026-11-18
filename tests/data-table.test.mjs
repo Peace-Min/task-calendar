@@ -51,20 +51,22 @@ test('data-table: 상태, 구분 칸 폭이 CSS 변수이고 둘째 값이 옛 �
   //  과제 추가 창과 보기 모드(2단계): 상태 칸은 공용 표 열 정의의 내용 폭(w:'fit', 좁으면 점만). 옛 고정 템플릿과 --ca-st-w 는 없다(폭을 정하는 곳이 하나)
   assert.ok(!/--ca-st-w|\.ca-grid\{[^}]*grid-template-columns|\.ca-grid\.ca-w\{grid-template-columns/.test(app), '과제 추가 표에 옛 고정 열 템플릿이나 --ca-st-w 가 남았다');
   assert.ok(/key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide'/.test(extractFunction(app, 'caColsCommon')), '과제 추가, 보기 모드 상태 칸이 내용 폭 열(fit, 좁으면 점만)이 아니다');
-  const off = css.match(/var\(--off-sec-w, 72px\) var\(--off-st-w, 96px\) 148px/g) || [];
-  assert.strictEqual(off.length, 2, '공식 과제 관리 넓은 표(기본과 .ord)의 구분, 상태 칸이 var(--off-sec-w, 72px) var(--off-st-w, 96px) 가 아니다');
-  assert.ok(!/ 72px 96px 148px/.test(css), '공식 과제 관리 표에 옛 고정 72px 96px 가 남았다');
+  //  공식 과제 관리 목록(2차, 7절): 구분, 상태, 계약기간도 공용 표 열 정의의 내용 폭. 옛 고정 템플릿과 --off-sec-w, --off-st-w 는 없다(폭을 정하는 곳이 하나)
+  const ot = extractFunction(app, 'offTable');
+  assert.ok(!/--off-sec-w|--off-st-w|#offList \.off-row\{grid-template-columns| 72px 96px 148px/.test(app), '공식 과제 관리 표에 옛 고정 열 템플릿이나 --off-sec-w, --off-st-w 가 남았다');
+  assert.ok(/key: 'sec', label: '구분', w: 'fit', narrow: 'hide'/.test(ot) && /key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide'/.test(ot) && /key: 'per', label: '계약기간', w: 'fit', narrow: 'hide'/.test(ot), '공식 과제 관리 구분, 상태, 계약기간 칸이 내용 폭 열이 아니다');
   assert.ok(/max-width:var\(--rlp-sec-w, 10em\)/.test(rule(css, '.rlp-sec')), '연결 과제 고르기 구분 표의 최대 폭이 var(--rlp-sec-w, 10em) 가 아니다');
   //  좁은 폭(680 미만) 점만 남기는 규칙은 공용 표의 것(.dt-nt 칸의 .dt-t 글자를 숨긴다)
   assert.ok(/@container \(max-width:679px\)\{[^@]*\.dt-nt \.dt-t\{display:none\}/.test(css), '좁은 폭 점만 규칙이 없다');
 });
 
-test('data-table: 공식 과제 관리 넓은 표의 상태 칸이 옆 칸으로 넘치지 않는다(말줄임과 title)', () => {
+test('data-table: 공식 과제 관리 표의 상태 칸이 옆 칸으로 넘치지 않는다(말줄임과 title)', () => {
   const css = cssOf(app);
-  assert.ok(css.includes('#officialModal #offList .off-st{grid-column:5;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis}'), '넓은 표 .off-st 에 min-width:0, overflow:hidden, text-overflow:ellipsis 가 없다(긴 상태가 계약기간 칸을 침범한다)');
+  //  2차(7절): 칸은 공용 표 칸(.dt-c, overflow:hidden, 말줄임)이고 title 은 칸에(열의 text). 점(.off-st)은 칸 폭을 넘지 않고 글자(.off-stx)만 말줄임
+  assert.ok(css.includes('.off-c-st .off-st{max-width:100%}') && /\.dt-c\{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;/.test(css), '공식 과제 관리 상태 칸이 칸 폭 안에서 말줄임되지 않는다(긴 상태가 계약기간 칸을 침범한다)');
   assert.ok(/\.off-stx\{min-width:0;overflow:hidden;text-overflow:ellipsis\}/.test(css) && /\.ca-stx\{min-width:0;overflow:hidden;text-overflow:ellipsis\}/.test(css), '상태 글자(.off-stx, .ca-stx)가 말줄임되지 않는다');
-  const row = extractFunction(app, 'offRowHtml');
-  assert.ok(row.includes('<span class="off-st ${k}" role="cell" title="${esc(st || \'미정\')}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="off-stx">${esc(st || \'-\')}</span></span>'), '공식 과제 관리 줄의 상태 글자가 .off-stx 로 감싸이지 않았거나 title 이 없다');
+  assert.ok(app.includes('const offStHtml = (k, t) => `<span class="off-st ${k}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="off-stx dt-t">${esc(t)}</span></span>`;'), '공식 과제 관리 줄의 상태 글자가 .off-stx(좁으면 숨는 .dt-t)로 감싸이지 않았다');
+  assert.ok(/text: c => offTrim\(c\.status\) \|\| '미정', cell: c => offStHtml\(/.test(extractFunction(app, 'offTable')), '공식 과제 관리 상태 칸에 title(열의 text)이 없거나 offStHtml 이 아니다');
 });
 
 test('data-table: 상태 점 색이 여섯 종류이고 옛 warn 갈래가 없다(D3)', () => {
@@ -96,13 +98,13 @@ test('data-table: 그린 뒤와 창을 연 뒤에 잰다(숨은 창에서 재면
   assert.ok(extractFunction(app, 'renderCaList').includes('caAddTable().render();') && extractFunction(app, 'renderCaWatchList').includes('caWatchTable().render();'), '과제 추가 창 표가 공용 표로 그려지지 않는다');
   assert.ok(extractFunction(app, 'caFitCols').includes('caTable().remeasure()'), '과제 추가 창을 연 뒤 공용 표를 다시 재지 않는다');
   order(extractFunction(app, 'openRelinkModal'), "openModal('#relinkModal');", 'rlTable().remeasure();', '공식 과제로 연결 창을 연 뒤 재지 않는다');
-  order(extractFunction(app, 'renderOfficialList'), 'box.innerHTML = html;', 'offFitCols();', '공식 과제 관리 표가 그린 뒤 재지 않는다');
+  assert.ok(extractFunction(app, 'renderOfficialList').includes('offTable(canOrd).render();') && extractFunction(app, 'offFitCols').includes('.remeasure()'), '공식 과제 관리 표가 공용 표로 그려지지 않거나 창을 연 뒤 다시 재지 않는다');
   order(extractFunction(app, 'renderRlpList'), 'box.innerHTML = html;', 'rlpFitCols();', '연결 과제 고르기가 그린 뒤 재지 않는다');
   order(extractFunction(app, 'openCatAdd'), "openModal('#catAddModal');", 'caFitCols();', '과제 추가 창을 연 뒤 재지 않는다');
   order(extractFunction(app, 'openOfficialModal'), "openModal('#officialModal');", 'offFitCols();', '공식 과제 관리를 연 뒤 재지 않는다');
   order(extractFunction(app, 'openRelinkPick'), "openModal('#relinkPickModal');", 'rlpFitCols();', '연결 과제 고르기를 연 뒤 재지 않는다');
   //  잴 이름은 코드표에서 뽑는다(보이는 줄, 거르기를 보지 않는다)
-  for (const fn of ['offStatusFitNames', 'offSectionFitNames', 'offStatusFitHtml', 'offSectionFitHtml', 'rlpSectionFitHtml'])
+  for (const fn of ['offStatusFitNames', 'offSectionFitNames', 'rlpSectionFitHtml'])
     assert.ok(!/catalogFilters|offMatches|offFilters|rlpFilters|querySelector/.test(extractFunction(app, fn)), `${fn} 가 거르기나 화면 줄을 본다(걸러지면 폭이 출렁인다)`);
 });
 
@@ -110,8 +112,8 @@ test('data-table: 그린 뒤와 창을 연 뒤에 잰다(숨은 창에서 재면
 function pureCtx(src = app) {
   const body = [extractCodeIdsBlock(src), escDecl(src), constLine(src, 'offTrim'), constLine(src, 'OFF_NO_STATUS'), constLine(src, 'offStKeyOf'), constLine(src, 'caStHtml'),
     'let offStatuses = [], offSections = [], dbCatalog = [];',
-    ...['offStatusKind', 'offStOptions', 'offStatusFitNames', 'offSectionFitNames', 'offSectionFitHtml', 'offStatusFitHtml', 'rlpSectionFitHtml'].map((f) => extractFunction(src, f)),
-    'return { offStatusKind, offStatusFitNames, offSectionFitNames, caStHtml, offSectionFitHtml, offStatusFitHtml, rlpSectionFitHtml,',
+    ...['offStatusKind', 'offStOptions', 'offStatusFitNames', 'offSectionFitNames', 'rlpSectionFitHtml'].map((f) => extractFunction(src, f)),
+    'return { offStatusKind, offStatusFitNames, offSectionFitNames, caStHtml, rlpSectionFitHtml,',
     '  set(st, sec, cat){ offStatuses = st; offSections = sec; dbCatalog = cat; } };'].join('\n');
   return new Function(body)();
 }
@@ -147,10 +149,9 @@ test('data-table: 잴 이름은 코드표 전부 + 데이터에만 있는 이름
   assert.strictEqual(X.caStHtml('p1', '검수중'), '<span class="off-st p1"><i class="off-dot p1" aria-hidden="true"></i><span class="ca-stx dt-t">검수중</span></span>', '과제 추가 상태 칸 마크업(점 + 글자)이 다르다');
   const cc = extractFunction(app, 'caColsCommon');
   assert.ok(/values: \(\) => \{ fitK = new Map\(offStatusFitNames\(\)/.test(cc) && /html: v => caStHtml\(/.test(cc) && /cell: r => caStHtml\(/.test(cc), '상태 칸 폭을 코드표 이름 전부(offStatusFitNames)와 칸과 같은 마크업으로 재지 않는다');
-  const os = X.offStatusFitHtml();
-  assert.ok(os.includes('<span class="off-meta"><span class="off-st none"><i class="off-dot none"></i><span class="off-stx">미정</span></span></span>') && os[os.length - 1] === '<span class="off-h">상태</span>', '공식 과제 관리 상태 묶음이 다르다');
-  const sec = X.offSectionFitHtml();
-  assert.ok(sec.includes('<span class="off-meta"><span class="off-sec">구분 없음</span></span>') && sec[sec.length - 1] === '<span class="off-h">구분</span>', '공식 과제 관리 구분 묶음이 다르다');
+  //  공식 과제 관리(2차): 상태 칸은 코드표 이름 전부(offStatusFitNames)를 칸과 같은 마크업(offStHtml)으로, 구분 칸은 offSectionFitNames 로 잰다
+  const ot = extractFunction(app, 'offTable');
+  assert.ok(/values: \(\) => \{ fitK = new Map\(offStatusFitNames\(\)/.test(ot) && /html: v => offStHtml\(/.test(ot) && /fit: \{ values: offSectionFitNames \}/.test(ot), '공식 과제 관리 상태, 구분 칸 폭을 코드표 이름 전부와 칸과 같은 마크업으로 재지 않는다');
   assert.deepStrictEqual(X.rlpSectionFitHtml().slice(-2), ['<span class="rlp-sec">사업부관리 특수</span>', '<span class="rlp-sec rlp-mut">구분 없음</span>'], '연결 과제 고르기 구분 묶음이 다르다');
   //  이름은 이스케이프된다
   assert.ok(X.caStHtml('p0', '<b>&').includes('&lt;b&gt;&amp;'), '상태 이름을 이스케이프하지 않는다');
@@ -257,8 +258,9 @@ if (!JSDOM) {
       W.ev("openCatAdd('off')");
       await settle();
       //  2단계: 공용 표 열 템플릿(--dt-cols)의 상태 칸. 열은 통상명칭, 계약명, 발주처, 상태, 계약기간(견본 23자라 160 상한), 동작 74px
+      //  시안 E: 동작 칸은 라벨 없는 마지막 고정 열이라 남는 폭을 받는다(minmax(74px, 1fr))
       const box = W.d.getElementById('caList');
-      const stW = () => { const l = W.d.querySelector('#caList .dt-list'); const m = /(\d+px|auto) (\d+px|auto) 74px$/.exec(l ? width(l, '--dt-cols') : ''); return m ? m[1] : ''; };
+      const stW = () => { const l = W.d.querySelector('#caList .dt-list'); const m = /(\d+px|auto) (\d+px|auto) minmax\(74px, 1fr\)$/.exec(l ? width(l, '--dt-cols') : ''); return m ? m[1] : ''; };
       //  가장 긴 이름 '1차 납품완료'(7자) + 점 = 82.4 → 83px
       assert.strictEqual(stW(), '83px', '열자마자 코드표 상태 이름 전부를 재지 않았다: ' + stW());
       //  상태 점 종류가 칸에 그대로
@@ -285,15 +287,134 @@ if (!JSDOM) {
       W.ev('openOfficialModal()');
       await settle();
       const box = W.d.getElementById('offList');
-      //  구분: '구분 없음'(5자) 50.4 → 51 / 상태: '1차 납품완료' 83
-      assert.deepStrictEqual([width(box, '--off-sec-w'), width(box, '--off-st-w')], ['51px', '83px'], '공식 과제 관리를 열자마자 재지 않았다');
+      //  2차(7절): 공용 표 열 템플릿. No(정렬 머리 'No▲' 31), 통상명칭 흡수, 발주처, 구분('구분 없음' 5자 50.4 → 51), 상태('1차 납품완료' + 점 83), 계약기간(견본 23자 → 상한 160)
+      //  시안 E(8절): 흡수 열 minmax(160, 340), 발주처도 내용 폭('(예시) 발주처 1' 10자 → 101), 남는 폭은 끝 빈 1fr 트랙(마지막 열이 계약기간이라)
+      const cols = () => { const l = box.querySelector('.dt-list'); return l ? width(l, '--dt-cols') : ''; };
+      assert.strictEqual(cols(), '31px minmax(160px, 340px) 101px 51px 83px 160px 1fr', '공식 과제 관리를 열자마자 재지 않았다: ' + cols());
       const st = W.d.querySelector('#offList .off-row[data-id="db-5"] .off-st');
-      assert.ok(st && st.className === 'off-st p1' && st.title === '검수중' && st.querySelector('.off-stx').textContent === '검수중', '줄의 상태 칸(종류, title, .off-stx)이 다르다');
+      assert.ok(st && st.className === 'off-st p1' && st.closest('.dt-c').title === '검수중' && st.querySelector('.off-stx').textContent === '검수중', '줄의 상태 칸(종류, title, .off-stx)이 다르다');
+      const s = W.d.getElementById('offSearch');
+      const row1 = W.d.querySelector('#offList .off-row[data-id="db-1"]');
+      s.value = '관제'; s.dispatchEvent(new W.w.Event('input', { bubbles: true }));
+      assert.strictEqual(W.d.querySelectorAll('#offList .off-row:not([hidden])').length, 1, '찾기가 걸러지지 않았다(시험 전제)');
+      assert.strictEqual(W.d.querySelector('#offList .off-row[data-id="db-1"]'), row1, '거르면서 줄을 다시 그렸다(D9: hidden 만)');
+      assert.strictEqual(cols(), '31px minmax(160px, 340px) 101px 51px 83px 160px 1fr', '찾기로 거르자 구분, 상태 칸 폭이 바뀌었다');
+      assert.strictEqual(box.querySelector('.dt-meas'), null, '재는 칸이 목록에 남았다');
+    });
+  });
+
+  /* ── 2차(docs/DATA-TABLE.md 7절): 관리 화면 공식 과제 목록, 내 과제, 근태 주간보고 목록이 공용 표다 ── */
+  test('data-table 2차: 공식 과제 관리 목록은 공용 표(머리 정렬 다섯, 좁은 창 열 줄이기 표시, 묶음 접기는 숨기기만, 고르기)', async () => {
+    await withApp(async (W) => {
+      W.ev('openOfficialModal()'); await settle();
+      const box = W.d.getElementById('offList');
+      assert.ok(box.classList.contains('dt') && box.querySelector('.dt-list[role="table"]') && box.querySelector('.dt-h.off-hrow'), '목록이 공용 표가 아니다');
+      //  머리 정렬은 No(첫 클릭 내림), 통상명칭, 발주처, 상태, 계약기간(구분은 없다)
+      assert.deepStrictEqual([...box.querySelectorAll('.dt-h .sort-h[data-sort]')].map((b) => b.dataset.sort), ['no', 'nm', 'cust', 'st', 'per'], '머리 정렬 열이 다르다');
+      //  좁은 창 열 줄이기(680 미만 구분, 계약기간 숨김과 상태 점만, 360 미만 발주처와 상태 숨김). 옛 두 줄 카드(.off-meta)는 없다
+      let r1 = box.querySelector('.off-row[data-id="db-1"]');
+      const cls = (c) => r1.querySelector('.dt-c.' + c).className;
+      assert.ok(/dt-nh/.test(cls('off-sec')) && /dt-nh/.test(cls('off-per')) && /dt-nt/.test(cls('off-c-st')) && /dt-th/.test(cls('off-c-st')) && /dt-th/.test(cls('off-cust')), '좁은 창 열 줄이기 표시가 다르다');
+      assert.ok(!box.querySelector('.off-meta') && r1.querySelector('.off-sub-cust'), '옛 두 줄 카드가 남았거나 아주 좁을 때의 이름 아래 발주처가 없다');
+      //  상태 정렬 = 코드표 순서(진행중, 1차 납품완료, 종료, 검수중), 상태 없음은 끝, 구분 묶음 안에서만
+      const ids = () => [...box.querySelectorAll('.off-row:not([hidden])')].map((r) => r.dataset.id);
+      const before = ids();
+      box.querySelector('.dt-h .sort-h[data-sort="st"]').click();
+      assert.deepStrictEqual(ids(), ['db-1', 'db-2', 'db-5', 'db-3', 'db-4'], '상태 정렬이 코드표 순서(묶음 안)가 아니다: ' + JSON.stringify(ids()));
+      box.querySelector('.dt-h .sort-h[data-sort="st"]').click(); box.querySelector('.dt-h .sort-h[data-sort="st"]').click();
+      assert.deepStrictEqual(ids(), before, '세 번째 누름에 DB 순서로 돌아가지 않았다');
+      //  묶음 머리 누름은 줄을 숨기기만 한다(같은 노드). 정렬은 본문을 다시 그리므로 줄을 다시 찾는다
+      r1 = box.querySelector('.off-row[data-id="db-1"]');
+      const g = box.querySelector('.dt-g.off-grp[data-sec="일반계약"]');
+      g.click();
+      assert.ok(r1.isConnected && r1.hidden && W.ev("offCollapsed.has('일반계약')"), '묶음 접기가 줄을 숨기지 않았거나 다시 그렸다');
+      box.querySelector('.dt-g.off-grp[data-sec="일반계약"]').click();
+      assert.ok(!r1.hidden, '묶음을 다시 펴지 않았다');
+      //  줄 누름은 고르기(오른쪽 상세)
+      r1.click();
+      assert.ok(r1.classList.contains('on') && r1.getAttribute('aria-selected') === 'true' && W.ev('offSelId') === 'db-1', '줄 누름이 고르지 않았다');
+    });
+  });
+
+  test('data-table 2차: 공식 과제 관리 화면은 정렬 중에 끌기를 끄고 손잡이 자리만 남긴다, 정렬을 풀면 돌아온다', async () => {
+    await withApp(async (W) => {
+      W.ev('openOfficialModal()'); await settle();
+      W.ev('offOrderAllowed = function(){ return true; }; renderOfficialList();');
+      const box = W.d.getElementById('offList');
+      const grips = () => box.querySelectorAll('[data-offdrag]').length;
+      assert.ok(box.classList.contains('ord') && grips() === 5 && box.querySelectorAll('.dt-r .off-more [data-offmore]').length === 5, '관리 화면에 손잡이와 ⋯ 가 줄마다 서지 않았다');
+      const sortNm = () => box.querySelector('.dt-h .sort-h[data-sort="nm"]').click();
+      sortNm();
+      assert.strictEqual(grips(), 0, '정렬 중인데 끌기 손잡이가 남았다');
+      assert.strictEqual(box.querySelectorAll('.dt-r .dt-c.off-c-grip').length, 5, '정렬 중 손잡이 칸 자리가 사라졌다(열이 출렁인다)');
+      assert.strictEqual(W.ev('offSorted()'), true);
+      sortNm(); sortNm();
+      assert.strictEqual(grips(), 5, '정렬을 풀었는데 손잡이가 돌아오지 않았다');
+      //  거르면 손잡이는 남고 끌기만 꺼진다(줄을 다시 그리지 않는다)
       const s = W.d.getElementById('offSearch');
       s.value = '관제'; s.dispatchEvent(new W.w.Event('input', { bubbles: true }));
-      assert.strictEqual(W.d.querySelectorAll('#offList .off-row').length, 1, '찾기가 걸러지지 않았다(시험 전제)');
-      assert.deepStrictEqual([width(box, '--off-sec-w'), width(box, '--off-st-w')], ['51px', '83px'], '찾기로 거르자 구분, 상태 칸 폭이 바뀌었다');
-      assert.strictEqual(box.querySelector('.dt-meas'), null, '재는 칸이 목록에 남았다');
+      assert.ok(grips() === 0 && box.querySelector('.off-drag.off-drag-off'), '거르는 중인데 끌기가 켜져 있다');
+    });
+  });
+
+  test('data-table 2차: 내 과제 목록은 공용 표(열 정의 템플릿, 접지 않는 묶음 머리, 정렬과 경계 끌기 없음, 줄 하나만 다시)', async () => {
+    await withApp(async (W) => {
+      W.ev('openCatModal()'); await settle();
+      const list = W.d.getElementById('catList');
+      const l = list.querySelector('.dt-list');
+      assert.ok(l && list.querySelector('#catHead.dt-h.cat-head'), '내 과제 목록이 공용 표가 아니거나 머리글(#catHead)이 표 머리가 아니다');
+      assert.deepStrictEqual(['--dt-cols', '--dt-cols-n', '--dt-cols-t'].map((p) => width(l, p)),
+        ['16px 12px minmax(120px, 1fr) 3.8em var(--cnt-w) var(--cnt-w) 30px', '16px 12px minmax(0px, 1fr) 3.8em var(--cnt-w) var(--cnt-w) 30px', '12px minmax(0px, 1fr) 3.8em var(--cnt-w) var(--cnt-w) 30px'], '열 템플릿이 지금 격자와 다르다');
+      assert.ok(!list.querySelector('.sort-h') && !list.querySelector('.dt-rz'), '내 과제에 머리 정렬이나 경계 끌기가 생겼다');
+      const g = list.querySelector('.dt-g.cat-grp');
+      assert.ok(g && !g.hasAttribute('tabindex') && !g.querySelector('.dt-car') && !g.hasAttribute('aria-expanded'), '묶음 머리가 접는 머리(▾, Tab)다');
+      const row = list.querySelector('.cat-row[data-id="c-p"]');
+      g.click();
+      assert.ok(!row.hidden, '묶음 머리 누름이 줄을 숨겼다');
+      assert.ok(row.tabIndex === 0 && row.dataset.grp === '1' && row.getAttribute('aria-label') === '프로젝트 수정', '줄 속성(tabindex, data-grp, aria-label)이 다르다');
+      //  catRowRefresh 는 그 줄만 바꾼다(다른 줄 노드 그대로)
+      const other = list.querySelector('.cat-row:not([data-id="c-p"])');
+      W.ev("state.categories.find(function(c){ return c.id === 'c-p'; }).desc = '새 메모'; catRowRefresh('c-p');");
+      const row2 = list.querySelector('.cat-row[data-id="c-p"]');
+      assert.ok(row2 !== row && row2.querySelector('.cat-desc').textContent === '새 메모', '줄 하나 다시 그리기가 안 됐다');
+      assert.ok(!other || other.isConnected, '다른 줄까지 다시 그렸다');
+      assert.ok(W.ev("catRowHtml(state.categories[0])").startsWith('<div class="dt-row dt-r cat-row"'), 'catRowHtml 이 공용 표 줄 html 이 아니다');
+    });
+  });
+
+  test('data-table 2차: 근태 주간보고 목록은 공용 표이고 정렬은 쪽으로 자르기 전에 전체에 한다(정렬을 바꾸면 첫 쪽)', async () => {
+    await withApp(async (W) => {
+      const mon = W.ev('calReportPeriod(todayYmd()).mon');
+      //  최근 주가 T24, 가장 옛 주가 T00(기본 순서 = 최근이 위)
+      W.ev(`(function(){ var rows = []; for(var i = 0; i < 25; i++){ var m = addDays('${mon}', -7 * i), k = 24 - i;
+        rows.push(awRowNorm({ periodStart: m, periodEnd: calReportPeriod(m).sat, subject: 'T' + (k < 10 ? '0' : '') + k, content: '', endwork: '', plan: '', meeting: '', composedAt: m + 'T01:00:00.000Z', hours: [] })); }
+        AWL.rows = rows; AWF.kind = 'all'; AWF.page = 1; AWF.q = ''; awListRender(); })()`);
+      const tbl = W.d.getElementById('awTbl');
+      assert.ok(tbl && tbl.classList.contains('dt') && tbl.classList.contains('aw-tblwrap'), '주간보고 목록이 공용 표가 아니다');
+      const titles = () => [...W.d.querySelectorAll('#awList .aw-row')].map((r) => r.querySelector('.aw-ttl').textContent);
+      const T = (a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => { const k = a < b ? a + i : a - i; return 'T' + String(k).padStart(2, '0'); });
+      assert.deepStrictEqual(titles(), T(24, 5), '기본 첫 쪽이 최근 20주가 아니다');
+      assert.deepStrictEqual([...tbl.querySelectorAll('.dt-h .sort-h[data-sort]')].map((b) => b.dataset.sort), ['no', 'ttl', 'per', 'st', 'dt'], '머리 정렬 열이 번호, 제목, 기간, 상태, 날짜가 아니다');
+      const r0 = W.d.querySelector('#awList .aw-row');
+      assert.ok(r0.tabIndex === 0 && r0.dataset.awmon && r0.querySelectorAll('[role="cell"]').length === 5, '줄이 열기 줄(tabindex, data-awmon, 다섯 칸)이 아니다');
+      W.$ = (s) => W.d.querySelector(s);
+      W.$('#awPager [data-awpage="1"]').click();
+      assert.strictEqual(W.ev('AWF.page'), 2);
+      tbl.querySelector('.dt-h .sort-h[data-sort="ttl"]').click();
+      assert.strictEqual(W.ev('AWF.page'), 1, '정렬을 바꿨는데 첫 쪽으로 가지 않았다');
+      assert.deepStrictEqual(titles(), T(0, 19), '제목 오름 정렬이 전체가 아니라 한 쪽 안에서만 됐다');
+      assert.strictEqual(W.$('#awPager .aw-pg').textContent, '1 / 2', '쪽 표시가 첫 쪽이 아니다');
+      W.$('#awPager [data-awpage="1"]').click();
+      assert.deepStrictEqual(titles(), T(20, 24), '정렬한 둘째 쪽이 나머지 다섯이 아니다');
+      //  날짜는 최근부터
+      W.d.getElementById('awTbl').querySelector('.dt-h .sort-h[data-sort="dt"]').click();
+      assert.deepStrictEqual(titles(), T(24, 5), '날짜 정렬이 최근부터가 아니다');
+      //  번호(오래된 주부터 1): 첫 클릭은 오름(1부터, 기본 화면의 반대), 두 번째는 내림(= 기본 순서)
+      const noBtn = () => W.d.getElementById('awTbl').querySelector('.dt-h .sort-h[data-sort="no"]');
+      noBtn().click();
+      assert.deepStrictEqual(titles(), T(0, 19), '번호 첫 클릭이 1부터(오래된 주부터)가 아니다');
+      noBtn().click();
+      assert.deepStrictEqual(titles(), T(24, 5), '번호 두 번째 클릭이 큰 번호부터가 아니다');
     });
   });
 }
@@ -301,12 +422,25 @@ if (!JSDOM) {
 /* ── (d) 공용 표 2단계: dtCreate 단위 시험(jsdom, 앱 원본에서 함수만 꺼내 돌린다) ─────────────────────────
    표 하나(묶음 A, B 와 가짜 과제 여섯 줄)로 열 템플릿, 거르기, 묶음, 빈 줄, 정렬, 줄 하나 다시, reset, 경계 끌기, 펼침 줄을 본다.
    ★ 폭은 1단계와 같은 대역(재는 칸 글자 수 x 10, 점 + 12, 올림)이고 머리 칸 폭은 시험이 정한다. 실제 픽셀과 컨테이너 쿼리는 실제 Chromium 에서만 본다. */
-test('data-table: 공용 표 CSS 규칙(hidden 이 이기는 줄, 좁은 창 두 경계, 경계 구분선 토큰 밝게와 어둡게)', () => {
+test('data-table: 공용 표 CSS 규칙(hidden 이 이기는 줄, 좁은 창 두 경계, 시안 E 칸 사이와 머리 올림 경계선, 경계 구분선 토큰 밝게와 어둡게)', () => {
   const css = cssOf(app);
   assert.ok(css.includes('.dt-row[hidden]{display:none!important}'), '줄에 display:grid 를 주는데 hidden 이 이기지 않는다');
   assert.ok(/@container \(max-width:679px\)\{\s*\.dt-row\{grid-template-columns:var\(--dt-cols-n\)\}/.test(css) && /@container \(max-width:359px\)\{\s*\.dt-row\{grid-template-columns:var\(--dt-cols-t\)\}/.test(css), '좁은 창(680, 360) 템플릿 규칙이 없다');
   assert.ok(/@container \(max-width:679px\)\{[^@]*\.dt-rz\{pointer-events:none;cursor:auto\}/.test(css), '680px 미만에 경계 잡는 자리를 끄지 않는다(D4)');
-  assert.ok(/\.dt-rz::after\{[^}]*background:var\(--rz-line\)/.test(css), '끌 수 있는 경계에 늘 보이는 구분선이 없다(D4)');
+  //  시안 E(8절): 세로선 없음. 경계선은 평소 투명, 머리줄에 올렸을 때만 --rz-line, 경계에 올리거나 끄는 중이면 2px 강조색, 680 미만은 머리 올림 선도 없다
+  assert.ok(/\.dt-rz::after\{[^}]*background:transparent\}/.test(css), '경계 구분선이 평소에도 보인다(시안 E 는 머리줄에 올렸을 때만)');
+  assert.ok(css.includes('.dt-h:hover .dt-rz::after{background:var(--rz-line)}'), '머리줄에 올렸을 때 경계 구분선(--rz-line)이 없다');
+  assert.ok(/\.dt-rz:hover::after,\.dt-rz\.on::after\{[^}]*width:2px;background:var\(--accent\)\}/.test(css), '경계에 올리거나 끄는 중 2px 강조색이 없다');
+  assert.ok(/@container \(max-width:679px\)\{[^@]*\.dt-h:hover \.dt-rz::after\{background:transparent\}/.test(css), '680px 미만(끌 수 없음)에 머리 올림 선이 남는다');
+  //  칸 사이 24px, 680 미만 12px. 내 과제와 공식 과제로 연결은 지금 값(10px, --sp-2) 그대로, 주간보고 목록의 옛 20px 은 없다
+  assert.ok(css.includes('.dt-list{--dt-gap:24px}') && /@container \(max-width:679px\)\{[^@]*\.dt-list\{--dt-gap:12px\}/.test(css), '칸 사이가 24px(좁으면 12px)가 아니다');
+  assert.ok(css.includes('#catList .dt-list{--dt-gap:10px}') && css.includes('#rlList .dt-list{--dt-gap:var(--sp-2)}'), '내 과제, 공식 과제로 연결의 칸 사이가 지금 값이 아니다');
+  assert.ok(!/#awTbl[^{]*\{[^}]*--dt-gap:20px/.test(css), '주간보고 목록에 옛 칸 사이 20px 이 남았다');
+  //  줄 올림은 공용 규칙 하나(묶음 머리 제외), 내 과제 줄(.have)보다 위, 고른 줄은 고른 색
+  assert.ok(css.includes('.dt .dt-r:hover{background-color:var(--hover-bg)}') && css.includes('.dt .off-row.on{background-color:var(--accent-soft)}'), '줄 올림 공용 규칙이 없다');
+  assert.ok(!/\.cat-row:hover\{background/.test(css) && !/(^|\})\.off-row:hover\{/.test(css), '표별 줄 올림 규칙이 공용 규칙과 겹쳐 남았다');
+  //  본문 세로선 기능은 없다
+  assert.ok(!/dt-vlines|dt-near|--dt-vl-|--vl:/.test(app), '본문 세로선(vlines) CSS 나 토큰이 남았다');
   const root = app.slice(app.indexOf(':root{'), app.indexOf('}', app.indexOf(':root{')));
   const dark = app.slice(app.indexOf('html.dark{'), app.indexOf('}', app.indexOf('html.dark{')));
   assert.ok(root.includes('--rz-line:var(--faint)') && dark.includes('--rz-line:#4a5468'), '구분선 토큰이 밝게(--faint) 어둡게(한 단계 낮게) 둘 다 있지 않다');
@@ -357,7 +491,7 @@ if (JSDOM) {
     const data = ROWS(), log = { open: [], after: 0 }, open = new Set(extra.open || []);
     const off = new Set();
     const t = E.w.dtCreate(Object.assign({
-      root: E.root, label: '시험 표', rows: () => data, id: (r) => r.id, find: E.q, match: (r) => !off.has(r.st),
+      root: E.root, label: '시험 표', sortable: true, rows: () => data, id: (r) => r.id, find: E.q, match: (r) => !off.has(r.st),
       group: { of: (r) => r.sec, head: (k, n, all) => `<span role="cell">${k}</span><span class="n">${n}/${all}</span>`, cls: 'gx', attrs: (k) => `data-sec="${k}"` },
       rowClass: (r) => 'rx' + (r.st === 2 ? ' end' : ''), rowAttrs: (r) => `data-rid="${r.id}" aria-expanded="${open.has(r.id)}"`,
       detail: (r) => (r.id === 'a' || r.id === 'c' ? `<dl>펼침 ${r.id}</dl>` : null), detailCls: 'xx',
@@ -380,12 +514,13 @@ if (JSDOM) {
   const sortBtn = (E, k) => E.root.querySelector(`.dt-h .sort-h[data-sort="${k}"]`);
   const ev = (E, el, type, o = {}) => el.dispatchEvent(new E.w.MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0 }, o)));
 
-  test('data-table: dtCreate 열 템플릿(고정, fr, 흡수, 내용 폭과 상한), 좁은 창과 아주 좁은 창은 손 폭 없이 숨는 열을 뺀다', () => {
+  test('data-table: dtCreate 열 템플릿(시안 E: 흡수 열 상한, 내용 폭, 남는 폭은 오른쪽 끝), 좁은 창과 아주 좁은 창은 손 폭 없이 숨는 열을 뺀다', () => {
     const E = dtEnv(); const { t } = mk(E);
     t.render();
     //  상태: '1차 납품완료' 7자 + 점 = 82.4 → 83. 좁을 때 글자 없이 점(12.4)과 머리 '상태▲'(30.4) 중 큰 31. 기간: 견본과 줄 10자 100.4 → 101
-    //  흡수 열 최소 120px 은 넓은 템플릿만. 좁은 템플릿은 0(2026-11-17 QA: 320px 관심 과제 추가 창이 옆으로 26px 밀림)
-    assert.deepStrictEqual(vars(E), ['minmax(120px, 1.7fr) minmax(0px, 1fr) 83px 101px 60px', 'minmax(0px, 1.7fr) 31px 60px', 'minmax(0px, 1.7fr) 60px'], '열 템플릿이 다르다: ' + JSON.stringify(vars(E)));
+    //  발주처(흡수 열이 아닌 fr 열, text 있음)는 내용 폭: '발주처 a' 5자 → 51. 흡수 열은 minmax(growMin 160, growMax 340), 좁은 템플릿은 하한 0
+    //  (2026-11-17 QA: 320px 관심 과제 추가 창이 옆으로 26px 밀림). 마지막 열이 라벨 없는 고정 열(동작)이라 그 트랙이 남는 폭을 받는다
+    assert.deepStrictEqual(vars(E), ['minmax(160px, 340px) 51px 83px 101px minmax(60px, 1fr)', 'minmax(0px, 340px) 31px minmax(60px, 1fr)', 'minmax(0px, 340px) minmax(60px, 1fr)'], '열 템플릿이 다르다: ' + JSON.stringify(vars(E)));
     //  줄과 칸 클래스(기존 클래스 함께, 숨는 열 표시)
     const a = E.root.querySelector('.dt-r[data-id="a"]');
     assert.ok(a.classList.contains('rx') && a.dataset.rid === 'a' && a.tabIndex === 0 && a.getAttribute('role') === 'row', '줄 클래스, 속성, tabindex 가 다르다');
@@ -394,12 +529,76 @@ if (JSDOM) {
     //  긴 이름은 상한 160px(D2)
     const E2 = dtEnv(); const m2 = mk(E2, { o: { cols: [{ key: 'nm', label: '이름', w: { fr: 1 }, grow: true, text: (r) => r.nm }, { key: 'st', label: '상태', w: 'fit', text: () => '가'.repeat(30) }] } });
     m2.t.render();
-    assert.strictEqual(vars(E2)[0], 'minmax(120px, 1fr) 160px', '내용 폭이 160px 상한을 넘었다');
+    assert.strictEqual(vars(E2)[0], 'minmax(160px, 340px) 160px 1fr', '내용 폭이 160px 상한을 넘었거나 끝 빈 트랙(마지막 열이 라벨 있는 열)이 없다');
     //  숨은 표에서는 재지 못해 auto(칸 내용대로), 보인 뒤 remeasure 로 잰다
     const E3 = dtEnv(); E3.d.getElementById('wrap').hidden = true; const m3 = mk(E3); m3.t.render();
-    assert.strictEqual(vars(E3)[0], 'minmax(120px, 1.7fr) minmax(0px, 1fr) auto auto 60px', '숨은 표에서 잰 0 을 px 로 박았다');
+    assert.strictEqual(vars(E3)[0], 'minmax(160px, 340px) auto auto auto minmax(60px, 1fr)', '숨은 표에서 잰 0 을 px 로 박았다');
     E3.d.getElementById('wrap').hidden = false; m3.t.remeasure();
-    assert.strictEqual(vars(E3)[0], 'minmax(120px, 1.7fr) minmax(0px, 1fr) 83px 101px 60px', '보인 뒤 remeasure 가 다시 재지 않았다');
+    assert.strictEqual(vars(E3)[0], 'minmax(160px, 340px) 51px 83px 101px minmax(60px, 1fr)', '보인 뒤 remeasure 가 다시 재지 않았다');
+    //  growMin, growMax 는 표 옵션
+    const E4 = dtEnv(); const m4 = mk(E4, { o: { growMin: 200, growMax: 400 } }); m4.t.render();
+    assert.strictEqual(vars(E4)[0], 'minmax(200px, 400px) 51px 83px 101px minmax(60px, 1fr)', 'growMin, growMax 옵션을 쓰지 않았다');
+    //  growMax Infinity(내 과제, 공식 과제로 연결): 상한 없이 흡수 열이 fr 로 남는 폭을 받고 끝 트랙은 없다(지금 모양)
+    const E5 = dtEnv(); const m5 = mk(E5, { o: { growMin: 120, growMax: Infinity } }); m5.t.render();
+    assert.deepStrictEqual(vars(E5), ['minmax(120px, 1.7fr) 51px 83px 101px 60px', 'minmax(0px, 1.7fr) 31px 60px', 'minmax(0px, 1.7fr) 60px'], '상한 없는 흡수 열 템플릿이 다르다: ' + JSON.stringify(vars(E5)));
+    //  잴 것이 없는 fr 열(text, fit 없음, 단추 칸 등)은 fr 로 남아 남는 폭을 받는다(끝 트랙 없음)
+    const E6 = dtEnv(); const m6 = mk(E6, { o: { cols: [{ key: 'nm', label: '이름', w: { fr: 1 }, grow: true, text: (r) => r.nm }, { key: 'to', label: '연결', w: { fr: 1.4 }, cell: () => '<button>고르기</button>' }] } });
+    m6.t.render();
+    assert.strictEqual(vars(E6)[0], 'minmax(160px, 340px) minmax(0px, 1.4fr)', '잴 것 없는 fr 열이 fr 로 남지 않았다');
+  });
+
+  //  표 폭(.dt-list clientWidth)을 시험이 정한다. 머리 줄 안쪽 여백과 칸 사이는 jsdom 에 CSS 가 없어 0 이다
+  const setW = (E, Wf) => Object.defineProperty(E.root.querySelector('.dt-list'), 'clientWidth', { configurable: true, get: Wf });
+  test('data-table: dtCreate 시안 E 자리가 모자랄 때(흡수 열 하한을 120 까지 내리고, 그래도 모자라면 내용 폭 열이 최소까지), 크기 감시는 표 폭이 바뀐 때만 다시 정한다', () => {
+    const E = dtEnv();
+    let roCb = null;
+    E.w.ResizeObserver = function (cb) { roCb = cb; this.observe = () => {}; this.disconnect = () => {}; };
+    const { t } = mk(E);
+    t.render();
+    //  내용 폭과 고정 열 합 = 51 + 83 + 101 + 60 = 295
+    let W = 295 + 200; setW(E, () => W); t.remeasure();
+    assert.strictEqual(vars(E)[0], 'minmax(160px, 340px) 51px 83px 101px minmax(60px, 1fr)', '넉넉한데 템플릿이 바뀌었다');
+    W = 295 + 140; t.remeasure();
+    assert.strictEqual(vars(E)[0], 'minmax(140px, 340px) 51px 83px 101px minmax(60px, 1fr)', '자리가 growMin 보다 작은데 흡수 열 하한을 그 자리로 내리지 않았다(가로 넘침)');
+    W = 295 + 100; t.remeasure();
+    //  흡수 열 120 도 안 남으면 JS 가 순서대로 줄인다: 글자 열(발주처, 이미 최소 51) → 흡수 열. 상태(점만 가능)와 기간(fit.sample, 모양이 정해진 열)은 줄이지 않는다
+    //  (격자 minmax 에 맡기면 남는 폭이 모든 열에 고르게 가 계약기간이 먼저 잘렸다, 2026-11-18 실위젯 900px 과제 추가 창)
+    assert.strictEqual(vars(E)[0], 'minmax(100px, 340px) 51px 83px 101px minmax(60px, 1fr)', '자리가 모자랄 때 줄이는 순서가 다르다(상태, 기간은 그대로, 모자란 20px 은 흡수 열이)');
+    assert.strictEqual(vars(E)[1], 'minmax(0px, 340px) 31px minmax(60px, 1fr)', '좁은 창 템플릿이 넓은 창 보정(tight)을 탔다');
+    //  크기 감시: 표 폭이 그대로면(높이만 바뀜, 마우스 올림 등) 템플릿을 다시 정하지 않는다
+    W = 295 + 200; t.remeasure();
+    const T0 = vars(E)[0];
+    t.state.w.cu = 70;   // 다시 정하면 드러나는 표시(손 폭)
+    roCb();
+    assert.strictEqual(vars(E)[0], T0, '표 폭이 그대로인데 크기 감시가 템플릿을 다시 정했다(마우스 올림에 출렁인다)');
+    W = 295 + 210; roCb();
+    assert.strictEqual(vars(E)[0], 'minmax(160px, 340px) 70px 83px 101px minmax(60px, 1fr)', '표 폭이 바뀌었는데 크기 감시가 다시 정하지 않았다');
+  });
+
+  test('data-table: dtCreate sortable 스위치(기본 끔: 열에 sort 가 있어도 정렬 머리, aria-sort, ▲ 자리 없음)', () => {
+    const E = dtEnv(); const { t } = mk(E, { o: { sortable: undefined } });
+    t.render();
+    assert.ok(!E.root.querySelector('.sort-h') && !E.root.querySelector('[aria-sort]'), 'sortable 을 켜지 않았는데 정렬 머리가 있다');
+    //  머리 재기에서 ▲ 자리를 뺀다: 좁을 때 상태 = max(점 12.4, 머리 '상태' 20.4) = 21
+    assert.strictEqual(vars(E)[1], 'minmax(0px, 340px) 21px minmax(60px, 1fr)', '정렬을 끈 표의 머리 폭에 ▲ 자리가 들어갔다');
+    E.root.querySelector('.dt-h [role="columnheader"]').click();
+    assert.deepStrictEqual(ids(E), ['a', 'b', 'c', 'd', 'e', 'f'], '정렬을 끈 표의 머리 누름이 정렬했다');
+    //  앱: 켠 표는 과제 추가, 관심 과제 추가, 관리 목록, 주간보고 목록. 내 과제와 공식 과제로 연결은 끔
+    for (const fn of ['caAddTable', 'caWatchTable', 'offTable', 'awTable']) assert.match(extractFunction(app, fn), /sortable: true/, fn + ' 에 정렬이 켜지지 않았다');
+    for (const fn of ['catTable', 'rlTable']) assert.ok(!/sortable/.test(extractFunction(app, fn)), fn + ' 에 정렬이 켜졌다');
+    for (const fn of ['catTable', 'rlTable']) assert.match(extractFunction(app, fn), /growMin: DT_GROW_MIN, growMax: Infinity/, fn + ' 가 지금 모양(상한 없는 흡수 열)이 아니다');
+  });
+
+  test('data-table: 본문 세로선(vlines) 기능이 없다(옵션, setVlines, 근처 잡기)', () => {
+    const src = extractFunction(app, 'dtCreate');
+    assert.ok(!/vlines|setVlines|nearAt|S\.vl|dt-near/.test(src) && !/dt-vlines|dt-near/.test(extractFunction(app, 'dtDetach')), '세로선 코드가 남았다');
+    const E = dtEnv(); const { t } = mk(E, { o: { vlines: true } });
+    t.render();
+    assert.strictEqual(t.setVlines, undefined, 'setVlines 가 남았다');
+    assert.ok(!E.root.classList.contains('dt-vlines') && !E.root.querySelector('.dt-list').style.getPropertyValue('--dt-vl-img'), 'vlines 옵션이 아직 세로선을 그린다');
+    //  본문 줄을 눌러도 끌기가 시작되지 않는다(경계 손잡이만)
+    ev(E, E.root.querySelector('.dt-r[data-id="a"] .dt-c'), 'pointerdown', { clientX: 10 });
+    assert.ok(!E.root.querySelector('.dt-guide'), '본문 줄 누름이 끌기를 시작했다');
   });
 
   test('data-table: dtCreate 거르기는 hidden 만 바꾼다(같은 줄 노드), 묶음 머리 숨김과 개수, 빈 줄, 개수, 접기, 뒤처리', () => {
@@ -462,7 +661,7 @@ if (JSDOM) {
     assert.ok(E.root.querySelectorAll('.dt-g').length === 2, '묶음이 있는데 정렬 중 묶음 머리가 사라졌다');
     //  group.flat: 그 열로 정렬하면 묶음을 푼다(다른 열은 묶음 안)
     const E2 = dtEnv(); const m2 = { data: ROWS() };
-    const t2 = E2.w.dtCreate(Object.assign({}, { root: E2.root, rows: () => m2.data, id: (r) => r.id, group: { of: (r) => r.sec, head: (k) => k, flat: ['pe'] },
+    const t2 = E2.w.dtCreate(Object.assign({}, { root: E2.root, sortable: true, rows: () => m2.data, id: (r) => r.id, group: { of: (r) => r.sec, head: (k) => k, flat: ['pe'] },
       cols: [{ key: 'nm', label: '이름', w: { fr: 1 }, grow: true, text: (r) => r.nm, sort: 'text' }, { key: 'pe', label: '기간', w: 'fit', text: (r) => r.pe, sort: { key: (r) => r.pe }, sortFirst: 'desc', sortLast: (r) => !r.pe }] }));
     t2.render();
     sortBtn(E2, 'pe').click();
@@ -498,7 +697,7 @@ if (JSDOM) {
     assert.ok(c2.hidden && xc().hidden, 'update 가 숨긴 줄을 드러냈다');
   });
 
-  test('data-table: dtCreate 경계 끌기(왼쪽 +d 오른쪽 -d, 흡수 열은 fr, 최소, 점만), 두 번 클릭 되돌림, reset', () => {
+  test('data-table: dtCreate 경계 끌기(왼쪽 +d 오른쪽 -d, 상한 있는 흡수 열은 px, 최소, 점만), 두 번 클릭 되돌림, reset', () => {
     const E = dtEnv(); const { t } = mk(E);
     t.render();
     const W0 = [300, 150, 83, 101, 60];
@@ -506,37 +705,49 @@ if (JSDOM) {
     setW();
     const rz = (i) => E.root.querySelector(`.dt-rz[data-rz="${i}"]`);
     assert.deepStrictEqual([...E.root.querySelectorAll('.dt-rz')].map((x) => x.dataset.rz), ['0', '1', '2'], '끌 수 있는 경계가 다르다(고정 px 동작 열 옆에는 없다)');
+    //  좁은 창에서 숨는 열(발주처 narrow hide, 상태 tiny hide)과 맞닿은 경계선은 같이 숨는다(남은 열 끝, 동작 칸 옆에 선이 남지 않게)
+    assert.deepStrictEqual([...E.root.querySelectorAll('.dt-rz')].map((x) => [x.classList.contains('dt-nh'), x.classList.contains('dt-th')]),
+      [[true, false], [true, true], [true, true]], '숨는 열과 맞닿은 경계선이 좁은 창에서 남는다');
     const drag = (i, dx) => { ev(E, rz(i), 'pointerdown', { clientX: 500 }); assert.ok(E.root.querySelector('.dt-guide'), '끄는 동안 안내선이 없다'); ev(E, E.d, 'pointermove', { clientX: 500 + dx, buttons: 1 }); ev(E, E.d, 'pointerup', { clientX: 500 + dx }); };
     //  발주처 | 상태 를 왼쪽으로 40: 발주처 150 → 110, 상태 83 → 123, 다른 열 그대로
     drag(1, -40);
-    assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) 110px 123px 101px 60px', '두 열만 바뀌지 않았다: ' + vars(E)[0]);
+    const D = 'minmax(160px, 340px) 51px 83px 101px minmax(60px, 1fr)';
+    assert.strictEqual(vars(E)[0], 'minmax(160px, 340px) 110px 123px 101px minmax(60px, 1fr)', '두 열만 바뀌지 않았다: ' + vars(E)[0]);
     assert.ok(!E.root.querySelector('.dt-guide') && !E.d.body.classList.contains('dt-resizing'), '끝낸 뒤 안내선이나 끄는 중 표시가 남았다');
-    assert.strictEqual(vars(E)[1], 'minmax(0px, 1.7fr) 31px 60px', '좁은 창 템플릿이 손 폭을 썼다');
+    assert.strictEqual(vars(E)[1], 'minmax(0px, 340px) 31px minmax(60px, 1fr)', '좁은 창 템플릿이 손 폭을 썼다');
     //  오른쪽 끝까지: 상태는 점 폭(머리 글자 31)에서 멈추고 점만(dt-dot-st)
     drag(1, 1000);
-    assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) 202px 31px 101px 60px', '상태 최소(점 폭)에서 멈추지 않았다: ' + vars(E)[0]);
+    assert.strictEqual(vars(E)[0], 'minmax(160px, 340px) 202px 31px 101px minmax(60px, 1fr)', '상태 최소(점 폭)에서 멈추지 않았다: ' + vars(E)[0]);
     assert.ok(E.root.querySelector('.dt-list').classList.contains('dt-dot-st'), '내용 폭보다 좁은 상태 칸이 점만이 아니다');
     //  두 번 클릭: 그 두 열만 원래대로(점만도 풀린다)
     ev(E, rz(1), 'dblclick');
-    assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) minmax(0px, 1fr) 83px 101px 60px', '두 번 클릭이 되돌리지 않았다');
+    assert.strictEqual(vars(E)[0], D, '두 번 클릭이 되돌리지 않았다');
     assert.ok(!E.root.querySelector('.dt-list').classList.contains('dt-dot-st'));
-    //  흡수 열 | 발주처: 흡수 열은 fr 로 남고 발주처만 px. 왼쪽 끝까지는 흡수 열 최소 120 에서 멈춘다(300 - 120 = 180 만큼)
+    //  흡수 열 | 발주처: 흡수 열에 상한이 있어 흡수 열도 px 로 박는다(남는 폭은 동작 칸 트랙이 받는다).
+    //  왼쪽 끝까지는 흡수 열 최소 growMin 160 에서 멈춘다(300 - 160 = 140 만큼)
     drag(0, -1000);
-    assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) 330px 83px 101px 60px', '흡수 열 최소에서 멈추지 않았거나 흡수 열을 px 로 박았다: ' + vars(E)[0]);
+    assert.strictEqual(vars(E)[0], '160px 290px 83px 101px minmax(60px, 1fr)', '흡수 열 최소(growMin)에서 멈추지 않았거나 흡수 열을 px 로 박지 않았다: ' + vars(E)[0]);
     //  기간 | 상태 경계(내용 폭 둘): 기간 최소는 글자 열 규칙 min(내용 101, max(머리 31 + 16, 64)) = 64
     drag(2, 1000);
-    assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) 330px 120px 64px 60px', '내용 폭 열 최소가 다르다: ' + vars(E)[0]);
+    assert.strictEqual(vars(E)[0], '160px 290px 120px 64px minmax(60px, 1fr)', '내용 폭 열 최소가 다르다: ' + vars(E)[0]);
     //  정렬과 거르기는 손 폭을 지킨다, reset 은 손 폭, 정렬, 접힘을 지운다
     sortBtn(E, 'nm').click(); E.root.querySelector('.dt-g[data-g="A"]').click();
-    assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) 330px 120px 64px 60px', '정렬이 손 폭을 지웠다');
+    assert.strictEqual(vars(E)[0], '160px 290px 120px 64px minmax(60px, 1fr)', '정렬이 손 폭을 지웠다');
+    ev(E, rz(0), 'dblclick');
+    assert.strictEqual(vars(E)[0], 'minmax(160px, 340px) 51px 120px 64px minmax(60px, 1fr)', '흡수 열 경계 두 번 클릭이 두 열을 되돌리지 않았다');
     t.reset(); t.render();
-    assert.strictEqual(vars(E)[0], 'minmax(120px, 1.7fr) minmax(0px, 1fr) 83px 101px 60px', 'reset 이 손 폭을 지우지 않았다');
+    assert.strictEqual(vars(E)[0], D, 'reset 이 손 폭을 지우지 않았다');
     assert.deepStrictEqual(ids(E), ['a', 'b', 'c', 'd', 'e', 'f'], 'reset 이 정렬이나 접힘을 지우지 않았다');
     //  부르는 쪽이 준 접힘 집합은 reset 이 지우지 않는다(과제 추가 창의 caCollapsed 는 세션 동안 남는다)
     const E2 = dtEnv(); const fold = new Set(['B']);
     const m2 = mk(E2, { o: { group: { of: (r) => r.sec, head: (k) => k, fold } } });
     m2.t.render(); m2.t.reset(); m2.t.render();
     assert.deepStrictEqual(ids(E2), ['a', 'b'], '부르는 쪽 접힘 집합을 reset 이 지웠다');
+    //  상한 없는 흡수 열(growMax Infinity)은 지금처럼 fr 로 남고 상대 열만 px(최소 growMin 120 에서 멈춘다: 300 - 120 = 180)
+    const E3 = dtEnv(); const m3 = mk(E3, { o: { growMin: 120, growMax: Infinity } }); m3.t.render();
+    [...E3.root.querySelector('.dt-h').children].forEach((c, i) => { c.__w = W0[i]; });
+    ev(E3, E3.root.querySelector('.dt-rz[data-rz="0"]'), 'pointerdown', { clientX: 500 }); ev(E3, E3.d, 'pointermove', { clientX: -500, buttons: 1 }); ev(E3, E3.d, 'pointerup', { clientX: -500 });
+    assert.strictEqual(vars(E3)[0], 'minmax(120px, 1.7fr) 330px 83px 101px 60px', '상한 없는 흡수 열을 px 로 박았거나 최소에서 멈추지 않았다: ' + vars(E3)[0]);
   });
 
   test('data-table: dtCreate 경계 끌기는 단추를 놓은 채 움직이거나 창이 포커스를 잃으면 끝난다(pointerup 을 못 받은 경우)', () => {
@@ -581,5 +792,32 @@ if (JSDOM) {
     assert.strictEqual(A.t.update('a'), null, '그리지 않은 표의 update 가 남의 줄을 바꿨다');
     E.w.eval('dtDetach')(E.root);
     assert.ok(!E.root.classList.contains('dt') && !E.root.style.getPropertyValue('--dt-hh'), 'dtDetach 가 표 표시를 걷지 않았다');
+  });
+  test('data-table 2차: dtCreate 새 옵션(headAttrs, group.cls 함수, group.noFold, 열 attrs, view 와 onSort, rowHtml)', () => {
+    const E = dtEnv(); const sorts = [];
+    const data = ROWS();
+    const t = E.w.dtCreate({ root: E.root, label: '둘째 판', headAttrs: 'id="hh"', rows: () => data, id: (r) => r.id,
+      group: { of: (r) => r.sec, head: (k, n) => k + n, noFold: true, cls: (k) => 'g-' + k },
+      cols: [{ key: 'nm', label: '이름', w: { fr: 1 }, grow: true, text: (r) => r.nm, sort: 'text', attrs: (r) => `data-x="${r.id}"` }] });
+    t.render();
+    assert.ok(E.d.getElementById('hh') && E.d.getElementById('hh').classList.contains('dt-h'), 'headAttrs 가 머리 줄에 붙지 않았다');
+    const g = E.root.querySelector('.dt-g[data-g="A"]');
+    assert.ok(g.classList.contains('g-A') && E.root.querySelector('.dt-g[data-g="B"]').classList.contains('g-B'), 'group.cls 함수가 키마다 클래스를 주지 않는다');
+    assert.ok(!g.hasAttribute('tabindex') && !g.querySelector('.dt-car') && !g.hasAttribute('aria-expanded') && g.textContent === 'A2', '접지 않는 묶음 머리에 ▾ 나 Tab 이 있다');
+    g.click(); g.dispatchEvent(new E.w.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    assert.deepStrictEqual(ids(E), ['a', 'b', 'c', 'd', 'e', 'f'], '접지 않는 묶음 머리가 줄을 숨겼다');
+    assert.strictEqual(E.root.querySelector('.dt-r[data-id="c"] .dt-c').dataset.x, 'c', '열 attrs 가 칸에 붙지 않았다');
+    assert.ok(t.rowHtml(data[0]).startsWith('<div class="dt-row dt-r"') && t.rowHtml(data[0]).includes('data-id="a"'), 'rowHtml 이 줄 html 이 아니다');
+    //  view: 정렬한 전체에서 자른다(쪽 나누기). onSort 는 다시 그리기 전에 불린다
+    const E2 = dtEnv(); let page = 0;
+    const t2 = E2.w.dtCreate({ root: E2.root, sortable: true, rows: () => ROWS(), id: (r) => r.id, view: (rs) => rs.slice(page * 2, page * 2 + 2), onSort: (k, d) => { sorts.push(k + ':' + d); page = 0; },
+      cols: [{ key: 'nm', label: '이름', w: { fr: 1 }, grow: true, text: (r) => r.nm, sort: 'text' }] });
+    t2.render();
+    assert.deepStrictEqual(ids(E2), ['a', 'b'], 'view 가 그릴 줄을 자르지 않았다');
+    page = 1; t2.render();
+    assert.deepStrictEqual(ids(E2), ['c', 'd']);
+    sortBtn(E2, 'nm').click();
+    assert.deepStrictEqual(sorts, ['nm:asc'], 'onSort 가 불리지 않았다');
+    assert.deepStrictEqual(ids(E2), ['b', 'd'], '정렬을 쪽 안에서만 했다(전체를 정렬한 뒤 잘라야 한다)');
   });
 }

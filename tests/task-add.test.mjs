@@ -56,8 +56,10 @@ const statics = {
   myTasksMarkup(app) {
     const m = block(app, 'categoryModal');
     assert.ok(/<button type="button" class="cat-add" id="btnCatAdd"><span class="cat-plus" aria-hidden="true">\+<\/span>과제 추가<\/button>/.test(m), '목록 아래에 [+ 과제 추가] 가 없다(D1)');
-    assert.ok(/id="catHead"[^>]*>.*<span>과제<\/span><span class="ch-tag"><\/span><span class="ch-count">일정<\/span><span class="ch-count">할 일<\/span>/.test(m) && !/ch-kind|건수/.test(m), '열 머리글(과제, 일정, 할 일)이 없거나 옛 구분, 건수 칸이 남았다(D2, CAT-COUNTS-SPLIT)');
-    assert.ok(/<div id="catList" role="list"/.test(m), '목록(#catList role=list)이 없다');
+    //  2026-11-18 공용 표 2차: 열 머리글(#catHead)은 공용 표(catTable)가 열 정의로 그린다
+    const tb = extractFunction(app, 'catTable');
+    assert.ok(/headAttrs: 'id="catHead"'/.test(tb) && /label: '과제'/.test(tb) && /label: '일정'/.test(tb) && /label: '할 일'/.test(tb) && !/ch-kind|건수/.test(m + tb), '열 머리글(과제, 일정, 할 일)이 없거나 옛 구분, 건수 칸이 남았다(D2, CAT-COUNTS-SPLIT)');
+    assert.ok(/<div id="catList" role="group"/.test(m), '목록 칸(#catList)이 없다');
     for (const gone of ['id="cName"', 'id="cDesc"', 'id="cPalette"', 'id="btnCatSave"', 'id="btnCatCancelEdit"', 'id="btnOfficialOpen"', 'id="offEntryMeta"', 'id="catOrderHint"', 'class="cat-form"', 'cat-sec-lb'])
       assert.ok(!app.includes(gone), `없앤 입력 폼, 입구 카드, 안내 줄이 남았다: ${gone}(D1)`);
     assert.ok(!/개인과 공식\(DB\) 통합 목록|순서는 보고서·필터에 그대로 반영됩니다|공식 과제\(DB\) 찾아보기/.test(app), '없앤 안내 문구가 남았다(D1)');
@@ -65,7 +67,8 @@ const statics = {
     const rl = noHtmlComments(block(app, 'relinkModal'));
     assert.ok(!/기존 과제 재연결|개인 과제/.test(rl + noHtmlComments(m)), '연결 창이나 내 과제 창에 「기존 과제 재연결」「개인 과제」가 남았다(D8, D17)');
     assert.ok(/<h2>공식 과제로 연결<\/h2>/.test(rl), '연결 창 제목이 「공식 과제로 연결」이 아니다(D8)');
-    const row = stripJs(extractFunction(app, 'catRowHtml'));
+    //  2026-11-18 공용 표 2차: 줄 칸은 공용 표 열 정의(catTable)와 기록 수 기억(catU)이다. catRowHtml 은 그 줄 html 을 돌려줄 뿐
+    const row = stripJs(app.slice(app.indexOf('function catRowHtml(c){'), app.indexOf("//  묶음 머리 줄(A')")));
     assert.ok(!/cat-badge|>DB<|data-act="(up|down|edit|del|unsub|movedata)"|▲|▼|🔒/.test(row), '줄에 「DB」 배지, ▲▼, 옛 버튼, 잠금 아이콘이 남았다(D2, D17)');
     assert.ok(/const CAT_KIND_LABEL = \{ official: '공식', default: '기본', personal: '일반' \};/.test(app), '구분 열의 말이 공식, 기본, 일반이 아니다(D17)');
     assert.ok(row.includes('삭제됨') && row.includes('c.dbGone'), 'DB 에서 사라진 공식 과제를 구분 칸에 「삭제됨」으로 보이지 않는다');
@@ -257,10 +260,11 @@ if (!JSDOM) {
         assert.deepStrictEqual(kinds, ['db-1:', 'db-2:', 'db-g:삭제됨', 'c-p:', 'c-q:', 'c-v:', 'c-e:'], '이름 뒤 표가 다르다(삭제됨만 붙는다): ' + JSON.stringify(kinds));
         //  휴가, 기타 줄: 칸 수는 같고(격자 그대로) ⠿ 와 ⋯ 만 비어 있다
         const v = W.row('c-v');
-        assert.deepStrictEqual([...v.children].map((c) => c.className), ['cat-grip', 'cat-dot', 'cat-main', 'cat-tagcol', 'cat-count zero', 'cat-count zero', ''], '기본 과제 줄의 칸 수가 다르다(격자가 어긋난다)');
+        //  공용 표 2차: 칸은 공용 표 칸(.dt-c) 일곱이고 그 안에 지금 마크업이 든다
+        assert.deepStrictEqual([...v.children].map((c) => c.classList.contains('dt-c') ? (c.firstElementChild ? c.firstElementChild.className : '') : '(칸 아님)'), ['cat-grip', 'cat-dot', 'cat-name', 'cat-tagcol', 'cat-count zero', 'cat-count zero', ''], '기본 과제 줄의 칸 수가 다르다(격자가 어긋난다)');
         assert.ok(!v.querySelector('[data-catgrip]') && !v.querySelector('[data-catmore]') && v.querySelector('.cat-grip').textContent === '', '기본 과제 줄에 ⠿ 나 ⋯ 가 있다');
         const r = W.row('c-p');
-        assert.deepStrictEqual([...r.children].map((c) => c.className), ['cat-grip', 'cat-dot', 'cat-main', 'cat-tagcol', 'cat-count', 'cat-count', 'cat-more'], '줄의 칸 순서가 다르다(D2, 숫자는 일정과 할 일 두 칸)');
+        assert.deepStrictEqual([...r.children].map((c) => c.classList.contains('dt-c') ? (c.firstElementChild ? c.firstElementChild.className : '') : '(칸 아님)'), ['cat-grip', 'cat-dot', 'cat-name', 'cat-tagcol', 'cat-count', 'cat-count', 'cat-more'], '줄의 칸 순서가 다르다(D2, 숫자는 일정과 할 일 두 칸)');
         const nm = r.querySelector('.cat-nm');
         assert.ok(nm.dataset.full === '프로젝트' && nm.title === '프로젝트' && nm.textContent === '프로젝트', '이름 칸에 원래 이름(data-full), title 이 없다(D14)');
         assert.strictEqual(r.querySelector('.cat-desc').textContent, '내 메모', '메모 줄이 없다');
@@ -641,7 +645,7 @@ if (!JSDOM) {
     await assert.rejects(() => checks.menuPlace(bad), /스크롤했는데/);
   });
   test('변이⑧: 기본 과제 줄에도 ⋯ 를 주면 런타임② 가 실패한다', async () => {
-    const bad = mutate("    + (fixed ? `<span></span>` : `<button", "    + (false ? `<span></span>` : `<button", src);
+    const bad = mutate("return catKindOf(c) === 'default' ? ''", "return false ? ''", src);
     await assert.rejects(() => checks.menuItems(bad), /기본 과제/);
   });
 }

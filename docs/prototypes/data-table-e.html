@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공용 표 시안 E</title>
+<style>
+/* ===== 앱 task-calendar-prototype.html 에서 그대로 옮긴 부분(토큰, 기본, .btn, 공용 표 .dt*, 정렬 머리, 상태 점, 세 표의 모양) ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f3f4f7; --panel:#ffffff; --line:#e4e7ee; --line-2:#d6dbe6;
+  --ctl-border:#8b93a5;
+  --text:#1d2433; --muted:#5b6373;
+  --faint:#9aa2b3;
+  --faint-text:#6c7488;
+  --accent:#3e5be0; --accent-2:#2e44ad; --accent-soft:#eef1fd;
+  --accent-fill:var(--accent);
+  --on-accent:#fff;
+  --danger:#d6494e; --danger-soft:#fdeeee; --danger-text:#c0343a;
+  --danger-line:#efc7c9;
+  --ok:#1f7a4d; --warn-text:#8a6400;
+  --rz-line:var(--faint);
+  --vl:#edf0f5;
+  --st-blue:#3554c4; --st-violet:#7344c2;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --shadow:0 10px 32px rgba(20,28,55,.16);
+  --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-title:15px; --fs-h2:17px; --fs-head:18px; --fs-display:22px;
+  --lh-tight:1.35; --lh-body:1.5;
+  --hover-bg:#f3f5fa;
+  --dim-bg:#fafbfd;
+}
+html.dark{
+  color-scheme:dark;
+  --bg:#0f1420; --panel:#1a2031; --line:#2a3245; --line-2:#3a4357;
+  --text:#e6e9f2; --muted:#a8b0c3; --faint:#5c6578; --faint-text:#9aa3b7;
+  --accent:#6182ff; --accent-2:#9db0ff; --accent-soft:#1d2742;
+  --accent-fill:#4f66d8;
+  --ctl-border:#666f8a;
+  --danger:#ff6b70; --danger-soft:#3a1f23; --danger-text:#ff6b70;
+  --danger-line:#5c3439;
+  --ok:#6fd49a; --warn-text:#e3b766;
+  --rz-line:#4a5468; --vl:#2a303d;
+  --st-blue:#8ea6ff; --st-violet:#b99dff;
+  --hover-bg:#222b3e;
+  --shadow:0 12px 34px rgba(0,0,0,.55);
+  --fill:#222b3e; --border-hover:#49546e; --dim-bg:#141a27;
+}
+html.dark .btn:hover{background:var(--fill);border-color:var(--border-hover)}
+html.dark input,html.dark select{color-scheme:dark}
+body{
+  font-family:'Segoe UI','Malgun Gothic','맑은 고딕',system-ui,sans-serif;
+  background:var(--bg); color:var(--text); font-size:var(--fs-emph);
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all; overflow-wrap:anywhere;
+}
+button{font-family:inherit}
+[hidden]{display:none !important}
+.spacer{flex:1}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--line-2);background:var(--panel);color:var(--text);
+  padding:8px 12px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-emph);
+  transition:background .15s,border-color .15s;white-space:nowrap;
+}
+.btn:hover{border-color:#bcc4d6;background:var(--hover-bg)}
+.btn.sm{padding:4px 10px;font-size:var(--fs-body)}
+.btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+.btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-2);font-weight:600}
+.lnk{border:none;background:none;color:var(--accent-2);cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+.cat-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35;min-width:0}
+
+/* ---------- 공용 표(dtCreate) ---------- */
+.dt{position:relative;overflow:auto;container-type:inline-size;scrollbar-gutter:stable;
+  background:linear-gradient(var(--line-2),var(--line-2)) 0 calc(var(--dt-hh,0px) - 1px) / 100% 1px no-repeat,linear-gradient(var(--dim-bg),var(--dim-bg)) 0 0 / 100% var(--dt-hh,0px) no-repeat}
+.dt-body{display:contents}
+.dt-row{display:grid;grid-template-columns:var(--dt-cols);column-gap:var(--dt-gap,10px);align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.dt-row.dt-full{display:block}
+.dt-row[hidden]{display:none!important}
+.dt-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta)}
+.dt-end{text-align:right}
+.dt-c.ca-act,.dt-c.rl-c-to{overflow:visible}
+.dt-sep{padding-left:8px}
+.dt-h{position:sticky;top:0;z-index:2;background:var(--dim-bg);border-bottom:1px solid var(--line-2);font-size:var(--fs-micro);font-weight:600;color:var(--muted);padding-top:6px;padding-bottom:6px}
+.dt-h > .dt-c{position:relative;overflow:visible;font-size:inherit}
+.dt-row.dt-g{display:flex;gap:6px;align-items:center;padding:5px 12px;font-size:var(--fs-meta);font-weight:600;background:var(--dim-bg);cursor:pointer}
+.dt-car{display:inline-block;width:12px;color:var(--muted)}
+.dt-empty{padding:14px 12px;color:var(--muted);font-size:var(--fs-body)}
+.dt-r[tabindex]:focus-visible,.dt-g:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dt-r:hover{background-color:var(--hover-bg)}
+.dt-meas .dt-hm{font-size:var(--fs-micro);font-weight:600}
+.dt-rz{position:absolute;top:-6px;bottom:-6px;right:calc(-1 * var(--dt-gap,10px));width:var(--dt-gap,10px);cursor:col-resize;z-index:3;touch-action:none}
+.dt-rz::after{content:"";position:absolute;left:calc(var(--dt-gap,10px) / 2 - .5px);width:1px;top:0;bottom:0;background:var(--rz-line)}
+.dt-rz:hover::after,.dt-rz.on::after,.dt.dt-near-hit .dt-rz.near::after{left:calc(var(--dt-gap,10px) / 2 - 1px);width:2px;background:var(--accent)}
+.dt-guide{position:absolute;width:2px;background:var(--accent);opacity:.55;pointer-events:none;z-index:4}
+body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none}
+.dt.dt-vlines .dt-r{background-image:var(--dt-vl-img,none);background-position:var(--dt-vl-pos,0 0);background-size:1px 100%;background-repeat:no-repeat}
+.dt.dt-near .dt-r{cursor:col-resize}
+@container (max-width:679px){
+  .dt-row{grid-template-columns:var(--dt-cols-n)}
+  .dt-nh{display:none!important}
+  .dt-nt .dt-t{display:none}
+  .dt-nt{text-align:center}
+  .dt-rz{pointer-events:none;cursor:auto}
+  .dt.dt-vlines .dt-list .dt-r{background-image:none}
+  .dt.dt-near .dt-list .dt-r{cursor:auto}
+}
+@container (max-width:359px){
+  .dt-row{grid-template-columns:var(--dt-cols-t)}
+  .dt-th{display:none!important}
+}
+.sort-ar:empty::before{content:"▲";opacity:0}   /* 빈 화살표 자리도 늘 글자를 둔다. 비면 기준선이 없어 오른쪽 맞춤 머리(row-reverse) 높이가 마우스 올림 때 4~5px 바뀌어 목록이 출렁였다 */
+.sort-h:hover .sort-ar:empty::before,.sort-h:focus-visible .sort-ar:empty::before{opacity:.4}
+.dt-end .sort-h{flex-direction:row-reverse}
+@media (max-width:440px){ .dt-h .sort-h{min-height:24px;margin:-5px 0} }
+.sort-h{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:var(--r-sm)}
+.sort-h:hover{color:var(--text)}
+.sort-h.on{color:var(--accent-2)}
+.sort-h:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sort-ar{font-size:var(--fs-micro);min-width:.8em}
+.dt-meas{position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none}
+.dt-meas-i{display:inline-block}
+
+/* ---------- 상태 점(offStatusKind) ---------- */
+.off-st{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.off-st.run{color:var(--ok)}
+.off-st.end,.off-st.none{color:var(--faint-text)}
+.off-st.p0{color:var(--warn-text)}
+.off-st.p1{color:var(--st-blue)}
+.off-st.p2{color:var(--st-violet)}
+.off-stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.off-dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+.off-dot.run{background:var(--ok)}
+.off-dot.end{background:var(--faint)}
+.off-dot.none{background:none;border:1.5px solid currentColor}
+.off-dot.p0{background:var(--warn-text)}
+.off-dot.p1{background:var(--st-blue)}
+.off-dot.p2{background:var(--st-violet)}
+.off-mut{color:var(--faint-text)}
+
+/* ---------- 관리 화면 공식 과제 목록(#offList) ---------- */
+.off-list{border:1px solid var(--line);border-radius:var(--r-md);overflow:auto;height:340px;min-height:110px;background-color:var(--panel)}
+.off-grp{position:sticky;top:0;z-index:2;display:block;width:100%;border-bottom:1px solid var(--line);background:var(--dim-bg);cursor:pointer}
+.off-grp:hover{background:var(--hover-bg)}
+.off-grp:focus-visible,.off-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.off-grp-n{margin-left:auto;flex:none;font-size:var(--fs-micro);font-weight:600;color:var(--muted)}
+.off-row:hover{background:var(--hover-bg)}
+.off-row.on{background:var(--accent-soft)}
+.off-row.on .off-nm{color:var(--accent-2)}
+.off-nm{font-size:var(--fs-body);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.off-cust,.off-sec{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.off-per{font-variant-numeric:tabular-nums;white-space:nowrap}
+#offList .dt-g.off-grp{top:var(--dt-hh,0px);z-index:1;padding:6px 10px;font-weight:700;color:var(--text)}
+#offList .off-cust,#offList .off-sec,#offList .off-per{color:var(--muted)}
+#offList .dt-body > .off-row:nth-last-child(2){border-bottom:none}
+.off-c-st .off-st{max-width:100%}
+.dt-c.off-c-grip,.dt-c.off-more{overflow:visible}
+.dt-c.off-more{display:flex;justify-content:flex-end}
+.off-sub-cust{display:none;color:var(--muted);font-size:var(--fs-micro);font-weight:400;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.off-h-narrow{display:none}
+@container (max-width:359px){
+  #offList .off-sub-cust{display:block}
+  #offList .off-h-narrow{display:inline}
+}
+.off-no{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.off-drag{display:block;text-align:center;color:var(--faint-text);font-size:var(--fs-body);line-height:1;padding:4px 2px;cursor:grab;user-select:none;touch-action:none}
+.off-row:hover .off-drag{color:var(--muted)}
+.off-drag:hover{color:var(--accent-2)}
+.off-drag.off-drag-off,.off-row:hover .off-drag.off-drag-off{color:var(--faint-text);opacity:.45;cursor:not-allowed}
+.off-more{position:relative}
+.off-more-btn{display:grid;place-items:center;width:28px;height:26px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);font:inherit;font-size:var(--fs-emph);line-height:1;cursor:pointer}
+.off-more-btn:hover{background:var(--hover-bg);color:var(--text)}
+.off-more-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.off-row.subbed{box-shadow:inset 3px 0 0 var(--accent)}
+.off-subtick{margin-left:6px;font-size:var(--fs-micro);font-weight:700;color:var(--ok)}
+.off-empty{padding:var(--sp-5) var(--sp-4);text-align:center;color:var(--muted);font-size:var(--fs-body);line-height:var(--lh-body)}
+
+/* ---------- 과제 추가 창 공식 탭(#caList) ---------- */
+.ca-res{height:380px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm);container-type:inline-size;background-color:var(--panel)}
+.ca-h-narrow{display:none}
+.ca-g .ca-g-n{color:var(--muted);font-weight:400;font-size:var(--fs-micro)}
+.ca-r{cursor:pointer}
+.ca-r.have{background:var(--dim-bg)}
+.ca-r.have .cat-nm{color:var(--muted)}
+.ca-r .cat-nm{font-weight:600}
+.dt-c.ca-nmcell{white-space:normal;font-size:inherit}
+.ca-c-st .off-st{max-width:100%}
+.ca-stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ca-sub-cust{display:none;color:var(--muted);font-size:var(--fs-micro);margin-top:2px}
+.ca-act{text-align:right}
+.ca-have{font-size:var(--fs-micro);font-weight:600;color:var(--accent-2);white-space:nowrap}
+.ca-x{padding:8px 12px 10px 28px;background:var(--dim-bg);border-bottom:1px solid var(--line)}
+.ca-x dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:3px 10px;margin:0;font-size:var(--fs-meta)}
+.ca-x dt{color:var(--faint-text)}
+.ca-x dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.ca-x .x-ctr,.ca-x .x-cust,.ca-x .x-st,.ca-x .x-per{display:none}
+@container (max-width:679px){
+  .ca-x .x-ctr,.ca-x .x-st,.ca-x .x-per{display:block}
+}
+@container (max-width:359px){
+  .ca-sub-cust{display:block}
+  .ca-h-narrow{display:inline}
+  .ca-x .x-cust{display:block}
+}
+
+/* ---------- 근태 주간보고 목록(#awTbl) ---------- */
+.aw-tblwrap{min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+#awTbl.dt{background-color:var(--panel);scrollbar-gutter:auto;--dt-gap:20px}
+#awTbl .dt-row{padding:8px 10px}
+#awTbl .dt-h{padding-top:7px;padding-bottom:7px;font-size:var(--fs-body);border-bottom-color:var(--line)}
+#awTbl .dt-c{font-size:var(--fs-body)}
+#awTbl .dt-body > .aw-row:nth-last-child(2){border-bottom:0}
+#awTbl .aw-row{cursor:pointer}
+#awTbl .aw-no{color:var(--faint-text);font-variant-numeric:tabular-nums}
+#awTbl .dt-c.aw-ttl{font-weight:700;white-space:normal;overflow-wrap:anywhere}
+#awTbl .aw-dt{color:var(--muted)}
+@container (max-width:679px){ #awTbl .dt-list{--dt-gap:12px} }
+.aw-badge{font-size:var(--fs-micro);padding:1px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+.aw-badge.done{color:var(--ok);border-color:var(--ok)}
+.aw-badge.draft{color:var(--warn-text);border-color:var(--warn-text)}
+.aw-pager{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 0 0;flex:none}
+.aw-pg{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
+.aw-lempty{text-align:center;padding:48px 0;color:var(--muted);font-size:var(--fs-body)}
+
+/* ===== 시안 E(제안). dtCreate({ look: 'e' }) 가 표 칸(.dt)에 .dt-e 를 붙인다 ===== */
+:root{ --dt-head-bg:#f4f5f8; --rz-line-e:var(--line-2); }
+html.dark{ --dt-head-bg:#1f2637; --rz-line-e:#3a4357; }
+/* 스크롤바 자리까지 이어지는 머리 띠도 E 의 머리색과 가는 선 하나로 */
+.dt.dt-e{background:linear-gradient(var(--line),var(--line)) 0 calc(var(--dt-hh,0px) - 1px) / 100% 1px no-repeat,linear-gradient(var(--dt-head-bg),var(--dt-head-bg)) 0 0 / 100% var(--dt-hh,0px) no-repeat}
+.dt-e .dt-list{--dt-gap:24px}
+.dt-e .dt-h{background:var(--dt-head-bg);border-bottom:1px solid var(--line);font-size:var(--fs-meta);font-weight:500;color:var(--muted)}
+#awTbl.dt-e .dt-h{font-size:var(--fs-meta)}
+.dt-e .dt-meas .dt-hm{font-size:var(--fs-meta);font-weight:500}   /* 머리 글자 재기도 E 머리와 같은 크기, 굵기 */
+/* 세로선 없음: 경계선은 머리줄에 올렸을 때만 연하게, 경계에 직접 올리면 2px 강조색 */
+.dt-e .dt-rz::after{background:transparent}
+.dt-e .dt-h:hover .dt-rz::after{background:var(--rz-line-e)}
+.dt-e .dt-h .dt-rz:hover::after,.dt-e .dt-h .dt-rz.on::after{left:calc(var(--dt-gap,10px) / 2 - 1px);width:2px;background:var(--accent)}
+/* 줄 전체 연한 배경(내 과제 줄, 고른 줄보다 위) */
+.dt-e .dt-r:hover{background-color:var(--hover-bg)}
+.dt-e .off-row.on{background-color:var(--accent-soft)}
+@container (max-width:679px){
+  .dt-e .dt-list{--dt-gap:12px}
+  .dt-e .dt-h:hover .dt-rz::after{background:transparent}   /* 좁은 창은 끌 수 없으니 선도 없다 */
+}
+
+/* ===== 이 시안 페이지 껍데기 ===== */
+.pg{padding:16px 20px 40px}
+.pg-h{font-size:var(--fs-h2);font-weight:700}
+.pg-d{margin-top:4px;font-size:var(--fs-body);color:var(--muted)}
+.bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:12px -20px 16px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar .lb{font-size:var(--fs-meta);font-weight:600;color:var(--muted)}
+.bar input[type=range]{width:240px;accent-color:var(--accent)}
+.bar .val{font-size:var(--fs-meta);color:var(--text);min-width:150px}
+.check{display:flex;align-items:center;gap:7px;font-size:var(--fs-body);color:var(--text);cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--accent)}
+#stage{display:flex;flex-direction:column;gap:28px}
+.sec-t{font-size:var(--fs-title);font-weight:700;margin-bottom:8px}
+.tools{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
+.tools input[type=search]{flex:1 1 200px;min-width:0;max-width:320px;border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:6px 10px;font:inherit;font-size:var(--fs-body);background:var(--panel);color:var(--text)}
+.tools input[type=search]:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+.tools .cnt{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-h">공용 표 시안 비교</div>
+  <div class="pg-d">A 는 지금 앱과 같은 표, E 는 세로선 없이 열을 내용 폭으로 붙이고 남는 폭을 오른쪽 끝에 두는 제안입니다. 위 막대로 바꿔 보며 고르세요.</div>
+
+  <div class="bar" role="toolbar" aria-label="시안 조작">
+    <div class="grp" role="group" aria-label="시안 고르기">
+      <span class="lb">시안</span>
+      <button type="button" class="btn sm" data-look="a" aria-pressed="false">A 지금</button>
+      <button type="button" class="btn sm" data-look="e" aria-pressed="false">E 제안</button>
+    </div>
+    <div class="grp">
+      <label class="lb" for="wRange">표 폭</label>
+      <input type="range" id="wRange" min="320" max="1500" step="10" value="1100" list="wTicks">
+      <datalist id="wTicks"><option value="360"></option><option value="680"></option></datalist>
+      <span class="val" id="wVal"></span>
+    </div>
+    <label class="check"><input type="checkbox" id="darkChk"> 어두운 테마</label>
+    <button type="button" class="btn sm" id="longBtn">긴 상태 더하기</button>
+  </div>
+
+  <div id="stage">
+    <section>
+      <h2 class="sec-t">관리 화면 공식 과제 목록</h2>
+      <div class="tools">
+        <input type="search" id="offSearch" autocomplete="off" spellcheck="false" placeholder="사업명, 통상명칭, 발주처 검색" aria-label="공식 과제 검색">
+        <span class="cnt" id="offCount"></span>
+      </div>
+      <div class="off-list ord" id="offList" role="group"></div>
+    </section>
+    <section>
+      <h2 class="sec-t">과제 추가 창 공식 탭</h2>
+      <div class="tools">
+        <input type="search" id="caSearch" autocomplete="off" spellcheck="false" placeholder="통상명칭, 사업명, 계약명, 발주처로 찾기" aria-label="공식 과제 검색">
+        <span class="cnt" id="caCount"></span>
+      </div>
+      <div class="ca-res" id="caList" role="group"></div>
+    </section>
+    <section>
+      <h2 class="sec-t">근태 주간보고 목록</h2>
+      <div class="tools">
+        <input type="search" id="awSearch" autocomplete="off" spellcheck="false" placeholder="찾기" aria-label="주간보고 찾기">
+        <span class="cnt" id="awCount"></span>
+      </div>
+      <div class="aw-tblwrap" id="awTbl"></div>
+      <div id="awPagerBox"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. 앱에서 그대로 옮긴 공용 표 코드(esc, sortNext, sortAria, sortHeadHtml, dtFitWidth, dtDotRule, dtDetach, dtGhostFix, dtCreate)
+      dtCreate 는 시안 E 옵션(look, sortable, growMin, growMax)만 더했다. 더한 곳에는 [E] 표시.
+   ===================================================================== */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function sortNext(cur, first){
+  const f = first === 'asc' ? 'asc' : 'desc', r = f === 'asc' ? 'desc' : 'asc';
+  return cur === f ? r : cur === r ? null : f;
+}
+function sortAria(cur){ return cur === 'desc' ? 'descending' : cur === 'asc' ? 'ascending' : 'none'; }
+function sortHeadHtml(label, cur, attrs){
+  return `<button type="button" class="sort-h${cur ? ' on' : ''}"${attrs || ''}>${esc(label)}<span class="sort-ar" aria-hidden="true">${cur === 'desc' ? '▼' : cur === 'asc' ? '▲' : ''}</span></button>`;
+}
+const __dtMeas = new WeakMap();
+const DT_FIT_MAX = 160;
+function dtFitWidth(root, htmls){
+  if(!root || !root.offsetParent || !htmls || !htmls.length) return 0;
+  let m = __dtMeas.get(root);
+  if(!m){ m = document.createElement('div'); m.className = 'dt-meas'; m.setAttribute('aria-hidden', 'true'); __dtMeas.set(root, m); }
+  m.innerHTML = htmls.map(h => `<div><span class="dt-meas-i">${h}</span></div>`).join('');
+  root.appendChild(m);
+  let w = 0;
+  m.querySelectorAll('.dt-meas-i').forEach(x => { const r = x.getBoundingClientRect(); if(r && r.width > w) w = r.width; });
+  const rb = root.getBoundingClientRect(), sc = root.offsetWidth && rb && rb.width ? rb.width / root.offsetWidth : 1;
+  if(sc > 0 && Math.abs(sc - 1) > 0.001) w = w / sc;
+  m.innerHTML = ''; m.remove();
+  return Math.ceil(w);
+}
+const DT_GROW_MIN = 120;
+const DT_KO = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' });
+const __dtDot = new Set();
+function dtDotRule(key){
+  if(__dtDot.has(key)) return; __dtDot.add(key);
+  let st = document.getElementById('dtDyn');
+  if(!st){ st = document.createElement('style'); st.id = 'dtDyn'; document.head.appendChild(st); }
+  st.textContent += `.dt-dot-${key} .dt-nt-${key} .dt-t{display:none}.dt-dot-${key} .dt-nt-${key}{text-align:center}`;
+}
+function dtDetach(root){
+  if(!root) return;
+  root.__dtOwner = null;
+  root.classList.remove('dt', 'dt-vlines', 'dt-near', 'dt-near-hit', 'dt-e');   // [E] dt-e 도 걷는다
+  root.style.removeProperty('--dt-hh');
+}
+function dtGhostFix(gh, row){
+  if(!gh || !row || typeof getComputedStyle !== 'function') return;
+  try{
+    const cs = getComputedStyle(row);
+    if(cs.gridTemplateColumns) gh.style.gridTemplateColumns = cs.gridTemplateColumns;
+    if(cs.columnGap) gh.style.columnGap = cs.columnGap;
+    const a = row.querySelectorAll('*'), b = gh.querySelectorAll('*'), gone = [];
+    a.forEach((x, i) => { if(b[i] && getComputedStyle(x).display === 'none') gone.push(b[i]); });
+    gone.forEach(x => x.remove());
+  }catch(_){}
+}
+function dtCreate(o){
+  const cols = o.cols, me = {};
+  const S = { sort: null, dir: null, fold: (o.group && o.group.fold) || new Set(), w: {}, vl: !!o.vlines };
+  const ownFold = !(o.group && o.group.fold);
+  //  [E] look:'e' = 내용 폭으로 붙이고 남는 폭은 오른쪽 끝(동작 칸 앞 또는 끝 빈 트랙). sortable:false = 머리 정렬 끔(열의 sort 를 무시)
+  const lookE = o.look === 'e', sortOn = o.sortable !== false;
+  const growMin = o.growMin != null ? o.growMin : 160, growMax = o.growMax != null ? o.growMax : 340;
+  const canSort = c => sortOn && !!c.sort;
+  const own = () => o.root.__dtOwner === me && !!o.root.querySelector('.dt-list');
+  //  [E] 흡수 열이 아닌 fr 열(발주처, 계약명)도 내용 폭으로 잰다
+  const isFit = c => c.w === 'fit' || (lookE && !c.grow && !!(c.w && c.w.fr));
+  const fitW = (c, v) => Math.ceil(Math.min(v || 0, (c.fit && c.fit.max) || DT_FIT_MAX));
+  const txt = (c, r) => (c.text ? String(c.text(r) == null ? '' : c.text(r)) : '');
+  const movable = c => !!c && (c.resize != null ? !!c.resize : !(typeof c.w === 'string' && c.w !== 'fit'));
+  const split = i => movable(cols[i]) && movable(cols[i + 1]);
+  let px = {}, pxN = {}, hpx = {}, measured = false, byId = new Map();
+  cols.forEach(c => { if(c.narrow === 'text') dtDotRule(c.key); });
+  if(!cols.some(c => c.grow && c.narrow !== 'hide' && c.tiny !== 'hide')) try{ console.warn('dtCreate: 흡수 열(grow)이 없다', o.label); }catch(_){}
+  const flatOn = () => !!(o.group && o.group.flat && S.dir && (o.group.flat === true || (Array.isArray(o.group.flat) && o.group.flat.includes(S.sort))));
+  const grouped = () => !!o.group && !flatOn();
+  function trackOf(c, mode){
+    if(mode === 'w' && S.w[c.key]) return Math.round(S.w[c.key]) + 'px';
+    if(c.grow){
+      //  [E] 흡수 열은 상한(growMax)을 둔다. 넘는 폭은 끝 트랙으로 간다
+      if(lookE) return `minmax(${mode === 'w' ? (tight ? DT_GROW_MIN : nameMin) : 0}px, ${growMax}px)`;
+      return `minmax(${mode === 'w' ? DT_GROW_MIN : 0}px, ${(c.w && c.w.fr) || 1}fr)`;
+    }
+    if(typeof c.w === 'string' && c.w !== 'fit') return c.w;
+    if(!lookE && c.w && c.w.fr) return `minmax(0px, ${c.w.fr}fr)`;
+    const v = (mode !== 'w' && c.narrow === 'text') ? pxN[c.key] : px[c.key];
+    if(!(v > 0)) return 'auto';
+    const f = fitW(c, v);
+    //  [E] 넓은 창에서 자리가 모자랄 때만(tight) 내용 폭 열이 최소(minOf)까지 줄어든다(가로 스크롤 대신 말줄임).
+    //      넉넉하면 내용 폭 고정이라, 흡수 열이 상한까지 먼저 크고 그다음 남는 폭이 끝 트랙으로 간다
+    if(lookE && mode === 'w' && tight) return `minmax(${Math.min(f, minOf(c))}px, ${f}px)`;
+    return f + 'px';
+  }
+  //  [E] 넓은 창 템플릿이 다 들어가는지: 내용 폭 열 전부 + 흡수 열 하한 + 고정 열 + 칸 사이 + 줄 안쪽 여백이 표 폭을 넘으면 tight
+  //      흡수 열 하한은 남는 자리에 맞춰 growMin 에서 DT_GROW_MIN(120) 사이로 내린다(nameMin). 120 도 안 남으면 tight
+  let tight = false, nameMin = growMin;
+  function calcTight(){
+    nameMin = growMin;
+    const list = o.root.querySelector('.dt-list'), hd = o.root.querySelector('.dt-h'); if(!lookE || !list || !hd) return false;
+    const cs = getComputedStyle(hd), last = cols[cols.length - 1];
+    const tracks = cols.length + (last && typeof last.w === 'string' && last.w !== 'fit' ? 0 : 1);
+    let need = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.columnGap) || 0) * (tracks - 1), nGrow = 0;
+    for(const c of cols){
+      if(S.w[c.key]) need += S.w[c.key];
+      else if(c.grow) nGrow++;
+      else if(typeof c.w === 'string' && c.w !== 'fit') need += parseFloat(c.w) || 0;
+      else if(isFit(c)) need += fitW(c, px[c.key]);
+    }
+    const rest = nGrow ? (list.clientWidth - need) / nGrow : list.clientWidth - need;
+    if(rest < (nGrow ? DT_GROW_MIN : 0)) return true;
+    if(nGrow) nameMin = Math.max(DT_GROW_MIN, Math.min(growMin, Math.floor(rest)));
+    return false;
+  }
+  //  [E] 남는 폭: 마지막 열이 고정 px(동작 단추)면 그 열을 minmax(px, 1fr) 로, 아니면 끝에 빈 1fr 트랙
+  function finish(cs, mode){
+    const tr = cs.map(c => trackOf(c, mode));
+    if(lookE){
+      const last = cs[cs.length - 1];
+      if(last && typeof last.w === 'string' && last.w !== 'fit' && !(mode === 'w' && S.w[last.key])) tr[tr.length - 1] = `minmax(${last.w}, 1fr)`;
+      else tr.push('minmax(0px, 1fr)');
+    }
+    return tr.join(' ');
+  }
+  function templates(){
+    return [finish(cols, 'w'),
+      finish(cols.filter(c => c.narrow !== 'hide'), 'n'),
+      finish(cols.filter(c => c.narrow !== 'hide' && c.tiny !== 'hide'), 't')];
+  }
+  const cellCls = c => 'dt-c' + (c.end ? ' dt-end' : '') + (c.sep ? ' dt-sep' : '') + (c.narrow === 'hide' ? ' dt-nh' : '')
+    + (c.narrow === 'text' ? ` dt-nt dt-nt-${c.key}` : '') + (c.tiny === 'hide' ? ' dt-th' : '') + (c.cls ? ' ' + c.cls : '');
+  function sorted(){
+    const rows = o.rows().map((r, i) => ({ r, i }));
+    const c = cols.find(x => x.key === S.sort);
+    if(!c || !S.dir) return rows.map(x => x.r);
+    const s = c.sort, k = (s && s.key) ? s.key : (r => txt(c, r));
+    const cmp = typeof s === 'function' ? s
+      : (s === 'num' || (s && s.key)) ? ((a, b) => { const x = k(a), y = k(b); return (typeof x === 'number' && typeof y === 'number') ? x - y : DT_KO.compare(String(x), String(y)); })
+      : s === 'date' ? ((a, b) => String(k(a)).localeCompare(String(k(b))))
+      : ((a, b) => DT_KO.compare(String(k(a)), String(k(b))));
+    const m = S.dir === 'desc' ? -1 : 1;
+    const last = c.sortLast ? (r => (c.sortLast(r) ? 1 : 0)) : (() => 0);
+    const g = grouped() ? (r => o.group.of(r)) : (() => '');
+    const gi = new Map(); rows.forEach(x => { const key = g(x.r); if(!gi.has(key)) gi.set(key, gi.size); });
+    return rows.sort((a, b) => (gi.get(g(a.r)) - gi.get(g(b.r))) || (last(a.r) - last(b.r)) || m * cmp(a.r, b.r) || (a.i - b.i)).map(x => x.r);
+  }
+  function head(){
+    return `<div class="dt-row dt-h${o.headCls ? ' ' + o.headCls : ''}" role="row"${o.headAttrs ? ' ' + o.headAttrs : ''}>${cols.map((c, i) => {
+      const cur = S.sort === c.key ? S.dir : null;
+      const sc = canSort(c);   // [E]
+      const inner = sc ? sortHeadHtml(c.label || '', cur, ` data-sort="${esc(c.key)}"`) : esc(c.label || '');
+      const L = cols[i], R = cols[i + 1];
+      const rzHide = (L.narrow === 'hide' || (R && R.narrow === 'hide') ? ' dt-nh' : '') + (L.tiny === 'hide' || (R && R.tiny === 'hide') ? ' dt-th' : '');
+      const rz = split(i) ? `<span class="dt-rz${rzHide}" data-rz="${i}" aria-hidden="true"></span>` : '';
+      return `<span class="${cellCls(c)}" role="columnheader"${sc ? ` aria-sort="${sortAria(cur)}"` : ''}>${inner}${c.headHtml || ''}${rz}</span>`;
+    }).join('')}</div>`;
+  }
+  function rowHtml(r){
+    const id = String(o.id(r));
+    const cells = cols.map(c => {
+      const t = txt(c, r);
+      return `<span class="${cellCls(c)}" role="cell"${t ? ` title="${esc(t)}"` : ''}${c.attrs ? ' ' + c.attrs(r) : ''}>${c.cell ? c.cell(r) : esc(t)}</span>`;
+    }).join('');
+    const d = o.detail ? o.detail(r) : null;
+    return `<div class="dt-row dt-r${o.rowClass ? ' ' + o.rowClass(r) : ''}" role="row" data-id="${esc(id)}"${o.open ? ' tabindex="0"' : ''}${o.rowAttrs ? ' ' + o.rowAttrs(r) : ''}>${cells}</div>`
+      + (d == null ? '' : `<div class="dt-row dt-full dt-x${o.detailCls ? ' ' + o.detailCls : ''}" role="row" data-x="${esc(id)}" hidden>${d}</div>`);
+  }
+  function body(){
+    let h = '', last = null;
+    const gr = grouped(), rs = sorted();
+    for(const r of (o.view ? o.view(rs) : rs)){
+      if(gr){
+        const g = o.group.of(r);
+        if(g !== last){
+          last = g;
+          const gc = typeof o.group.cls === 'function' ? o.group.cls(g) : o.group.cls;
+          h += `<div class="dt-row dt-full dt-g${gc ? ' ' + gc : ''}" role="row"${o.group.noFold ? '' : ' tabindex="0"'} data-g="${esc(g)}"${o.group.attrs ? ' ' + o.group.attrs(g) : ''}></div>`;
+        }
+      }
+      h += rowHtml(r);
+    }
+    return h + `<div class="dt-row dt-full dt-empty" role="row" hidden></div>`;
+  }
+  const mapRows = () => { byId = new Map(o.rows().map(r => [String(o.id(r)), r])); };
+  const headMeas = c => canSort(c) ? `<span class="dt-hm sort-h">${esc(c.label || '')}<span class="sort-ar">▲</span></span>` : `<span class="dt-hm">${esc(c.label || '')}</span>`;
+  const stripT = h => { const d = document.createElement('div'); d.innerHTML = h; d.querySelectorAll('.dt-t').forEach(x => x.remove()); return d.innerHTML; };
+  function measure(){
+    px = {}; pxN = {}; hpx = {};
+    measured = !!o.root.offsetParent;
+    if(!measured) return;
+    const all = o.rows();
+    for(const c of cols){
+      hpx[c.key] = c.label ? dtFitWidth(o.root, [headMeas(c)]) : 0;
+      if(!isFit(c)) continue;
+      const v = new Set();
+      if(c.fit && c.fit.values) c.fit.values().forEach(x => v.add(String(x)));
+      all.forEach(r => v.add(txt(c, r)));
+      if(c.fit && c.fit.sample) v.add(c.fit.sample);
+      const hs = [...v].filter(x => x !== '').map(x => `<span class="dt-c${c.cls ? ' ' + c.cls : ''}">${c.fit && c.fit.html ? c.fit.html(x) : esc(x)}</span>`);
+      px[c.key] = dtFitWidth(o.root, hs.concat([headMeas(c)]));
+      if(c.narrow === 'text') pxN[c.key] = dtFitWidth(o.root, hs.map(stripT).concat([headMeas(c)]));
+    }
+  }
+  function apply(){
+    const list = o.root.querySelector('.dt-list'); if(!list) return;
+    tight = calcTight();   // [E]
+    const [a, n, t] = templates();
+    list.style.setProperty('--dt-cols', a); list.style.setProperty('--dt-cols-n', n); list.style.setProperty('--dt-cols-t', t);
+    cols.forEach(c => { if(c.narrow === 'text') list.classList.toggle(`dt-dot-${c.key}`, !!S.w[c.key] && S.w[c.key] < fitW(c, px[c.key])); });
+    decor();
+  }
+  const narrowNow = () => { const h = o.root.querySelector('.dt-rz'); return !!h && getComputedStyle(h).pointerEvents === 'none'; };
+  let bx = [];
+  function decor(){
+    const list = o.root.querySelector('.dt-list'), hd = o.root.querySelector('.dt-h'); if(!list || !hd) return;
+    o.root.style.setProperty('--dt-hh', hd.offsetHeight + 'px');
+    const hb = hd.getBoundingClientRect();
+    bx = [...hd.querySelectorAll('.dt-rz')].map(h => { const b = h.getBoundingClientRect(); return { i: +h.dataset.rz, x: b.left + b.width / 2, el: h }; }).filter(v => v.el.offsetParent);
+    const on = S.vl && !narrowNow() && bx.length;
+    o.root.classList.toggle('dt-vlines', !!on);
+    list.style.setProperty('--dt-vl-img', on ? bx.map(() => 'linear-gradient(var(--vl),var(--vl))').join(',') : 'none');
+    list.style.setProperty('--dt-vl-pos', on ? bx.map(v => `${(v.x - 0.5 - hb.left).toFixed(1)}px 0`).join(',') : '0 0');
+  }
+  const after = el => { if(o.afterRender) try{ o.afterRender(el || o.root); }catch(_){} };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if(!own()) return;
+    if(!measured && o.root.offsetParent){ measure(); apply(); after(); }
+    else if(lookE && !rz) apply();   // [E] 폭이 바뀌면 tight 를 다시 정한다(apply 가 decor 도 부른다)
+    else decor();
+  }) : null;
+  function render(){
+    o.root.__dtOwner = me;
+    o.root.classList.add('dt');
+    o.root.classList.toggle('dt-e', lookE);   // [E]
+    if(o.minHeight) o.root.style.minHeight = o.minHeight + 'px';
+    mapRows();
+    o.root.innerHTML = `<div class="dt-list" role="table" aria-label="${esc(o.label || '')}">${head()}<div class="dt-body" role="rowgroup">${body()}</div></div>`;
+    measure(); apply(); refilter();
+    if(ro){ ro.disconnect(); ro.observe(o.root); }
+  }
+  function rebody(){
+    mapRows();
+    o.root.querySelector('.dt-body').innerHTML = body();
+    o.root.querySelector('.dt-h').outerHTML = head();
+    apply(); refilter();
+  }
+  function refilter(){
+    if(!own()) return;
+    const q = o.find ? String(o.find.value || '').trim().toLowerCase() : '';
+    const gr = grouped();
+    let shown = 0; const gShown = new Map(), gAll = new Map();
+    o.root.querySelectorAll('.dt-r').forEach(el => {
+      const r = byId.get(el.dataset.id); if(r === undefined) return;
+      const hit = (!o.match || !!o.match(r)) && (!q || cols.some(c => c.find && txt(c, r).toLowerCase().includes(q)));
+      const g = gr ? o.group.of(r) : '';
+      gAll.set(g, (gAll.get(g) || 0) + 1);
+      if(hit){ gShown.set(g, (gShown.get(g) || 0) + 1); shown++; }
+      el.hidden = !hit || (gr && S.fold.has(g));
+      const x = el.nextElementSibling;
+      if(x && x.classList.contains('dt-x')) x.hidden = el.hidden || el.getAttribute('aria-expanded') !== 'true';
+    });
+    const nf = !!(o.group && o.group.noFold);
+    o.root.querySelectorAll('.dt-g').forEach(el => {
+      const g = el.dataset.g, n = gShown.get(g) || 0, f = S.fold.has(g);
+      el.hidden = !n;
+      if(!nf) el.setAttribute('aria-expanded', f ? 'false' : 'true');
+      el.innerHTML = (nf ? '' : `<span class="dt-car" aria-hidden="true">${f ? '▸' : '▾'}</span>`) + o.group.head(g, n, gAll.get(g) || 0);
+    });
+    const em = o.root.querySelector('.dt-empty');
+    if(em){
+      em.hidden = shown > 0;
+      if(!shown) em.innerHTML = `<span role="cell">${typeof o.empty === 'function' ? o.empty() : esc(o.empty || '')}</span>`;
+    }
+    if(o.onCount) o.onCount(shown, byId.size);
+    after();
+  }
+  function update(id){
+    if(!own()) return null;
+    const key = String(id);
+    const old = [...o.root.querySelectorAll('.dt-r')].find(el => el.dataset.id === key); if(!old) return null;
+    mapRows();
+    const r = byId.get(key); if(r === undefined) return null;
+    const ox = old.nextElementSibling && old.nextElementSibling.classList.contains('dt-x') ? old.nextElementSibling : null;
+    const tpl = document.createElement('div'); tpl.innerHTML = rowHtml(r);
+    const el = tpl.firstElementChild, x = el.nextElementSibling;
+    el.hidden = old.hidden;
+    if(x) x.hidden = el.hidden || el.getAttribute('aria-expanded') !== 'true';
+    const focused = document.activeElement === old;
+    old.replaceWith(el);
+    if(ox){ if(x) ox.replaceWith(x); else ox.remove(); } else if(x) el.after(x);
+    if(focused) try{ el.focus({ preventScroll: true }); }catch(_){}
+    after(el);
+    return el;
+  }
+  let rz = null;
+  const minOf = c => {
+    const h = Math.ceil(hpx[c.key] || 0);
+    if(c.grow) return Math.max(DT_GROW_MIN, h + 16);
+    const t = Math.max(64, h + 16);
+    if(isFit(c)) return c.narrow === 'text' ? Math.max(h, fitW(c, pxN[c.key])) : Math.min(fitW(c, px[c.key]), t);
+    return t;
+  };
+  function guide(){
+    const r = o.root.getBoundingClientRect(), b = rz.el.getBoundingClientRect(), g = rz.guide.style;
+    g.left = (b.left + b.width / 2 - 1 - r.left - o.root.clientLeft + o.root.scrollLeft) + 'px';
+    g.top = o.root.scrollTop + 'px'; g.height = o.root.clientHeight + 'px';
+  }
+  function startRz(i, ev, el){
+    const hc = o.root.querySelector('.dt-h').children, L = cols[i], R = cols[i + 1];
+    const l0 = hc[i].getBoundingClientRect().width, r0 = hc[i + 1].getBoundingClientRect().width;
+    rz = { L, R, l0, r0, x0: ev.clientX, lo: Math.min(0, minOf(L) - l0), hi: Math.max(0, r0 - minOf(R)), el, pid: ev.pointerId };
+    el.classList.add('on'); document.body.classList.add('dt-resizing');
+    rz.guide = document.createElement('div'); rz.guide.className = 'dt-guide'; rz.guide.setAttribute('aria-hidden', 'true');
+    o.root.appendChild(rz.guide); guide();
+  }
+  const nearAt = x => (S.vl && !narrowNow() ? bx.find(v => Math.abs(v.x - x) <= 4) : null);
+  o.root.addEventListener('pointerdown', ev => {
+    if(!own() || ev.button !== 0 || rz) return;
+    const h = ev.target.closest('.dt-rz');
+    if(h){ ev.preventDefault(); ev.stopPropagation(); startRz(+h.dataset.rz, ev, h); return; }
+    if(!ev.target.closest('.dt-r')) return;
+    const n = nearAt(ev.clientX); if(!n) return;
+    ev.preventDefault(); ev.stopPropagation(); startRz(n.i, ev, n.el);
+  }, true);
+  o.root.addEventListener('pointermove', ev => {
+    if(rz || !own() || !S.vl) return;
+    const n = ev.target.closest && ev.target.closest('.dt-r') ? nearAt(ev.clientX) : null;
+    o.root.classList.toggle('dt-near', !!n); o.root.classList.toggle('dt-near-hit', !!n);
+    o.root.querySelectorAll('.dt-rz.near').forEach(x => { if(!n || x !== n.el) x.classList.remove('near'); });
+    if(n) n.el.classList.add('near');
+  });
+  o.root.addEventListener('pointerleave', () => { o.root.classList.remove('dt-near', 'dt-near-hit'); o.root.querySelectorAll('.dt-rz.near').forEach(x => x.classList.remove('near')); });
+  document.addEventListener('pointermove', ev => {
+    if(!rz || ev.pointerId !== rz.pid) return;
+    if(ev.buttons === 0){ rzStop(); return; }
+    const d = Math.round(Math.min(rz.hi, Math.max(rz.lo, ev.clientX - rz.x0)));
+    //  [E] 흡수 열도 상한이 있어 남는 폭을 받지 못한다. 두 열 다 px 로 박고 남는 폭은 끝 트랙이 받는다
+    if(!rz.L.grow || lookE) S.w[rz.L.key] = rz.l0 + d;
+    if(!rz.R.grow || lookE) S.w[rz.R.key] = rz.r0 - d;
+    apply(); guide();
+  });
+  const rzStop = () => {
+    if(!rz) return;
+    rz.el.classList.remove('on'); rz.guide.remove(); document.body.classList.remove('dt-resizing'); rz = null;
+    after();
+  };
+  const rzEnd = ev => { if(rz && ev.pointerId === rz.pid) rzStop(); };
+  document.addEventListener('pointerup', rzEnd); document.addEventListener('pointercancel', rzEnd);
+  window.addEventListener('blur', rzStop);
+  o.root.addEventListener('dblclick', ev => {
+    if(!own()) return;
+    const h = ev.target.closest('.dt-rz') || (ev.target.closest('.dt-r') && (nearAt(ev.clientX) || {}).el); if(!h) return;
+    const i = +h.dataset.rz; delete S.w[cols[i].key]; delete S.w[cols[i + 1].key]; apply(); after();
+  });
+  o.root.addEventListener('click', ev => {
+    if(!own() || ev.target.closest('.dt-rz')) return;
+    const b = ev.target.closest('.dt-h .sort-h[data-sort]');
+    if(b){
+      const k = b.dataset.sort, c = cols.find(x => x.key === k) || {};
+      const next = sortNext(S.sort === k ? S.dir : null, c.sortFirst || 'asc');
+      S.sort = next ? k : null; S.dir = next;
+      if(o.onSort) o.onSort(S.sort, S.dir);
+      rebody();
+      const nb = [...o.root.querySelectorAll('.dt-h .sort-h[data-sort]')].find(x => x.dataset.sort === k);
+      if(nb) try{ nb.focus({ preventScroll: true }); }catch(_){}
+      return;
+    }
+    const g = ev.target.closest('.dt-g');
+    if(g){ if(o.group.noFold) return; const k = g.dataset.g; if(S.fold.has(k)) S.fold.delete(k); else S.fold.add(k); refilter(); return; }
+    const r = ev.target.closest('.dt-r');
+    if(r && o.open && !ev.target.closest('button,a,input,select,textarea,label')) o.open(r.dataset.id, r);
+  });
+  o.root.addEventListener('keydown', ev => {
+    if(!own() || ev.isComposing || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    const g = ev.target.closest('.dt-g');
+    if(g && ev.target === g){ if(o.group.noFold) return; ev.preventDefault(); g.click(); return; }
+    const r = ev.target.closest('.dt-r');
+    if(r && ev.target === r && o.open){ ev.preventDefault(); o.open(r.dataset.id, r); }
+  });
+  return {
+    render, refilter, update,
+    remeasure: () => { if(!own()) return; measure(); apply(); after(); },
+    reset: () => { S.w = {}; S.sort = null; S.dir = null; if(ownFold) S.fold.clear(); },
+    setVlines: b => { S.vl = !!b; if(own()) decor(); },
+    rowHtml,
+    state: S,
+  };
+}
+
+/* =====================================================================
+   2. 앱 상태 대신 쓰는 가짜 데이터(게임, 판타지 풍 이름만)와 앱 도우미의 짧은 대역
+   ===================================================================== */
+const CODE_ID = { STATUS_ACTIVE: 3, STATUS_ENDED: 2 };
+const codeIdOf = v => (v == null || v === '' ? null : Number(v));
+const offTrim = s => String(s ?? '').trim();
+const offDate = s => (s ? String(s).slice(0, 10) : '');
+function offPeriod(c){
+  const a = offDate(c.startDate), b = offDate(c.endDate);
+  return (a || b) ? ((a || '미정') + ' ~ ' + (b || '미정')) : '';
+}
+const offSections = [{ id: 1, name: '선진행' }, { id: 2, name: '사업부관리' }, { id: 3, name: '일반계약' }];
+const BASE_STATUSES = [{ id: 1, name: '미정' }, { id: 2, name: '종료' }, { id: 3, name: '진행중' }, { id: 4, name: '1차 납품완료' }];
+let offStatuses = BASE_STATUSES.slice();
+//  [이름, 발주처, 구분 번호, 상태 번호(null = 없음), 시작, 끝]
+const RAW = [
+  ['가렌의 방패 정비', '데마시아 왕실', 1, 3, '2026-03-02', '2026-12-31'],
+  ['리안돈 성벽 보강', '데마시아 왕실', 1, 4, '2025-11-01', '2026-10-31'],
+  ['카르마의 빛 관측', '아이오니아 사원', 1, 1, '', ''],
+  ['요르드 지하 수로', '요르드 연합', 1, null, '2026-06-01', ''],
+  ['데마시아 왕실 기록 보관소 이전과 고문서 보존 사업 2단계', '데마시아 왕실', 1, 3, '2026-01-05', '2027-06-30'],
+  ['녹서스 군수 창고', '녹서스 상회', 1, 2, '2024-04-01', '2025-03-31'],
+  ['필트오버 증기 엔진', '필트오버 공방', 1, 3, '2026-02-10', '2026-11-30'],
+  ['자운 화학 정제', '', 1, 1, '', ''],
+  ['프렐요드 빙벽 탐사', '프렐요드 부족 연맹', 2, 3, '2026-04-01', '2027-03-31'],
+  ['아이오니아 정원 복원', '아이오니아 사원', 2, 4, '2025-09-01', '2026-08-31'],
+  ['슈리마 태양 원반', '슈리마 제국', 2, 2, '2023-01-01', '2024-12-31'],
+  ['빌지워터 항만 등대', '빌지워터 선단', 2, 3, '2026-07-01', '2026-12-31'],
+  ['타곤 산 등정로', '', 2, null, '', ''],
+  ['공허의 균열 봉인', '요르드 연합', 2, 1, '2026-10-01', ''],
+  ['그림자 군도 안개 측정', '빌지워터 선단', 2, 3, '2026-05-15', '2027-05-14'],
+  ['밴들 시티 우편망', '요들 마을 조합', 2, 2, '2024-09-01', '2025-08-31'],
+  ['이케시아 수로 재건', '슈리마 제국', 3, 3, '2026-03-01', '2026-12-31'],
+  ['쿠마숭가 밀림 지도', '아이오니아 사원', 3, 4, '2025-12-01', '2026-11-30'],
+  ['마법공학 수정 연마', '필트오버 공방', 3, 3, '2026-01-02', '2026-12-30'],
+  ['은빛 날개 정찰대 장비', '데마시아 왕실', 3, 1, '', ''],
+  ['별의 대장간 화로', '타곤 성소', 3, null, '2026-09-01', '2027-08-31'],
+  ['결의의 망치 수리', '녹서스 상회', 3, 2, '2025-01-01', '2025-12-31'],
+  ['황혼의 탑 경비', '그림자 군도 의회', 3, 3, '2026-08-01', '2027-01-31'],
+  ['서리 송곳니 요새', '프렐요드 부족 연맹', 3, 4, '2025-10-01', '2026-09-30'],
+  ['요들 마을 풍차', '요들 마을 조합', 3, 3, '2026-04-20', ''],
+];
+const statusName = id => { const s = offStatuses.find(x => x.id === id); return s ? s.name : ''; };
+const dbCatalog = RAW.map((r, i) => {
+  const sec = offSections.find(s => s.id === r[2]);
+  return { id: 'P' + (i + 1), name: r[0], customer: r[1], sectionId: r[2], section: sec ? sec.name : '',
+    statusId: r[3], status: r[3] == null ? '' : statusName(r[3]), startDate: r[4], endDate: r[5],
+    contractName: r[0].replace(/ (정비|보강|관측|수로|창고|엔진|정제|탐사|복원)$/, '') + ' 용역 계약',
+    projectName: r[0] + ' 사업',
+    devStartDate: r[4], devEndDate: r[5] };
+});
+function offStatusKind(statusId){
+  const id = codeIdOf(statusId);
+  if(id == null) return 'none';
+  if(id === CODE_ID.STATUS_ACTIVE) return 'run';
+  if(id === CODE_ID.STATUS_ENDED) return 'end';
+  const rest = (offStatuses || []).map(o => codeIdOf(o.id)).filter(x => x != null && x !== CODE_ID.STATUS_ACTIVE && x !== CODE_ID.STATUS_ENDED);
+  const i = rest.indexOf(id);
+  return 'p' + (i < 0 ? 0 : i % 3);
+}
+function offStatusFitNames(){
+  const out = offStatuses.map(o => ({ t: String(o.name), k: offStatusKind(o.id) }));
+  out.push({ t: '미정', k: 'none' });
+  return out;
+}
+function offSectionFitNames(){ return offSections.map(o => o.name).concat(['구분 없음']); }
+function caStOrder(c){
+  const id = codeIdOf(c.statusId); if(id == null) return 1e9;
+  const i = offStatuses.findIndex(s => s.id === id);
+  return i < 0 ? offStatuses.length : i;
+}
+const offSectionOf = c => offTrim(c.section) || '구분 없음';
+//  구분 코드 순서로 편 줄과 구분 안 No
+let ROWS = [];
+const NO = new Map();
+function buildRows(){
+  ROWS = [];
+  offSections.forEach(s => dbCatalog.filter(c => c.sectionId === s.id).forEach((c, i) => { ROWS.push(c); NO.set(c.id, i + 1); }));
+}
+buildRows();
+const subbed = new Set(['P2', 'P7', 'P10', 'P19']);
+const catIsSubscribed = id => subbed.has(id);
+const offNorm = s => offTrim(s).toLowerCase().replace(/\s+/g, '');
+const qMatch = (c, q) => { const n = offNorm(q); return !n || offNorm([c.name, c.projectName, c.contractName, c.customer].join(' ')).includes(n); };
+
+//  주간보고 30주(이번 주 월요일 2026-11-16 부터 거꾸로). 제목 "10월 다섯째주" 꼴
+const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'];
+const ymd = d => d.toISOString().slice(0, 10);
+const addD = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return ymd(d); };
+const md = s => s.slice(5, 7) + '/' + s.slice(8, 10);
+const AW_ALL = [];
+for(let i = 0; i < 30; i++){
+  const mon = addD('2026-11-16', -7 * i);
+  const m = +mon.slice(5, 7), day = +mon.slice(8, 10);
+  const draft = i === 0 || i === 1 || i === 5 || i === 12;
+  AW_ALL.push({ mon, no: 30 - i, title: `${m}월 ${ORD[Math.ceil(day / 7) - 1]}주`,
+    status: draft ? 'draft' : 'done', date: (draft && i !== 0) ? '' : addD(mon, 4 + (i % 3)) });
+}
+const awPeriodLabel = mon => md(mon) + ' ~ ' + md(addD(mon, 5));
+const awStText = it => it.status === 'done' ? '보냄' : '작성 중';
+const AW_PAGE = 10;
+const AWF = { q: '', page: 1 };
+
+/* =====================================================================
+   3. 세 표(앱의 offTable, caAddTable, awTable 열 정의를 따라 함)
+   ===================================================================== */
+let LOOK = 'a';
+const T = { off: null, ca: null, aw: null };
+const $ = s => document.querySelector(s);
+const offCollapsed = new Set(), caCollapsed = new Set(), caOpen = new Set();
+let offSelId = null;
+
+const offStHtml = (k, t) => `<span class="off-st ${k}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="off-stx dt-t">${esc(t)}</span></span>`;
+const offMutHtml = (v, none) => v ? esc(v) : `<span class="off-mut">${none}</span>`;
+const offSorted = () => !!(T.off && T.off.state.dir);
+const offGripHtml = c => offSorted() ? `<span class="off-drag off-drag-off" aria-hidden="true" title="정렬하는 동안에는 끌어서 옮길 수 없습니다">⠿</span>` : `<span class="off-drag" aria-hidden="true" title="끌어서 순서 바꾸기">⠿</span>`;
+const offMoreHtml = c => `<button type="button" class="off-more-btn" tabindex="-1" aria-label="${esc(c.name)} 순서 옮기기" title="순서 옮기기">⋯</button>`;
+const offGroupHead = (k, n) => `<span role="cell">${esc(k)}</span><span class="off-grp-n">${n}건</span>`;
+
+function makeOffTable(look){
+  let fitK = new Map();
+  return dtCreate({
+    root: $('#offList'), label: '공식 과제 목록', headCls: 'off-hrow',
+    look, sortable: true,   // 정렬 켬. 정렬하는 동안 끌기 손잡이는 흐리게 남는다
+    rows: () => ROWS, id: c => c.id, match: c => qMatch(c, $('#offSearch').value),
+    group: { of: offSectionOf, head: offGroupHead, fold: offCollapsed, cls: 'off-grp', attrs: s => `data-sec="${esc(s)}"` },
+    rowClass: c => 'off-row' + (offSelId === c.id ? ' on' : '') + (catIsSubscribed(c.id) ? ' subbed' : ''),
+    rowAttrs: c => `aria-selected="${offSelId === c.id ? 'true' : 'false'}" data-sid="${c.sectionId}"`,
+    open: id => { const prev = offSelId; offSelId = prev === id ? null : id; if(prev) T.off.update(prev); if(offSelId) T.off.update(offSelId); },
+    empty: () => `<div class="off-empty">조건에 맞는 과제가 없습니다.</div>`,
+    onCount: (n, all) => { $('#offCount').textContent = `${n} / ${all}건`; },
+    cols: [
+      { key: 'grip', label: '', w: '18px', resize: false, cls: 'off-c-grip', cell: offGripHtml },
+      { key: 'no', label: 'No', w: 'fit', end: true, resize: false, cls: 'off-no', cell: c => String(NO.get(c.id) || ''),
+        fit: { values: () => [...NO.values()].map(String) }, sort: { key: c => NO.get(c.id) || Infinity }, sortFirst: 'desc' },
+      { key: 'nm', label: '통상명칭', headHtml: '<span class="off-h-narrow"> / 발주처</span>', w: { fr: 1.6 }, grow: true, cls: 'off-nm', sort: 'text',
+        text: c => offTrim(c.name),
+        cell: c => `${esc(c.name)}${catIsSubscribed(c.id) ? `<span class="off-subtick" title="캘린더에 추가됨">✓</span>` : ''}<span class="off-sub-cust">${esc(offTrim(c.customer) || '-')}</span>` },
+      { key: 'cust', label: '발주처', w: { fr: 1 }, tiny: 'hide', cls: 'off-cust', sort: 'text', text: c => offTrim(c.customer), cell: c => offMutHtml(offTrim(c.customer), '-') },
+      { key: 'sec', label: '구분', w: 'fit', narrow: 'hide', cls: 'off-sec', text: c => offTrim(c.section), cell: c => offMutHtml(offTrim(c.section), '-'),
+        fit: { values: offSectionFitNames } },
+      { key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide', cls: 'off-c-st',
+        text: c => offTrim(c.status) || '미정', cell: c => offStHtml(offStatusKind(c.statusId), offTrim(c.status) || '-'),
+        fit: { values: () => { fitK = new Map(offStatusFitNames().map(o => [o.t, o.k])); return [...fitK.keys()]; }, html: v => offStHtml(fitK.get(v) || 'p0', v) },
+        sort: { key: c => caStOrder(c) } },
+      { key: 'per', label: '계약기간', w: 'fit', narrow: 'hide', cls: 'off-per', fit: { sample: '0000-00-00 ~ 0000-00-00' },
+        text: c => offPeriod(c) || '미정', cell: c => offMutHtml(offPeriod(c), '미정'),
+        sort: { key: c => offDate(c.startDate) }, sortFirst: 'desc', sortLast: c => !offDate(c.startDate) },
+      { key: 'more', label: '', w: '30px', end: true, cls: 'off-more', cell: offMoreHtml },
+    ],
+  });
+}
+
+const caStHtml = (k, t) => `<span class="off-st ${k}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="ca-stx dt-t">${esc(t)}</span></span>`;
+const caActHtml = (id, have) => have ? `<span class="ca-have">✓ 내 과제</span>` : `<button type="button" class="btn sm primary" data-caadd="${esc(id)}">추가</button>`;
+const caGroupHead = (k, n) => `<span role="cell">${esc(k)}</span><span class="ca-g-n">${n}건</span>`;
+function caDetailHtml(c){
+  const st = offTrim(c.status), cust = offTrim(c.customer), ctr = offTrim(c.contractName), pn = offTrim(c.projectName), per = offPeriod(c);
+  const v = s => s ? esc(s) : '미정';
+  return `<dl role="cell">`
+    + `<dt>사업명</dt><dd>${v(pn)}</dd>`
+    + `<dt class="x-ctr">계약명</dt><dd class="x-ctr">${v(ctr)}</dd>`
+    + `<dt class="x-cust">발주처</dt><dd class="x-cust">${v(cust)}</dd>`
+    + `<dt class="x-st">상태</dt><dd class="x-st">${v(st)}</dd>`
+    + `<dt class="x-per">계약기간</dt><dd class="x-per">${per ? esc(per) : '미정'}</dd>`
+    + `<dt>개발시작</dt><dd>${c.devStartDate ? esc(offDate(c.devStartDate)) : '미정'}</dd>`
+    + `<dt>개발종료</dt><dd>${c.devEndDate ? esc(offDate(c.devEndDate)) : '미정'}</dd>`
+    + `</dl>`;
+}
+function caToggleRow(r){
+  if(!r) return;
+  const id = r.dataset.id, x = r.nextElementSibling, on = !caOpen.has(id);
+  if(on) caOpen.add(id); else caOpen.delete(id);
+  r.setAttribute('aria-expanded', on ? 'true' : 'false');
+  if(x && x.classList.contains('dt-x')) x.hidden = !on;
+}
+function makeCaTable(look){
+  let fitK = new Map();
+  return dtCreate({
+    root: $('#caList'), label: '공식 과제 목록', headCls: 'ca-grid ca-h',
+    look, sortable: true,
+    rows: () => ROWS, id: c => c.id, match: c => qMatch(c, $('#caSearch').value),
+    group: { of: offSectionOf, head: caGroupHead, fold: caCollapsed, cls: 'ca-g', attrs: k => `data-casec="${esc(k)}"` },
+    rowClass: c => 'ca-grid ca-r' + (catIsSubscribed(c.id) ? ' have' : ''),
+    rowAttrs: c => `data-caid="${esc(c.id)}" aria-expanded="${caOpen.has(c.id) ? 'true' : 'false'}"`,
+    detail: caDetailHtml, detailCls: 'ca-x',
+    open: (id, el) => caToggleRow(el),
+    empty: '조건에 맞는 공식 과제가 없습니다.',
+    onCount: (n, all) => { $('#caCount').textContent = `${n} / ${all}건`; },
+    cols: [
+      { key: 'nm', label: '통상명칭', headHtml: '<span class="ca-h-narrow"> / 발주처</span>', w: { fr: 1.7 }, grow: true, cls: 'ca-nmcell', sort: 'text',
+        text: c => offTrim(c.name),
+        cell: c => { const nm = esc(c.name); return `<span class="cat-nm" title="${nm}">${nm}</span><span class="ca-sub-cust">${esc(offTrim(c.customer) || '-')}</span>`; } },
+      { key: 'ctr', label: '계약명', w: { fr: 1.1 }, narrow: 'hide', cls: 'ca-c ca-c-ctr', sort: 'text', text: c => offTrim(c.contractName), cell: c => esc(offTrim(c.contractName) || '-') },
+      { key: 'cust', label: '발주처', w: { fr: 1 }, tiny: 'hide', cls: 'ca-c ca-c-cust', sort: 'text', text: c => offTrim(c.customer), cell: c => esc(offTrim(c.customer) || '-') },
+      { key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide', cls: 'ca-c ca-c-st',
+        text: c => offTrim(c.status) || '미정', cell: c => caStHtml(offStatusKind(c.statusId), offTrim(c.status) || '-'),
+        fit: { values: () => { fitK = new Map(offStatusFitNames().map(o => [o.t, o.k])); return [...fitK.keys()]; }, html: v => caStHtml(fitK.get(v) || 'p0', v) },
+        sort: { key: c => caStOrder(c) } },
+      { key: 'per', label: '계약기간', w: 'fit', narrow: 'hide', cls: 'ca-c ca-c-per', fit: { sample: '0000-00-00 ~ 0000-00-00' },
+        text: c => offPeriod(c) || '미정', sort: { key: c => offDate(c.startDate) }, sortFirst: 'desc', sortLast: c => !offDate(c.startDate) },
+      { key: 'act', label: '', w: '74px', end: true, sep: true, cls: 'ca-act', cell: c => caActHtml(c.id, catIsSubscribed(c.id)) },
+    ],
+  });
+}
+
+let AW_ITEMS = [];
+function makeAwTable(look){
+  return dtCreate({
+    root: $('#awTbl'), label: '주간보고 목록',
+    look, sortable: true,
+    rows: () => AW_ITEMS, id: it => it.mon,
+    view: rs => rs.slice((AWF.page - 1) * AW_PAGE, AWF.page * AW_PAGE),
+    onSort: () => { AWF.page = 1; awPagerSync(); },
+    rowClass: () => 'aw-row',
+    rowAttrs: it => `data-awmon="${it.mon}" aria-label="${esc(it.title)}, ${awPeriodLabel(it.mon)}, ${awStText(it)}"`,
+    open: () => {},
+    cols: [
+      { key: 'no', label: '번호', w: 'fit', resize: false, cls: 'aw-no', cell: it => String(it.no), fit: { values: () => [String(AW_ALL.length)] }, sort: { key: it => it.no }, sortFirst: 'asc' },
+      { key: 'ttl', label: '제목', w: { fr: 1 }, grow: true, cls: 'aw-ttl', sort: 'text', text: it => it.title },
+      { key: 'per', label: '기간', w: 'fit', cls: 'aw-per', text: it => awPeriodLabel(it.mon), fit: { sample: '12/28 ~ 12/31' }, sort: { key: it => it.mon }, sortFirst: 'desc' },
+      { key: 'st', label: '상태', w: 'fit', cls: 'aw-st', text: awStText, cell: it => `<span class="aw-badge ${it.status}">${awStText(it)}</span>`,
+        fit: { values: () => ['보냄', '작성 중'], html: v => `<span class="aw-badge">${esc(v)}</span>` }, sort: { key: it => it.status === 'draft' ? 0 : 1 } },
+      { key: 'dt', label: '날짜', w: 'fit', tiny: 'hide', cls: 'aw-dt', text: it => it.date, fit: { sample: '0000-00-00' },
+        sort: { key: it => it.date }, sortFirst: 'desc', sortLast: it => !it.date },
+    ],
+  });
+}
+function awPagerHtml(){
+  const pages = Math.max(1, Math.ceil(AW_ITEMS.length / AW_PAGE));
+  if(pages <= 1) return '';
+  return '<div class="aw-pager" id="awPager">'
+    + '<button type="button" class="btn sm" data-awpage="-1"' + (AWF.page <= 1 ? ' disabled' : '') + ' aria-label="이전 쪽">‹</button>'
+    + '<span class="aw-pg" aria-live="polite">' + AWF.page + ' / ' + pages + '</span>'
+    + '<button type="button" class="btn sm" data-awpage="1"' + (AWF.page >= pages ? ' disabled' : '') + ' aria-label="다음 쪽">›</button></div>';
+}
+function awPagerSync(){ $('#awPagerBox').innerHTML = awPagerHtml(); }
+//  앱처럼 찾기는 표 밖에서 거른 뒤 그린다(쪽 나누기와 함께)
+function awRender(){
+  const q = AWF.q.trim().toLowerCase();
+  AW_ITEMS = AW_ALL.filter(it => !q || it.title.toLowerCase().includes(q) || awPeriodLabel(it.mon).includes(q));
+  const pages = Math.max(1, Math.ceil(AW_ITEMS.length / AW_PAGE));
+  AWF.page = Math.min(Math.max(1, AWF.page), pages);
+  $('#awCount').textContent = AW_ITEMS.length + '건';
+  const box = $('#awTbl');
+  if(!AW_ITEMS.length){ dtDetach(box); box.innerHTML = '<div class="aw-lempty">찾는 주간보고가 없습니다.</div>'; }
+  else T.aw.render();
+  awPagerSync();
+}
+
+function buildAll(){
+  T.off = makeOffTable(LOOK); T.ca = makeCaTable(LOOK); T.aw = makeAwTable(LOOK);
+  T.off.render(); T.ca.render(); awRender();
+  document.querySelectorAll('[data-look]').forEach(b => { const on = b.dataset.look === LOOK; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
+
+/* =====================================================================
+   4. 조작 막대
+   ===================================================================== */
+document.querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => { LOOK = b.dataset.look; buildAll(); }));
+const stage = $('#stage'), wRange = $('#wRange'), wVal = $('#wVal');
+function wSync(){
+  stage.style.width = wRange.value + 'px';
+  //  표마다 크기 감시(ResizeObserver)도 다시 잰다. 미리보기 창이 뒤에 있으면 감시가 늦게 와서 여기서도 한 번 부른다
+  Object.values(T).forEach(t => { if(t) t.remeasure(); });
+  const w = $('#offList').clientWidth;   // 표 칸 안쪽 폭(컨테이너 쿼리가 보는 폭과 같다)
+  wVal.textContent = `${wRange.value}px (표 안 ${w}px, ${w < 360 ? '아주 좁음' : w < 680 ? '좁음' : '넓음'})`;
+}
+wRange.addEventListener('input', wSync);
+$('#darkChk').addEventListener('change', ev => document.documentElement.classList.toggle('dark', ev.target.checked));
+const LONG_IDS = ['P3', 'P9', 'P14', 'P20', 'P24'];
+const longSaved = new Map();
+$('#longBtn').addEventListener('click', ev => {
+  const on = !offStatuses.some(s => s.id === 5);
+  if(on){
+    offStatuses = BASE_STATUSES.concat([{ id: 5, name: '2차 검수 대기 중' }]);
+    dbCatalog.filter(c => LONG_IDS.includes(c.id)).forEach(c => { longSaved.set(c.id, [c.statusId, c.status]); c.statusId = 5; c.status = '2차 검수 대기 중'; });
+  }else{
+    offStatuses = BASE_STATUSES.slice();
+    dbCatalog.filter(c => longSaved.has(c.id)).forEach(c => { [c.statusId, c.status] = longSaved.get(c.id); });
+    longSaved.clear();
+  }
+  ev.currentTarget.textContent = on ? '긴 상태 빼기' : '긴 상태 더하기';
+  ev.currentTarget.classList.toggle('on', on);
+  T.off.render(); T.ca.render();   // 코드표가 바뀌면 다시 그린다(앱의 renderOfficialList, renderCaList 와 같다)
+});
+$('#offSearch').addEventListener('input', () => T.off.refilter());
+$('#caSearch').addEventListener('input', () => T.ca.refilter());
+let awTm = 0;
+$('#awSearch').addEventListener('input', ev => { AWF.q = ev.target.value; AWF.page = 1; clearTimeout(awTm); awTm = setTimeout(awRender, 120); });
+$('#awPagerBox').addEventListener('click', ev => { const b = ev.target.closest('[data-awpage]'); if(!b) return; AWF.page += +b.dataset.awpage; awRender(); });
+//  과제 추가 창의 [추가]: 그 줄만 "✓ 내 과제"로(표를 다시 그리지 않는다)
+$('#caList').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-caadd]'); if(!b) return;
+  subbed.add(b.dataset.caadd); T.ca.update(b.dataset.caadd);
+});
+buildAll(); wSync();
+</script>
+<!--
+=====================================================================
+앱에 옮길 때 바꿀 것(시안 E 를 고르면)
+=====================================================================
+1. dtCreate 새 옵션
+   - look: 'e'      표 칸(.dt)에 .dt-e 를 붙이고 열 폭 규칙을 E 로 바꾼다.
+                    (a) 흡수 열(grow)은 minmax(growMin, growMax) 상한 트랙(좁은 창은 minmax(0, growMax)).
+                    (b) 흡수 열이 아닌 fr 열(발주처, 계약명)도 내용 폭(fit)으로 잰다(isFit).
+                    (c) 내용 폭 열은 평소 내용 폭 고정. 넓은 창에서 자리가 모자라면(calcTight: 내용 폭 열 전부 + 흡수 열 120 이 표 폭을 넘음)
+                        minmax(min(내용 폭, minOf), 내용 폭) 로 바꿔 가로 스크롤 대신 말줄임. 그 전 구간은 흡수 열 하한을 160 에서 120 까지 내린다(nameMin).
+                        폭이 바뀔 때마다 다시 정해야 해서 크기 감시(ResizeObserver)가 E 표는 decor 대신 apply 를 부른다.
+                    (d) 남는 폭은 오른쪽 끝: 마지막 열이 고정 px(동작 단추)면 그 트랙을 minmax(<px>, 1fr), 아니면 끝에 minmax(0, 1fr) 빈 트랙(templates 의 finish).
+                    (e) 경계 끌기에서 흡수 열도 px 로 박는다(상한 때문에 fr 로 두면 경계가 마우스를 따라오지 않는다).
+   - growMin, growMax  E 흡수 열 하한과 상한(기본 160, 340).
+   - sortable: false  열에 sort 가 있어도 머리 정렬 단추를 그리지 않는다(aria-sort 도 없음, 머리 글자 재기에서 ▲ 자리도 뺀다).
+                    관리 화면 공식 과제 목록(offTable)은 false(줄 끌기로 순서를 정하는 표), 과제 추가 창과 주간보고 목록은 true.
+   - dtDetach 는 .dt-e 도 걷는다.
+   바꾼 함수 안 자리는 이 파일 dtCreate 의 [E] 표시(isFit, trackOf, finish/templates, head, headMeas, render, 끌기 pointermove).
+   앱에 넣을 때 look 기본값을 'e' 로 할지(모든 공용 표가 함께 바뀜), 표마다 줄지 정한다. 내 과제 목록(#catList)은 따로 모양을 되돌리고 있으니 먼저 확인.
+
+2. CSS(이 파일의 "시안 E" 블록을 그대로)
+   - 토큰: --dt-head-bg(밝은 #f4f5f8, 어두운 #1f2637), --rz-line-e(밝은 var(--line-2), 어두운 #3a4357). 다른 테마(숲, 세피아, 고대비)는 값 정해야 함.
+   - .dt.dt-e 바탕 띠(머리색과 가는 선 하나), .dt-e .dt-list{--dt-gap:24px}, 680 미만 12px.
+   - .dt-e .dt-h: --dt-head-bg, 아래 가로선 하나(var(--line)), 글자 12px, 굵기 500. 머리 글자 재기 .dt-e .dt-meas .dt-hm 도 같은 값.
+   - 경계선: 평소 투명, .dt-h:hover 일 때 --rz-line-e, 경계 직접 올림과 끄는 중 2px var(--accent). 680 미만은 선 없음.
+   - 줄 올림 .dt-e .dt-r:hover 전체 --hover-bg(내 과제 줄 .ca-r.have 보다 위), 고른 줄 .off-row.on 은 그대로 강조.
+   - #awTbl 의 --dt-gap:20px, 머리 13px 은 E 에서 24px, 12px 로 바뀐다(#awTbl.dt-e .dt-h).
+
+3. 시험(tests/data-table.test.mjs) 손볼 곳
+   - 열 템플릿을 문자열로 대조하는 시험은 E 트랙(minmax(…, 1fr) 끝 트랙)을 알아야 한다.
+   - offTable 머리 정렬 시험은 sortable:false 면 정렬 단추가 없다(관리 목록 정렬 시험을 과제 추가 창으로 옮기거나 지운다).
+   - 경계 끌기 시험: E 에서는 흡수 열도 S.w 에 들어간다.
+=====================================================================
+-->
+</body>
+</html>

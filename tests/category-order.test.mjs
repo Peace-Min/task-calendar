@@ -47,8 +47,8 @@ const fnBody = (app, name) => stripJs(extractFunction(app, name));
 const MUT = {
   //  개인 먼저·공식 뒤로 다시 묶던 옛 판(R1 위반)
   regroup: (s) => mutate(
-    "    const a = state.categories, grp = c => Math.min(2, catGroupRank(c));",
-    "    const a = state.categories.filter(c => !isOfficialCat(c)).concat(state.categories.filter(isOfficialCat)), grp = c => Math.min(2, catGroupRank(c));",
+    "    rows: () => state.categories, id: c => c.id,",
+    "    rows: () => state.categories.filter(c => !isOfficialCat(c)).concat(state.categories.filter(isOfficialCat)), id: c => c.id,",
     s),
   //  관문 없이 바로 바꾼다(R7 위반)
   noGuard: (s) => mutate(
@@ -62,7 +62,7 @@ const MUT = {
     s),
   //  좁은 목록 폭(380px 미만)에서 ⠿ 를 숨기지 않는다(D2: 좁으면 순서는 ⋯ 메뉴로)
   noNarrowHide: (s) => mutate(
-    '  .cat-grip,.cat-head .ch-grip{display:none}\n',
+    '  #catList .dt-th{display:none!important}\n',
     '',
     s),
   //  묶음 막기를 지운다: 일반 묶음 첫 줄을 위로 = 공식 묶음으로 넘어간다(메뉴 끝 항목 계약의 데이터 쪽 짝, CATEGORY-GROUPS §1-4)
@@ -105,16 +105,17 @@ const MUT = {
 const statics = {
   //  목록 = state.categories 그대로(다시 묶지 않는다 · 정렬하지 않는다). 옛 안내 한 줄(R8)은 D1 에서 없앴다(설명 문구 없음).
   listInRealOrder(app) {
-    const b = fnBody(app, 'renderCatModal');
-    //  배열 순서 그대로 한 줄씩(묶음이 바뀌는 자리에 머리 줄만 넣는다, CATEGORY-GROUPS A')
-    assert.ok(/const a = state\.categories, grp = /.test(b) && /html \+= catRowHtml\(a\[i\]\)/.test(b) && /list\.innerHTML = has \? html :/.test(b), 'renderCatModal 이 state.categories 를 그대로 그리지 않는다(R1)');
+    //  2026-11-18 공용 표 2차(docs/DATA-TABLE.md 7절): 목록은 공용 표(catTable)가 그린다. 줄은 rows() 순서 그대로, 묶음이 바뀌는 자리에 머리 줄(A')
+    const b = fnBody(app, 'renderCatModal') + fnBody(app, 'catTable');
+    assert.ok(/catTable\(\)\.render\(\)/.test(fnBody(app, 'renderCatModal')) && /rows: \(\) => state\.categories, id: /.test(b) && /group: \{ of: c => String\(Math\.min\(2, catGroupRank\(c\)\)\)/.test(b), 'renderCatModal 이 state.categories 를 그대로 그리지 않는다(R1)');
     assert.ok(!/isOfficialCat/.test(b), 'renderCatModal 이 공식/개인을 가른다 — 목록이 실제 순서와 갈린다(R1)');
     assert.ok(!/\.concat\(|\.sort\(|\.reverse\(/.test(b), 'renderCatModal 이 목록을 재배열한다(R1)');
+    assert.ok(!/sort:/.test(fnBody(app, 'catTable')), '내 과제 표에 머리 정렬이 생겼다(순서는 사용자가 끌어 정한다)');
     assert.ok(!app.includes('순서는 보고서·필터에 그대로 반영됩니다') && !/catOrderHint/.test(app), '없앤 안내 한 줄(#catOrderHint)이 되살아났다(D1)');
   },
   //  순서 바꾸기 화면 — 줄의 ▲▼ 는 없고 ⠿ 손잡이(마우스 전용) + ⋯ 메뉴의 순서 묶음(끝은 꺼짐). 반짝임·자동 스크롤 없음.
   orderUi(app) {
-    const row = fnBody(app, 'catRowHtml');
+    const row = fnBody(app, 'catTable');   // 줄 칸은 공용 표 열 정의(catRowHtml 은 그 줄 html 을 돌려줄 뿐)
     assert.ok(!/data-act="(up|down)"|▲|▼/.test(row), '줄에 ▲▼ 버튼이 남았다(D3)');
     assert.ok(/<span class="cat-grip" data-catgrip aria-hidden="true"/.test(row), '줄에 ⠿ 손잡이(data-catgrip, 마우스 전용 aria-hidden)가 없다(D3)');
     assert.ok(/data-catmore aria-haspopup="menu" aria-expanded="false" aria-label="\$\{nm\} 더 보기"/.test(row), '줄의 ⋯ 가 메뉴 버튼(aria-haspopup, aria-expanded, aria-label)이 아니다(D5)');
@@ -167,15 +168,16 @@ const statics = {
   },
   //  좁은 목록 폭(380px 미만) — ⠿ 를 숨기고 순서는 ⋯ 메뉴로(D2). 기준은 창이 아니라 목록 칸(#catWrap, container)의 폭이다.
   //  jsdom 은 레이아웃을 재지 못하므로 규칙을 잠근다. 머리글과 줄은 한 규칙의 열 폭을 쓴다(두 벌이면 열이 어긋난다).
+  //  2026-11-18 공용 표 2차: 목록 칸(#catList, 공용 표 root)이 container 이고, 열 폭은 머리글과 줄이 함께 쓰는 열 정의 하나다.
   narrowGrip(app) {
     const css = app.slice(0, app.indexOf('</style>'));
-    assert.ok(/\.cat-wrap\{container-type:inline-size;/.test(css), '목록 칸(.cat-wrap)이 container 가 아니다 — 열 줄이기가 창 폭으로 갈린다');
-    const m = css.match(/@container \(max-width:379px\)\{([^}]*\}[^}]*\})\s*\}/);
-    assert.ok(m, '목록 폭 380px 미만 규칙(@container max-width:379px)이 없다');
-    //  머리의 점 칸(.ch-dot)은 남긴다: 좁은 폭 열이 5칸(점, 과제, 공식 표시, 기록, ⋯)이라 머리도 5칸이어야 어긋나지 않는다(2026-11-02)
-    assert.ok(/\.cat-grip,\.cat-head \.ch-grip\{display:none\}/.test(m[1]), '좁은 목록 폭에서 ⠿ 를 숨기지 않는다(D2)');
-    assert.ok(/\.cat-head,\.cat-row\{grid-template-columns:/.test(m[1]) && /\n\.cat-head,\.cat-row\{display:grid;grid-template-columns:/.test(css),
-      '머리글(.cat-head)과 줄(.cat-row)이 한 규칙의 열 폭을 쓰지 않는다');
+    assert.ok(/\.cat-wrap\{container-type:inline-size;/.test(css) && /\.dt\{position:relative;overflow:auto;container-type:inline-size;/.test(css), '목록 칸이 container 가 아니다 — 열 줄이기가 창 폭으로 갈린다');
+    const m = css.match(/@container \(max-width:379px\)\{([^}]*\}[^}]*\}[^}]*\})\s*\}/);
+    assert.ok(m && /#catList/.test(m[1]), '목록 폭 380px 미만 규칙(@container max-width:379px)이 없다');
+    //  머리의 점 칸은 남긴다: 좁은 폭 열이 6칸(점, 과제, 표시, 일정, 할 일, ⋯)이고 머리도 같은 템플릿이다(2026-11-02)
+    assert.ok(/#catList \.dt-th\{display:none!important\}/.test(m[1]) && /key: 'grip', label: '', w: '16px', resize: false, tiny: 'hide'/.test(fnBody(app, 'catTable')), '좁은 목록 폭에서 ⠿ 를 숨기지 않는다(D2)');
+    assert.ok(/#catList \.dt-row\{grid-template-columns:var\(--dt-cols-t\)\}/.test(m[1]) && /headCls: 'cat-head'/.test(fnBody(app, 'catTable')),
+      '머리글(.cat-head)과 줄(.cat-row)이 한 템플릿의 열 폭을 쓰지 않는다');
   },
   //  필터 막대·과제 선택 상자·할 일 필터·할 일 편집·내보내기 — state.categories 를 정렬 없이 돈다
   pickersInOrder(app) {

@@ -196,7 +196,8 @@ if (!JSDOM) {
     async windowRules(source) {
       await withBoot(source, async (W) => {
         W.ev('openCatModal();'); await settle();
-        const seq = W.$$('#catList > *').map((x) => x.classList.contains('cat-grp') ? x.textContent : x.dataset.id);
+        //  공용 표 2차: 줄과 묶음 머리는 표 본문(.dt-body) 안에 있다(맨 끝 숨은 빈 목록 줄은 뺀다)
+        const seq = W.$$('#catList .dt-body > :not(.dt-empty)').map((x) => x.classList.contains('cat-grp') ? x.textContent : x.dataset.id);
         assert.deepStrictEqual(seq, ['공식 과제 2', 'db-1', 'db-2', '일반 과제 2', 'c-a', 'c-b', '기본 2', 'c-v', 'c-e'], '묶음 머리 줄이 다르다: ' + JSON.stringify(seq));
         for (const id of ['c-v', 'c-e']) {
           assert.strictEqual(W.row(id).querySelector('[data-catgrip]'), null, `${id} 에 ⠿ 가 있다`);

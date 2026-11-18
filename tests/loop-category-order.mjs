@@ -470,7 +470,7 @@ async function main() {
   ok('C2 aria-live 낭독 「<과제명>: N번째에서 N-1번째로 옮겼습니다」', (await live()) === `${lastName}: ${hi + 1}번째에서 ${hi}번째로 옮겼습니다`, await live());
   ok('C2 ⋯ 가 줄 맨 오른쪽(기록 수 뒤)이다', await cdp.ev(`(function(){ const r = [].find.call(document.querySelectorAll('#catList .cat-row'), function(x){ return !!x.querySelector('[data-catmore]'); });
     const c = r && r.querySelector('.cat-count'), b = r && r.querySelector('[data-catmore]');
-    return !!(c && b) && !!(c.compareDocumentPosition(b) & 4) && r.lastElementChild === b; })()`));
+    return !!(c && b) && !!(c.compareDocumentPosition(b) & 4) && !!r.lastElementChild && r.lastElementChild.contains(b); })()`));   // 공용 표는 ⋯ 를 마지막 칸(.dt-c)에 싼다
   const f1 = await focusInfo();
   ok('C7 포커스 = 옮겨진 줄의 ⋯', f1.more && f1.row === lastId, JSON.stringify(f1));
   ok('C7 옮길 때 목록을 다시 만들지 않았다(옮긴 줄이 같은 노드, 반짝임 없음)', await cdp.ev(`(function(){ const r = [].find.call(document.querySelectorAll('#catList .cat-row'), function(x){ return x.dataset.id === ${JSON.stringify(lastId)}; }); return !!r && r === window.__ordRow && !r.classList.contains('cat-flash'); })()`));

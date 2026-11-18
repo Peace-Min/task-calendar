@@ -2121,7 +2121,8 @@ if (!JSDOM) {
       ev('offFillSelects(); renderOfficialList();');
       assert.strictEqual(ev("document.querySelectorAll('#offList [class*=\"rlp-\"]').length"), 0,
         '카탈로그 목록 행에 픽커 전용 클래스가 새어 들었다');
-      assert.strictEqual(ev("document.querySelectorAll('#offList .off-meta').length > 0"), true, '카탈로그 행 골격(.off-meta)이 바뀌었다');
+      //  2026-11-18 공용 표 2차: 카탈로그 목록 줄은 공용 표 줄(.dt-r.off-row, 열 칸)이다. 옛 평문 나열(.off-meta)은 없앴다
+      assert.strictEqual(ev("document.querySelectorAll('#offList .dt-r.off-row').length > 0 && !document.querySelector('#offList .off-meta')"), true, '카탈로그 행 골격(공용 표 줄)이 바뀌었다');
       seedRelink();
       ev("openRelinkPick('p1')");
       assert.strictEqual(ev("document.querySelectorAll('#rlpList .off-meta').length"), 0,
