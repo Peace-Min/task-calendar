@@ -11,9 +11,9 @@
 //   ⑤ 한 화면 폼(결정 6, 8, 9, 10): 옵션 더보기 없음, 모든 칸이 처음부터 보인다. 반복은 안 함, 매주, 매월. 예전 세부 값(간격, 끝)은
 //      지우지 않고 보존하며 한 줄 요약을 보인다. 좁은 창은 아래 시트(본문 스크롤, 저장 줄 고정). 모든 일정 수정이 한 화면 폼이다(예전 기록 창은 2026-10-26 Git 기능과 함께 없앴다).
 //   ⑥ 시각 칸(결정 7): 개인 폼과 과제 폼의 시각 칸 넷이 모두 앱이 만든 시와 분 고르기(timeField)다. 위젯(WebView2)의
-//      input type=time 은 step=300 을 무시하고 분을 1분 단위로 다 보였다(2026-10-23 실제 앱 확인). 분 목록은 정확히 12개(5분 단위),
+//      input type=time 은 step=300 을 무시하고 분을 1분 단위로 다 보였다(2026-10-23 실제 앱 확인). 분 목록은 정확히 6개(10분 단위, FEEDBACK-1118 2, 처음엔 5분 12개),
 //      고르면 'HH:MM' 과 input, change, 직접 치기는 칸을 떠날 때 맞춤(9:3 = 09:30), 못 읽는 값은 되돌림, Esc 는 목록만 닫는다.
-//      5분 단위가 아닌 값(11:38)은 그대로 보이고 그대로 저장된다(목록은 시 11 만 골라진 표시).
+//      10분 단위가 아닌 값(11:35)은 그대로 보이고 그대로 저장된다(목록은 시 11 만 골라진 표시).
 //
 // 검사 함수를 시험과 변이 시험이 공유한다. 변이는 '되돌아가면 안 되는 판'을 만들고, 같은 검사가 그것을 잡는지 본다.
 import vm from 'node:vm';
@@ -114,9 +114,9 @@ const statics = {
     assert.strictEqual(inputs.length, TIME_IDS.length, '앱 시각 칸(data-time-field) 수가 다르다: ' + inputs.length);
     for (const id of TIME_IDS) assert.ok(inputs.some((t) => t.includes(`id="${id}"`) && /type="text"/.test(t)), `시각 칸 #${id} 가 앱 시각 칸(data-time-field)이 아니다`);
     assert.ok(/\n  timeFieldAll\(\);/.test(extractFunction(app, 'bind')), 'bind 가 시각 칸을 앱 고르기로 바꾸지 않는다(timeFieldAll)');
-    assert.ok(/\nconst TF_STEP = 5;/.test(app), '분 목록이 5분 단위(TF_STEP = 5)가 아니다');
+    assert.ok(/\nconst TF_STEP = 10;/.test(app), '분 목록이 10분 단위(TF_STEP = 10)가 아니다');
     assert.ok(!/id="(qa|f)(Start|End)[HM]"/.test(mk) && !/class="timepick"/.test(mk), '예전 시/분 고르기(select)가 남아 있다');
-    assert.ok(!/\.(checkValidity|reportValidity)\(/.test(app), '앱이 폼 검증을 부른다: step 어긋남(11:38)이 저장을 막을 수 있다');
+    assert.ok(!/\.(checkValidity|reportValidity)\(/.test(app), '앱이 폼 검증을 부른다: step 어긋남(11:35)이 저장을 막을 수 있다');
   },
   //  결정 6, 8: 한 화면 폼. 옵션 더보기와 자세히 편집이 없고 모든 칸이 마크업에 있다. 반복은 안 함, 매주, 매월 셋.
   oneScreenForm(app) {
@@ -162,7 +162,7 @@ const statics = {
     assert.ok(/flex:1 0 auto;min-height:74px/.test(rule(app, '.grid.bars.expand > .gridrow{')), '펼침 밀도가 막대 달력에 닿지 않는다');
   },
 };
-test('정적①: 시각 칸(개인 폼, 과제 폼) 넷이 모두 앱 시각 칸(5분 단위)이고 type=time 이 없으며 폼 검증을 부르지 않는다(결정 7)', () => statics.timeStep(src));
+test('정적①: 시각 칸(개인 폼, 과제 폼) 넷이 모두 앱 시각 칸(10분 단위)이고 type=time 이 없으며 폼 검증을 부르지 않는다(결정 7)', () => statics.timeStep(src));
 test('정적②: 한 화면 폼에 옵션 더보기와 자세히 편집이 없고 모든 칸이 있으며 반복은 셋뿐이다(결정 6, 8)', () => statics.oneScreenForm(src));
 test('정적③: 좁은 창(440px 이하)은 아래 시트, 본문 스크롤, 저장 줄 고정(결정 9)', () => statics.narrowSheet(src));
 test('정적④: 모든 일정이 한 화면 폼으로, 반복 일정도 한 화면 폼으로(결정 10)', () => statics.editRouting(src));
@@ -171,7 +171,7 @@ test('변이S: type=time 부활, 앱 시각 칸 표시 빠짐, bind 배선 빠�
   assert.throws(() => statics.timeStep(mutate('<input type="text" id="qaStart" data-time-field>', '<input type="time" id="qaStart" step="300">')), /type=time/);
   assert.throws(() => statics.timeStep(mutate('<input type="text" id="pcfET" data-time-field>', '<input type="text" id="pcfET">')), /data-time-field/);
   assert.throws(() => statics.timeStep(mutate('\n  timeFieldAll();   //', '\n  //')), /timeFieldAll/);
-  assert.throws(() => statics.timeStep(mutate('\nconst TF_STEP = 5;', '\nconst TF_STEP = 1;')), /5분 단위/);
+  assert.throws(() => statics.timeStep(mutate('\nconst TF_STEP = 10;', '\nconst TF_STEP = 1;')), /10분 단위/);
   assert.throws(() => statics.timeStep(mutate('function qaSave(){\n  if(guardEdit()) return;', 'function qaSave(){\n  if(guardEdit()) return; if(!document.getElementById(\'quickAdd\').querySelector(\'form\') || true){ const f = document.createElement(\'form\'); f.checkValidity(); }')), /폼 검증/);
   assert.throws(() => statics.oneScreenForm(mutate('    <div class="qa-foot">\n      <button type="button" class="btn danger hidden" id="qaDel">삭제</button>', '    <div class="qa-foot">\n      <button type="button" class="qa-more" id="qaMore">옵션 더보기 ▾</button>\n      <button type="button" class="btn danger hidden" id="qaDel">삭제</button>')), /qaMore|옵션 더보기/);
   assert.throws(() => statics.oneScreenForm(mutate('<span class="qa-hint hidden" id="qaRecurHint" aria-live="polite"></span>', '<input type="number" id="qaRecurInterval"><span class="qa-hint hidden" id="qaRecurHint" aria-live="polite"></span>')), /세부 칸/);
@@ -206,7 +206,7 @@ if (!JSDOM) {
       ENT('e-time', '2026-10-15', { allDay: false, startTime: '10:00', endTime: '11:00', title: '(예시) 설계 검토' }),
       ENT('e-wk', '2026-10-05', { allDay: false, startTime: '09:30', endTime: '10:00', title: '(예시) 주간 회의', recur: { freq: 'weekly', interval: 1 } }),
       ENT('e-sep', '2026-09-29', { endDate: '2026-10-02', title: '(예시) 포팅' }),                   // 9월에서 10월로
-      ENT('e-odd', '2026-10-21', { allDay: false, startTime: '11:38', endTime: '12:07', title: '(예시) 5분 단위 아님' }),
+      ENT('e-odd', '2026-10-21', { allDay: false, startTime: '11:35', endTime: '12:07', title: '(예시) 10분 단위 아님' }),
       ENT('e-rc', '2026-10-06', { allDay: false, startTime: '14:00', endTime: '15:00', title: '(예시) 격주 점검', location: '(예시) 회의실 A', memo: '(예시) 메모',
         recur: { freq: 'weekly', interval: 2, until: '', count: 10 }, recurExcept: ['2026-10-20'] }),
       ENT('e-git', '2026-10-22', { title: '(예시) 작업일지', source: 'git', commits: [{ hash: 'abc1234', subject: '(예시) 커밋', date: '2026-10-22' }] }),
@@ -323,9 +323,17 @@ if (!JSDOM) {
         assert.ok(tr.length === 1 && tr[0].classList.contains('chip-todo') && tr[0].classList.contains('range') && /grid-column:\s*4 \/ 7/.test(tr[0].getAttribute('style')), '기간 할 일이 점선 막대(.chip-todo.range, 수~금)가 아니다');
         assert.ok(W.$('#grid .chip-bar[data-todo="t-done"]').classList.contains('done'), '완료 할 일에 완료 모양이 없다');
         assert.ok(W.$('#grid .chip-bar[data-todo="t-star"] .txt svg'), '중요 할 일에 별이 없다');
-        //  하루 시간 일정 = 색 점 + 시각 + 제목
+        //  하루 시간 일정 = 띠(왼쪽 과제 색 선 + 옅은 과제 색 바탕) + 시각 + 제목, 색 점 없음(FEEDBACK-1118 3)
         const tm = W.$('#grid .chip-bar[data-id="e-time"]');
-        assert.ok(tm.classList.contains('chip-timed') && tm.querySelector('.cdot') && tm.querySelector('.chip-t').textContent === '10:00', '하루 시간 일정이 점 + 시각 모양이 아니다');
+        assert.ok(tm.classList.contains('chip-timed') && !tm.querySelector('.cdot') && tm.querySelector('.chip-t').textContent === '10:00', '하루 시간 일정이 띠 + 시각 모양이 아니다(색 점이 남았거나 시각이 없다)');
+        const ts = tm.getAttribute('style') || '';
+        assert.ok(/border-left-color:\s*#/i.test(ts) && /background:\s*rgba\(/i.test(ts), '하루 시간 일정에 과제 색 띠(인라인 왼쪽 선과 옅은 바탕)가 없다: ' + ts);
+        //  띠 인라인 색을 CSS 가 !important 로 지우지 않는다(예전 .chip-timed 의 투명 바탕), 접기 문턱은 바깥 103(막대 칩은 자기 내용 폭 89)
+        const css = source.slice(0, source.indexOf('</style>'));
+        assert.ok(!/\.chip\.chip-timed\{[^}]*(transparent|!important)/.test(css), '.chip-timed 가 띠 색을 투명(!important)으로 덮는다');
+        assert.ok(/@container \(min-width:103px\)\{ \.chip\.chip-timed \.chip-t\{display:block\} \}/.test(css)
+          && /@container \(min-width:89px\)\{ \.chip\.chip-bar\.chip-timed \.chip-t\{display:block\} \}/.test(css)
+          && !/min-width:112px/.test(css), '시각 접기 문턱이 103(막대 칩 89)이 아니다');
         //  반복 발생: 월요일마다, 끌 수 없음
         const wk = W.$$('#grid .chip-bar[data-id="e-wk"]');
         assert.deepStrictEqual(wk.map((x) => x.dataset.occ), ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26'], '반복 발생이 다르다');
@@ -519,20 +527,20 @@ if (!JSDOM) {
         assert.strictEqual(W.ev("entryById('e-git')"), null, '옛 작업일지 기록이 state 에 남았다');
       });
     },
-    //  시각 칸(결정 7): 5분 단위가 아닌 값은 그대로 보이고 그대로 저장된다
+    //  시각 칸(결정 7): 10분 단위가 아닌 값은 그대로 보이고 그대로 저장된다
     async oddTime(source) {
       await withBoot(source, async (W) => {
         W.ev("editEntry('e-odd')");
         const s = W.$('#qaStart'), e = W.$('#qaEnd');
         assert.ok(s.__tf && e.__tf && s.type === 'text', '시각 칸이 앱 시각 칸(timeField)이 아니다');
-        assert.deepStrictEqual([s.value, e.value], ['11:38', '12:07'], '5분 단위가 아닌 값이 그대로 보이지 않는다');
+        assert.deepStrictEqual([s.value, e.value], ['11:35', '12:07'], '10분 단위가 아닌 값이 그대로 보이지 않는다');
         W.ev('qaSave()');
         const x = W.entry('e-odd');
-        assert.deepStrictEqual([x.startTime, x.endTime], ['11:38', '12:07'], '5분 단위가 아닌 값이 저장에서 바뀌었다');
+        assert.deepStrictEqual([x.startTime, x.endTime], ['11:35', '12:07'], '10분 단위가 아닌 값이 저장에서 바뀌었다');
         assert.ok(!W.ev("isOverlayOpen(document.getElementById('quickAdd'))") || W.$('#quickAdd').classList.contains('closing'), '저장이 막혀 창이 닫히지 않았다');
         //  과제 폼의 시각 칸도 같은 값을 그대로 둔다
-        const pv = W.evJSON("pcValidate({ projectUid: 'p1', title: '(예시)', startDate: '2026-10-21', endDate: '2026-10-21', startTime: '11:38', endTime: '12:07', location: '', memo: '' }, PCAL_LIMITS)");
-        assert.strictEqual(pv.ok, true, '과제 폼 검증이 5분 단위가 아닌 시각을 막는다: ' + JSON.stringify(pv));
+        const pv = W.evJSON("pcValidate({ projectUid: 'p1', title: '(예시)', startDate: '2026-10-21', endDate: '2026-10-21', startTime: '11:35', endTime: '12:07', location: '', memo: '' }, PCAL_LIMITS)");
+        assert.strictEqual(pv.ok, true, '과제 폼 검증이 10분 단위가 아닌 시각을 막는다: ' + JSON.stringify(pv));
       });
     },
     //  시각 고르기(결정 7): 앱이 만든 목록. 위젯의 type=time 은 step 을 무시했다. 직접 치기는 없다(읽기 전용 칸).
@@ -548,8 +556,8 @@ if (!JSDOM) {
         const opt = (el, c, txt) => opts(el, c).find((o) => o.textContent === txt);
         const sel = (el, c) => opts(el, c).filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.textContent);
         const act = (el) => { const a = el.getAttribute('aria-activedescendant'); return a ? w.document.getElementById(a).textContent : null; };
-        const MIN12 = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
-        //  네 칸 모두 같은 부품: 읽기 전용 combobox, 시계 단추, 창(.overlay)에 붙은 목록, 시 24개, 분 정확히 12개(5분 단위)
+        const MIN6 = Array.from({ length: 6 }, (_, i) => String(i * 10).padStart(2, '0'));
+        //  네 칸 모두 같은 부품: 읽기 전용 combobox, 시계 단추, 창(.overlay)에 붙은 목록, 시 24개, 분 정확히 6개(10분 단위)
         for (const id of TIME_IDS) {
           const el = W.$('#' + id);
           assert.ok(el && el.__tf && el.type === 'text' && el.readOnly && el.getAttribute('role') === 'combobox' && el.getAttribute('aria-haspopup') === 'listbox', `#${id} 가 읽기 전용 앱 시각 칸(combobox)이 아니다`);
@@ -559,17 +567,17 @@ if (!JSDOM) {
           assert.ok(p.parentElement.classList.contains('overlay') && !el.closest('.modal').contains(p), `#${id} 목록이 창(.overlay)에 붙지 않았다(창 본문 overflow 에 잘린다)`);
           assert.strictEqual(p.querySelectorAll('[role="listbox"]').length, 2, `#${id} 목록에 시와 분 listbox 가 없다`);
           assert.strictEqual(opts(el, 'H').length, 24, `#${id} 시 목록이 24개가 아니다`);
-          assert.deepStrictEqual(opts(el, 'M').map((o) => o.textContent), MIN12, `#${id} 분 목록이 5분 단위 12개가 아니다`);
+          assert.deepStrictEqual(opts(el, 'M').map((o) => o.textContent), MIN6, `#${id} 분 목록이 10분 단위 6개가 아니다`);
           assert.ok(opts(el, 'M').every((o) => o.getAttribute('role') === 'option'), `#${id} 분 항목이 option 이 아니다`);
           assert.ok(p.querySelector('.tf-clr'), `#${id} 목록에 지우기가 없다`);
         }
-        //  11:38: 그대로 보이고, 목록은 시 11 만 골라진 표시(분 없음)
+        //  11:35: 그대로 보이고, 목록은 시 11 만 골라진 표시(분 없음)
         W.ev("editEntry('e-odd')");
         const s = W.$('#qaStart'), e = W.$('#qaEnd');
         s.focus(); click(s);
         assert.ok(isOpen(s), '칸을 눌러도 목록이 뜨지 않는다');
-        assert.strictEqual(s.value, '11:38');
-        assert.deepStrictEqual([sel(s, 'H'), sel(s, 'M')], [['11'], []], '11:38 의 골라진 표시가 시 11, 분 없음이 아니다');
+        assert.strictEqual(s.value, '11:35');
+        assert.deepStrictEqual([sel(s, 'H'), sel(s, 'M')], [['11'], []], '11:35 의 골라진 표시가 시 11, 분 없음이 아니다');
         assert.strictEqual(act(s), '11', '키보드 자리가 지금 시(11)가 아니다');
         //  Esc 는 목록만 닫는다(창은 그대로). 한 번 더 누르면 그때 창의 Esc(맨 위 창 닫기)가 돈다
         key(s, 'Escape');
@@ -590,13 +598,13 @@ if (!JSDOM) {
         click(opt(s, 'H', '10'));
         assert.deepStrictEqual([s.value, n.input, n.change, isOpen(s)], ['10:00', 1, 1, true], '시를 고르면 HH:00, input 과 change 한 번씩, 목록은 열린 채여야 한다');
         assert.strictEqual(e.value, '11:00', '시작을 고르면 종료가 1시간 뒤로 따라오지 않는다(change 처리가 돌지 않았다)');
-        click(opt(s, 'M', '05'));
-        assert.deepStrictEqual([s.value, n.input, n.change, isOpen(s)], ['10:05', 2, 2, false], '분을 고르면 값이 정해지고 목록이 닫혀야 한다');
-        assert.strictEqual(e.value, '11:05');
-        //  시를 고르면 분은 그대로(11:38 류 포함)
-        W.ev("writeTimeIn($('#qaStart'), '11:38')");
+        click(opt(s, 'M', '10'));
+        assert.deepStrictEqual([s.value, n.input, n.change, isOpen(s)], ['10:10', 2, 2, false], '분을 고르면 값이 정해지고 목록이 닫혀야 한다');
+        assert.strictEqual(e.value, '11:10');
+        //  시를 고르면 분은 그대로(11:35 류 포함)
+        W.ev("writeTimeIn($('#qaStart'), '11:35')");
         click(s); click(opt(s, 'H', '14'));
-        assert.strictEqual(s.value, '14:38', '시를 고르면 분이 그대로여야 한다');
+        assert.strictEqual(s.value, '14:35', '시를 고르면 분이 그대로여야 한다');
         key(s, 'Escape');
         //  키보드: Alt+아래로 열고, 위아래로 한 열 안에서, 오른쪽으로 분 열, Enter 로 고른다. Space 와 Enter 도 연다
         e.focus(); key(e, 'ArrowDown', { altKey: true });
@@ -604,11 +612,11 @@ if (!JSDOM) {
         key(e, 'ArrowDown'); key(e, 'ArrowDown'); assert.strictEqual(act(e), '17');
         key(e, 'ArrowUp'); assert.strictEqual(act(e), '16');
         key(e, 'Enter');
-        assert.deepStrictEqual([e.value, isOpen(e)], ['16:38', true], 'Enter 로 시를 고르지 못했다(분은 그대로여야 한다)');
+        assert.deepStrictEqual([e.value, isOpen(e)], ['16:35', true], 'Enter 로 시를 고르지 못했다(분은 그대로여야 한다)');
         key(e, 'ArrowRight'); assert.strictEqual(act(e), '00', '오른쪽으로 분 열에 가지 않는다');
         key(e, 'ArrowDown'); key(e, 'ArrowDown'); key(e, 'ArrowDown');
         key(e, 'Enter');
-        assert.deepStrictEqual([e.value, isOpen(e)], ['16:15', false], '분 열에서 Enter 로 고르고 닫히지 않았다');
+        assert.deepStrictEqual([e.value, isOpen(e)], ['16:30', false], '분 열에서 Enter 로 고르고 닫히지 않았다');
         key(e, ' '); assert.ok(isOpen(e), 'Space 로 열리지 않는다'); key(e, 'Escape');
         key(e, 'Enter'); assert.ok(isOpen(e), 'Enter 로 열리지 않는다');
         assert.ok(e.getAttribute('aria-activedescendant') && e.getAttribute('aria-controls') === e.id + 'TfH', 'aria-activedescendant, aria-controls 가 없다');
@@ -717,8 +725,8 @@ if (!JSDOM) {
   test('R⑤: 열람 창(PEER)도 같은 주 단위 기간 막대로 그려지고 읽기 전용(draggable=false)이다', () => R.peer(src));
   test('R⑥: 한 화면 폼(일정과 할 일 칸, 옵션 더보기 없음, 저장 형식 그대로)', () => R.form(src));
   test('R⑦: 반복 세부 값 보존과 한 줄 요약, 종류를 바꾸면 기본값, 옛 작업일지 기록은 읽지 않는다', () => R.recur(src));
-  test('R⑧: 5분 단위가 아닌 시각(11:38)이 그대로 보이고 저장된다(개인 폼, 과제 폼 검증)', () => R.oddTime(src));
-  test('R⑨: 앱 시각 고르기(네 칸 같은 부품, 분 12개, 고르면 HH:MM 과 input change, 11:38 표시, Esc 는 목록만, 키보드, 지우기, 과제 폼 규칙)', () => R.picker(src));
+  test('R⑧: 10분 단위가 아닌 시각(11:35)이 그대로 보이고 저장된다(개인 폼, 과제 폼 검증)', () => R.oddTime(src));
+  test('R⑨: 앱 시각 고르기(네 칸 같은 부품, 분 6개, 고르면 HH:MM 과 input change, 11:35 표시, Esc 는 목록만, 키보드, 지우기, 과제 폼 규칙)', () => R.picker(src));
 
   test('변이R①: 할 일 막대에서 점선 표시(range)를 빼면 R① 이 잡는다', async () => {
     await assert.rejects(() => R.bars(mutate("  const edge = (it.multi ? ' range' : '') + (it.cl ? ' cl' : '') + (it.cr ? ' cr' : '');", "  const edge = (it.cl ? ' cl' : '') + (it.cr ? ' cr' : '');")), /점선/);
@@ -735,13 +743,13 @@ if (!JSDOM) {
   test('변이R⑤: 반복 세부 값을 버리면(늘 간격 1) R⑦ 이 잡는다', async () => {
     await assert.rejects(() => R.recur(mutate('  if(qaRecurOrig && qaRecurOrig.freq === f) return { freq:f, interval:qaRecurOrig.interval, until:qaRecurOrig.until, count:qaRecurOrig.count };', '')), /세부 값/);
   });
-  test('변이R⑦: 분 간격 1, Esc 가 창까지 닫기, change 를 안 보내기, 지우기 없애기를 R⑨ 가 잡는다', async () => {
-    await assert.rejects(() => R.picker(mutate('\nconst TF_STEP = 5;', '\nconst TF_STEP = 1;')), /5분 단위 12개/);
+  test('변이R⑦: 분 간격 5(예전), Esc 가 창까지 닫기, change 를 안 보내기, 지우기 없애기를 R⑨ 가 잡는다', async () => {
+    await assert.rejects(() => R.picker(mutate('\nconst TF_STEP = 10;', '\nconst TF_STEP = 5;')), /10분 단위 6개/);
     await assert.rejects(() => R.picker(mutate('    ev.preventDefault(); ev.stopImmediatePropagation();\n    tfClose(__tfOpen);', '    tfClose(__tfOpen);')), /창까지 닫았다/);
     await assert.rejects(() => R.picker(mutate("  T.el.dispatchEvent(new Event('change', { bubbles: true }));\n  if(__tfOpen === T) tfRender(T);", '  if(__tfOpen === T) tfRender(T);')), /change/);
     await assert.rejects(() => R.picker(mutate("if(t.closest && t.closest('.tf-clr')){ tfCommit(T, ''); tfClose(T); return; }", '')), /지우기/);
   });
-  test('변이R⑥: 시각을 5분 단위로 깎아 읽으면 R⑧ 이 잡는다', async () => {
-    await assert.rejects(() => R.oddTime(mutate("function readTimeIn(el){ const v = el ? String(el.value || '') : ''; return HM_RE.test(v) ? v : ''; }", "function readTimeIn(el){ const v = el ? String(el.value || '') : ''; return HM_RE.test(v) ? v.slice(0, 4) + (Number(v[4]) < 5 ? '0' : '5') : ''; }")), /저장에서 바뀌었다/);
+  test('변이R⑥: 시각을 10분 단위로 깎아 읽으면 R⑧ 이 잡는다', async () => {
+    await assert.rejects(() => R.oddTime(mutate("function readTimeIn(el){ const v = el ? String(el.value || '') : ''; return HM_RE.test(v) ? v : ''; }", "function readTimeIn(el){ const v = el ? String(el.value || '') : ''; return HM_RE.test(v) ? v.slice(0, 4) + '0' : ''; }")), /저장에서 바뀌었다/);
   });
 }

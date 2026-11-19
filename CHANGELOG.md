@@ -7,6 +7,15 @@
 
 ---
 
+## 🆕 2026-11-19, 다음 판: 사용자 피드백 묶음(docs/FEEDBACK-1118.md)
+
+DB 구조, 배포 SQL, 호스트(C#) 그대로.
+
+- 과제 고르기 상자(일정, 할 일 입력 #qaCat, 찾기 #sCatSelect, 내보내기 #expCat)를 optgroup 으로 공식 과제, 일반 과제, 기본 묶음(`catOptgroupsHtml`). 10/01 에 optgroup 을 걷은 이유(섞인 순서)는 묶음 순 고정(0.29.0)으로 사라졌다.
+- 시각 고르기 `TF_STEP` 5 에서 10. 10분 단위가 아닌 예전 값은 그대로 보이고 저장된다.
+- 하루 시간 일정 칩: 색 점 + 투명 바탕(!important)을 없애고 종일과 같은 띠. 개인 월간 막대, 열람 창 칩, 주간 과제별 줄, 과제 탭(`.pc-ev.timed`, `.pc-edot` 삭제). 시각 접기 문턱 112 에서 103(막대 칩은 자기 내용 폭이라 89). 관심 과제 시간 일정도 회색 점선 칸이 보인다(예전엔 투명이 덮었다).
+- 사람 고르기 내 부서: 즐겨찾기, 최근에 나온 팀원도 빼지 않는다(G2 중복 제거 삭제). 다시 그린 뒤 포커스는 같은 구역(data-where) 먼저.
+
 ## 🆕 2026-11-17, 다음 판(번호는 배포 때): 공용 표(dtCreate)와 코드표 폭
 
 docs/DATA-TABLE.md, 조사와 설계 docs/DATA-TABLE-RESEARCH.md. DB 구조, 배포 SQL, 호스트(C#) 그대로.
@@ -18,7 +27,7 @@ docs/DATA-TABLE.md, 조사와 설계 docs/DATA-TABLE-RESEARCH.md. DB 구조, 배
 - 시안 E(2026-11-18 사용자 확정, 토스페이먼츠 개발자센터 표와 같은 꼴): 세로선 없음(머리줄에 마우스를 올렸을 때만 끌 수 있는 경계 선), 칸 사이 24px(680 미만 12px), 흡수 열 160~340px 와 내용 폭 열, 남는 폭은 오른쪽 끝, 줄 마우스 올림 강조. 표 단위 정렬 스위치 sortable(기본 끔, 내 과제와 연결은 끔). 본문 세로선 기능(vlines) 삭제.
 - 실위젯 QA 고침: 오른쪽 맞춤 정렬 머리 마우스 올림 때 머리줄 높이 출렁임, 자리가 모자랄 때 계약기간이 먼저 잘리던 것(tightAlloc), 숨는 열 옆 경계선, 번호 열 정렬(주간보고 번호, 관리 목록 No, 관심 과제 No). 관리 목록은 정렬 중 끌기 손잡이를 흐리게 남기고 끌기는 막는다.
 - 상단바 공유 이동 줄과 과제 일정 검색(2026-11-18 사용자 확정, docs/TOPBAR-NAV-SEARCH.md). 과제 탭만, 근태 탭은 그대로.
-  - 상단바 `.nav`(#btnPrev, #btnToday, #btnNext, #btnTitle 과 #jumpMonth, #calViewSeg) DOM 하나를 개인 탭과 과제 탭이 같이 쓴다. 디스패치는 `navPrev`, `navNext`, `navToday`, `navSetView`, `navKey`, `navJumpValue`, `navJumpTo` 가 `PCAL.tab` 으로 가르고, 제목과 눌림과 ◀ ▶ 이름은 `navSync` 가 지금 탭으로 맞춘다(개인 renderGrid, 과제 pcRender). 과제 탭에서 #filterbar, #btnPeerPick 은 visibility 로 자리를 남기고 감춘다(두 탭 상단바 자리가 같게). #btnSearch 와 ⋯ 접기 규칙은 두 탭이 같다.
+  - 상단바 `.nav`(#btnPrev, #btnToday, #btnNext, #btnTitle 과 #jumpMonth, #calViewSeg) DOM 하나를 개인 탭과 과제 탭이 같이 쓴다. 디스패치는 `navPrev`, `navNext`, `navToday`, `navSetView`, `navKey`, `navJumpValue`, `navJumpTo` 가 `PCAL.tab` 으로 가르고, 제목과 눌림과 ◀ ▶ 이름은 `navSync` 가 지금 탭으로 맞춘다(개인 renderGrid, 과제 pcRender). 과제 탭에서 #filterbar 는 visibility 로 자리를 남기고 감춘다(두 탭 상단바 자리가 같게). 다른 사람 일정(#btnPeerPick)은 과제 탭에서도 보인다. #btnSearch 와 ⋯ 접기 규칙은 두 탭이 같다.
   - 과제 화면 안 `.pc-bar2`(◀ 오늘 ▶, 연월, 월간 주간)를 없애고 메모 첫 줄 표시, 확인 시각, 새로고침을 `.pc-bar1` 의 [최근 변경] 앞으로. `pcSetView` 새로, `pcKeyNav` 는 `navKey` 를 부른다.
   - 과제 일정 검색: 과제 탭의 [검색]이 #searchModal 을 과제 모드로 연다(`srchShape`, `pcsOpen`, 왼쪽 과제 고르기 칸 #sProjSelect). 300ms 쉬고 `projectCalendarSearch`, 옛 회신 버림, 반복 일정은 오늘 이후 첫 회차(`pcsGoDate`), 결과 누름은 과제 달력 이동과 상세 창(`pcsGo`).
   - 호스트 새 명령 `projectCalendarSearch`(ProjectCalendarDb.SearchAsync, 명령 열둘): 읽기 스냅샷, 읽기 판정(ReadableProjectsAsync) 다시, SELECT 만, IN 과 찾을 말과 상한은 매개변수, LIKE ESCAPE '!'(LikeContains), 반복 먼저 최신순, 200건과 truncated. DB 구조, 색인, 권한, 배포 SQL 그대로.

@@ -94,9 +94,9 @@ async function fillAndSave(v) {
     evs.forEach(e => made.push(e.uid));
     const E1 = (evs.find(e => e.title === TAG + ' 기간') || {}).uid, E2 = (evs.find(e => e.title === TAG + ' 회의') || {}).uid;
     if (!E1 || !E2) { undecide('P1 일정 uid', JSON.stringify(evs)); return; }
-    const m1 = await J(`(() => { const a = document.querySelector('#pcView .pc-ev[data-ev="${E1}"]'), b = document.querySelector('#pcView .pc-ev[data-ev="${E2}"]'); return { range: !!a && !a.classList.contains('timed'), span: a ? (+a.dataset.c1 - +a.dataset.c0) : -1, timed: !!b && b.classList.contains('timed') && !!b.querySelector('.pc-edot'), folded: !b && !!document.querySelector('#pcView .pc-more[data-more="${today}"]') }; })()`);
+    const m1 = await J(`(() => { const a = document.querySelector('#pcView .pc-ev[data-ev="${E1}"]'), b = document.querySelector('#pcView .pc-ev[data-ev="${E2}"]'); return { range: !!a && !a.classList.contains('timed'), span: a ? (+a.dataset.c1 - +a.dataset.c0) : -1, timed: !!b && b.classList.contains('timed') && !b.querySelector('.pc-edot') && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)', folded: !b && !!document.querySelector('#pcView .pc-more[data-more="${today}"]') }; })()`);
     //  창이 작으면 오늘 칸에 줄이 하나뿐이라 시간 일정이 "+n" 아래로 접힌다. 그때는 접힘 표시가 있으면 통과(목록은 P2 가 본다)
-    ok('P1 월간: 기간 일정은 막대, 시간 일정은 점과 시각(작은 창은 +n)', m1.range && (m1.timed || m1.folded), JSON.stringify(m1));
+    ok('P1 월간: 기간 일정은 막대, 시간 일정도 띠와 시각(작은 창은 +n)', m1.range && (m1.timed || m1.folded), JSON.stringify(m1));
 
     // P2 날짜 칸 → 그날 일정 목록
     const dl = await J(`(() => { const c = document.querySelector('#pcView .pc-day[data-date="${today}"]'); if(!c) return null; c.click(); const p = document.getElementById('pcPop'); return p ? { rows: [...p.querySelectorAll('.pc-dl .pc-dl-row')].map(r => r.dataset.ev), edits: p.querySelectorAll('[data-act="edit"]').length, reg: !!p.querySelector('.pc-pop-top [data-act="newOn"]'), heads: p.querySelectorAll('.pc-dl-gh').length, count: !!p.querySelector('.pc-pop-n') || /일정 [0-9]+건/.test(p.textContent) } : null; })()`);

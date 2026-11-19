@@ -625,6 +625,10 @@ async function main() {
     const qaCat = await J("[].map.call(document.querySelectorAll('#qaCat option'), function(o){ return o.value; }).filter(Boolean)");
     ok('C5 빠른 추가가 열린다', qOpen);
     ok('C5 빠른 추가 #qaCat 옵션 순서 = state.categories(선택 가능한 것)', same(qaCat, pick), JSON.stringify({ qaCat, pick }));
+    //  FEEDBACK-1118 1: 묶음 머리(optgroup)가 묶음 순서대로, 빈 묶음은 머리도 없다
+    const heads = await J("[].map.call(document.querySelectorAll('#qaCat > optgroup'), function(g){ return g.label; })");
+    const want = await J("(function(){ var o = []; state.categories.filter(isPickableCat).forEach(function(c){ var h = CAT_GROUP_HEAD[Math.min(2, catGroupRank(c))][1]; if(o[o.length - 1] !== h) o.push(h); }); return o; })()");
+    ok('C5 빠른 추가 #qaCat 묶음 머리 = 공식 과제, 일반 과제, 기본 중 있는 묶음', heads.length > 0 && same(heads, want), JSON.stringify({ heads, want }));
     await closeAll();
   }
 

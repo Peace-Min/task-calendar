@@ -10,9 +10,9 @@
 - D2. **맨 위 이동 줄은 개인 탭과 과제 탭이 하나를 공유한다(코드로 공통).** 상단바의 기존 `.nav`(#btnPrev, #btnToday, #btnNext, #btnTitle 과 #jumpMonth, #calViewSeg 의 월간/주간) DOM 그대로를 과제 탭에서도 보인다. 옮기거나 복제하지 않는다. 사용자 요구: 두 탭의 상단 위치와 마진은 1px 오차도 없이 같아야 하고, 그러려면 상단 레이아웃을 코드로 묶어야 한다.
 - D3. 단추와 키는 지금 탭의 달력으로 보낸다. 디스패치는 한 곳(`navPrev`, `navNext`, `navToday`, `navSetView`, `navKey`, `navJumpValue`, `navJumpTo`)이 `PCAL.tab` 을 보고 가른다. 개인이면 예전 그대로(stepCal, goToday, setCalView), 과제 탭이면 과제 달력(pcMove, pcToday, pcSetView, PCAL.anchor).
 - D4. 제목 글자(#btnTitle)와 [월간 | 주간] 눌림(aria-pressed), ◀ ▶ 의 이름과 title 은 지금 탭의 상태를 보인다(`navSync`, 개인은 renderGrid, 과제는 pcRender 가 부른다). 두 탭의 제목 규칙은 이미 같다("YYYY년 M월", 주간은 그 주 월요일이 든 달). 제목 최소 폭 재기(fitCalTitle)도 칸이 하나라 하나다.
-- D5. 개인 탭 전용인 [보기](#filterbar)와 다른 사람 일정(#btnPeerPick)은 과제 탭에서 **자리를 남기고 감춘다**(visibility:hidden). display 로 빼면 이동 줄이나 단추 줄의 폭이 달라져, 줄이 꺾이는 폭에서 상단바 높이가 탭마다 달라진다. #filterbar 는 이동 줄 맨 끝이라 앞 요소 x 좌표는 어느 쪽이든 같다. [검색](#btnSearch)은 과제 탭에서도 보인다.
+- D5. 개인 탭 전용인 [보기](#filterbar)는 과제 탭에서 **자리를 남기고 감춘다**(visibility:hidden). 다른 사람 일정(#btnPeerPick)은 개인 탭과 따로인 기능이라 과제 탭에서도 보이고 누를 수 있다(2026-11-18 사용자). display 로 빼면 이동 줄이나 단추 줄의 폭이 달라져, 줄이 꺾이는 폭에서 상단바 높이가 탭마다 달라진다. #filterbar 는 이동 줄 맨 끝이라 앞 요소 x 좌표는 어느 쪽이든 같다. [검색](#btnSearch)은 과제 탭에서도 보인다.
 - D6. 과제 화면 안의 이동 줄(.pc-bar2 의 ◀ 오늘 ▶, 연월, 월간/주간)은 없앤다. 남는 것(메모 첫 줄 표시, 확인 시각, 새로고침)은 .pc-bar1 의 [최근 변경], [+ 일정 등록] 앞으로 옮겨 한 줄이다. 달력이 한 줄만큼 커진다.
-- D7. 키보드: 개인과 과제 탭의 단축키 동작은 그대로다(←, →, PageUp, PageDown, Home). 과제 탭의 `pcKeyNav` 와 개인 탭 모두 `navKey` 를 거친다. 좁은 폭 상단바 접힘 규칙(⋯ 메뉴 mm-fold-*)도 두 탭이 같다(과제 탭에서 숨기던 검색 접기와 보고서 자리 규칙을 걷었다. 다른 사람 일정 접기는 지금처럼 과제 탭에서 숨김).
+- D7. 키보드: 개인과 과제 탭의 단축키 동작은 그대로다(←, →, PageUp, PageDown, Home). 과제 탭의 `pcKeyNav` 와 개인 탭 모두 `navKey` 를 거친다. 좁은 폭 상단바 접힘 규칙(⋯ 메뉴 mm-fold-*)도 두 탭이 같다(과제 탭에서 숨기던 검색 접기와 보고서 자리 규칙을 걷었다. 다른 사람 일정 접기도 과제 탭에서 보인다).
 - D8. 열람 창(PEER), 근태 창, 관리 창 동작은 그대로다(탭이 없어 늘 개인이다).
 
 ### 1.2 과제 탭 검색
@@ -101,7 +101,7 @@ header.topbar
   .actions        #btnSearch #btnPeerPick ...
 ```
 
-- CSS(과제 탭): `body.pc-on .mm-fold-pk{display:none !important}` 와 `body.pc-on #filterbar,body.pc-on #btnPeerPick{visibility:hidden}`. 예전 숨김 목록의 `.topbar .nav`, `#btnSearch`, `.mm-fold-rp`, `#btnSearchFold` 는 걷었다. 근태 탭 규칙(`body.at-on ...`)은 그대로다.
+- CSS(과제 탭): `body.pc-on #filterbar.fb-grp{visibility:hidden}` 하나. 예전 숨김 목록의 `.topbar .nav`, `#btnSearch`, `#btnPeerPick`, `.mm-fold-rp`, `.mm-fold-pk`, `#btnSearchFold` 는 걷었다. 근태 탭 규칙(`body.at-on ...`)은 그대로다.
 - 좁은 폭 규칙(≤440 보조 넷 접기, ≤549 다른 사람 일정 접기, ≤320 접기, ≤440 상단바 두 줄, 441~660 라벨 접기)은 탭과 무관하게 같다.
 
 ### 3.2 디스패치(task-calendar-prototype.html, syncCalViewSeg 바로 아래)
@@ -303,7 +303,7 @@ LIMIT @lim;                                      -- limit + 1
 
 | 위험 | 대응 |
 |---|---|
-| 두 탭 상단바 높이가 다른 폭이 남음 | #filterbar, #btnPeerPick 을 visibility 로 감춰 폭을 같게. 실위젯에서 380, 440, 520, 549, 660, 760, 1100, 1200px 에서 두 탭 상단바 높이와 #btnPrev, #btnTitle, #calViewSeg 의 x, y 를 잰다 |
+| 두 탭 상단바 높이가 다른 폭이 남음 | #filterbar 를 visibility 로 감춰 폭을 같게(#btnPeerPick 은 두 탭 모두 보여 폭이 같다). 실위젯에서 380, 440, 520, 549, 660, 760, 1100, 1200px 에서 두 탭 상단바 높이와 #btnPrev, #btnTitle, #calViewSeg 의 x, y 를 잰다 |
 | 과제 탭에서 빈 자리(#btnPeerPick 자리 40px 남짓)가 단추 줄 사이에 보임 | 픽셀 동일성을 위한 선택이다. 거슬리면 display:none 으로 바꿀 수 있지만 그러면 줄이 꺾이는 폭에서 상단바 높이가 탭마다 달라질 수 있다(1줄 CSS) |
 | 개인 달력을 다시 그리면(데이터 주입) 과제 탭 제목을 덮음 | 제목과 눌림은 navSync 가 지금 탭을 보고 맞춘다. 시험 이동R② |
 | 연월 칸이 다른 탭 달을 들고 남음 | 탭을 바꾸면 닫는다(pcSetTab) |
@@ -319,7 +319,7 @@ LIMIT @lim;                                      -- limit + 1
 
 ### 8.1 jsdom 과 정적(새 파일 `tests/topbar-nav-search.test.mjs`, 20개)
 
-- 이동S①~③: 과제 탭 숨김 규칙(이동 줄, 검색, 접기 규칙 걷음, #filterbar 와 #btnPeerPick 은 visibility), 근태 규칙 그대로, 이동 줄 DOM 하나(복제 없음), 화면 안 이동 줄 없음과 머리 줄 순서, nav* 디스패치 배선.
+- 이동S①~③: 과제 탭 숨김 규칙(이동 줄, 검색, 접기 규칙 걷음, #filterbar 는 visibility, #btnPeerPick 은 보임), 근태 규칙 그대로, 이동 줄 DOM 하나(복제 없음), 화면 안 이동 줄 없음과 머리 줄 순서, nav* 디스패치 배선.
 - 검색S④~⑦: 명령 등록(호스트, 웹, 메인 창 스위치, 따로 뜬 창 목록 밖), SQL(SELECT 만, 지운 일정 제외, IN 매개변수, 세 칸 ESCAPE, 정렬과 상한, 판정 뒤, 쓰기 없음), LikeContains 바꾸기 순서(`a%b_c!d` 가 `%a!%b!_c!!d%`), 찾을 말 검사와 상한 100(웹과 같음), 기호 규칙.
 - 변이: 숨김 규칙 되살리기, 화면 안 이동 단추, 디스패치 우회, Replace 순서 뒤집기, ESCAPE 빼기, 말을 SQL 에 붙이기, 쓰기 문장, 관리 창 목록에 넣기.
 - 이동R①~③: 같은 상단바 DOM, ▶ ◀ 오늘 [주간] 이 과제 달력만 움직이고 개인 상태는 그대로, 제목과 눌림, 같은 주의 두 탭 제목 글자가 같음, 개인 renderGrid 가 과제 제목을 덮지 않음, 단축키, 연월 바로 이동, 탭 전환 때 연월 칸 닫힘.
@@ -327,7 +327,7 @@ LIMIT @lim;                                      -- limit + 1
 
 ### 8.2 바뀐 기존 시험
 
-- `project-calendar-web.test.mjs`: 숨김 목록에서 `.topbar .nav`, `#btnSearch` 를 빼고 숨기지 않는지 보게, 화면①은 이동 줄과 검색이 보이고 #btnPeerPick, #filterbar 가 visibility 로 감춰지는지, 과제 화면 안 단추 누름(`#pcView [data-act="next"]` 등)을 상단바 단추(#btnNext, #btnCalViewWeek)로.
+- `project-calendar-web.test.mjs`: 숨김 목록에서 `.topbar .nav`, `#btnSearch` 를 빼고 숨기지 않는지 보게, 화면①은 이동 줄과 검색이 보이고 #filterbar 가 visibility 로 감춰지고 #btnPeerPick 은 보이는지, 과제 화면 안 단추 누름(`#pcView [data-act="next"]` 등)을 상단바 단추(#btnNext, #btnCalViewWeek)로.
 - `project-calendar-host.test.mjs`: 명령 열둘(COMMANDS 에 projectCalendarSearch), 요청 키 허용 목록에 q, 판정 확인 목록에 SearchAsync.
 - `pc-recur.test.mjs`: 명령 수 11 에서 12(검색은 반복과 무관한 읽기), 단추 선택자.
 - `pc-watch.test.mjs`: 읽기 판정을 쓰는 명령 셋에서 넷(SearchAsync), 호출 수 6 에서 7.

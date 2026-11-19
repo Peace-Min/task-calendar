@@ -368,20 +368,24 @@ main{flex:1;display:flex;min-height:0;position:relative}
 }
 .chip:hover{filter:brightness(.96)}
 .chip .chip-t{font-weight:600;font-size:var(--fs-micro);opacity:.75;margin-right:3px}
-/* A. 시간 일정 = 선행 색점 + 굵은 시각 + 투명 본체(종일=채운 막대와 한눈에 구분) */
-.chip.chip-timed{background:transparent !important;border-left-color:transparent !important;display:flex;align-items:center;gap:4px;padding-left:3px}
-.chip.chip-timed .cdot{width:8px;height:8px;border-radius:50%;flex:none}
+/* A. 하루 시간 일정 = 종일과 같은 띠(왼쪽 과제 색 선 + 옅은 과제 색 바탕, 인라인 style) + 굵은 시각 + 제목.
+   예전엔 색 점 + 투명 바탕(!important)이었는데 시각 일정만 띠가 빠져 보였다(FEEDBACK-1118 3). 종일과의 구분은 시각 글자가 맡는다. */
+.chip.chip-timed{display:flex;align-items:center;gap:4px}
 /* [규칙 변경] '축약 시각 항상 표시' → '제목이 굶을 때는 시각을 접는다'.
-   되돌린 이유: 실측상 380px 위젯의 셀(.chips = 37.7px)에서 색점+시각만으로 고정폭을 다 먹어
+   되돌린 이유: 실측상 380px 위젯의 셀(.chips = 37.7px)에서 시각만으로 고정폭을 다 먹어
    .ctitle이 0px가 됐다. 시각이 안 보이는 것보다 제목이 아예 안 보이는 쪽이 확실히 더 나쁘다
    (구글 캘린더 모바일 월간뷰도 같은 선택). 시각은 칩 title 툴팁·우측 패널에 그대로 남는다.
-   임계값 112px 유도(worst case): 칩 크롬 11(border-left 3 + padding 3+5)
-     + 색점 8 + gap 4 + 시각 28('23:45' 27.31) + gap 4 = 고정 55
-     + 제목 최소 57(한글 4자 48 + 말줄임 8.79) = 112.
-   '좁으면 무조건'이 아니라 '둘 다 들어가면 둘 다' — 112px 이상이면 시각을 되살린다.
+   임계값 103px 유도(worst case, 칩 바깥 폭): 칩 크롬 14(border-left 3 + padding 6+5)
+     + 시각 28('23:45' 27.31) + gap 4 = 고정 46
+     + 제목 최소 57(한글 4자 48 + 말줄임 8.79) = 103. (색 점 시절은 점 8 + gap 4 + 왼쪽 여백 3 으로 112)
+   @container 는 컨테이너의 **내용 폭**(padding, border 뺀 폭)을 잰다.
+   - 열람 창 칸별 칩(chipHtml): 컨테이너는 칸의 .chips(padding 없음)라 내용 폭 = 칩 바깥 폭. 문턱 103.
+   - 막대 칩(.chip-bar, 개인 월간과 주간 과제별 줄): 컨테이너가 칩 자신이라 내용 폭 = 바깥 폭 - 크롬 14. 같은 103 은 내용 89.
+   '좁으면 무조건'이 아니라 '둘 다 들어가면 둘 다', 문턱 이상이면 시각을 되살린다.
    기본값을 '숨김'으로 둔 건 @container 미지원 폴백이 안전한 쪽(제목 보임)이 되게 하기 위함. */
 .chip.chip-timed .chip-t{opacity:1;font-weight:600;color:var(--text);font-size:var(--fs-micro);margin-right:0;flex:none;display:none}
-@container (min-width:112px){ .chip.chip-timed .chip-t{display:block} }
+@container (min-width:103px){ .chip.chip-timed .chip-t{display:block} }
+@container (min-width:89px){ .chip.chip-bar.chip-timed .chip-t{display:block} }
 .chip.chip-timed .ctitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}  /* flex 항목 제목 말줄임(하드 클립 '깨짐' 방지) */
 /* nowrap 필수: 380px 위젯의 37.7px 셀에서 '+8개 더보기'가 3줄(47px)로 접혀
    .chips의 overflow:hidden에 잘리고, fitChips의 한 줄 가정도 깨진다. */
@@ -433,7 +437,7 @@ body.cal-week #weekdays,body.cal-week #weekdaysMine{display:none}   /* 주간 �
 .chip.chip-bar{position:relative;z-index:1;height:19px;line-height:15px;margin:0 4px;min-width:0;display:flex;align-items:center;gap:4px}
 .chip-bar .ctitle,.chip-bar .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
 .chip-bar .chip-t{flex:none}
-.chip.chip-bar.chip-timed{container-type:inline-size}   /* 시각 접기(@container 112px)를 칩 폭으로 판정한다(예전엔 칸의 .chips) */
+.chip.chip-bar.chip-timed{container-type:inline-size}   /* 시각 접기를 칩 폭으로 판정한다(예전엔 칸의 .chips). 칩 자신의 내용 폭이라 문턱 89 = 바깥 103 */
 .chip.chip-bar.chip-timed .ctitle{flex:1}
 .chip.chip-bar.cl{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0;border-left-width:0}
 .chip.chip-bar.cr{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
@@ -1841,14 +1845,12 @@ button.pl-chip.pl-mine[aria-pressed="false"]{ color:var(--muted); font-weight:50
    ★ **색 = 누구 것.** 상용 캘린더(Apple·Google)처럼 **연한 채움 + 진한 왼쪽 막대** — 남의 칩과 **같은 틀**이고
      색(--mine-*)과 진하기로만 나눈다. 점선(옛 C4.1)은 끌기 잔상·빈 자리처럼 보여 미완성으로 읽혔다(2026-10-01 사용자).
    ★ 과제 색은 여전히 쓰지 않는다 — 내 겹의 색은 과제 색과 안 부딪히는 중립 남색 한 벌이다.
-   ★ 칩·카드에 색을 박는 인라인 style 은 내 겹에는 **안 붙인다**(chipHtml). 다만 시간 칩(.chip-timed)의 기본 규칙이
-     !important 로 바탕을 비우므로 그 한 자리만 !important 로 되받는다.
+   ★ 칩·카드에 색을 박는 인라인 style 은 내 겹에는 **안 붙인다**(chipHtml). 시간 칩(.chip-timed)도 이제 같은 띠라
+     (FEEDBACK-1118 3, 예전엔 투명 !important 를 되받았다) 아래 기본 규칙 하나로 칠한다.
    ★ 토글이 꺼지면 body 의 data-peer-overlay 가 사라지고 겹이 통째로 안 보인다.
      :not() 로 '끈 상태'를 겨냥해야 렌더 없이도 즉시 반응한다(렌더는 「+N」 때문에 따로 돈다). */
 body[data-peer] .chip.chip-mine{ background:var(--mine-bg); border-left-color:var(--mine-bar); color:var(--mine-text) }
-body[data-peer] .chip.chip-mine.chip-timed{ background:var(--mine-bg) !important; border-left-color:var(--mine-bar) !important; padding-left:6px }
 body[data-peer] .chip.chip-mine .chip-t{ color:var(--mine-text) }
-body[data-peer] .chip.chip-mine .cdot{ display:none }
 /*  O3 — 한 칸 안에서 그 사람 일정 → 내 일정. 두 묶음이 다 있을 때만 사이에 아주 옅은 줄(.mine-sep)이 선다.
     .blank 는 내 기간 막대를 주 안에서 같은 줄에 세우려고 상대 묶음을 빈 칸으로 채운 날의 자리(줄은 안 그린다). */
 .mine-sep{ height:1px; flex:none; margin:1px 4px; background:var(--mine-sep); pointer-events:none }
@@ -2068,9 +2070,9 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
 .qa-one .qa-recur-lb{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
 .qa-one .qa-recur-lb #qaRecurHint{margin:0;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 시각 칸(결정 7): 한 칸에서 시와 분을 같이 고른다. 앱이 만든 고르기(timeField)다. 위젯(WebView2)의 input type=time 은 step=300 을 무시하고
-   분을 1분 단위로 다 보였다(2026-10-23 실제 앱 확인). 칸은 읽기 전용(직접 치기 없음, 글자 커서 없음) + 오른쪽 시계 단추, 목록은 시 00~23 과 분 00~55(5분 단위 12개).
+   분을 1분 단위로 다 보였다(2026-10-23 실제 앱 확인). 칸은 읽기 전용(직접 치기 없음, 글자 커서 없음) + 오른쪽 시계 단추, 목록은 시 00~23 과 분 00~50(10분 단위 6개, 5분은 촘촘해 FEEDBACK-1118 2 에서 넓힘).
    목록은 칸 아래(자리가 없으면 위)에 position:fixed 로 뜨고 창(.overlay)에 붙는다. 창 본문의 overflow 에 잘리지 않는다.
-   일정 입력과 과제 등록 폼 공통. 5분 단위가 아닌 예전 값(11:38)도 그대로 보이고 저장된다. 색은 모두 테마 토큰. */
+   일정 입력과 과제 등록 폼 공통. 10분 단위가 아닌 예전 값(11:35, 11:38)도 그대로 보이고 저장된다. 색은 모두 테마 토큰. */
 .qa-trow2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
 .tf{position:relative;display:block;min-width:0}
 .modal .tf input[type=text].tf-in{width:100%;padding-right:36px;font-variant-numeric:tabular-nums;caret-color:transparent;cursor:pointer;user-select:none}
@@ -2606,13 +2608,11 @@ body.db-locked .pc-w{opacity:.5}
 html.dark .pc-ev:hover{filter:brightness(1.15)}
 .pc-ev.cl{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0;border-left-width:0;padding-left:6px}
 .pc-ev.cr{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
-.pc-ev.timed{background:transparent;border-left-color:transparent;padding-left:3px}
-.pc-ev.timed:hover{background:var(--hover-bg);filter:none}
+/* 시간 일정도 기간 일정과 같은 띠(왼쪽 과제 색 선 + 옅은 바탕). 예전엔 색 점 + 투명 바탕이었다(FEEDBACK-1118 3) */
 .pc-ev:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;z-index:3}
 .pc-l1{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;min-width:0}
 .pc-t{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .pc-ev:not(.timed) .pc-t{font-weight:600}
-.pc-edot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
 .pc-time{font-size:var(--fs-micro);font-weight:700;flex:none}
 .pc-arrow{flex:none;color:var(--muted);font-size:var(--fs-micro)}
 .pc-span{margin-left:auto;font-size:var(--fs-micro);color:var(--muted);flex:none;padding-left:8px}
@@ -4619,7 +4619,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <h3>3. 시간 입력</h3>
         <ul>
           <li><b>종일</b> 체크 시 시간 칸이 사라지고 하루 종일 일정이 됩니다. 회의처럼 시각이 있는 일정은 종일을 <b>꺼 둡니다</b>(기본 꺼짐).</li>
-          <li>시각은 <b>한 칸</b>에서 시와 분을 함께 고릅니다. 칸이나 시계 단추를 누르면 시와 분 목록이 뜨고, 분은 <b>5분 단위</b>로 고릅니다. 비우려면 목록 아래의 [지우기]를 누릅니다. 예전에 적은 5분 단위가 아닌 시각(예: 11:38)은 그대로 보이고 그대로 저장됩니다.</li>
+          <li>시각은 <b>한 칸</b>에서 시와 분을 함께 고릅니다. 칸이나 시계 단추를 누르면 시와 분 목록이 뜨고, 분은 <b>10분 단위</b>로 고릅니다. 비우려면 목록 아래의 [지우기]를 누릅니다. 예전에 적은 10분 단위가 아닌 시각(예: 11:35)은 그대로 보이고 그대로 저장됩니다.</li>
           <li><b>시작</b>을 정하면 <b>종료</b>가 자동으로 1시간 뒤로 채워집니다. 종료를 직접 바꾸면 그 값이 유지됩니다.</li>
           <li>종료가 시작보다 빠르면 자동으로 1시간 뒤로 보정하고, 자정을 넘기면 <b>23:59</b>로 맞춥니다.</li>
         </ul>
@@ -8235,6 +8235,7 @@ function pkMatch(r, q){ return !q || [r.name, r.title, r.org, r.loginId].some(v 
 //  순수 — 보여 줄 세 묶음을 만든다(DOM·저장 무의존 → 시험이 직접 부른다).
 //    o = { favs, recents, members(null = 명부 아직/실패), q, me, viewing(지금 보는 login_id | '') }
 //  ★ 같은 사람은 한 줄만: 즐겨찾기 > 최근 > 검색 결과 순으로 먼저 나온 곳에만 둔다(K7 「두 줄 금지」를 결과까지 넓혔다).
+//    내 부서 묶음만 예외다. 늘 직속 전원이다(FEEDBACK-1118 4, 팀원이 최근에 봤다고 팀 목록에서 사라지면 안 된다).
 //  ★ 검색어가 있으면 즐겨찾기·최근도 그 검색어로 거른다 — Enter(첫 행 열기)가 늘 「가장 맞는 사람」을 향하게.
 //  ★ 명부를 읽었는데 없는 사람 = gone(「명부에 없음」 · 회색 · ✕). 명부를 **못** 읽었으면 저장된 이름으로 누를 수 있게 둔다(K3).
 function pkModel(o){
@@ -8272,7 +8273,8 @@ function pkModel(o){
     results = all.slice(0, PK_RESULT_MAX); more = all.length - results.length;
   }
   //  G2 — 내 부서(검색어가 없을 때만): o.myUnit 에 직속한 사람(본인 포함, 명부 순서 그대로).
-  //    mineCount = 그 조직 직속 인원(머리말 N명, 본인 포함, 위에 이미 나온 사람도 센다). mine = 그중 즐겨찾기/최근에 아직 안 나온 사람.
+  //    mineCount = 그 조직 직속 인원(머리말 N명, 본인 포함). mine = 그 전원. 즐겨찾기, 최근에 나온 사람도 빼지 않는다
+  //    (FEEDBACK-1118 4, 예전 G2 는 뺐다). 그래서 줄 수 = mineCount 다.
   //    ★ o.myUnit 은 부르는 쪽이 트리에 있는 조직일 때만 준다(G9, 없거나 모르는 조직이면 '' 이 되어 묶음 자체가 없다).
   let mine = [], mineCount = 0;
   const myUnit = String(o.myUnit || '');
@@ -8280,7 +8282,6 @@ function pkModel(o){
     for(const [id, m] of byId){
       if(String(m.orgUnit || '') !== myUnit) continue;
       mineCount++;
-      if(shown.has(id)) continue;      // G2 — 즐겨찾기·최근에 이미 나온 사람은 다시 안 그린다(같은 사람 두 줄 금지)
       mine.push(row(id, ''));
     }
   }
@@ -8345,12 +8346,14 @@ function pkDirRow(m, favIds, viewing, me){
 //  한 행 — [이름, 직급 / 조직 (꼬리표)] + 오른쪽 ☆/★(aria-pressed) 및 ✕(최근 본 사람, 명부에 없음).
 //  ★ 행 안에 버튼을 또 넣지 않는다(무효 마크업), 여는 버튼과 ☆, ✕ 버튼을 형제로 두고 .pk-row 가 한 줄로 묶는다(.mba-line 과 같은 관례).
 //  ★ 누를 수 없는 행도 <button aria-disabled="true"> 다, 포커스와 화면낭독기로 왜 안 되는지를 읽을 수 있게(disabled 면 건너뛴다).
-function pkRowEl(r, kind){
+//  where = 구역(Fav, Recent, Result, Mine). 같은 사람이 즐겨찾기와 내 부서에 둘 다 있을 수 있어 다시 그린 뒤 포커스를 구역으로 가린다(pkRender).
+function pkRowEl(r, kind, where){
   const row = document.createElement('div');
   row.className = 'pk-row';
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'pk-open';
   b.dataset.act = 'open'; b.dataset.login = r.loginId; b.dataset.name = r.name;
+  if(where) b.dataset.where = where;
   const off = r.isMe || r.gone || !r.canView || r.viewing;
   if(off) b.setAttribute('aria-disabled', 'true');
   b.title = r.isMe ? '나 자신입니다'
@@ -8370,6 +8373,7 @@ function pkRowEl(r, kind){
   const mkDel = () => {
     const x = document.createElement('button');
     x.type = 'button'; x.className = 'pk-del'; x.dataset.act = 'forget'; x.dataset.kind = kind; x.dataset.login = r.loginId;
+    if(where) x.dataset.where = where;
     x.textContent = '✕'; x.title = '목록에서 지우기';
     x.setAttribute('aria-label', '목록에서 지우기: ' + (r.name || r.loginId));
     return x;
@@ -8381,6 +8385,7 @@ function pkRowEl(r, kind){
   }else{
     const s = document.createElement('button');
     s.type = 'button'; s.className = 'pk-star'; s.dataset.act = 'star'; s.dataset.login = r.loginId; s.dataset.name = r.name;
+    if(where) s.dataset.where = where;
     s.setAttribute('aria-pressed', r.fav ? 'true' : 'false');
     s.textContent = r.fav ? '★' : '☆';
     s.title = r.fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 추가';
@@ -8426,7 +8431,7 @@ function pkSection(body, title, rows, kind){
   }
   const g = document.createElement('div'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', title.replace(/^★\s*/, ''));
   g.dataset.sec = kind || 'Result';
-  for(const r of rows) g.appendChild(pkRowEl(r, kind));
+  for(const r of rows) g.appendChild(pkRowEl(r, kind, g.dataset.sec));
   body.appendChild(h); body.appendChild(g);
 }
 //  K3 — 「명부를 불러오지 못했습니다 · 다시 시도」 한 줄(「사람」 탭 · 「조직도」 탭이 같은 문구·버튼을 쓴다 — G9).
@@ -8465,7 +8470,7 @@ function pkSyncTabs(pop, searching){
   const body = pop.querySelector('.pk-body');
   if(body) body.setAttribute('aria-labelledby', __pk.tab === 'org' ? 'pkTabOrg' : 'pkTabPeople');
 }
-//  G2 — 「내 부서 · <조직명> N명 ····· 조직도에서 다른 부서 ›」 + 직속 사람(즐겨찾기·최근에 이미 나온 사람 제외).
+//  G2 — 「내 부서 · <조직명> N명 ····· 조직도에서 다른 부서 ›」 + 직속 전원(즐겨찾기, 최근에 있어도 그대로, FEEDBACK-1118 4).
 function pkMineSection(body, md, unit){
   const h = document.createElement('div'); h.className = 'pk-sec-h pk-sec-x';
   const t = document.createElement('span'); t.textContent = '내 부서: ' + unit; h.appendChild(t);
@@ -8478,7 +8483,7 @@ function pkMineSection(body, md, unit){
   if(md.mine.length){
     const g = document.createElement('div'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', '내 부서: ' + unit);
     g.dataset.sec = 'Mine';
-    for(const r of md.mine) g.appendChild(pkRowEl(r, null));
+    for(const r of md.mine) g.appendChild(pkRowEl(r, null, 'Mine'));
     body.appendChild(g);
   }else if(!md.mineCount){
     body.appendChild(pkNote('내 부서에 다른 사람이 없습니다'));
@@ -8643,7 +8648,8 @@ function pkFocusTarget(pop, hint){
 function pkRender(){
   const pop = document.getElementById('peerPicker'); if(!pop || !__pk) return;
   const body = pop.querySelector('.pk-body'), inp = pop.querySelector('.pk-search');
-  //  다시 그려도 포커스는 **같은 사람의 같은 버튼**으로 돌려준다(☆ 를 누르면 그 사람이 「최근」에서 「즐겨찾기」로 옮겨 간다).
+  //  다시 그려도 포커스는 **같은 사람의 같은 버튼**으로 돌려준다. 같은 구역(data-where)이 먼저다(내 부서의 ☆ 를 누르면 ★ 로 바뀐
+  //  내 부서 줄에 남는다, FEEDBACK-1118 4). 그 구역에 없으면 그 사람의 첫 단추(최근에서 ☆ 를 누르면 즐겨찾기로 옮겨 간다).
   //  ★ 조직 버튼(트리 · 경로 · 하위 조직)은 data-unit + data-where 로 가린다(같은 조직이 트리와 목록에 둘 다 있다).
   const ae = document.activeElement;
   const keep = (ae && body.contains(ae) && ae.dataset)
@@ -8695,8 +8701,11 @@ function pkRender(){
   const hint = __pk.focus; __pk.focus = null;
   let target = null;
   if(hint) target = pkFocusTarget(pop, hint);
-  else if(keep) target = [...body.querySelectorAll('[data-act]')].find(el => el.dataset.act === keep.act &&
-      (el.dataset.login || el.dataset.unit || '') === keep.id && (el.dataset.where || '') === keep.where) || inp;
+  else if(keep){
+    const same = [...body.querySelectorAll('[data-act]')].filter(el => el.dataset.act === keep.act && (el.dataset.login || el.dataset.unit || '') === keep.id);
+    //  조직 버튼(data-unit)은 구역이 꼭 맞아야 한다. 사람 단추(data-login)는 구역이 사라지면(최근 → 즐겨찾기) 첫 자리로.
+    target = same.find(el => (el.dataset.where || '') === keep.where) || same.find(el => el.dataset.login) || inp;
+  }
   if(target){
     if(target.classList && target.classList.contains('pk-node')){
       for(const b of target.parentElement.querySelectorAll('.pk-node')) b.tabIndex = (b === target) ? 0 : -1;
@@ -11789,10 +11798,9 @@ function chipHtml(item){
   const occDate = item.occ ? item.occ._occStart : e.date;
   const kind = e.recur ? 'recur' : ((e.endDate && e.endDate > e.date) ? 'range' : 'simple');
   const span = (e.endDate && e.endDate > e.date) ? `, ${e.date}~${e.endDate}` : '';
-  // A. 단일일 시간 일정 = 선행 색점 + 굵은 시각(종일 막대와 한눈에 구분). 기간/반복은 기존 막대 유지.
+  // A. 단일일 시간 일정 = 띠 + 굵은 축약 시각 + 제목(FEEDBACK-1118 3, 색 점 없음). 종일과의 구분은 시각 글자가 맡는다.
   const timed = (!!time && seg === 'single');
   const mine = !!e._mine;
-  const dot = (timed && !mine) ? `<span class="cdot" style="background:${col}"></span>` : '';   // 내 시간 칩은 점 대신 왼쪽 막대(O2)
   const tdisp = timed ? chipTimeShort(e) : time;   // 시간 칩은 축약 시각(9시), 그 외는 기존
   //  ★ 내 겹은 chip-mine 으로 구분한다 — 색은 CSS 의 --mine-* 토큰(연한 채움 + 진한 왼쪽 막대, O2).
   //    과제 색을 쓰지 않는 이유: 어떤 상대 과제 색과도 부딪히면 안 되기 때문이다. 그래서 과제 색 인라인 style 도 안 붙인다.
@@ -11801,7 +11809,7 @@ function chipHtml(item){
   const colorStyle = mine ? '' : ` style="border-left-color:${col};background:${tint(col, seg !== 'single' ? 0.2 : undefined)}"`;
   return `<div class="chip${timed?' chip-timed':''}${mine?' chip-mine':''}${rangeCls}" draggable="${(PEER||mine||kind==='recur')?'false':'true'}"
     data-id="${esc(e.id)}" data-occ="${esc(occDate)}" data-kind="${kind}"${colorStyle}
-    title="${mine?'내 일정, ':''}${time?esc(time)+' ':''}${esc(e.title)}${c?', '+esc(c.name):''}${span}${e.recur?', '+esc(recurLabel(e)):''}">${aL}${dot}${tdisp?`<span class="chip-t">${esc(tdisp)}</span>`:''}${timed?`<span class="ctitle">${label}</span>`:label}${aR}</div>`;
+    title="${mine?'내 일정, ':''}${time?esc(time)+' ':''}${esc(e.title)}${c?', '+esc(c.name):''}${span}${e.recur?', '+esc(recurLabel(e)):''}">${aL}${tdisp?`<span class="chip-t">${esc(tdisp)}</span>`:''}${timed?`<span class="ctitle">${label}</span>`:label}${aR}</div>`;
 }
 // 할 일 칩(그리드) — 일정 막대와 구분: 초록 계열 + 체크 글리프, 제목
 function todoChipHtml(item){
@@ -12252,13 +12260,12 @@ function barChipHtml(it, pos){
   const e = x.occ, c = catById(e.categoryId), col = validColor(c && c.color);
   const kind = e.recur ? 'recur' : ((e.endDate && e.endDate > e.date) ? 'range' : 'simple');
   const time = chipTime(e);
-  const timed = (!!time && !it.multi);   // 하루 시간 일정 = 색 점 + 시각 + 제목(지금과 같은 모양)
+  const timed = (!!time && !it.multi);   // 하루 시간 일정 = 띠 + 축약 시각 + 제목(FEEDBACK-1118 3, 색 점 없음)
   const mine = !!e._mine;
-  const dot = (timed && !mine) ? `<span class="cdot" style="background:${col}"></span>` : '';   // 내 시간 칩은 점 대신 왼쪽 막대(O2)
   const label = `${e.recur ? ICON.repeat : ''}${esc(e.title)}`;
   const span = (e.endDate && e.endDate > e.date) ? `, ${e.date}~${e.endDate}` : '';
   const inner = timed
-    ? `${dot}<span class="chip-t">${esc(chipTimeShort(e))}</span><span class="ctitle">${label}</span>`
+    ? `<span class="chip-t">${esc(chipTimeShort(e))}</span><span class="ctitle">${label}</span>`
     : `${aL}${time ? `<span class="chip-t">${esc(time)}</span>` : ''}<span class="ctitle">${label}</span>${spanTxt}${aR}`;
   //  ★ O2: 내 겹(mine)은 과제 색 인라인 style 을 안 붙인다(CSS 의 --mine-* 토큰이 칠한다).
   const styleGeo = mine ? geo : geo.replace('style="', `style="border-left-color:${col};background:${tint(col, it.multi ? 0.2 : undefined)};`);
@@ -13793,17 +13800,28 @@ function setupModalA11y(){
 }
 
 /* ---------- 기록 모달 ---------- */
-// 피커는 '단일 목록'을 **실제 순서 그대로** 한 줄로 낸다(docs/CATEGORY-ORDER.md R4 — 2026-10-01).
-//   ★ 예전엔 공식/개인 optgroup 으로 나눴다 — 그러면 공식이 앞으로 몰려 「과제 관리」·보고서 순서와 갈린다.
-//     optgroup 은 섞인 순서를 표현할 수 없으므로(그룹 = 연속 구간) 그룹을 걷었다.
+// 피커는 '단일 목록'을 **실제 순서 그대로** 낸다(docs/CATEGORY-ORDER.md R4).
+//   배열이 늘 묶음 순(catGroupNormalize)이라 묶음은 연속 구간이다. 그래서 묶음마다 optgroup 머리를 단다(FEEDBACK-1118 1).
+//   예전(10/01)엔 섞인 순서를 optgroup 으로 못 그려 머리를 걷었다. 지금은 순서가 묶음과 같아 갈리지 않는다.
 // dbGone(삭제된 DB 과제)은 새 선택 목록에서 제외되지만, 이미 태그된 일정의 라벨은 catById로 해석돼 안깨진다.
 // ★ 기록 폼(#qaCat)에는 빈 선택지가 없다(DEFAULT-TASKS §4.2, 2026-10-07). '과제 없음' 상태가 앱에서 사라졌다.
 //   placeholder 는 검색 창 과제별 탭의 "과제를 선택하세요" 처럼 **아직 안 고른 자리표시**에만 쓴다(값으로 저장되는 선택지가 아니다).
+//   자리표시는 묶음 밖 맨 위, ensureCatOption 의 보존 옵션은 묶음 밖 맨 아래(appendChild)다.
 function fillCatSelect(sel, placeholder){
   const head = placeholder ? `<option value="">${esc(placeholder)}</option>` : '';
-  // 부제(발주처·구분) 없음 — 편입분은 name·color만 갖는다(상세 메타는 온라인 카탈로그 화면에서 본다).
-  const opts = state.categories.filter(isPickableCat).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-  sel.innerHTML = head + opts;
+  sel.innerHTML = head + catOptgroupsHtml(state.categories.filter(isPickableCat));
+}
+//  기본 선택 상자 옵션을 묶음 머리(공식 과제, 일반 과제, 기본)로 나눈다. 휴가와 기타는 한 묶음, 빈 묶음은 머리도 없다.
+//  cats 는 이미 묶음 순이어야 한다(state.categories 의 부분 목록). 과제 고르기 상자와 내보내기(#expCat)가 같이 쓴다.
+function catOptgroupsHtml(cats){
+  // 부제(발주처·구분) 없음, 편입분은 name·color만 갖는다(상세 메타는 온라인 카탈로그 화면에서 본다).
+  let out = '', cur = -1;
+  for(const c of cats){
+    const g = Math.min(2, catGroupRank(c));
+    if(g !== cur){ out += (cur < 0 ? '' : '</optgroup>') + `<optgroup label="${esc(CAT_GROUP_HEAD[g][1])}">`; cur = g; }
+    out += `<option value="${esc(c.id)}">${esc(c.name)}</option>`;
+  }
+  return cur < 0 ? out : out + '</optgroup>';
 }
 // 과제 선택 상자의 값 정하기(DEFAULT-TASKS §4.2). id 가 있으면 그 과제(목록에 없으면 ensureCatOption 처럼 보존 옵션을 넣어
 // "(알 수 없는 과제)" 로 보여 준다. 조용히 다른 과제로 바뀌지 않게), 없으면 **기타**. 새 기록의 기본값도 이 함수가 정한다.
@@ -18541,12 +18559,7 @@ function openExportModal(){
   if(run) run.style.display = block ? 'none' : '';   // disabled는 아래 setExportBusy 뒤에(그쪽이 덮어쓴다)
   const sel = $('#expCat');
   if(sel){
-    sel.innerHTML = '';
-    for(const c of state.categories){
-      const opt = document.createElement('option');
-      opt.value = c.id; opt.textContent = c.name;
-      sel.appendChild(opt);
-    }
+    sel.innerHTML = catOptgroupsHtml(state.categories);   // 과제 고르기 상자와 같은 묶음 머리
     if(state.categories.length) sel.value = state.categories[0].id;   // 첫 과제 기본 선택
   }
   const today = todayYmd();
@@ -19789,21 +19802,21 @@ function editEntry(id){
   const e = entryById(id);
   if(e) openQuickAdd(null, 'event', id);
 }
-/* ---------- 시각 칸(결정 7): 한 칸에서 시와 분을 같이 고른다. 분 목록은 5분 단위다.
-   한 화면 폼과 과제 등록 폼이 같은 칸(timeField)을 쓴다. 5분 단위가 아닌 예전 값(11:38)은 그대로 보이고 그대로 저장된다.
+/* ---------- 시각 칸(결정 7): 한 칸에서 시와 분을 같이 고른다. 분 목록은 10분 단위다(FEEDBACK-1118 2, 처음엔 5분).
+   한 화면 폼과 과제 등록 폼이 같은 칸(timeField)을 쓴다. 10분 단위가 아닌 예전 값(11:35, 11:38)은 그대로 보이고 그대로 저장된다.
    ★ 처음엔 <input type="time" step="300"> 이었는데 위젯(WebView2)의 시각 고르기는 step 을 무시하고 분을 1분 단위로 다 보였다
      (2026-10-23 실제 앱 확인). 그래서 고르기 목록은 앱이 만든다(계획 §4 의 대안 그대로).
    ★ 직접 치기는 없다(2026-10-23 사용자 결정). 칸은 읽기 전용 글자 칸이고(글자 커서 없음) 24시간 'HH:MM' 으로 보인다.
    값 약속은 예전 그대로다: .value 는 'HH:MM' 또는 ''. 저장, 검증, readTimeIn, writeTimeIn 이 그대로 돈다.
-   - 칸이나 시계 단추를 누르면, 또는 Enter, Space, Alt+아래, 아래 로 목록이 뜬다. 시 00~23, 분 00, 05, ..., 55(12개).
-     지금 값이 골라진 표시이고 보이는 자리로 굴러 있다. 11:38 이면 시 11 만 골라진 표시이고 분은 골라진 것이 없다.
+   - 칸이나 시계 단추를 누르면, 또는 Enter, Space, Alt+아래, 아래 로 목록이 뜬다. 시 00~23, 분 00, 10, ..., 50(6개).
+     지금 값이 골라진 표시이고 보이는 자리로 굴러 있다. 11:35 면 시 11 만 골라진 표시이고 분은 골라진 것이 없다.
      시를 고르면 분은 그대로(비었으면 00), 분을 고르면 값이 정해지고 목록이 닫힌다. 빈 칸에서 분부터 고르면 시는 키보드 자리의 시(처음엔 09).
    - 비우기: 목록 아래의 작은 [지우기], 또는 칸에서 Delete, Backspace. 시각은 선택 칸이다(개인 일정은 시각 없이도, 과제 폼은 둘 다 또는 둘 다 비움).
    - 키보드: 위아래 = 한 열 안에서 이동, 왼쪽 오른쪽 = 시 열과 분 열, Enter 나 Space = 고르기, Esc = 목록만 닫기(창은 그대로), Tab = 닫고 다음 칸.
    - 바깥을 누르거나 칸을 떠나면 닫힌다. 창을 닫아도 닫힌다(closeOverlay).
    - 값이 바뀌면 칸에 input, change 를 보낸다(시작을 바꾸면 종료 +1시간, 과제 폼 안내 같은 기존 처리가 그대로 돈다). */
 const HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const TF_STEP = 5;   // 분 목록 간격(분)
+const TF_STEP = 10;   // 분 목록 간격(분). 60 의 약수여야 한다
 const TF_EMPTY_HOUR = 9;   // 빈 칸에서 목록을 열 때 시 열의 키보드 자리
 let __tfOpen = null;   // 지금 열린 시각 목록(한 번에 하나)
 const TF_CLOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/></svg>';
@@ -19843,7 +19856,7 @@ function timeField(el){
   });
   return T;
 }
-function tfSelIdx(T){   // 지금 값의 [시 자리, 분 자리]. 5분 단위가 아닌 분(11:38)은 분 자리 -1
+function tfSelIdx(T){   // 지금 값의 [시 자리, 분 자리]. 10분 단위가 아닌 분(11:35)은 분 자리 -1
   const v = String(T.el.value || '');
   if(!HM_RE.test(v)) return [-1, -1];
   const h = +v.slice(0, 2), m = +v.slice(3);
@@ -25998,7 +26011,7 @@ function pcEvHtml(it, mode, style){
   const data = 'data-ev="' + esc(e.eventUid) + '"' + (e.occDate ? ' data-occ="' + e.occDate + '"' : '') + ' data-c0="' + it.c0 + '" data-c1="' + it.c1 + '"';
   const rp = e.recurFreq ? ICON.repeat : '';   // 반복 표시(개인 칩과 같다)
   if(mode === 'w'){
-    const l1 = timed ? '<span class="pc-edot"></span><span class="pc-time">' + esc(e.startTime) + '</span>' + rp + mi
+    const l1 = timed ? '<span class="pc-time">' + esc(e.startTime) + '</span>' + rp + mi
       : (it.cl ? '<span class="pc-arrow" aria-hidden="true">◂</span>' : '') + rp + '<span class="pc-t">' + esc(e.title) + '</span>' + mi + (it.cr ? '<span class="pc-arrow" aria-hidden="true" style="margin-left:auto">▸</span>' : '');
     const l2 = '<span class="pc-l2">' + (PCAL.memoLine && m1 ? esc(m1) : '') + '</span>';
     const l1b = timed ? '<span class="pc-l1b pc-t">' + esc(e.title) + '</span>' : '';
@@ -26007,7 +26020,7 @@ function pcEvHtml(it, mode, style){
   const mline = (PCAL.memoLine && m1) ? '<span class="pc-mline">' + esc(m1) + '</span>' : '';
   const span = (!timed && it.c1 - it.c0 >= 2) ? '<span class="pc-span">' + esc(fmtShort(e.startDate) + ' ~ ' + fmtShort(e.endDate)) + '</span>' : '';
   const inner = timed
-    ? '<span class="pc-edot"></span><span class="pc-time">' + esc(e.startTime) + '</span>' + rp + '<span class="pc-t">' + esc(e.title) + '</span>' + mline + mi
+    ? '<span class="pc-time">' + esc(e.startTime) + '</span>' + rp + '<span class="pc-t">' + esc(e.title) + '</span>' + mline + mi
     : (it.cl ? '<span class="pc-arrow" aria-hidden="true">◂</span>' : '') + rp + '<span class="pc-t">' + esc(e.title) + '</span>' + mline + mi + span
       + (it.cr ? '<span class="pc-arrow" aria-hidden="true" style="margin-left:' + (span ? '4px' : 'auto') + '">▸</span>' : '');
   return '<button type="button" class="' + cls + '" ' + data + ' style="' + st + '" aria-label="' + esc(aria) + '"><span class="pc-l1">' + inner + '</span></button>';

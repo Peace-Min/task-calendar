@@ -59,10 +59,10 @@ test('(정적) R1/O2: 내 칩·카드는 연한 채움(--mine-bg) + 진한 왼�
     assert.match(r.body, /border-left-color:\s*var\(--mine-bar\)/, `내 ${nm} 왼쪽 막대가 --mine-bar 가 아니다: ${r.body}`);
     assert.ok(!/#[0-9a-f]{3,8}/i.test(r.body), `내 ${nm} 규칙에 hex 가 박혀 있다(토큰으로): ${r.body}`);
   }
-  // 시간 칩은 기본 규칙(.chip-timed)이 바탕을 !important 로 비운다 — 내 시간 칩도 채움이 이겨야 한다.
-  const timed = rules.find(r => r.sel === 'body[data-peer] .chip.chip-mine.chip-timed');
-  assert.ok(timed && /background:\s*var\(--mine-bg\)\s*!important/.test(timed.body),
-    '내 시간 칩이 .chip-timed 의 투명 바탕(!important)에 진다 — 시간 일정만 빈 상자로 남는다');
+  // 시간 칩도 띠다(FEEDBACK-1118 3). 기본 규칙(.chip-timed)이 바탕을 비우지 않으므로 내 시간 칩도 위 기본 규칙 하나로 칠해진다.
+  const base = rules.find(r => /(^|\s)\.chip\.chip-timed$/.test(r.sel));
+  assert.ok(base && !/transparent|!important/.test(base.body), '.chip-timed 가 바탕이나 왼쪽 선을 비운다(시간 일정만 빈 상자로 남는다): ' + (base && base.body));
+  assert.ok(!rules.some(r => /\.cdot/.test(r.sel)), '시간 칩 색 점(.cdot) 규칙이 남아 있다');
 });
 
 // 토큰 블록(정의처) — app-context 의 HEX 래칫이 제외하는 바로 그 자리들이다.

@@ -2,13 +2,13 @@
  *  tests/loop-personal-improve.mjs: 개인 탭 개선 실 위젯 확인 (docs/PERSONAL-IMPROVE-PLAN.md 결정 1~10)
  * ----------------------------------------------------------------------------
  *  디버그 위젯(TC_DEBUG_PORT=9222)에 붙어 zz 기록(여러 날 일정, 여러 날 할 일, 시간 일정)을 앱 경로(save, addTodo)로 만들고
- *    L1 월간 막대가 그려지는지(주 경계에서 나뉨, ◂ ▸ 표시 자리, 할 일 점선, 시간 일정 점),
+ *    L1 월간 막대가 그려지는지(주 경계에서 나뉨, ◂ ▸ 표시 자리, 할 일 점선, 시간 일정 띠, FEEDBACK-1118 3),
  *    L2 막대의 그 날 칸 가운데를 누르면 그 날짜가 골라지는지(시작일이 아니라),
  *    L3 진짜 DragEvent(DataTransfer)로 막대의 한 날을 잡아 다른 칸에 놓으면 (놓은 날 - 잡은 날)만큼 옮겨지고(길이 유지) 저장되는지
  *       (서버에서 다시 읽어 확인),
- *    L4 한 화면 폼이 모든 칸을 처음부터 보이는지(옵션 더보기 없음), 시각 칸이 앱 시각 칸(읽기 전용, timeField)이고 5분 단위가 아닌 값(11:38)이
+ *    L4 한 화면 폼이 모든 칸을 처음부터 보이는지(옵션 더보기 없음), 시각 칸이 앱 시각 칸(읽기 전용, timeField)이고 10분 단위가 아닌 값(11:35)이
  *       그대로 보이고 저장되는지,
- *    L5 시각 고르기를 진짜 마우스 누름(CDP Input.dispatchMouseEvent)으로 열어 분 항목이 12개인지 세고, 10 시와 05 분을 눌러 칸이 10:05 인지,
+ *    L5 시각 고르기를 진짜 마우스 누름(CDP Input.dispatchMouseEvent)으로 열어 분 항목이 6개(10분 단위, FEEDBACK-1118 2)인지 세고, 10 시와 10 분을 눌러 칸이 10:10 인지,
  *  를 본다. 영속과 정리는 앱을 거친다(DB 직접 접속 없음). 끝나면 zz 기록을 지우고 서버에서 0건인지 다시 읽어 본다.
  *  ★ 위젯(WebView2)의 input type=time 은 step=300 을 무시하고 분을 1분 단위로 다 보였다(2026-10-23). 그래서 앱이 만든 고르기를 쓰고 L5 가 진짜 누름으로 본다.
  *  실행: node tests/loop-personal-improve.mjs [--port=9222] [--seed=N]
@@ -73,7 +73,7 @@ const D = { evS: '2026-12-07', evE: '2026-12-15', tdS: '2026-12-16', tdE: '2026-
     const made = await J(`(() => {
       const cat = (state.categories.find(c => isPickableCat(c)) || state.categories[0] || {}).id || null;
       const e1 = addEntry({ date:'${D.evS}', endDate:'${D.evE}', allDay:true, startTime:'', endTime:'', title:${JSON.stringify(TAG + ' 기간 일정')}, memo:'', location:'', categoryId:cat, recur:null });
-      const e2 = addEntry({ date:'${D.tm}', allDay:false, startTime:'11:38', endTime:'12:07', title:${JSON.stringify(TAG + ' 시간 일정')}, memo:'', location:'', categoryId:cat, recur:null });
+      const e2 = addEntry({ date:'${D.tm}', allDay:false, startTime:'11:35', endTime:'12:07', title:${JSON.stringify(TAG + ' 시간 일정')}, memo:'', location:'', categoryId:cat, recur:null });
       const t = addTodo(${JSON.stringify(TAG + ' 기간 할 일')}, { categoryId:cat, due:'${D.tdS}', endDate:'${D.tdE}', prio:'high', note:'' });
       return { e1: e1 && e1.id, e2: e2 && e2.id, t: t && t.id };
     })()`);
@@ -91,13 +91,16 @@ const D = { evS: '2026-12-07', evE: '2026-12-15', tdS: '2026-12-16', tdE: '2026-
       const cellW = Math.round((g.querySelector('.cell[data-date="${D.evS}"]') || g).getBoundingClientRect().width);
       return { bars: g.classList.contains('bars'), inCell: g.querySelectorAll('.cell .chip').length, segs, cellW,
         todo: td ? { range: td.classList.contains('range'), todo: td.classList.contains('chip-todo'), dashed: getComputedStyle(td).borderTopStyle, star: !!td.querySelector('.txt svg') } : null,
-        timed: tm ? { timed: tm.classList.contains('chip-timed'), dot: !!tm.querySelector('.cdot'), t: (tm.querySelector('.chip-t') || {}).textContent } : null };
+        timed: tm ? { timed: tm.classList.contains('chip-timed'), dot: !!tm.querySelector('.cdot'), t: (tm.querySelector('.chip-t') || {}).textContent,
+          bg: getComputedStyle(tm).backgroundColor, bl: getComputedStyle(tm).borderLeftColor, blw: getComputedStyle(tm).borderLeftWidth } : null };
     })()`);
     ok('L1 내 창 달력이 막대 달력(.bars)이고 칸 안 칩이 없다', l1.bars && l1.inCell === 0, JSON.stringify({ bars: l1.bars, inCell: l1.inCell }));
     ok('L1 12/7~12/15 막대가 주 경계에서 둘로 나뉜다(앞 조각 cr, 뒤 조각 cl)', l1.segs.length === 2 && l1.segs[0].cr && !l1.segs[0].cl && l1.segs[1].cl && !l1.segs[1].cr && l1.segs[0].c0 === 1 && l1.segs[0].c1 === 6 && l1.segs[1].c1 === 2, JSON.stringify(l1.segs));
     ok('L1 앞 조각이 여러 칸을 가로지른다(폭 > 칸 5개)', l1.segs.length === 2 && l1.segs[0].w > l1.cellW * 5, JSON.stringify({ w: l1.segs[0] && l1.segs[0].w, cellW: l1.cellW }));
     ok('L1 기간 할 일은 점선 막대, 중요 별', !!l1.todo && l1.todo.range && l1.todo.todo && l1.todo.dashed === 'dashed' && l1.todo.star, JSON.stringify(l1.todo));
-    ok('L1 하루 시간 일정은 점 + 시각', !!l1.timed && l1.timed.timed && l1.timed.dot && l1.timed.t === '11:38', JSON.stringify(l1.timed));
+    //  FEEDBACK-1118 3: 시각 일정도 종일과 같은 띠(과제 색 왼쪽 선 + 옅은 바탕), 색 점 없음
+    const clear = c => !c || c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+    ok('L1 하루 시간 일정은 띠 + 시각(색 점 없음)', !!l1.timed && l1.timed.timed && !l1.timed.dot && l1.timed.t === '11:35' && !clear(l1.timed.bg) && !clear(l1.timed.bl) && l1.timed.blw === '3px', JSON.stringify(l1.timed));
 
     // L2 누르기: 12/9 칸 가운데
     const l2 = await J(`(() => { const h = ${BAR}('2026-12-09', '[data-id="${evId}"]'); if(!h) return { found:false };
@@ -132,11 +135,11 @@ const D = { evS: '2026-12-07', evE: '2026-12-15', tdS: '2026-12-16', tdE: '2026-
         h.bar.dispatchEvent(new DragEvent('dragstart', { bubbles:true, cancelable:true, dataTransfer:dt, clientX:h.x, clientY:h.y }));
         over.bar.dispatchEvent(new DragEvent('drop', { bubbles:true, cancelable:true, dataTransfer:dt, clientX:over.x, clientY:over.y }));
         const e = entryById('${tmId}'); return { found:true, date: e && e.date, st: e && e.startTime }; })()`);
-      if (!l3b.found) undecide('L3b 막대 위에 놓기', '막대를 찾지 못했다'); else ok('L3b 막대 위에 놓아도 손가락 아래 칸(12/18)으로 옮겨진다, 시각 그대로', l3b.date === '2026-12-18' && l3b.st === '11:38', JSON.stringify(l3b));
+      if (!l3b.found) undecide('L3b 막대 위에 놓기', '막대를 찾지 못했다'); else ok('L3b 막대 위에 놓아도 손가락 아래 칸(12/18)으로 옮겨진다, 시각 그대로', l3b.date === '2026-12-18' && l3b.st === '11:35', JSON.stringify(l3b));
       await waitFor('!unsaved', 10000);
     }
 
-    // L4 한 화면 폼: 모든 칸, 시각 칸, 11:38 그대로 저장
+    // L4 한 화면 폼: 모든 칸, 시각 칸, 11:35 그대로 저장
     const l4 = await J(`(() => { editEntry('${tmId}');
       const shown = id => { let n = document.getElementById(id); if(!n) return false; for(; n && n.id !== 'quickAdd'; n = n.parentElement) if(n.classList && n.classList.contains('hidden')) return false; return true; };
       const ids = ['qaTitle','qaDate','qaEndDate','qaCat','qaAllDay','qaStart','qaEnd','qaRemBlock','qaRecur','qaLoc','qaMemo','qaSave'];
@@ -148,12 +151,12 @@ const D = { evS: '2026-12-07', evE: '2026-12-15', tdS: '2026-12-16', tdE: '2026-
       qaSave(); return r; })()`);
     ok('L4 일정 수정이 한 화면 폼으로 열리고 모든 칸이 처음부터 보인다(옵션 더보기, 자세히 편집 없음)', l4.open && l4.missing.length === 0 && !l4.more, JSON.stringify({ missing: l4.missing, more: l4.more }));
     ok('L4 시각 칸은 앱 시각 칸(읽기 전용 글자 칸 + 앱 목록, 시작과 종료), 브라우저 type=time 없음', l4.type === 'text' && l4.ro && l4.tf && l4.native === 0, JSON.stringify({ type: l4.type, ro: l4.ro, tf: l4.tf, native: l4.native }));
-    ok('L4 5분 단위가 아닌 11:38, 12:07 이 그대로 보인다', l4.v[0] === '11:38' && l4.v[1] === '12:07', JSON.stringify(l4.v));
+    ok('L4 10분 단위가 아닌 11:35, 12:07 이 그대로 보인다', l4.v[0] === '11:35' && l4.v[1] === '12:07', JSON.stringify(l4.v));
     ok('L4 반복은 안 함, 매주, 매월', JSON.stringify(l4.recurOpts) === JSON.stringify(['', 'weekly', 'monthly']), JSON.stringify(l4.recurOpts));
     console.log(`    (참고) 폼 창 max-height=${l4.sheet}, 본문 overflow-y=${l4.bodyScroll}. 창 폭이 440px 이하이면 88vh 아래 시트여야 한다`);
     await waitFor('!unsaved', 10000);
     const l4b = (await reloadAndWait()) ? await J(`(() => { const e = entryById('${tmId}'); return e ? [e.startTime, e.endTime] : null; })()`) : null;
-    ok('L4 폼으로 저장해도 11:38, 12:07 그대로(서버 재조회)', !!l4b && l4b[0] === '11:38' && l4b[1] === '12:07', JSON.stringify(l4b));
+    ok('L4 폼으로 저장해도 11:35, 12:07 그대로(서버 재조회)', !!l4b && l4b[0] === '11:35' && l4b[1] === '12:07', JSON.stringify(l4b));
     //  할 일 폼 칸
     const l4c = await J(`(() => { openQuickAdd('2026-12-21', 'todo');
       const shown = id => { let n = document.getElementById(id); if(!n) return false; for(; n && n.id !== 'quickAdd'; n = n.parentElement) if(n.classList && n.classList.contains('hidden')) return false; return true; };
@@ -161,7 +164,7 @@ const D = { evS: '2026-12-07', evE: '2026-12-15', tdS: '2026-12-16', tdE: '2026-
       closeOverlay(document.getElementById('quickAdd')); return r; })()`);
     ok('L4 할 일 폼: 제목, 기한, 종료일, 과제, 중요, 설명이 보이고 시각, 반복, 장소는 없다', l4c.on.length === 0 && l4c.off.length === 0, JSON.stringify(l4c));
 
-    // L5 시각 고르기: 진짜 누름으로 열고, 분 12개, 10 시와 05 분을 누르면 10:05 (저장하지 않고 닫는다)
+    // L5 시각 고르기: 진짜 누름으로 열고, 분 6개, 10 시와 10 분을 누르면 10:10 (저장하지 않고 닫는다)
     const RECT = `(function(el){ if(!el) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, t: r.top, r: r.right, b: r.bottom } : null; })`;
     const OPT = (c, txt) => `(() => { const o = [...document.querySelectorAll('#qaStartTf${c} .tf-opt')].find(x => x.textContent === '${txt}'); if(o) o.scrollIntoView({ block: 'nearest' }); return ${RECT}(o); })()`;
     const b5 = await J(`(() => { openQuickAdd('2026-12-22', 'event'); const s = document.getElementById('qaStart'); return { v: s.value, btn: ${RECT}(s.parentElement.querySelector('.tf-btn')) }; })()`);
@@ -173,13 +176,13 @@ const D = { evS: '2026-12-07', evE: '2026-12-15', tdS: '2026-12-16', tdE: '2026-
         return { open: !!p && !p.classList.contains('hidden') && s.getAttribute('aria-expanded') === 'true', min: p ? [...p.querySelectorAll('#qaStartTfM .tf-opt')].map(o => o.textContent) : [], hours: p ? p.querySelectorAll('#qaStartTfH .tf-opt').length : 0,
           inView: !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, focus: document.activeElement === s }; })()`);
       ok('L5 시계 단추를 진짜로 누르면 앱 시각 목록이 뜨고 화면 안에 있다', p5.open && p5.inView, JSON.stringify({ open: p5.open, inView: p5.inView, focus: p5.focus }));
-      ok('L5 분 항목이 정확히 12개(00, 05, ..., 55), 시 24개', p5.min.length === 12 && p5.min.join(',') === Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0')).join(',') && p5.hours === 24, JSON.stringify(p5.min) + ' / 시 ' + p5.hours);
+      ok('L5 분 항목이 정확히 6개(00, 10, ..., 50), 시 24개', p5.min.length === 6 && p5.min.join(',') === Array.from({ length: 6 }, (_, i) => String(i * 10).padStart(2, '0')).join(',') && p5.hours === 24, JSON.stringify(p5.min) + ' / 시 ' + p5.hours);
       const h10 = await J(OPT('H', '10'));
       if (h10) await realClick(h10.x, h10.y);
-      const m05 = await J(OPT('M', '05'));
+      const m05 = await J(OPT('M', '10'));
       if (m05) await realClick(m05.x, m05.y);
       const r5 = await J(`(() => { const s = document.getElementById('qaStart'); return { v: s.value, end: document.getElementById('qaEnd').value, open: !s.__tf.pop.classList.contains('hidden'), form: isOverlayOpen(document.getElementById('quickAdd')) }; })()`);
-      ok('L5 10 시, 05 분을 진짜로 누르면 칸이 10:05 이고 목록이 닫힌다(창은 그대로, 종료는 1시간 뒤)', !!h10 && !!m05 && r5.v === '10:05' && !r5.open && r5.form && r5.end === '11:05', JSON.stringify(r5));
+      ok('L5 10 시, 10 분을 진짜로 누르면 칸이 10:10 이고 목록이 닫힌다(창은 그대로, 종료는 1시간 뒤)', !!h10 && !!m05 && r5.v === '10:10' && !r5.open && r5.form && r5.end === '11:10', JSON.stringify(r5));
     }
     await ev(`(() => { closeOverlay(document.getElementById('quickAdd')); return 1; })()`);
 
