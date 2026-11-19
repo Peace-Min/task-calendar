@@ -972,7 +972,8 @@ try {
     ok('R10 ▾ → 팝오버가 열람 창 머리 아래에 뜬다', s.open && s.inModal && s.focus === 'pkSearch', `open=${s.open} inModal=${s.inModal} focus=${s.focus}`);
     ok('R10 지금 보는 사람은 즐겨찾기 묶음에 「· 보는 중」 · 누를 수 없음 · ★ 가 열람 창과 같다',
        !!cur && cur.sec === 'Fav' && cur.off && /보는 중/.test(cur.text) && cur.star === 'true', JSON.stringify(cur || s.rows));
-    ok('R10 즐겨찾기에 있는 사람은 「최근」에 두 줄로 안 나온다', s.rows.filter((x) => x.id === TU).length === 1, JSON.stringify(s.rows));
+    //  내 부서 묶음은 늘 직속 전원이라(FEEDBACK-1118 4) 같은 사람이 거기에도 있을 수 있다. 즐겨찾기와 최근 사이만 센다
+    ok('R10 즐겨찾기에 있는 사람은 「최근」에 두 줄로 안 나온다', s.rows.filter((x) => x.id === TU && x.sec !== 'Mine').length === 1, JSON.stringify(s.rows));
     //  팝오버 ☆ ↔ 열람 창 ☆ 양방향(R8) — 팝오버에서 빼면 제목 옆도 ☆, 다시 넣으면 ★
     await pkClickRow(cdp, TU, 'star');
     const off1 = await cdp.ev(`document.getElementById("pvFav").getAttribute("aria-pressed")`);

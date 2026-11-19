@@ -8,6 +8,7 @@
 //     ④ 합치기, 옮기기, 연결에서 휴가와 기타가 양쪽 다 빠진다(화면 목록과 함수 자체).
 //     ⑤ 새 과제와 연결된 과제가 묶음 끝에 들어간다(일반은 휴가 위, 공식은 일반 위).
 //     ⑥ 부팅 정리는 몇 번 돌아도 같다(바뀌었으면 부팅 뒤 한 번 저장, 같으면 저장 없음, 열람 창은 저장 없이 보이는 순서만).
+//     ⑦ 기본 선택 상자(#qaCat, #sCatSelect, #expCat)도 묶음 머리(optgroup)로 나뉜다(FEEDBACK-1118 1). 자리표시와 보존 옵션은 묶음 밖.
 //   판 데이터 단계(배포 SQL) 시험은 release-sql.test.mjs 의 데이터 단계e~g.
 //   (c) 변이: 정리를 빼거나, 추가가 맨 뒤에 붙이거나, 대상 거르기를 빼면 같은 검사가 실패한다.
 import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
@@ -192,6 +193,37 @@ if (!JSDOM) {
         assert.deepStrictEqual(W.evJSON('atProjNames()').slice(2, 4), ['베타', '알파'], '옮긴 순서를 근태 보고가 따르지 않는다');
       });
     },
+    //  ⑦ 기본 선택 상자의 묶음 머리(FEEDBACK-1118 1): [머리 또는 '-'(묶음 밖), 값] 순서로 읽는다
+    async pickerGroups(source) {
+      const shape = (W, sel) => W.evJSON(`[].map.call(document.querySelector(${JSON.stringify(sel)}).options, function(o){
+        return [o.parentElement && o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : '-', o.value]; })`);
+      const heads = (W, sel) => W.evJSON(`[].map.call(document.querySelectorAll(${JSON.stringify(sel + ' > optgroup')}), function(g){ return g.label; })`);
+      const GROUPED = [['공식 과제', 'db-1'], ['공식 과제', 'db-2'], ['일반 과제', 'c-a'], ['일반 과제', 'c-b'], ['기본', 'c-v'], ['기본', 'c-e']];
+      await withBoot(source, async (W) => {
+        //  일정, 할 일 입력 창: 자리표시 없음, 휴가와 기타는 한 묶음(기본)
+        W.ev("openQuickAdd('2026-10-01', 'event');"); await settle();
+        assert.deepStrictEqual(heads(W, '#qaCat'), ['공식 과제', '일반 과제', '기본'], '#qaCat 묶음 머리가 다르다');
+        assert.deepStrictEqual(shape(W, '#qaCat'), GROUPED, '#qaCat 옵션이 묶음 순서가 아니다');
+        //  보존 옵션("(알 수 없는 과제)")은 묶음 밖 맨 아래
+        W.ev("setCatSelectValue(document.getElementById('qaCat'), 'gone-1');");
+        assert.deepStrictEqual(shape(W, '#qaCat').slice(-1), [['-', 'gone-1']], '보존 옵션이 묶음 밖 맨 아래가 아니다');
+        assert.strictEqual(W.ev("document.getElementById('qaCat').value"), 'gone-1');
+        //  찾기 창 과제별: 자리표시는 묶음 밖 맨 위
+        W.ev('openSearch();'); await settle();
+        assert.deepStrictEqual(shape(W, '#sCatSelect'), [['-', '']].concat(GROUPED), '#sCatSelect 자리표시가 묶음 밖 맨 위가 아니거나 묶음이 다르다');
+        //  과제 데이터 내보내기: 같은 도우미, 첫 과제 기본 선택
+        W.ev('openExportModal();'); await settle();
+        assert.deepStrictEqual(shape(W, '#expCat'), GROUPED, '#expCat 이 과제 고르기 상자와 같은 묶음이 아니다');
+        assert.strictEqual(W.ev("document.getElementById('expCat').value"), 'db-1', '#expCat 첫 과제 기본 선택이 바뀌었다');
+      });
+      //  공식 과제가 없는 사람: 빈 묶음은 머리도 없다(일반 과제, 기본 두 묶음)
+      const NOOFF = Object.assign({}, DATA, { categories: DATA.categories.filter((c) => c.source !== 'db'), entries: DATA.entries.filter((e) => !/^db-/.test(e.categoryId)) });
+      await withBoot(source, async (W) => {
+        W.ev("openQuickAdd('2026-10-01', 'event');"); await settle();
+        assert.deepStrictEqual(heads(W, '#qaCat'), ['일반 과제', '기본'], '빈 묶음(공식 과제)의 머리가 나왔다');
+        assert.deepStrictEqual(shape(W, '#qaCat'), GROUPED.slice(2), '공식 과제 없는 사람의 옵션이 다르다');
+      }, NOOFF);
+    },
     //  ② ③ 내 과제 창: 묶음 머리, 휴가와 기타는 ⠿ 와 ⋯ 가 없고 누르면 수정 창, 순서 단추는 묶음 끝에서 꺼진다
     async windowRules(source) {
       await withBoot(source, async (W) => {
@@ -291,6 +323,7 @@ if (!JSDOM) {
   test('행동⑤: 합치기, 옮기기, 공식 과제로 연결에서 휴가와 기타는 출발도 대상도 아니다(목록과 함수)', () => checks.mergeBlocked(src));
   test('행동⑥: 새 일반 과제는 일반 묶음 끝, 공식 과제 추가와 연결은 공식 묶음 끝', () => checks.newAtGroupEnd(src));
   test('행동⑦: XML 가져오기도 묶음 순서로 정리해 보낸다', () => checks.importNormalized(src));
+  test('행동⑧: 기본 선택 상자(#qaCat, #sCatSelect, #expCat)의 묶음 머리 · 빈 묶음 없음 · 자리표시 맨 위, 보존 옵션 맨 아래(묶음 밖)', () => checks.pickerGroups(src));
 
   test('변이①: 보장 함수에서 정리를 빼면 행동① 이 실패한다', async () => {
     await assert.rejects(() => checks.bootIdempotent(MUT.noNormalize(src)), /묶음 순서\(공식, 일반, 휴가, 기타\)로 맞추지 않았다/);

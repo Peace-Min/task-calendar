@@ -186,14 +186,16 @@ const statics = {
     assert.ok(/state\.categories\.filter\(/.test(fsc) && !/\.sort\(/.test(fsc), '필터 줄의 고른 과제가 state.categories 순서가 아니다(R4)');
     assert.ok(/filterSelCats\(\)/.test(fnBody(app, 'filterFirstCat')), '새 기록의 기본 과제가 filterSelCats(목록 순서)를 거치지 않는다');
     const fs = fnBody(app, 'fillCatSelect');
-    assert.ok(/state\.categories\.filter\(isPickableCat\)\.map\(/.test(fs), '과제 선택 상자가 state.categories 순서로 한 줄이 아니다(R4)');
-    assert.ok(!/optgroup|\.sort\(|\.concat\(/.test(fs), '과제 선택 상자가 공식/개인으로 묶거나 정렬한다 — 순서가 갈린다(R4)');
+    //  2026-11-18(FEEDBACK-1118 1): 묶음 머리(optgroup)는 catOptgroupsHtml 이 단다. 배열이 늘 묶음 순이라 순서는 그대로 배열 순서다.
+    const og = fnBody(app, 'catOptgroupsHtml');
+    assert.ok(/catOptgroupsHtml\(state\.categories\.filter\(isPickableCat\)\)/.test(fs), '과제 선택 상자가 state.categories 순서가 아니다(R4)');
+    assert.ok(!/\.sort\(|\.concat\(/.test(fs) && !/\.sort\(|\.concat\(|\.filter\(/.test(og) && /for\(const c of cats\)/.test(og), '과제 선택 상자가 정렬하거나 다시 묶는다, 순서가 갈린다(R4)');
     //  (할 일 탭의 과제 필터 noteFilterBarHtml 은 2026-10-30 상단 필터 하나로 합치며 없앴다, FILTER-MULTI)
     //  할 일 고치기는 2026-11-05 패널 안 폼(todoEditHtml)에서 [+ 추가] 창의 할 일 수정으로 옮겼다(PC-WATCH-2 §7.1). 같은 #qaCat(fillCatSelect)이다
     const te = fnBody(app, 'openQuickAdd');
     assert.ok(/fillCatSelect\(\$\('#qaCat'\)\)/.test(te) && /setCatSelectValue\(\$\('#qaCat'\), td\.categoryId/.test(te) && !/categories[^;]*\.sort\(/.test(te), '할 일 수정의 과제 선택이 state.categories 순서(fillCatSelect)가 아니다');
     const ex = fnBody(app, 'openExportModal');
-    assert.ok(/for\(const c of state\.categories\)/.test(ex) && !/\.sort\(/.test(ex), '내보내기 과제 선택이 state.categories 순서가 아니다');
+    assert.ok(/catOptgroupsHtml\(state\.categories\)/.test(ex) && !/\.sort\(/.test(ex), '내보내기 과제 선택이 state.categories 순서(과제 선택 상자와 같은 도우미)가 아니다');
     //  새 기록·빠른 추가·검색은 모두 fillCatSelect 를 쓴다(따로 만들면 그쪽이 낡는다)
     //  기록 폼(#qaCat)은 빈 선택지 없이 채운다(DEFAULT-TASKS §4.2). 검색 탭만 자리표시('과제를 선택하세요')를 쓴다.
     //  (예전 기록 창의 #fCat 은 2026-10-26 Git 기능과 함께 없앴다.)

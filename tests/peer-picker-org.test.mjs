@@ -4,12 +4,12 @@
 // "검색어를 몰라도 **내 부서부터** 보이고, 다른 부서는 **조직도**로 찾아 들어갈 수 있는가" 를 지킨다:
 //   (S) 정적 — 새 함수에 hpost/save/innerHTML/hostRequest 없음(호스트로 가는 것은 여전히 pkLoad 의 membersGet 하나) ·
 //       조직 순서·루트 규칙은 「구성원 보기」의 mbCmp · mbChildMap 을 그대로 쓴다.
-//   (P) 순수 — pkModel 의 내 부서(직속 · 나 제외 · 두 줄 금지 · N명) · pkOrgIndex(순서 · 하위 포함 인원 · 나 제외 · 순환 가드 · 고아 루트) · pkOrgPath.
+//   (P) 순수 — pkModel 의 내 부서(직속 전원 · 즐겨찾기, 최근에 있어도 그대로(FEEDBACK-1118 4) · N명) · pkOrgIndex(순서 · 하위 포함 인원 · 나 제외 · 순환 가드 · 고아 루트) · pkOrgPath.
 //   (R) jsdom — R1 탭(마크업·aria · 열 때 늘 사람 · 검색 우선 · 탭 누르면 검색어 지움) / R2 사람 탭(순서 · 내 부서 · N명 · 링크) /
 //       R3 처음 쓰는 사람 / R4 조직도 넓음(두 칸 · 순서 = 구성원 보기 · 인원 · 내 소속 · 처음 선택 · 펼침) /
 //       R5 오른쪽 목록(경로 · 하위 조직 줄 · 직속 · 회색 · 빈 조직) / R6 좁음(한 칸 내려가기 · 창 폭 경계) /
 //       R7 열람 창 바꾸기(탭·조직도 · 보는 중 · 머리 폭 안) / R8 키보드(탭 ←/→ · 트리 ↓/↑/→/← · Enter) / R9 myUnit 없음·모름 · 명부 실패.
-//   (M) 변이 — 내 부서에서 「나 제외」 줄 빼기 · 「두 줄 금지」 줄 빼기 · 조직 인원에서 「나 제외」 빼기 — 각각 잡힌다.
+//   (M) 변이 — 내 부서에서 「나 제외」 줄 빼기 · 예전 「두 줄 금지」 되살리기 · 조직 인원에서 「나 제외」 빼기 — 각각 잡힌다.
 //
 // ★ R10(실 DB)은 tests/loop-peer-frame.mjs 「사람 고르기 · 조직도」 라운드 · R11(테마 대비 · 실 위젯)은 실 위젯 캡처.
 // ★ jsdom 은 레이아웃이 없다 — 「넓음/좁음」은 창 폭(window.innerWidth) · 열람 창 머리 폭(clientWidth)을 시험이 세워서 본다.
@@ -90,12 +90,15 @@ const ROSTER = [
   M_('nou', '무소속', '연구원', ''),
 ];
 
-test('(순수) G2: pkModel 내 부서 — myUnit 직속(본인 포함, isMe=true) · 즐겨찾기/최근에 나온 사람 제외 · N명 = 직속 전체 · 검색 중엔 없음', () => {
+test('(순수) G2: pkModel 내 부서 — myUnit 직속 전원(본인 포함, isMe=true) · 즐겨찾기/최근에 있어도 그대로 · N명 = 줄 수 · 검색 중엔 없음', () => {
   const pkModel = modelFn(app);
   let md = pkModel({ favs: [{ loginId: 's21', name: '임재원' }], recents: [{ loginId: 'wblee', name: '이웅빈' }], members: ROSTER, q: '', me: 'phmin', viewing: '', myUnit: 'SW 2팀' });
-  assert.deepStrictEqual(md.mine.map((r) => [r.loginId, r.isMe]), [['phmin', true], ['s22', false]], '내 부서에 본인이 없거나 즐겨찾기·최근이 또 나왔다');
-  assert.strictEqual(md.mineCount, 4, 'N명은 본인을 포함한 직속 전체 인원을 센다(위에 이미 나온 사람도 센다)');
-  assert.deepStrictEqual([md.mine[1].canView, md.mine[1].org], [false, 'SW 2팀'], '범위 밖은 canView=false');
+  //  FEEDBACK-1118 4: 최근에 본 팀원(wblee), 즐겨찾기한 팀원(s21)도 팀 목록에 남는다(예전 G2 는 뺐다)
+  assert.deepStrictEqual(md.mine.map((r) => [r.loginId, r.isMe, r.fav]), [['phmin', true, false], ['wblee', false, false], ['s21', false, true], ['s22', false, false]], '내 부서가 직속 전원(명부 순서)이 아니다');
+  assert.deepStrictEqual([md.fav.map((r) => r.loginId), md.recent.map((r) => r.loginId)], [['s21'], ['wblee']], '즐겨찾기, 최근 묶음이 바뀌었다');
+  assert.strictEqual(md.mineCount, 4, 'N명은 본인을 포함한 직속 전체 인원을 센다');
+  assert.strictEqual(md.mine.length, md.mineCount, '머리 인원과 줄 수가 다르다');
+  assert.deepStrictEqual([md.mine[3].canView, md.mine[3].org], [false, 'SW 2팀'], '범위 밖은 canView=false');
   md = pkModel({ favs: [], recents: [], members: ROSTER, q: '', me: 'phmin', viewing: '', myUnit: 'SW 2팀' });
   assert.deepStrictEqual(md.mine.map((r) => r.loginId), ['phmin', 'wblee', 's21', 's22'], '명부 순서 그대로가 아니다');
   md = pkModel({ favs: [], recents: [], members: ROSTER, q: '이웅', me: 'phmin', viewing: '', myUnit: 'SW 2팀' });
@@ -133,10 +136,10 @@ test('(변이) G2: 내 부서의 본인 판정(isMe)을 지우면 (순수) 판�
   const md = modelFn(bad)({ favs: [], recents: [], members: ROSTER, q: '', me: 'phmin', viewing: '', myUnit: 'SW 2팀' });
   assert.strictEqual(md.mine[0].isMe, false, '전제: 변이가 본인 표시를 지운다');
 });
-test('(변이) G2: 내 부서의 「두 줄 금지」 줄을 지우면 즐겨찾기·최근에 있는 사람이 또 나와 잡힌다', () => {
-  const bad = mutate(app, '      if(shown.has(id)) continue;      // G2 — 즐겨찾기·최근에 이미 나온 사람은 다시 안 그린다(같은 사람 두 줄 금지)\n', '');
+test('(변이) FEEDBACK-1118 4: 예전 「두 줄 금지」(즐겨찾기, 최근에 나온 사람 빼기)를 되살리면 팀원이 사라져 잡힌다', () => {
+  const bad = mutate(app, "      mineCount++;\n      mine.push(row(id, ''));\n", "      mineCount++;\n      if(shown.has(id)) continue;\n      mine.push(row(id, ''));\n");
   const md = modelFn(bad)({ favs: [{ loginId: 's21', name: '임재원' }], recents: [{ loginId: 'wblee', name: '이웅빈' }], members: ROSTER, q: '', me: 'phmin', viewing: '', myUnit: 'SW 2팀' });
-  assert.throws(() => assert.deepStrictEqual(md.mine.map((r) => r.loginId), ['phmin', 's22'], '두 줄'), /두 줄/);
+  assert.throws(() => assert.deepStrictEqual(md.mine.map((r) => r.loginId), ['phmin', 'wblee', 's21', 's22'], '전원'), /전원/);
 });
 test('(변이) G4: 본인 행 비활성(r.isMe)을 빼면 내 행이 열 수 있게 나와 잡힌다', () => {
   if (!JSDOM) return;
@@ -300,7 +303,7 @@ if (!JSDOM) {
   });
 
   // ── R2 ──
-  test('(R2) 「사람」: ★ 즐겨찾기 → 최근 → 내 부서 순서 · 내 부서는 본인((나) 비활성) 포함·즐겨찾기·최근 제외 · 머리말 「내 부서: SW 2팀 4명」 + 링크', async () => {
+  test('(R2) 「사람」: ★ 즐겨찾기 → 최근 → 내 부서 순서 · 내 부서는 본인((나) 비활성) 포함 직속 전원(즐겨찾기, 최근에 있어도) · 머리말 「내 부서: SW 2팀 4명」 + 링크', async () => {
     await reset(B);
     setLS(B, keyF, [{ loginId: 's21', name: '임재원' }]);
     setLS(B, keyR, [{ loginId: 'ihyoon', name: '윤인환' }, { loginId: 'wblee', name: '이웅빈' }]);
@@ -308,15 +311,23 @@ if (!JSDOM) {
     assert.deepStrictEqual(secOrder(B), ['Fav', 'Recent', 'Mine'], '묶음 순서가 다르다');
     assert.deepStrictEqual(rows(B, 'Mine').map((r) => [r.id, r.off, r.tip]), [
       ['phmin', true, '나 자신입니다'],
+      ['wblee', false, '이웅빈 님의 일정 보기(읽기 전용)'],
+      ['s21', false, '임재원 님의 일정 보기(읽기 전용)'],
       ['s22', true, '일정 열람 범위 밖입니다'],
-    ], '내 부서에 본인(비활성)이 없거나 중복이 있거나 범위 밖이 회색이 아니다');
+    ], '내 부서에 본인(비활성)이 없거나 직속 전원이 아니거나 범위 밖이 회색이 아니다');
+    //  즐겨찾기한 팀원 줄은 팀 목록에서도 ★ 다
+    const st = (sec, id) => B.doc.querySelector(`#pkBody [data-sec="${sec}"] .pk-star[data-login="${id}"]`);
+    assert.deepStrictEqual([st('Mine', 's21').textContent, st('Mine', 'wblee').textContent], ['★', '☆'], '팀 목록의 즐겨찾기 표시가 다르다');
     assert.ok(/박현민 수석연구원 \(나\)/.test(rows(B, 'Mine')[0].text), rows(B, 'Mine')[0].text);
     const myRow = B.doc.querySelector('#pkBody .pk-open[data-login="phmin"]').parentElement;
     assert.strictEqual(myRow.querySelector('.pk-star, .pk-del'), null, '본인 행에는 ☆/✕ 단추가 없어야 한다');
     B.ev('__calls.length = 0'); B.posted.length = 0;
     openBtn(B, 'phmin').click();
     assert.deepStrictEqual([calls(B), peerOpens(B), isOpen(B)], [[], [], true], '본인 행을 눌렀더니 반응했다');
-    for (const id of ['s21', 'wblee']) assert.strictEqual(B.doc.querySelectorAll(`#pkBody .pk-open[data-login="${id}"]`).length, 1, '같은 사람 두 줄: ' + id);
+    //  같은 사람이 두 구역(즐겨찾기 또는 최근, 내 부서)에 한 줄씩. 구역 안에서는 한 줄이다(data-where 로 가린다)
+    for (const [id, sec] of [['s21', 'Fav'], ['wblee', 'Recent']]) {
+      assert.deepStrictEqual([...B.doc.querySelectorAll(`#pkBody .pk-open[data-login="${id}"]`)].map((b) => b.dataset.where), [sec, 'Mine'], '구역별 줄이 아니다: ' + id);
+    }
     const h = [...B.doc.querySelectorAll('#pkBody .pk-sec-h')].pop();
     assert.strictEqual(h.querySelector('span').textContent, '내 부서: SW 2팀');
     assert.strictEqual(h.querySelector('.pk-cnt').textContent, '4명', 'N명 = 본인을 포함한 직속 인원(위에 나온 사람 포함)');
@@ -336,6 +347,36 @@ if (!JSDOM) {
     tab(B, 'people').click();
     B.doc.querySelector('#pkBody [data-act="goorg"]').click();
     assert.deepStrictEqual(nodes(B).filter((n) => n.sel).map((n) => n.unit), ['SW 2팀'], '링크가 내 부서를 고르지 않았다');
+  });
+
+  test('(R2) FEEDBACK-1118 4: 내 부서 줄의 ☆ 를 누르면 즐겨찾기에 생기고 포커스는 ★ 로 바뀐 내 부서 줄에 남는다 · ↓ 줄 이동은 구역을 넘어 그대로', async () => {
+    await reset(B);
+    setLS(B, keyR, [{ loginId: 'wblee', name: '이웅빈' }]);
+    await openTop(B);
+    const mineStar = () => B.doc.querySelector('#pkBody [data-sec="Mine"] .pk-star[data-login="wblee"]');
+    mineStar().focus();
+    mineStar().click();
+    await settle();
+    assert.deepStrictEqual(rows(B, 'Fav').map((r) => r.id), ['wblee'], '즐겨찾기에 생기지 않았다');
+    assert.deepStrictEqual(rows(B, 'Recent').map((r) => r.id), [], 'K7: 즐겨찾기에 있으면 최근에서 빠진다');
+    assert.ok(rows(B, 'Mine').some((r) => r.id === 'wblee'), '팀 목록에서 빠졌다');
+    const a = B.doc.activeElement;
+    assert.deepStrictEqual([a.className, a.dataset.login, a.dataset.where, a.textContent], ['pk-star', 'wblee', 'Mine', '★'], '포커스가 같은 구역의 같은 단추로 돌아오지 않았다');
+    //  즐겨찾기 줄의 ★ 를 누르면 빠지고(최근에 다시 선다), 그 구역이 사라지므로 그 사람의 남은 첫 단추(최근)로 간다
+    const favStar = () => B.doc.querySelector('#pkBody [data-sec="Fav"] .pk-star[data-login="wblee"]');
+    favStar().focus();
+    favStar().click();
+    await settle();
+    const a2 = B.doc.activeElement;
+    assert.deepStrictEqual([a2.dataset.login, a2.dataset.where, a2.textContent], ['wblee', 'Recent', '☆'], '구역이 사라졌을 때 그 사람의 남은 단추로 가지 않았다');
+    //  ↓ 줄 이동: 여는 단추를 화면 순서대로 하나씩(같은 사람이 두 번 나와도 건너뛰지 않는다)
+    await reset(B);
+    setLS(B, keyF, [{ loginId: 's21', name: '임재원' }]);
+    await openTop(B);
+    B.doc.getElementById('pkSearch').focus();
+    const seen = [];
+    for (let i = 0; i < 6; i++) { key(B, B.doc.activeElement, 'ArrowDown'); const e = B.doc.activeElement; seen.push(e.id || e.dataset.where + ':' + e.dataset.login); }
+    assert.deepStrictEqual(seen, ['Fav:s21', 'Mine:phmin', 'Mine:wblee', 'Mine:s21', 'Mine:s22', 'pkSearch'], '↓ 줄 이동 순서가 다르다');
   });
 
   // ── R3 ──
