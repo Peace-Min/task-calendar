@@ -37,7 +37,10 @@ function checkStatic(src) {
   assert.ok(!/<div class="filterbar"/.test(src), '옛 필터 줄(div.filterbar)이 남았다');
   const css = cssOf(src);
   assert.ok(!/(^|[}\s,])\.filterbar\b/.test(css) && !/#filterbar\{/.test(css), '옛 .filterbar 줄 규칙이 남았다');
-  assert.ok(!/body\.(pc|at)-on #filterbar/.test(css), '날짜 줄과 함께 숨으므로 #filterbar 숨김 규칙이 따로 필요 없다');
+  assert.ok(!/body\.at-on #filterbar/.test(css), '근태 탭은 날짜 줄과 함께 숨으므로 #filterbar 숨김 규칙이 따로 필요 없다');
+  //  2026-11-18 공유 이동 줄(docs/TOPBAR-NAV-SEARCH.md): 과제 탭에서는 날짜 줄이 보이고 개인 보기 단추만 자리를 남기고 감춘다(display 로 빼면 두 탭의 상단바 자리가 달라진다)
+  assert.ok(/body\.pc-on #filterbar\.fb-grp\{visibility:hidden\}/.test(css), '과제 탭에서 #filterbar 를 자리를 남기고 감추지 않는다');
+  assert.ok(!/body\.pc-on #filterbar[^{]*\{[^}]*display:none/.test(css), '과제 탭에서 #filterbar 를 display:none 으로 뺀다(상단바 높이와 자리가 탭마다 달라진다)');
   assert.ok(!/599\.98px\)\{[^}]*\.fb-btn/.test(css) && !/\.fb-btn\{[^}]*[^-]width:\d+px/.test(css), '과제 단추 폭을 600px 기준으로 바꾸는 규칙(또는 고정 폭)이 남았다');
   assert.ok(/\.fb-btn\{[^}]*max-width:min\(240px,40vw\)/.test(css), '과제 단추가 최대 폭 말줄임이 아니다');
   assert.ok(/header\.topbar \.nav\{[^}]*flex-wrap:wrap/.test(css), '날짜 줄이 줄바꿈을 허용하지 않는다');
@@ -51,8 +54,10 @@ test('정적②: 제목 폭은 재서 정한다(12개월 재기, 캐시 키에 �
   assert.ok(/for\(let m = 1; m <= 12; m\+\+\)/.test(f), '1월부터 12월까지 재지 않는다');
   assert.ok(/cs\.fontFamily/.test(f) && /cs\.fontSize/.test(f) && /cs\.fontWeight/.test(f) && /cs\.letterSpacing/.test(f), '캐시 키나 복사한 글꼴에 글꼴 속성이 빠졌다');
   assert.ok(/style\.minWidth = v/.test(f.replace(/\s+/g, ' ').replace('el.style.minWidth = v', 'style.minWidth = v')), 'minWidth 를 정하지 않는다');
-  assert.ok(extractFunction(app, 'renderGrid').includes('fitCalTitle()'), '제목을 바꾼 뒤 폭을 다시 재지 않는다');
-  assert.ok(extractFunction(app, 'pcRender').includes('fitTitleMinWidth('), '과제 탭 제목(.pc-range)이 폭을 재지 않는다');
+  //  2026-11-18 공유 이동 줄: 제목 칸은 두 탭이 같이 쓰는 #btnTitle 하나이고, navSync 가 글자를 바꾼 뒤 폭을 잰다. 개인은 renderGrid, 과제는 pcRender 가 부른다.
+  assert.ok(/textContent = lb;[\s\S]*fitCalTitle\(\);/.test(extractFunction(app, 'navSync')), '제목을 바꾼 뒤 폭을 다시 재지 않는다');
+  assert.ok(extractFunction(app, 'renderGrid').includes('syncCalViewSeg()') && extractFunction(app, 'syncCalViewSeg').includes('navSync()'), '개인 달력을 그릴 때 공유 제목을 맞추지 않는다');
+  assert.ok(extractFunction(app, 'pcRender').includes('navSync()'), '과제 탭 제목(공유 #btnTitle)을 맞추고 재지 않는다');
   const css = cssOf(app);
   assert.ok(!/\.title-btn\{[^}]*min-width:120px/.test(css), '제목 단추에 박은 최소 폭 120px 이 남았다');
 });

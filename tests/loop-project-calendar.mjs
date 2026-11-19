@@ -104,10 +104,10 @@ async function fillAndSave(v) {
     await ev(`pcEscape()`);
 
     // P3 주간
-    await ev(`(() => { document.querySelector('#pcView [data-act="view"][data-v="week"]').click(); return 1; })()`);
+    await ev(`(() => { document.querySelector('#btnCalViewWeek').click(); return 1; })()`);
     await waitFor(idle, 15000);
     ok('P3 주간: 과제 행에 두 일정', await ev(`!!document.querySelector('#pcView .pc-wcells[data-proj="${projectUid}"] .pc-ev[data-ev="${E1}"]') && !!document.querySelector('#pcView .pc-wcells .pc-ev[data-ev="${E2}"]')`));
-    await ev(`(() => { document.querySelector('#pcView [data-act="view"][data-v="month"]').click(); return 1; })()`);
+    await ev(`(() => { document.querySelector('#btnCalViewMonth').click(); return 1; })()`);
     await waitFor(idle, 15000);
 
     // P4 수정: 달력 → 그날 일정 목록 → 줄 → 상세 → 수정

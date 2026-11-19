@@ -43,9 +43,10 @@ const src = {
 };
 
 const TABLES = ['cal_project_event', 'cal_project_change'];
-//  명령 열하나: 일곱(projectCalendar*)과 보기만 목록 넷(pcWatch*, 구조 21, docs/PC-WATCH.md). 이 순서가 MainWindow 의 case 순서다.
+//  명령 열둘: 일곱(projectCalendar*), 과제 일정 검색(projectCalendarSearch, 2026-11-18, docs/TOPBAR-NAV-SEARCH.md), 보기만 목록 넷(pcWatch*, 구조 21, docs/PC-WATCH.md).
+//  이 순서가 MainWindow 의 case 순서다.
 const COMMANDS = ['projectCalendarBootstrap', 'projectCalendarLoad', 'projectCalendarSave',
-  'projectCalendarDelete', 'projectCalendarChanges', 'projectCalendarCopy', 'projectCalendarMembers',
+  'projectCalendarDelete', 'projectCalendarChanges', 'projectCalendarCopy', 'projectCalendarMembers', 'projectCalendarSearch',
   'pcWatchList', 'pcWatchAdd', 'pcWatchRemove', 'pcWatchCatalog'];
 
 // 정본의 CREATE TABLE 한 개(머리부터 COMMENT='...' 까지, 끝 ; 제외)
@@ -211,7 +212,8 @@ const checks = {
     const ALLOWED = new Set(['projectUid', 'eventUid', 'mutationUid', 'expectedVersion', 'event', 'title', 'startDate', 'endDate',
       'startTime', 'endTime', 'location', 'memo', 'projectUids', 'from', 'to', 'changedFrom', 'changedTo', 'kind', 'fieldFilter',
       'cursor', 'changedAt', 'changeNo', 'limit',
-      'recurFreq', 'occDate']);   // 반복(구조 20, docs/PC-RECUR.md): 저장의 반복 값, 이 날짜만 삭제와 개인 복사의 회차 날짜
+      'recurFreq', 'occDate',   // 반복(구조 20, docs/PC-RECUR.md): 저장의 반복 값, 이 날짜만 삭제와 개인 복사의 회차 날짜
+      'q']);   // 과제 일정 검색의 찾을 말(2026-11-18, docs/TOPBAR-NAV-SEARCH.md)
     //  요청 JSON 에서 읽는 키: Str(q|e|cur, "k"), ReqUid/ReqClientId/OptVersion/ReqDate/UidList/OptInstant(q, "k"), TryGetProperty("k")
     const keys = new Set();
     for (const m of code.matchAll(/\b(?:Str|ReqUid|ReqClientId|OptVersion|ReqDate|UidList|OptInstant)\((?:q|e|cur|evEl), "(\w+)"/g)) keys.add(m[1]);
@@ -236,7 +238,7 @@ const checks = {
     assert.ok(/IdentityAsync\(/.test(begin) && /RequireProjectAsync\(conn, tx, me, projectUid, write: true, ct, lockProject: true\)/.test(begin), 'BeginSharedWriteAsync 가 신원과 쓰기 판정(숨긴 과제 거부)을 하지 않는다');
     for (const fn of ['private async Task<object> BootstrapAsync(', 'private async Task<object> LoadAsync(', 'private async Task<object> SaveAsync(',
       'private async Task<object> DeleteAsync(', 'private async Task<object> ChangesAsync(', 'private async Task<object> CopyAsync(',
-      'private async Task<object> MembersAsync(']) {
+      'private async Task<object> MembersAsync(', 'private async Task<object> SearchAsync(']) {
       const b = extractCsMember(pcdb, fn);
       const viaBegin = /BeginSharedWriteAsync\(conn, login, projectUid, ct\)/.test(b);
       assert.ok(viaBegin || /EligibleProjectsAsync\(|RequireProjectAsync\(|ReadableProjectsAsync\(|RequireReadableAsync\(/.test(b), `${fn} 가 판정 함수를 거치지 않는다`);

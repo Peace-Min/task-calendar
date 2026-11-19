@@ -91,8 +91,9 @@ const statics = {
     assert.ok(/ov\.id==='pcFormModal'/.test(extractFunction(app, 'isGuardedModal')), '과제 일정 폼이 닫기 확인(Esc, 배경 누름) 대상이 아니다');
     assert.ok(/<section class="pc-view" id="pcView"/.test(app) && /<div class="pc-tabs" id="pcTabs" role="tablist"/.test(app), '탭 줄이나 과제 화면 자리가 마크업에 없다');
     const css = app.slice(app.indexOf('<style>'), app.indexOf('</style>'));
-    for (const sel of ['body.pc-on main > .cal', 'body.pc-on #dayPanel', 'body.pc-on .topbar .nav', 'body.pc-on #btnSearch',
-      'body.pc-on #btnPeerPick']) assert.ok(css.includes(sel), `과제 탭에서 ${sel} 를 숨기지 않는다`);
+    for (const sel of ['body.pc-on main > .cal', 'body.pc-on #dayPanel']) assert.ok(css.includes(sel), `과제 탭에서 ${sel} 를 숨기지 않는다`);
+    //  2026-11-18(docs/TOPBAR-NAV-SEARCH.md): 상단바 이동 줄(.nav)은 개인 탭과 과제 탭이 같이 쓰고, 검색은 과제 탭에서 과제 일정 검색이다. 둘을 숨기는 규칙이 없다.
+    for (const sel of ['body.pc-on .topbar .nav', 'body.pc-on #btnSearch', 'body.pc-on #btnSearchFold']) assert.ok(!css.includes(sel), `과제 탭에서 ${sel} 를 숨긴다(공유 이동 줄과 과제 일정 검색)`);
     assert.ok(!css.includes('#btnNew') && !app.includes('id="btnNew"'), '지운 ＋ 새 기록 단추(btnNew)의 흔적이 남았다(PERSONAL-PANEL §2.2)');
     assert.ok(!/공식 과제 추가/.test(m), '과제 탭에 "공식 과제 추가" 진입이 생겼다(기획 §6.6: 내 과제 창에서만)');
     //  텍스트로만 그린다: 사용자 글을 담는 innerHTML 조립에 esc 없이 붙는 필드가 없다.
@@ -464,10 +465,16 @@ if (!JSDOM) {
     await W.tab('project');
     assert.ok(W.doc.body.classList.contains('pc-on'), '과제 탭 표시(body.pc-on)가 없다');
     assert.strictEqual(W.el('pcTabProject').getAttribute('aria-selected'), 'true');
-    for (const id of ['dayPanel', 'btnSearch', 'btnPeerPick']) {
-      assert.strictEqual(W.w.getComputedStyle(W.el(id)).display, 'none', `과제 탭에서 #${id} 가 보인다`);
-    }
-    assert.strictEqual(W.w.getComputedStyle(W.q('.topbar .nav')).display, 'none', '과제 탭에서 상단바 달 이동(과제 필터 묶음 포함)이 보인다');
+    assert.strictEqual(W.w.getComputedStyle(W.el('dayPanel')).display, 'none', '과제 탭에서 #dayPanel 이 보인다');
+    //  2026-11-18 공유 이동 줄(docs/TOPBAR-NAV-SEARCH.md): 상단바 이동 줄과 검색은 과제 탭에서도 보인다. 다른 사람 일정과 개인 보기 단추는
+    //  개인 보기 단추는 자리를 남기고 감춘다(visibility, 두 탭의 상단바 자리가 같게).
+    assert.notStrictEqual(W.w.getComputedStyle(W.q('.topbar .nav')).display, 'none', '과제 탭에서 상단바 이동 줄이 숨었다');
+    assert.notStrictEqual(W.w.getComputedStyle(W.el('btnSearch')).display, 'none', '과제 탭에서 검색이 숨었다');
+    assert.strictEqual(W.w.getComputedStyle(W.el('filterbar')).visibility, 'hidden', '과제 탭에서 #filterbar 가 보인다');
+    assert.notStrictEqual(W.w.getComputedStyle(W.el('filterbar')).display, 'none', '과제 탭에서 #filterbar 가 자리까지 비웠다(상단바 자리가 탭마다 달라진다)');
+    //  다른 사람 일정은 탭과 무관한 기능이라 과제 탭에서도 보인다(2026-11-18 사용자)
+    assert.notStrictEqual(W.w.getComputedStyle(W.el('btnPeerPick')).visibility, 'hidden', '과제 탭에서 다른 사람 일정이 감춰졌다');
+    assert.notStrictEqual(W.w.getComputedStyle(W.el('btnPeerPick')).display, 'none', '과제 탭에서 다른 사람 일정이 숨었다');
     assert.ok(W.el('filterbar').closest('.topbar .nav'), '과제 필터 묶음이 날짜 줄 안에 없다');
     assert.notStrictEqual(W.w.getComputedStyle(W.el('pcView')).display, 'none', '과제 화면이 보이지 않는다');
     assert.strictEqual(W.cmds('projectCalendarBootstrap').length, 1, '탭 진입이 과제 목록을 읽지 않았다');
@@ -482,6 +489,7 @@ if (!JSDOM) {
     await W.tab('personal');
     assert.ok(!W.doc.body.classList.contains('pc-on'));
     assert.notStrictEqual(W.w.getComputedStyle(W.q('.topbar .nav')).display, 'none', '개인 탭으로 돌아왔는데 날짜 줄(과제 필터 포함)이 숨어 있다');
+    assert.strictEqual(W.w.getComputedStyle(W.el('filterbar')).visibility, 'visible', '개인 탭으로 돌아왔는데 과제 필터 묶음이 감춰져 있다');
     assert.strictEqual(W.w.getComputedStyle(W.el('pcView')).display, 'none', '개인 탭에서 과제 화면이 보인다');
   }));
 
@@ -498,9 +506,9 @@ if (!JSDOM) {
     assert.strictEqual(W.cmds('projectCalendarBootstrap').length, b0 + 1, '창 복귀가 과제 목록까지 읽었다');
     await W.load([EV(1)]);
     //  옛 회신 버리기: 다음 달로 갔다가 회신 전에 또 다음 달로. 첫 회신이 나중에 와도 화면에 들지 않는다.
-    await W.click('#pcView [data-act="next"]');
+    await W.click('#btnNext');
     const first = W.last('projectCalendarLoad');
-    await W.click('#pcView [data-act="next"]');
+    await W.click('#btnNext');
     const second = W.last('projectCalendarLoad');
     assert.notStrictEqual(first.reqId, second.reqId);
     W.ev('__hostReply(' + JSON.stringify(second.reqId) + ',' + JSON.stringify({ ok: true, data: { projects: [], events: [], excluded: [] } }) + ')'); await settle();
@@ -524,7 +532,7 @@ if (!JSDOM) {
     assert.strictEqual(W.qa('#pcView .pc-more').map((b) => b.textContent).join(','), more0, '메모 첫 줄을 켜자 "+n" 이 바뀌었다');
     const ml = W.q('#pcView .pc-mline');
     assert.ok(ml && ml.textContent === '<script>window.__pwned=2</script>', '월간에 메모 첫 줄이 제목 뒤에 보이지 않는다');
-    await W.click('#pcView [data-act="view"][data-v="week"]');
+    await W.click('#btnCalViewWeek');
     await W.load([EV(1, { title: evil, memo: '첫째 줄\n둘째', startTime: '09:00', endTime: '10:00' })]);
     const l2 = W.q('#pcView .pc-wcells .pc-l2');
     assert.ok(l2 && l2.textContent === '첫째 줄', '주간에 메모 첫 줄이 제목 아래 줄에 보이지 않는다');
@@ -732,7 +740,7 @@ if (!JSDOM) {
   }));
   test('화면⑥d: 다시 읽기로 다시 열어도 같은 날짜와 과제 힌트, 목록 스크롤 자리를 들고 간다', () => withBoot({}, async (W) => {
     await W.enter(busyDay(W));
-    await W.click('#pcView [data-act="view"][data-v="week"]'); await W.load(busyDay(W));
+    await W.click('#btnCalViewWeek'); await W.load(busyDay(W));
     const pop = await openList(W, W.q(`#pcView .pc-wcells[data-proj="${P2}"] .pc-wday[data-date="${today()}"]`));
     const list = pop.querySelector('.pc-dl');
     list.scrollTop = 37; list.dispatchEvent(new W.w.Event('scroll'));
@@ -772,7 +780,7 @@ if (!JSDOM) {
     assert.ok(more, '시험 준비: "+n" 이 없다');
     assert.deepStrictEqual(ids(await openList(W, more)), base, '"+n" 으로 연 목록이 다르다');
     //  주간: 막대와 칸도 같은 목록(모든 보이는 과제의 그날 일정)이다.
-    await W.click('#pcView [data-act="view"][data-v="week"]'); await W.load(evs);
+    await W.click('#btnCalViewWeek'); await W.load(evs);
     //  시간 일정을 누르면 같은 목록이고, 그 줄에 강조도 초점도 없다.
     const timed = [...W.qa('#pcView .pc-wcells .pc-ev')].find((b) => b.dataset.ev === U(2));
     const p2 = await openList(W, timed);
@@ -794,7 +802,7 @@ if (!JSDOM) {
     const evs = [EV(1, { title: '사흘 일정', startDate: y, endDate: z })];
     await W.enter(evs);
     for (const [view, cellSel] of [['month', '.pc-day'], ['week', '.pc-wday']]) {
-      if (view === 'week') { await W.click('#pcView [data-act="view"][data-v="week"]'); await W.load(evs); }
+      if (view === 'week') { await W.click('#btnCalViewWeek'); await W.load(evs); }
       for (const d of [t, z]) {
         const bar = await clickBarAt(W, U(1), d);
         assert.ok(W.el('pcPop'), `${view}: 막대를 눌렀는데 목록이 뜨지 않았다`);
@@ -1195,7 +1203,7 @@ if (!JSDOM) {
     await openDetail(W); grab(W.el('pcDetailModal'));
     W.ev("closeModal('#pcDetailModal')"); W.clock.advance(500); await settle();
     await W.click('#pcChanges'); grab(W.el('pcChangesModal'));
-    await W.click('#pcView [data-act="view"][data-v="week"]'); grab(W.el('pcView'));
+    await W.click('#btnCalViewWeek'); grab(W.el('pcView'));
     const bad = seen.flatMap((t) => punctBad(t).map((n) => n + ': ' + t.slice(0, 60)));
     assert.deepStrictEqual(bad, [], '과제 탭 화면 문구에 금지 기호가 있다');
   }));
@@ -1352,7 +1360,7 @@ if (!JSDOM) {
     try {
       const evs = [EV(1, { title: '하나' }), EV(2, { title: '둘', startTime: '09:00', endTime: '10:00' })];
       await W.enter(evs);
-      await W.click('#pcView [data-act="view"][data-v="week"]'); await W.load(evs);
+      await W.click('#btnCalViewWeek'); await W.load(evs);
       const timed = [...W.qa('#pcView .pc-wcells .pc-ev')].find((x) => x.dataset.ev === U(2));
       const pop = await openList(W, timed);
       assert.throws(() => plainList(W, pop, '변이'), /강조된 줄/, '변이가 강조를 되살리지 못했다(화면⑦ 이 잡을 차이가 없다)');

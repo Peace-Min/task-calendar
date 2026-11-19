@@ -1307,6 +1307,11 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
 .s-memo{font-size:var(--fs-meta);color:var(--muted);margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
 .s-meta{font-size:var(--fs-meta);color:var(--muted);margin-top:3px}
 mark{background:var(--mark-bg);color:var(--mark-ink);border-radius:2px;padding:0 1px}
+/* 과제 일정 검색(과제 탭, docs/TOPBAR-NAV-SEARCH.md): 입력 줄 왼쪽에 과제 고르기 칸, 오른쪽에 찾을 말. 개인 검색에서는 고르기 칸이 숨어 입력 칸이 줄을 다 쓴다 */
+.s-qrow{display:flex;gap:8px;flex-wrap:wrap}
+.modal .s-qrow select{width:auto;flex:0 1 260px;min-width:0}
+.modal .s-qrow input[type=text]{width:auto;flex:1 1 200px;min-width:0}
+.s-row .dot.pc-ring{background:none !important;border:1.5px solid var(--faint);box-sizing:border-box}   /* 관심 과제: 빈 동그라미(과제 탭과 같다) */
 
 /* ---------- 기간·반복 보조 스타일 ---------- */
 .s-badge{font-size:var(--fs-micro);padding:1px 6px;border-radius:var(--r-sm);background:var(--accent-soft);color:var(--accent-2);margin-left:6px;white-space:nowrap}
@@ -2490,16 +2495,17 @@ html[data-adminwin] #adminHub > .ah-modal{ width:100%; height:100%; max-width:no
 html[data-adminwin] #adminHub > .ah-modal > .modal-head > .x{ display:none }
 /* ── 과제 공용 캘린더: 개인 / 과제 탭과 과제 탭 화면(docs/PROJECT-CALENDAR-PLAN.md §6, 시안 docs/prototypes/project-calendar.html 2차) ──
    ★ 과제 탭에서는 개인 화면(필터바, 월 칸, 오른쪽 패널)을 지우지 않고 숨긴다. 개인 미저장 상태, 저장 큐, 장애 띠가 그대로 산다.
-   ★ 상단바에서 과제 탭에 뜻이 없는 단추(검색, 다른 사람 일정)와 상단바 달 이동을 숨긴다. 과제 화면이 자기 줄을 가진다.
+   ★ 상단바의 이동 줄(.nav)은 개인 탭과 과제 탭이 하나를 같이 쓴다(docs/TOPBAR-NAV-SEARCH.md, 2026-11-18). 단추는 navPrev 같은
+     공통 함수가 지금 탭의 달력으로 보낸다. 두 탭의 상단바 자리와 높이가 1px 도 다르지 않게, 과제 탭에서 뜻이 없는 것은
+     자리를 남기고 감춘다(visibility): 이동 줄 맨 끝의 보기 단추(#filterbar), 다른 사람 일정(#btnPeerPick). 검색은 과제 탭에서도 보인다(과제 일정 검색).
    ★ 열람 창과 관리 창에는 탭 줄이 없다(pcInit 이 지운다). */
 .pc-tabs{display:flex;align-items:flex-end;gap:2px;padding:4px 12px 0;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
 .pc-tab{border:none;background:transparent;padding:8px 16px;border-radius:var(--r-sm) var(--r-sm) 0 0;white-space:nowrap;font:inherit;font-size:var(--fs-emph);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .pc-tab:hover{background:var(--hover-bg);color:var(--text)}
 .pc-tab.on{color:var(--accent-2);font-weight:600;border-bottom-color:var(--accent)}
 .pc-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-body.pc-on main > .cal,body.pc-on main > .splitter,body.pc-on #dayPanel,body.pc-on #bootSkeleton,
-body.pc-on .topbar .nav,body.pc-on #btnSearch,body.pc-on #btnPeerPick,
-body.pc-on .mm-fold-rp,body.pc-on .mm-fold-pk,body.pc-on #btnSearchFold{display:none !important}
+body.pc-on main > .cal,body.pc-on main > .splitter,body.pc-on #dayPanel,body.pc-on #bootSkeleton{display:none !important}
+body.pc-on #filterbar.fb-grp{visibility:hidden}   /* 개인 보기 단추만 자리를 남기고 감춘다. 다른 사람 일정(#btnPeerPick)은 탭과 무관한 기능이라 과제 탭에서도 보인다(2026-11-18 사용자) */
 .pc-view{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 body:not(.pc-on) #pcView{display:none !important}
 .pc-main{flex:1;display:flex;min-height:0;position:relative}
@@ -2568,21 +2574,20 @@ body:not(.pc-on) #pcView{display:none !important}
 .pcm-err .btn{margin-top:8px}
 /* 오른쪽 달력 영역 */
 .pc-area{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px 8px;position:relative}
-.pc-bar1,.pc-bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
-.pc-bar2{margin:8px 0}
+/* 과제 화면 안의 머리 줄은 하나다(2026-11-18). 날짜 이동과 [월간 | 주간]은 상단바의 공유 이동 줄로 올라갔고, 메모 첫 줄 표시, 확인 시각, 새로고침이 [최근 변경] 앞에 선다 */
+.pc-bar1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;margin-bottom:8px}
 /* 줄 나누기는 항목의 원래 폭으로 정해지는데, 줄어들 수 있는 항목(체크 글자 등)은 그려진 폭이 더 작아 "들어가는데 꺾인" 것처럼 보였다(loop V3). 항목을 줄이지 않고, 모자라면 통째로 줄을 넘긴다 */
-.pc-bar2 > :not(.spacer){flex:none}
-.pc-bar2 > .check{white-space:nowrap}
+.pc-bar1 > :not(.spacer):not(.pc-titlebox):not(.pc-scope){flex:none}
+.pc-bar1 > .check{white-space:nowrap}
 .pc-titlebox{display:flex;align-items:baseline;gap:10px;min-width:0;flex:0 1 auto}
 .pc-title{font-size:var(--fs-head);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pc-sub{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
 .pc-ro{display:inline-block;font-size:var(--fs-micro);font-weight:700;color:var(--warn-text);border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:3px;margin-left:6px}
-.pc-range{font-size:var(--fs-title);font-weight:700;padding:0 4px;white-space:nowrap}
 .pc-checked{font-size:var(--fs-micro);color:var(--muted);white-space:nowrap}
 .pc-checked:empty{display:none}
-/* 창 폭 1100 이하: 둘째 줄(이동, 월간 주간, 메모 첫 줄, 확인 시각, 새로고침)이 900 에서 7px 모자라 새로고침이 다음 줄로 떨어졌다(2026-11-04 화면 점검 V3, 실제 일정 데이터로 처음 봄). 확인 시각은 새로고침 title 로 옮긴다 */
+/* 창 폭 1100 이하: 옛 둘째 줄(이동, 월간 주간, 메모 첫 줄, 확인 시각, 새로고침)이 900 에서 7px 모자라 새로고침이 다음 줄로 떨어졌다(2026-11-04 화면 점검 V3, 실제 일정 데이터로 처음 봄). 확인 시각은 새로고침 title 로 옮긴다. 줄이 하나가 된 뒤에도 같은 경계를 둔다 */
 @media (max-width:1100px){ .pc-checked{display:none} }   /* 빈 칸도 flex gap(8px) 한 칸을 차지해, 한 줄에 들어갈 폭에서 둘째 줄로 꺾였다(loop V3) */
-.pc-scope{flex:1;min-width:0;justify-content:space-between}
+.pc-scope{flex:1 1 120px;min-width:0;justify-content:space-between}   /* 120px 아래로는 줄이지 않고 뒤 단추들을 다음 줄로 넘긴다(좁은 창에서 한 줄에 다 넣으면 과제 목록 단추가 글자 없이 찌그러진다) */
 .pc-scope-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-weight:700}
 .pc-scope .pc-count{margin-left:auto}
 .pc-err{flex:none;margin:0 0 8px;padding:7px 10px;border:1px solid var(--danger);border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger-text);font-size:var(--fs-meta)}
@@ -4140,14 +4145,18 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
 <!-- ===== 검색 모달 ===== -->
 <div class="overlay hidden" id="searchModal">
   <div class="modal wide">
-    <div class="modal-head"><h2>검색</h2><button class="x" data-close>×</button></div>
+    <div class="modal-head"><h2 id="sTitle">검색</h2><button class="x" data-close>×</button></div>
     <div class="modal-body">
       <div class="tabs" id="sTabs" role="tablist" aria-label="검색 방식">
         <button class="tab on" id="tabKeyword" role="tab" aria-selected="true" aria-controls="sKeywordPane" tabindex="0">키워드 검색</button>
         <button class="tab" id="tabCategory" role="tab" aria-selected="false" aria-controls="sCategoryPane" tabindex="-1">과제별 모아보기</button>
       </div>
       <div id="sKeywordPane" role="tabpanel" aria-labelledby="tabKeyword">
-        <input type="text" id="sInput" placeholder="검색할 키워드를 입력하세요 (제목, 메모, 과제명)">
+        <!-- 과제 탭에서 열면 과제 일정 검색이다(openSearch, pcsOpen). 그때만 왼쪽에 과제 고르기 칸(#sProjSelect)이 보인다 -->
+        <div class="s-qrow">
+          <select id="sProjSelect" class="hidden" aria-label="찾을 과제"></select>
+          <input type="text" id="sInput" placeholder="검색할 키워드를 입력하세요 (제목, 메모, 과제명)">
+        </div>
       </div>
       <div id="sCategoryPane" class="hidden" role="tabpanel" aria-labelledby="tabCategory">
         <select id="sCatSelect"></select>
@@ -11890,12 +11899,27 @@ function fitCalTitle(){
   fitTitleMinWidth(t, m ? m[1] : null);
 }
 //  글꼴이 늦게 바뀌거나(웹폰트) 창 폭 규칙으로 글꼴 크기가 바뀌면 다시 잰다(같은 글꼴이면 캐시라 비용이 없다)
-function fitTitlesAgain(){ fitCalTitle(); const r = document.querySelector('.pc-range'); if(r) fitTitleMinWidth(r, (/^(\d{4})/.exec(r.textContent || '') || [])[1]); }
+//  제목 칸은 개인 탭과 과제 탭이 같이 쓰는 #btnTitle 하나다(공유 이동 줄, navSync). 그래서 재는 곳도 하나다.
+function fitTitlesAgain(){ fitCalTitle(); }
 window.addEventListener('resize', fitTitlesAgain);
 try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitlesAgain); }catch(_){}
+//  개인 달력의 주간 표시(body.cal-week, 개인 칸 CSS 가 쓴다). 상단바 이동 줄의 글자와 눌림은 navSync 가 지금 탭을 보고 맞춘다.
 function syncCalViewSeg(){
-  const wk = calView() === 'week';
-  document.body.classList.toggle('cal-week', wk);
+  document.body.classList.toggle('cal-week', calView() === 'week');
+  navSync();
+}
+/* ── 공유 이동 줄(docs/TOPBAR-NAV-SEARCH.md, 2026-11-18) ──────────────────────────────
+ *  상단바의 .nav(#btnPrev, #btnToday, #btnNext, #btnTitle 과 #jumpMonth, #calViewSeg)는 개인 탭과 과제 탭이 같은 DOM 하나를 쓴다.
+ *  두 탭의 상단바 자리와 마진이 1px 도 다르지 않게 하려는 것이다(사용자 결정). 근태 탭에서는 지금처럼 숨는다(body.at-on).
+ *  ★ 단추, 단축키, 연월 바로 이동은 아래 nav* 함수 한 곳에서 지금 탭(PCAL.tab)을 보고 가른다. 개인이면 예전 그대로
+ *    stepCal, goToday, setCalView 이고, 과제 탭이면 과제 달력의 pcMove, pcToday, pcSetView 다.
+ *  ★ 제목 글자는 두 탭이 같은 규칙("YYYY년 M월", 주간은 그 주 월요일이 든 달)이라 폭이 같다. 최소 폭 재기(fitCalTitle)도 하나다. */
+//  PCAL 은 이 함수들보다 뒤에서 만든다. 부팅 중 그리기가 먼저 부르면 개인으로 본다.
+function navPcOn(){ try{ return PCAL.tab === 'project'; }catch(_){ return false; } }
+function navIsWeek(){ return navPcOn() ? PCAL.view === 'week' : calView() === 'week'; }
+//  제목, [월간 | 주간] 눌림, ◀ ▶ 의 이름과 title, 검색 단추 title 을 지금 탭에 맞춘다. 개인은 renderGrid, 과제는 pcRender 가 부른다.
+function navSync(){
+  const pc = navPcOn(), wk = navIsWeek();
   document.querySelectorAll('#calViewSeg [data-calview]').forEach(b => {
     const on = b.dataset.calview === (wk ? 'week' : 'month');
     b.classList.toggle('active', on);
@@ -11904,6 +11928,45 @@ function syncCalViewSeg(){
   const prev = document.getElementById('btnPrev'), next = document.getElementById('btnNext');
   if(prev){ prev.title = wk ? '이전 주 (←)' : '이전 달 (←)'; prev.setAttribute('aria-label', wk ? '이전 주' : '이전 달'); }
   if(next){ next.title = wk ? '다음 주 (→)' : '다음 달 (→)'; next.setAttribute('aria-label', wk ? '다음 주' : '다음 달'); }
+  const t = document.getElementById('btnTitle');
+  if(t){ const lb = pc ? pcRangeLabel() : calTitleLabel(); if(t.textContent !== lb) t.textContent = lb; }
+  fitCalTitle();
+  const sb = document.getElementById('btnSearch');
+  if(sb) sb.title = pc ? '과제 일정 검색 (제목, 장소, 메모)' : '검색 (제목, 메모, 과제)';
+}
+function navPrev(){ if(navPcOn()) pcMove(-1); else stepCal(-1); }
+function navNext(){ if(navPcOn()) pcMove(1); else stepCal(1); }
+function navToday(){ if(navPcOn()) pcToday(); else goToday(); }
+function navSetView(v){
+  if(navPcOn()){ pcSetView(v); return; }
+  if(v !== calView()) setCalView(v);
+}
+//  ←, →, PageUp, PageDown, Home(창이나 입력 칸이 아닐 때). 근태 탭은 따로 atKeyNav 가 받는다.
+function navKey(key){
+  if(key === 'ArrowLeft' || key === 'PageUp') navPrev();          // PageUp/Down도 월/주 이동(예측 가능한 단축키)
+  else if(key === 'ArrowRight' || key === 'PageDown') navNext();
+  else if(key === 'Home') navToday();
+}
+//  연월 바로 이동 칸(#jumpMonth)의 값: 지금 탭의 제목 달.
+function navJumpValue(){
+  if(!navPcOn()) return `${view.y}-${pad(view.m+1)}`;
+  const m = /^(\d{4})년 (\d{1,2})월$/.exec(pcRangeLabel());
+  return m ? m[1] + '-' + pad(+m[2]) : PCAL.anchor.slice(0, 7);
+}
+//  연월 바로 이동. 주간이면 지금 날짜의 일(日)을 그 달 안으로 맞춰 그 주로 간다(개인과 과제가 같은 규칙).
+function navJumpTo(y, m0){
+  const dim = new Date(y, m0 + 1, 0).getDate();
+  if(navPcOn()){
+    PCAL.anchor = PCAL.view === 'week' ? ymd(new Date(y, m0, Math.min(parseYmd(PCAL.anchor).getDate(), dim))) : ymd(new Date(y, m0, 1));
+    pcRender(); pcLoad();
+    return;
+  }
+  view = {y, m: m0};
+  if(calView() === 'week'){
+    selectedDate = ymd(new Date(y, m0, Math.min(parseYmd(selectedDate).getDate(), dim)));
+    focusDs = selectedDate;
+  }
+  renderGrid();
 }
 function setCalView(v){
   const val = (v === 'month' || v === 'week') ? v : calViewDefault();
@@ -11925,10 +11988,8 @@ function setCalView(v){
 }
 function renderGrid(){
   const dens = calDensity();
-  syncCalViewSeg();
+  syncCalViewSeg();   // 제목 글자와 최소 폭(fitCalTitle)도 여기서 맞춘다(navSync). 과제 탭이 보이는 동안 개인 달력을 다시 그려도 제목은 과제 달력 것이다
   renderWeekdays();
-  $('#btnTitle').textContent = calTitleLabel();
-  fitCalTitle();
   if(!SUBWIN) document.title = `수행과제 캘린더 (${view.y}년 ${view.m+1}월)`;   // 열람 창의 제목은 보는 사람 이름이다(openPeerSchedule). 관리 창은 adminWinBoot
   //  S2/S3 — 나란히 보기: 왼쪽(#grid) = 그 사람 기록만(일정·기간·반복·할 일) · 오른쪽(#gridMine) = 내 겹 일정만(할 일 없음).
   //    ★ 같은 그리기 함수를 달력마다 한 번씩 부른다 — 칸·칩·레인·「+N」 규칙이 두 달력에서 갈라질 수 없게(코드가 하나다).
@@ -17514,7 +17575,22 @@ function setSearchMode(mode){
   runSearch();
   if(mode==='keyword') setTimeout(() => $('#sInput').focus(), 30);
 }
+//  검색 창 하나를 두 모드로 쓴다(docs/TOPBAR-NAV-SEARCH.md): 개인(state.entries 를 브라우저 안에서 거른다)과 과제(과제 탭, pcsOpen).
+//  모드마다 제목, 탭 줄, 과제 고르기 칸, 입력 안내 글이 다르고, 찾을 말은 모드별로 따로 기억한다(창을 다시 열면 그 모드의 마지막 말).
+let searchScope = 'personal';
+const SRCH_Q = { personal: '', project: '' };
+function srchShape(scope){
+  const pc = scope === 'project', inp = $('#sInput');
+  if(searchScope !== scope){ SRCH_Q[searchScope] = inp.value; inp.value = SRCH_Q[scope] || ''; searchScope = scope; }
+  $('#sTitle').textContent = pc ? '과제 일정 검색' : '검색';
+  $('#sTabs').classList.toggle('hidden', pc);
+  $('#sProjSelect').classList.toggle('hidden', !pc);
+  inp.placeholder = pc ? '찾을 말을 입력하세요 (제목, 장소, 메모)' : '검색할 키워드를 입력하세요 (제목, 메모, 과제명)';
+  if(pc){ $('#sKeywordPane').classList.remove('hidden'); $('#sCategoryPane').classList.add('hidden'); }
+}
 function openSearch(){
+  if(pcOn()){ pcsOpen(); return; }   // 과제 탭: 과제 일정 검색
+  srchShape('personal');
   fillCatSelect($('#sCatSelect'), '과제를 선택하세요');
   openModal('#searchModal');
   setSearchMode(searchMode);
@@ -20729,10 +20805,11 @@ function bind(){
   applyIcons();
   initTheme();
   /* 상단 내비 */
-  $('#btnPrev').addEventListener('click', () => stepCal(-1));
-  $('#btnNext').addEventListener('click', () => stepCal(1));
-  $('#btnToday').addEventListener('click', goToday);
-  { const vs = $('#calViewSeg'); if(vs) vs.addEventListener('click', ev => { const b = ev.target.closest('[data-calview]'); if(b && b.dataset.calview !== calView()) setCalView(b.dataset.calview); }); }
+  //  공유 이동 줄: 개인 탭과 과제 탭이 같은 단추를 쓰고, nav* 가 지금 탭의 달력으로 보낸다(docs/TOPBAR-NAV-SEARCH.md)
+  $('#btnPrev').addEventListener('click', navPrev);
+  $('#btnNext').addEventListener('click', navNext);
+  $('#btnToday').addEventListener('click', navToday);
+  { const vs = $('#calViewSeg'); if(vs) vs.addEventListener('click', ev => { const b = ev.target.closest('[data-calview]'); if(b) navSetView(b.dataset.calview); }); }
   /* 일정과 할 일 입력(한 화면 폼) */
   $('#quickAdd .qa-tg').addEventListener('click', ev => { const b = ev.target.closest('[data-qatype]'); if(!b) return;
     const prev = qaType; qaType = b.dataset.qatype;
@@ -20832,22 +20909,13 @@ function bind(){
   /* 연·월 점프 */
   const jump = $('#jumpMonth');
   $('#btnTitle').addEventListener('click', () => {
-    jump.value = `${view.y}-${pad(view.m+1)}`;
+    jump.value = navJumpValue();   // 지금 탭(개인, 과제)의 제목 달
     jump.classList.toggle('hidden');
     if(!jump.classList.contains('hidden')) jump.focus();
   });
   jump.addEventListener('change', () => {
     const m = /^(\d{4})-(\d{2})$/.exec(jump.value);
-    if(m){
-      view = {y:+m[1], m:+m[2]-1};
-      if(calView() === 'week'){
-        const sd = parseYmd(selectedDate);
-        const dim = new Date(view.y, view.m + 1, 0).getDate();
-        selectedDate = ymd(new Date(view.y, view.m, Math.min(sd.getDate(), dim)));
-        focusDs = selectedDate;
-      }
-      renderGrid();
-    }
+    if(m) navJumpTo(+m[1], +m[2]-1);
     jump.classList.add('hidden');
   });
 
@@ -21525,12 +21593,16 @@ function bind(){
   let debounce = null;
   $('#sInput').addEventListener('input', () => {
     clearTimeout(debounce);
+    if(searchScope === 'project'){ pcsSchedule(); return; }   // 과제 일정 검색: 300ms 쉬고 호스트에 묻는다
     debounce = setTimeout(runSearch, 180);
   });
   $('#sCatSelect').addEventListener('change', runSearch);
+  $('#sProjSelect').addEventListener('change', () => { pcsRun(); });
   $('#sResults').addEventListener('click', ev => {
     const row = ev.target.closest('.s-row');
-    if(row) goto(row.dataset.goto, row.dataset.id);
+    if(!row) return;
+    if(row.dataset.pcev) pcsGo(row.dataset.pcev, row.dataset.proj || '', row.dataset.occ || '', row.dataset.goto);   // 과제 일정: 과제 달력의 그 날짜와 상세 창
+    else goto(row.dataset.goto, row.dataset.id);
   });
 
   /* 근태 탭 취합(진입: 근태 탭 머리의 [취합]). 글 만들기와 월간 보고 함수는 보고서 창에 있던 그대로다 */
@@ -21603,9 +21675,7 @@ function bind(){
     if(/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
     if(pcOn()){ pcKeyNav(ev.key); return; }   // 과제 탭: 같은 단축키가 과제 달력을 움직인다
     if(atOn()){ atKeyNav(ev.key); return; }   // 근태 탭: 같은 단축키가 근태 달력을 움직인다(보고 화면이면 아무것도 하지 않는다)
-    if(ev.key === 'ArrowLeft' || ev.key === 'PageUp') stepCal(-1);     // PageUp/Down도 월/주 이동(예측 가능한 단축키)
-    else if(ev.key === 'ArrowRight' || ev.key === 'PageDown') stepCal(1);
-    else if(ev.key === 'Home') goToday();
+    navKey(ev.key);   // 개인 탭: 공유 이동 줄의 단추와 같은 디스패치
   });
 }
 
@@ -25363,9 +25433,9 @@ function waInit(){
  *    목록의 줄은 상세 창이다(미리보기 없음). 개인 일정에 등록은 그때 내용을 찍은 사본이라 원본과 잇는 기록과 표시가 없다. */
 //  글자 상한. 호스트 ProjectCalendarDb.Limits 와 DDL 칸 폭이 같은 숫자다(tests/project-calendar-web.test.mjs 가 대조한다, 기획 §4.1).
 const PCAL_LIMITS = Object.freeze({ title: 200, location: 200, memo: 8000 });
-//  이 화면이 보내는 명령 열하나(기획 §5.4, 참여자 명단은 §6.9, 보기만 목록 넷은 docs/PC-WATCH.md). pcReq 가 이 밖의 이름을 보내지 않는다.
+//  이 화면이 보내는 명령 열둘(기획 §5.4, 참여자 명단은 §6.9, 보기만 목록 넷은 docs/PC-WATCH.md, 과제 일정 검색은 docs/TOPBAR-NAV-SEARCH.md). pcReq 가 이 밖의 이름을 보내지 않는다.
 const PCAL_CMDS = Object.freeze(['projectCalendarBootstrap', 'projectCalendarLoad', 'projectCalendarSave',
-  'projectCalendarDelete', 'projectCalendarChanges', 'projectCalendarCopy', 'projectCalendarMembers',
+  'projectCalendarDelete', 'projectCalendarChanges', 'projectCalendarCopy', 'projectCalendarMembers', 'projectCalendarSearch',
   'pcWatchList', 'pcWatchAdd', 'pcWatchRemove', 'pcWatchCatalog']);
 const PCAL = {
   user: null,           // 설정을 읽은 계정. 다른 계정이 들어오면 상태를 비운다
@@ -25670,6 +25740,7 @@ function pcSetTab(tab, opt){
     b.classList.toggle('on', tab === t); b.setAttribute('aria-selected', String(tab === t)); b.tabIndex = tab === t ? 0 : -1;
   }
   pcClosePop(true);
+  { const j = document.getElementById('jumpMonth'); if(j) j.classList.add('hidden'); }   // 공유 이동 줄의 연월 칸은 연 탭의 달을 들고 있다
   if(!(opt && opt.quiet)) pcPrefsSave();
   if(tab === 'project'){
     try{ if(panelSheetOpen) closeSheet(); }catch(_){}
@@ -25776,6 +25847,7 @@ function pcSyncChecked(){
 }
 function pcRender(){
   const v = document.getElementById('pcView'); if(!v || !pcOn()) return;
+  navSync();   // 상단바 공유 이동 줄의 제목과 [월간 | 주간]. 읽는 중, 오류, 브라우저 안내에서도 맞춘다(상단바는 상태와 무관하게 같은 모양)
   const ae = document.activeElement;
   const fk = (ae && v.contains(ae) && ae.dataset) ? (ae.dataset.fk || '') : '';
   pcClosePop(true);
@@ -25812,9 +25884,8 @@ function pcRender(){
     else if(dr0) dr0.remove(); }
   v.querySelectorAll('.pc-side').forEach(sd => { sd.innerHTML = pcSideInner(sd.classList.contains('in-drawer')); });
   const area = document.getElementById('pcArea');
-  area.querySelectorAll(':scope > .pc-bar1, :scope > .pc-bar2, :scope > .pc-err').forEach(x => x.remove());
+  area.querySelectorAll(':scope > .pc-bar1, :scope > .pc-err').forEach(x => x.remove());
   document.getElementById('pcBody').insertAdjacentHTML('beforebegin', pcBarHtml(narrow) + err);
-  { const r = v.querySelector('.pc-range'); if(r) fitTitleMinWidth(r, (/^(\d{4})/.exec(r.textContent || '') || [])[1]); }   // 제목 칸 최소 폭(월간과 주간이 같다)
   { const rel = [...v.querySelectorAll('.pc-side .pc-list')].map(holdHeight);   // 이름 줄이기가 줄 수를 바꿔 가며 재는 동안 목록 높이를 잠가 스크롤 칸이 줄지 않게
     v.querySelectorAll('.pc-list .pc-name[data-full]').forEach(catFitName); rel.forEach(f => f()); }   // 긴 과제 이름: 두 줄까지, 넘치면 앞부분 … 끝 8자(내 과제 창과 같은 규칙)
   const body = document.getElementById('pcBody');
@@ -25900,28 +25971,19 @@ function pcRangeLabel(){
 function pcCanNew(){ return PCAL.projects.some(p => p.writable); }
 //  그날 일정 목록 머리의 "등록": 지금 달력에 보이는 과제 중 쓸 수 있는 것이 있을 때만.
 function pcCanNewVisible(){ return pcVisible().some(p => p.writable); }
+//  화면 안 머리 줄 하나(2026-11-18). 날짜 이동, 연월, [월간 | 주간]은 상단바의 공유 이동 줄(navSync)에 있다.
 function pcBarHtml(narrow){
   const shown = pcVisible().length, m = pcAll().filter(p => !p.hidden).length, n = shown;
-  const wk = PCAL.view === 'week';
   const head = narrow
     ? '<button type="button" class="btn pc-scope" id="pcScope" data-act="drawer" data-fk="drawer" aria-expanded="' + !!PCAL.drawer + '" aria-haspopup="dialog" title="과제 목록 열기">'
       + '<span class="pc-scope-t">전체 과제</span><span class="pc-count">' + n + ' / ' + m + '</span>' + PC_IC.down + '</button>'
     : '<div class="pc-titlebox"><h2 class="pc-title">전체 과제</h2><span class="pc-sub">' + shown + '개 과제 표시</span></div><span class="spacer"></span>';
   return '<div class="pc-bar1">' + head
-    + '<button type="button" class="btn" id="pcChanges" data-act="changes" data-fk="changes" title="최근 변경: 누가 언제 무엇을 바꿨는지">' + PC_IC.history + '<span class="btn-label"> 최근 변경</span></button>'
-    + '<button type="button" class="btn primary pc-w" id="pcNew" data-act="new" data-fk="new"' + (pcCanNew() ? '' : ' disabled title="종료된 과제는 읽기 전용입니다"') + '>＋ 일정 등록</button>'
-    + '</div><div class="pc-bar2"><div class="nav">'
-    + '<button type="button" class="btn icon" data-act="prev" data-fk="prev" aria-label="' + (wk ? '이전 주' : '이전 달') + '" title="' + (wk ? '이전 주' : '이전 달') + '">' + ICON.prev + '</button>'
-    + '<button type="button" class="btn" data-act="today" data-fk="today">오늘</button>'
-    + '<button type="button" class="btn icon" data-act="next" data-fk="next" aria-label="' + (wk ? '다음 주' : '다음 달') + '" title="' + (wk ? '다음 주' : '다음 달') + '">' + ICON.next + '</button>'
-    + '<span class="pc-range" aria-live="polite">' + esc(pcRangeLabel()) + '</span></div>'
-    + '<div class="seg seg-auto" role="group" aria-label="보기">'
-    + '<button type="button" class="seg-b' + (wk ? '' : ' active') + '" data-act="view" data-v="month" data-fk="vm" aria-pressed="' + !wk + '">월간</button>'
-    + '<button type="button" class="seg-b' + (wk ? ' active' : '') + '" data-act="view" data-v="week" data-fk="vw" aria-pressed="' + wk + '">주간</button></div>'
-    + '<span class="spacer"></span>'
     + '<label class="check"><input type="checkbox" data-act="memoLine" data-fk="memoLine"' + (PCAL.memoLine ? ' checked' : '') + '> 메모 첫 줄 표시</label>'
     + '<span class="pc-checked" id="pcChecked" title="마지막으로 서버에서 읽은 시각. 주기 확인은 없습니다"></span>'
     + '<button type="button" class="btn icon has-label" id="pcRefresh" data-act="refresh" data-fk="refresh" title="새로고침: 서버에서 다시 읽기" aria-label="새로고침">' + ICON.refresh + '<span class="btn-label"> 새로고침</span></button>'
+    + '<button type="button" class="btn" id="pcChanges" data-act="changes" data-fk="changes" title="최근 변경: 누가 언제 무엇을 바꿨는지">' + PC_IC.history + '<span class="btn-label"> 최근 변경</span></button>'
+    + '<button type="button" class="btn primary pc-w" id="pcNew" data-act="new" data-fk="new"' + (pcCanNew() ? '' : ' disabled title="종료된 과제는 읽기 전용입니다"') + '>＋ 일정 등록</button>'
     + '</div>';
 }
 //  막대와 시간 일정 단추 하나. mode 'm'(월간) | 'w'(주간).
@@ -27121,12 +27183,14 @@ function pcMove(k){
   pcRender(); pcLoad();
 }
 function pcToday(){ PCAL.anchor = todayYmd(); pcRender(); pcLoad(); }
-//  전역 단축키(←, →, PageUp, PageDown, Home)가 과제 탭에서는 과제 달력을 움직인다.
-function pcKeyNav(key){
-  if(key === 'ArrowLeft' || key === 'PageUp') pcMove(-1);
-  else if(key === 'ArrowRight' || key === 'PageDown') pcMove(1);
-  else if(key === 'Home') pcToday();
+//  월간과 주간(상단바 공유 이동 줄의 [월간 | 주간], navSetView 가 부른다).
+function pcSetView(v){
+  const nv = v === 'week' ? 'week' : 'month';
+  if(PCAL.view === nv) return;
+  PCAL.view = nv; pcPrefsSave(); pcRender(); pcLoad();
 }
+//  전역 단축키(←, →, PageUp, PageDown, Home)가 과제 탭에서는 과제 달력을 움직인다. 디스패치는 상단바 단추와 같은 navKey 하나다.
+function pcKeyNav(key){ navKey(key); }
 //  전역 Esc(팝업 목록): 과제 탭의 팝오버와 좁은 창 과제 목록. 닫았으면 true.
 function pcEscape(){
   if(pcClosePop(false)) return true;
@@ -27164,10 +27228,6 @@ function pcOnViewClick(ev){
     case 'selNone': pcSideSelect(false); pcPrefsSave(); pcRender(); pcLoad(); break;
     case 'sideTab': pcSideTabSet(a.dataset.v); break;
     case 'drawer': PCAL.drawer = !PCAL.drawer; pcRender(); if(PCAL.drawer){ const f = document.querySelector('#pcDrawer input, #pcDrawer button:not([data-popx])'); if(f) try{ f.focus(); }catch(_){} } break;
-    case 'prev': pcMove(-1); break;
-    case 'next': pcMove(1); break;
-    case 'today': pcToday(); break;
-    case 'view': if(PCAL.view !== a.dataset.v){ PCAL.view = a.dataset.v === 'week' ? 'week' : 'month'; pcPrefsSave(); pcRender(); pcLoad(); } break;
     case 'refresh': pcRefresh(true).then(() => { if(pcOn() && PCAL.loaded && !PCAL.loadErr && !PCAL.bootErr) toast('서버에서 다시 읽었습니다.', 'info'); }); break;
     case 'changes': pcOpenChanges(); break;
     case 'new': pcOpenForm({ date: PCAL.anchor }); break;
@@ -27194,6 +27254,123 @@ function pcOnViewChange(ev){
   } else if(act === 'memoLine'){
     PCAL.memoLine = !!t.checked; pcPrefsSave(); pcRender();
   }
+}
+/* ── 과제 일정 검색(docs/TOPBAR-NAV-SEARCH.md §4, 2026-11-18) ─────────────────────────
+ *  과제 탭에서 상단바 [검색](좁은 폭은 ⋯ 의 검색)을 누르면 검색 창(#searchModal)을 과제 모드로 연다(srchShape, 개인용 탭 줄은 숨김).
+ *  ★ 찾는 것: 과제 DB 의 공유 일정만(개인 일정 제외), 기간 제한 없음, 제목과 장소와 메모, 대소문자 무시, 지운 일정 제외.
+ *    찾기는 호스트 projectCalendarSearch 가 하고(읽기 판정을 다시 본다), 화면은 회신을 그리기만 한다.
+ *  ★ 대상: 고르기 칸 기본값은 달력에 보이는 과제 전체(pcVisible). 왼쪽 목록의 과제 하나를 고르면 체크와 무관하게 그 과제만.
+ *    찾을 말이 비고 과제 하나를 골랐으면 그 과제의 일정 전부. 둘 다 비면 안내만 하고 묻지 않는다.
+ *  ★ 입력은 300ms 쉬고 보낸다. 세대 번호(PCS.gen)로 늦게 온 옛 회신을 버린다. 결과는 최대 200건(호스트 상한, 넘치면 truncated).
+ *  ★ 반복 일정은 한 줄이다. 묶는 날짜와 누를 때 갈 날짜는 오늘 이후 첫 회차(pcsGoDate, 예외일 제외, 시작일이 미래면 시작일). */
+const PCS = { gen: 0, timer: 0 };
+const PCS_QMAX = 100;   // 찾을 말 상한(코드 포인트). 호스트 ProjectCalendarDb.SearchMaxQ 와 같다
+//  결과를 묶고 누를 때 갈 날짜. 반복 일정은 today 또는 그 뒤의 첫 회차(400일 안에 없으면 시작일), 아니면 시작일.
+function pcsGoDate(e, today){
+  if(!e.recurFreq || e.startDate >= today) return e.startDate;
+  const o = pcOccurrences([e], today, addDays(today, 400)).find(x => x.occDate >= today);
+  return o ? o.occDate : e.startDate;
+}
+//  과제 고르기 칸: 기본값 "달력에 보이는 과제 전체 (n)", 그 아래 내 과제, 관심 과제(왼쪽 목록 전부, 숨겨져 읽을 수 없는 관심 과제는 뺀다).
+function pcsFillSelect(){
+  const sel = document.getElementById('sProjSelect'); if(!sel) return;
+  const keep = sel.value, mine = PCAL.projects, watch = PCAL.watch.filter(p => !p.hidden);
+  const opt = p => '<option value="' + esc(p.projectUid) + '">' + esc(p.name) + '</option>';
+  sel.innerHTML = '<option value="">달력에 보이는 과제 전체 (' + pcVisible().length + ')</option>'
+    + (mine.length ? '<optgroup label="내 과제">' + mine.map(opt).join('') + '</optgroup>' : '')
+    + (watch.length ? '<optgroup label="관심 과제">' + watch.map(opt).join('') + '</optgroup>' : '');
+  sel.value = mine.concat(watch).some(p => p.projectUid === keep) ? keep : '';
+}
+function pcsOpen(){
+  srchShape('project');
+  pcsFillSelect();
+  openModal('#searchModal');
+  pcsRun();
+  setTimeout(() => { const i = document.getElementById('sInput'); if(i) try{ i.focus(); }catch(_){} }, 30);
+}
+function pcsSchedule(){ clearTimeout(PCS.timer); PCS.gen++; PCS.timer = setTimeout(pcsRun, 300); }
+//  'M월 D일'(올해가 아니면 'YYYY년 M월 D일')
+function pcsDayText(ds){
+  const d = parseYmd(ds);
+  return (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+}
+//  결과 한 줄(개인 sRowHtml 의 짝). 점은 과제 색(관심 과제는 빈 동그라미), 제목, 메모 조각, 둘째 줄은 과제 이름, 시간, 장소, 반복과 기간 표.
+function pcsRowHtml(e, ds, q){
+  const p = pcProj(e.projectUid) || { name: '', color: '#8a93a6', mine: true };
+  const ring = p.mine === false;
+  const meta = [esc(p.name)];
+  if(e.startTime) meta.push(esc(e.startTime + (e.endTime ? '~' + e.endTime : '')));
+  if(e.location) meta.push(hl(e.location, q));
+  const snip = memoSnippet(e.memo, q);
+  const rec = e.recurFreq ? '<span class="s-badge">' + ICON.repeat + ' ' + esc((PC_RECUR_NAME[e.recurFreq] || '') + ' 반복, ' + pcsDayText(e.startDate) + '부터') + '</span>' : '';
+  const span = e.endDate > e.startDate ? '<span class="s-badge">' + ICON.calendar + ' ' + esc(fmtShort(e.startDate) + '~' + fmtShort(e.endDate)) + '</span>' : '';
+  return '<button type="button" class="s-row" data-pcev="' + esc(e.eventUid) + '" data-proj="' + esc(e.projectUid) + '" data-goto="' + esc(ds) + '"' + (e.recurFreq ? ' data-occ="' + esc(ds) + '"' : '') + '>'
+    + '<span class="dot' + (ring ? ' pc-ring' : '') + '"' + (ring ? '' : ' style="background:' + p.color + '"') + '></span>'
+    + '<div style="min-width:0"><div class="s-title">' + hl(e.title, q) + '</div>'
+    + (snip ? '<div class="s-memo">' + snip + '</div>' : '')
+    + '<div class="s-meta">' + meta.join(', ') + rec + span + '</div></div></button>';
+}
+//  날짜별 묶음(최신이 위, 개인 검색과 같은 모양). 같은 날은 과제 달력의 순서(pcEvSort).
+function pcsResultsHtml(items, q){
+  const by = {}, order = pcOrder();
+  for(const it of items) (by[it.ds] = by[it.ds] || []).push(it);
+  return Object.keys(by).sort().reverse().map(ds => {
+    const xs = by[ds].sort((a, b) => pcEvSort(a.e, b.e, order));
+    return '<div class="s-date">' + esc(fmtDateK(ds)) + ' (' + xs.length + '건)</div>' + xs.map(it => pcsRowHtml(it.e, it.ds, q)).join('');
+  }).join('');
+}
+async function pcsRun(){
+  clearTimeout(PCS.timer);
+  if(searchScope !== 'project') return;
+  const g = ++PCS.gen, user = PCAL.user;
+  const sum = document.getElementById('sSummary'), res = document.getElementById('sResults'), inp = document.getElementById('sInput'), sel = document.getElementById('sProjSelect');
+  if(!sum || !res || !inp || !sel) return;
+  const say = (t, r) => { sum.textContent = t; res.innerHTML = '<div class="s-empty">' + esc(r) + '</div>'; };
+  if(!HOST){ say('과제 일정 검색은 서버에 연결된 위젯에서만 됩니다.', '찾을 수 없습니다.'); return; }
+  if(!PCAL.loaded){ say(PCAL.bootErr ? '과제 목록을 읽지 못했습니다. ' + PCAL.bootErr : '과제 목록을 읽는 중입니다. 잠시 뒤 다시 찾으세요.', '찾을 수 없습니다.'); return; }
+  const pick = sel.value, pp = pick ? pcProj(pick) : null;
+  const targets = pick ? (pp && !pp.hidden ? [pp] : []) : pcVisible();
+  if(!targets.length){
+    say(pick ? '고른 과제를 지금 읽을 수 없습니다. 다른 과제를 고르세요.' : '달력에 보이는 과제가 없습니다. 왼쪽 목록에서 과제를 체크하거나 위 칸에서 과제를 고르세요.', '찾을 과제가 없습니다.');
+    return;
+  }
+  let q = inp.value.trim(), cut = false;
+  if([...q].length > PCS_QMAX){ q = [...q].slice(0, PCS_QMAX).join(''); cut = true; }
+  const scope = pick ? pp.name : '달력에 보이는 과제 ' + targets.length + '개';
+  if(!q && !pick){
+    say('찾을 말을 입력하면 ' + scope + '의 일정에서 제목, 장소, 메모를 찾습니다. 기간 제한은 없습니다. 과제 하나를 고르면 그 과제의 일정을 모두 봅니다.', '검색어를 입력하세요.');
+    return;
+  }
+  sum.textContent = '찾는 중입니다.';
+  const r = await pcReq('projectCalendarSearch', { projectUids: targets.map(p => p.projectUid), q });
+  if(g !== PCS.gen || user !== PCAL.user || searchScope !== 'project') return;   // 그 사이 말, 과제, 계정, 창 모드가 바뀌었다. 옛 회신은 버린다
+  if(!r.ok){ const t = pcErrText(r.error); say(t ? '찾지 못했습니다. ' + t : '지금은 찾을 수 없습니다. 위 안내를 확인하세요.', '검색 결과가 없습니다.'); return; }
+  const d = r.data || {}, tY = todayYmd();
+  const items = (Array.isArray(d.events) ? d.events : []).map(pcFromDto).filter(e => e.eventUid && !e.deleted && e.startDate)
+    .map(e => ({ e, ds: pcsGoDate(e, tY) }));
+  const head = q ? "'<b>" + esc(q) + "</b>'" : '<b>' + esc(scope) + '</b>';
+  const tail = cut ? ' 찾을 말은 앞의 ' + PCS_QMAX + '자만 썼습니다.' : '';
+  if(!items.length){ sum.innerHTML = head + ': 일치하는 과제 일정이 없습니다.' + tail; res.innerHTML = '<div class="s-empty">검색 결과가 없습니다.</div>'; return; }
+  sum.innerHTML = head + ': 과제 일정 <b>' + items.length + '건</b> (' + (q ? esc(scope) + ', ' : '') + '전체 기간, 최신순, 누르면 과제 달력의 그 날짜로 이동)'
+    + (d.truncated === true ? ' 앞의 ' + items.length + '건만 보입니다. 찾을 말을 더 자세히 쓰세요.' : '') + tail;
+  res.innerHTML = pcsResultsHtml(items, q);
+}
+//  결과를 눌렀다: 창을 닫고 과제 달력을 그 날짜로(월간은 그 달, 주간은 그 주) 옮겨 범위를 읽은 뒤 그 일정의 상세 창(반복이면 그 회차).
+//  고르기 칸으로 고른 과제가 달력에서 꺼져 있으면 켠다(켜지 않으면 범위 읽기가 그 과제를 읽지 않아 상세 창을 열 수 없다).
+async function pcsGo(uid, proj, occ, ds){
+  closeModal('#searchModal');
+  if(!pcOn() || !/^\d{4}-\d{2}-\d{2}$/.test(ds || '')) return;
+  if(proj && !pcVisible().some(p => p.projectUid === proj)){
+    const pp = pcProj(proj);
+    if(pp && !pp.hidden){ const on = new Set(PCAL.sel || []); on.add(proj); PCAL.sel = pcAll().map(p => p.projectUid).filter(u => on.has(u)); pcPrefsSave(); }
+  }
+  PCAL.anchor = ds;
+  pcRender();
+  const ok = await pcLoad();
+  if(!pcOn() || PCAL.anchor !== ds) return;   // 그 사이 다른 날짜로 옮겼다
+  if(!ok){ if(PCAL.loadErr) toast('그 날짜의 일정을 읽지 못했습니다. ' + PCAL.loadErr, 'error'); return; }
+  pcSelectDate(ds);
+  pcOpenDetail(uid, occ);
 }
 function pcInit(){
   if(PCAL.inited) return;

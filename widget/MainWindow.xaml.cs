@@ -1087,6 +1087,7 @@ namespace TaskCalendarWidget
                     case "projectCalendarChanges":
                     case "projectCalendarCopy":
                     case "projectCalendarMembers":
+                    case "projectCalendarSearch":
                     case "pcWatchList":
                     case "pcWatchAdd":
                     case "pcWatchRemove":

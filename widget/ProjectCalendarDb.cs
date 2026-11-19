@@ -17,7 +17,8 @@ namespace TaskCalendarWidget
     //  정본 db/deploy/schema-calendar.sql 14~15)이고, 그 표의 SQL 규칙은 이 파일에만 있다. 과제별 감시점 표는 없다.
     //  개인 일정에 등록(복사)은 그 순간의 사본을 개인 일정 한 건으로 만들 뿐 대응표가 없다. 원본과 사본은 어느 쪽으로도 이어지지 않는다.
     //
-    //  【명령 열하나】 일곱(projectCalendar*)에 보기만 목록 넷(pcWatchList, pcWatchAdd, pcWatchRemove, pcWatchCatalog, 구조 21, docs/PC-WATCH.md)을 더했다.
+    //  【명령 열둘】 일곱(projectCalendar*)에 보기만 목록 넷(pcWatchList, pcWatchAdd, pcWatchRemove, pcWatchCatalog, 구조 21, docs/PC-WATCH.md)을 더했고,
+    //    과제 일정 검색(projectCalendarSearch, 2026-11-18, docs/TOPBAR-NAV-SEARCH.md, 읽기 전용, DB 구조 변경 없음)을 더했다.
     //    MainWindow 의 메인 창에서만 온다(관리 창, 열람 창 허용 목록 밖). 회신은
     //    { ok, data?, error?: { kind, message } }. kind 는 forbidden, conflict, invalid 와 연결 분류(DbErrorKind).
     //
@@ -31,7 +32,7 @@ namespace TaskCalendarWidget
     //    - 보안 경계가 아니라 난간이다(공유 앱 계정이 DB 에 직접 붙는 지금 구조와 같은 수준, DB-RELEASE-OPS §0).
     //    - ★ 판정은 둘이다(구조 21, 다른 과제 보기). **쓰기 판정**은 위 EligibleProjectsAsync 하나뿐이고 손대지 않는다(저장, 삭제, 개인 일정 등록이
     //      쓴다). **읽기 판정**은 ReadableProjectsAsync 가 따로 맡는다(LoadAsync, ChangesAsync, MembersAsync 만): 숨기지 않은 모든 공식 과제,
-    //      또는 숨겨졌어도 내 과제. 읽기 회신의 과제마다 writable(내 과제이고 숨기지 않음)과 mine(내 과제)을 싣는다.
+    //      또는 숨겨졌어도 내 과제. 읽기 회신의 과제마다 writable(내 과제이고 숨기지 않음)과 mine(내 과제)을 싣는다. 과제 일정 검색(SearchAsync)도 이 판정을 다시 본다.
     //
     //  【트랜잭션 규칙】
     //    - 연결은 모두 DbGate.OpenAsync. 읽기는 REPEATABLE-READ 한 스냅샷, 쓰기는 READ-COMMITTED.
@@ -74,12 +75,13 @@ namespace TaskCalendarWidget
             public const string Invalid = "invalid";
         }
 
-        //  명령 열하나(일곱 + 보기만 목록 넷). MainWindow 의 스위치와 시험이 이 이름을 쓴다. 참여자 명단(projectCalendarMembers)은 2026-10-23 에 더했다(기획 §6.9).
+        //  명령 열둘(여덟 + 보기만 목록 넷). MainWindow 의 스위치와 시험이 이 이름을 쓴다. 참여자 명단(projectCalendarMembers)은 2026-10-23 에 더했다(기획 §6.9).
+        //  과제 일정 검색(projectCalendarSearch)은 2026-11-18 에 더했다(docs/TOPBAR-NAV-SEARCH.md). 웹 PCAL_CMDS 와 순서까지 같다.
         internal static readonly string[] Commands =
         {
             "projectCalendarBootstrap", "projectCalendarLoad", "projectCalendarSave",
             "projectCalendarDelete", "projectCalendarChanges", "projectCalendarCopy",
-            "projectCalendarMembers",
+            "projectCalendarMembers", "projectCalendarSearch",
             //  보기만 목록(구조 21, docs/PC-WATCH.md)
             "pcWatchList", "pcWatchAdd", "pcWatchRemove", "pcWatchCatalog",
         };
@@ -227,6 +229,7 @@ namespace TaskCalendarWidget
                         return r;
                     }
                     case "projectCalendarMembers":   return ProjectCalendarReply.Success(await MembersAsync(q, ct));
+                    case "projectCalendarSearch":    return ProjectCalendarReply.Success(await SearchAsync(q, ct));
                     //  보기만 목록 넷(구조 21). 웹과 호스트 사이는 uid, DB 는 project.id.
                     case "pcWatchList":              return ProjectCalendarReply.Success(await WatchListAsync(ct));
                     case "pcWatchAdd":               return ProjectCalendarReply.Success(await WatchAddAsync(q, ct));
@@ -866,6 +869,99 @@ namespace TaskCalendarWidget
             }
             catch { await SafeRollbackAsync(tx); throw; }
         }
+
+        // ================================================================================
+        //  12. projectCalendarSearch: { projectUids, q, limit? } → 과제 공유 일정에서 제목, 장소, 메모 찾기(docs/TOPBAR-NAV-SEARCH.md §5)
+        // ================================================================================
+        //  읽기 전용 한 스냅샷(SELECT 만). 범위 읽기(LoadAsync)와 같은 읽기 판정(ReadableProjectsAsync)을 다시 본다. 웹이 보낸 uid 를 믿지 않고,
+        //  판정에서 빠진 과제는 excluded 로 알린다. 기간 제한은 없다(지운 일정만 뺀다). 개인 일정 표(cal_entry)는 건드리지 않는다.
+        //  ★ q 는 앞뒤 공백을 지운 0~100 글자(코드 포인트), 제어 문자는 거절. 빈 q 는 과제 하나일 때만 받는다(그 과제 일정 전부).
+        //  ★ LIKE 는 이스케이프 문자 '!' 로 글자 그대로 찾는다(LikeContains). 역슬래시는 서버 NO_BACKSLASH_ESCAPES 설정에 따라 뜻이 달라 쓰지 않는다.
+        //  ★ 대소문자 무시는 표의 문자 규칙(utf8mb4_0900_ai_ci)을 따른다. COLLATE 를 따로 붙이지 않는다.
+        //  ★ 과제 IN 목록과 찾을 말과 상한은 모두 매개변수다. 반복 일정을 먼저, 그다음 시작일 늦은 순. limit + 1 행을 읽어 넘치면 truncated.
+        //  색인: ix_cal_project_event_range 의 앞 두 칸(project_id, is_deleted)으로 고른 과제의 살아 있는 일정만 훑는다. DB 구조, 색인, 권한 변경 없음.
+        internal const int SearchMaxQ = 100;      // 찾을 말 상한(웹 PCS_QMAX 와 같다)
+        internal const int SearchLimit = 200;     // 결과 상한(웹은 보내지 않는다. 규격의 여지)
+        internal const string SearchSqlHead =
+            "SELECT " + EventCols + " FROM cal_project_event e JOIN project p ON p.id = e.project_id " +
+            "WHERE e.project_id IN ({0}) AND e.is_deleted = 0";
+        internal const string SearchSqlLike =
+            " AND (e.title LIKE @q ESCAPE '!' OR e.location LIKE @q ESCAPE '!' OR e.memo LIKE @q ESCAPE '!')";
+        internal const string SearchSqlTail =
+            " ORDER BY (e.recur_freq IS NULL), e.start_date DESC, e.uid LIMIT @lim";
+
+        private async Task<object> SearchAsync(JsonElement q, CancellationToken ct)
+        {
+            var uids = UidList(q, "projectUids");
+            string text = SearchText(q);
+            int limit = SearchLimitOf(q);
+            if (text.Length == 0 && uids.Count != 1) throw new PcFail(Kind.Invalid, "찾을 말을 입력하세요.");
+
+            string login = SessionLoginId();
+            await using var conn = await OpenReadSnapshotAsync(ct);
+            var me = await IdentityAsync(conn, null, login, ct);
+            var readable = await ReadableProjectsAsync(conn, null, me.UserId, uids, ct);   // 읽기 판정(범위 읽기와 같다)
+            var byUid = new Dictionary<string, Proj>(StringComparer.Ordinal);
+            foreach (var p in readable) byUid[p.Uid] = p;
+            var take = new List<Proj>();
+            var excluded = new List<string>();
+            foreach (var u in uids) { if (byUid.TryGetValue(u, out var p)) take.Add(p); else excluded.Add(u); }
+
+            var events = new List<object>();
+            bool truncated = false;
+            if (take.Count > 0)
+            {
+                var (inSql, inPs) = InList("@p", take.ConvertAll(p => (object)p.Id));
+                string sql = string.Format(CultureInfo.InvariantCulture, SearchSqlHead, inSql) + (text.Length > 0 ? SearchSqlLike : "") + SearchSqlTail;
+                var evs = new List<Ev>();
+                await using (var cmd = new MySqlCommand(sql, conn))
+                {
+                    foreach (var (k, v) in inPs) cmd.Parameters.AddWithValue(k, v);
+                    if (text.Length > 0) cmd.Parameters.AddWithValue("@q", LikeContains(text));
+                    cmd.Parameters.AddWithValue("@lim", limit + 1);
+                    await using var rd = await cmd.ExecuteReaderAsync(ct);
+                    while (await rd.ReadAsync(ct)) evs.Add(ReadEvent(rd));
+                }
+                if (evs.Count > limit) { truncated = true; evs.RemoveRange(limit, evs.Count - limit); }
+                await FillExceptAsync(conn, null, evs, ct);
+                foreach (var e in evs) events.Add(EventDto(e));
+            }
+            var projects = new List<object>();
+            foreach (var p in take)
+                projects.Add(new Dictionary<string, object?> { ["projectUid"] = p.Uid, ["writable"] = p.Mine && p.Active, ["mine"] = p.Mine });
+            return new Dictionary<string, object?>
+            {
+                ["projects"] = projects, ["events"] = events, ["excluded"] = excluded, ["truncated"] = truncated, ["q"] = text, ["limit"] = limit,
+            };
+        }
+
+        //  찾을 말: 앞뒤 공백을 지우고, 제어 문자(줄바꿈, 탭 포함)는 거절, 100 글자(코드 포인트)까지.
+        internal static string SearchText(JsonElement q)
+        {
+            if (q.TryGetProperty("q", out var v) && v.ValueKind != JsonValueKind.String && v.ValueKind != JsonValueKind.Null)
+                throw new PcFail(Kind.Invalid, "검색어 형식이 잘못되었습니다.");
+            return CheckSearchText(Str(q, "q"));
+        }
+
+        internal static string CheckSearchText(string raw)
+        {
+            string t = (raw ?? "").Trim();
+            foreach (char c in t) if (char.IsControl(c)) throw new PcFail(Kind.Invalid, "검색어 형식이 잘못되었습니다.");
+            if (CountChars(t) > SearchMaxQ) throw new PcFail(Kind.Invalid, "검색어는 " + SearchMaxQ + "자까지 쓸 수 있습니다.");
+            return t;
+        }
+
+        //  결과 상한: 없거나 null 이면 200, 있으면 1~200 정수.
+        private static int SearchLimitOf(JsonElement q)
+        {
+            if (!q.TryGetProperty("limit", out var v) || v.ValueKind == JsonValueKind.Null) return SearchLimit;
+            if (v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) && n >= 1 && n <= SearchLimit) return n;
+            throw new PcFail(Kind.Invalid, "결과 상한(limit) 형식이 잘못되었습니다.");
+        }
+
+        //  LIKE '%말%' 의 글자 그대로 찾기. 이스케이프 문자는 '!' 하나: 먼저 '!' 를 '!!', 그다음 '%' 와 '_' 앞에 '!' 를 붙인다.
+        internal static string LikeContains(string s) =>
+            "%" + (s ?? "").Replace("!", "!!").Replace("%", "!%").Replace("_", "!_") + "%";
 
         // ================================================================================
         //  7. projectCalendarMembers: { projectUid } → 그 과제의 참여자 명단(기획 §6.9, 2026-10-23)

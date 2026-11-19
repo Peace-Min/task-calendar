@@ -1,0 +1,353 @@
+# 날짜 이동 줄을 상단바로(개인, 과제 공유), 과제 탭 검색
+
+상태: 구현(2026-11-18, 브랜치 feat/data-table, 다음 판). 처음 초안은 다른 에이전트가 썼고, 같은 날 사용자 최종 결정으로 범위와 구조가 바뀌었다(아래 1절, 바뀐 결정은 1.3 표). 2절의 줄 번호는 바꾸기 전 a457b50(feat/db-app) 기준이다. DB 구조, 색인, 권한, 배포 SQL 은 그대로다(구조 22).
+
+## 1. 결정 요약(최종, 2026-11-18 사용자 확정)
+
+### 1.1 이동 줄
+
+- D1. **범위는 과제 탭만이다.** 근태 탭은 바꾸지 않는다. 근태의 일간, 주간, 월간은 근태 안의 서로 다른 기능이라, 같은 화면의 보기 방식인 월간/주간과 성격이 다르다(사용자 판단). 근태 탭은 지금처럼 상단바 이동 줄과 검색을 숨기고 자기 화면 안 줄을 쓴다.
+- D2. **맨 위 이동 줄은 개인 탭과 과제 탭이 하나를 공유한다(코드로 공통).** 상단바의 기존 `.nav`(#btnPrev, #btnToday, #btnNext, #btnTitle 과 #jumpMonth, #calViewSeg 의 월간/주간) DOM 그대로를 과제 탭에서도 보인다. 옮기거나 복제하지 않는다. 사용자 요구: 두 탭의 상단 위치와 마진은 1px 오차도 없이 같아야 하고, 그러려면 상단 레이아웃을 코드로 묶어야 한다.
+- D3. 단추와 키는 지금 탭의 달력으로 보낸다. 디스패치는 한 곳(`navPrev`, `navNext`, `navToday`, `navSetView`, `navKey`, `navJumpValue`, `navJumpTo`)이 `PCAL.tab` 을 보고 가른다. 개인이면 예전 그대로(stepCal, goToday, setCalView), 과제 탭이면 과제 달력(pcMove, pcToday, pcSetView, PCAL.anchor).
+- D4. 제목 글자(#btnTitle)와 [월간 | 주간] 눌림(aria-pressed), ◀ ▶ 의 이름과 title 은 지금 탭의 상태를 보인다(`navSync`, 개인은 renderGrid, 과제는 pcRender 가 부른다). 두 탭의 제목 규칙은 이미 같다("YYYY년 M월", 주간은 그 주 월요일이 든 달). 제목 최소 폭 재기(fitCalTitle)도 칸이 하나라 하나다.
+- D5. 개인 탭 전용인 [보기](#filterbar)와 다른 사람 일정(#btnPeerPick)은 과제 탭에서 **자리를 남기고 감춘다**(visibility:hidden). display 로 빼면 이동 줄이나 단추 줄의 폭이 달라져, 줄이 꺾이는 폭에서 상단바 높이가 탭마다 달라진다. #filterbar 는 이동 줄 맨 끝이라 앞 요소 x 좌표는 어느 쪽이든 같다. [검색](#btnSearch)은 과제 탭에서도 보인다.
+- D6. 과제 화면 안의 이동 줄(.pc-bar2 의 ◀ 오늘 ▶, 연월, 월간/주간)은 없앤다. 남는 것(메모 첫 줄 표시, 확인 시각, 새로고침)은 .pc-bar1 의 [최근 변경], [+ 일정 등록] 앞으로 옮겨 한 줄이다. 달력이 한 줄만큼 커진다.
+- D7. 키보드: 개인과 과제 탭의 단축키 동작은 그대로다(←, →, PageUp, PageDown, Home). 과제 탭의 `pcKeyNav` 와 개인 탭 모두 `navKey` 를 거친다. 좁은 폭 상단바 접힘 규칙(⋯ 메뉴 mm-fold-*)도 두 탭이 같다(과제 탭에서 숨기던 검색 접기와 보고서 자리 규칙을 걷었다. 다른 사람 일정 접기는 지금처럼 과제 탭에서 숨김).
+- D8. 열람 창(PEER), 근태 창, 관리 창 동작은 그대로다(탭이 없어 늘 개인이다).
+
+### 1.2 과제 탭 검색
+
+- D9. 과제 탭에서 [검색](좁은 폭이면 ⋯ 의 검색)을 누르면 기존 #searchModal 을 과제 모드로 연다. 제목 "과제 일정 검색", 개인용 탭 줄(키워드 검색, 과제별 모아보기)은 숨긴다.
+- D10. **입력 줄: 왼쪽에 과제 고르기 칸(select, #sProjSelect), 오른쪽에 키워드 칸.** 고르기 칸 기본값은 "달력에 보이는 과제 전체 (n)"(pcVisible()), 그 아래 optgroup 내 과제, 관심 과제. 왼쪽 목록의 과제는 체크 여부와 관계없이 고를 수 있다(숨겨져 읽을 수 없는 관심 과제만 뺀다). 키워드 placeholder "찾을 말을 입력하세요 (제목, 장소, 메모)".
+- D11. 찾는 것: 과제 DB 공유 일정만(개인 일정 제외), **기간 제한 없음**(DB 전부), 제목, 장소, 메모, 대소문자 무시, 지운 일정 제외. 키워드가 비고 과제 하나를 골랐으면 그 과제 일정 전부. 키워드도 비고 "전체" 면 안내만(묻지 않음).
+- D12. 결과는 개인 검색과 같은 모양(날짜별 묶음 최신이 위, .s-row, mark 강조, 둘째 줄 과제명, 시간, 장소, 메모 조각). 반복 일정은 한 줄로 "매주 반복, M월 D일부터" 표, 묶는 날짜와 누를 때 갈 날짜는 오늘 이후 첫 회차(예외일 제외, 시작일이 미래면 시작일). 상한 200건, 넘치면 요약 줄에 알린다.
+- D13. 결과를 누르면 창을 닫고 과제 달력을 그 날짜로(월간은 그 달, 주간은 그 주) 옮겨 범위를 읽은 뒤 그 일정의 상세 창(반복이면 그 회차). 고르기 칸으로 고른 과제가 달력에서 꺼져 있었으면 켠다(켜지 않으면 범위 읽기가 그 과제를 읽지 않아 상세 창을 열 수 없다).
+- D14. 입력 300ms 쉬고 보내기, 늦게 온 옛 회신 버리기(세대 번호 PCS.gen), 오프라인과 버전 관문과 브라우저(HOST 없음)와 과제 0개 안내. 개인 모드와 과제 모드는 찾을 말을 따로 기억한다.
+- D15. 호스트 새 명령 `projectCalendarSearch`: 요청 {projectUids, q, limit?}, 회신 {ok, data: {projects, events, excluded, truncated, q, limit}}. 읽기 판정은 projectCalendarLoad 와 같은 ReadableProjectsAsync 를 다시 부른다. SELECT 만, 과제 IN 과 찾을 말과 상한은 매개변수, LIKE 는 ESCAPE '!', 반복 먼저 최신순과 상한. DB 구조, 색인, 권한 변경 없음(배포 이관 SQL 없음). 메인 창 전용(따로 뜬 창 허용 목록 밖).
+
+### 1.3 초안에서 바뀐 결정
+
+| 초안 | 최종 |
+|---|---|
+| D1 세 탭(개인, 과제, 근태) 모두 상단바로 | **과제 탭만.** 근태 탭은 그대로(초안 D4, D5, #atNav, 3.3 은 버림) |
+| D2 탭별 슬롯(#calNav, #pcNav, #atNav), 개인 .nav 를 다시 그리지 않음 | **슬롯 없음. 개인 `.nav` DOM 하나를 두 탭이 공유**하고 nav* 함수가 탭으로 가른다 |
+| D3 과제 제목은 누르는 동작 없는 글자 칸 | 공유 #btnTitle 이라 과제 탭에서도 누르면 연월 바로 이동(과제 달력) |
+| D9 근태 탭에서는 검색 숨김(그대로) | 같음 |
+| D11 대상은 달력에 보이는 과제(pcVisible) 고정 | **왼쪽에 과제 고르기 칸.** 기본값이 달력에 보이는 과제 전체, 하나를 고르면 체크와 무관하게 그 과제 |
+| D12 찾는 칸 제목, 장소, 메모 | 같음. 빈 말과 과제 하나면 그 과제 전부(새) |
+| 4.1 검색 창을 닫으면 개인 모양으로 되돌림 | 열 때마다 모드에 맞춰 모양을 다시 정한다(srchShape). 결과는 같다 |
+| Q1 근태 상단바 순서 | 근태 제외로 질문 없음 |
+
+## 2. 바꾸기 전 구조(a457b50)
+
+근태 관련 줄(2.3)은 참고로만 남긴다. 이번에 바꾸지 않았다.
+
+### 2.1 상단바와 탭
+
+| 무엇 | 자리 |
+|---|---|
+| 상단바 `header.topbar`: 로고, `.nav`, `.spacer`, `.actions` | html 3255~3343 |
+| 개인 이동 줄 `.nav`: `#btnPrev` `#btnToday` `#btnNext`, 제목 `#btnTitle`(누르면 `#jumpMonth`), `#calViewSeg`(월간, 주간), 보기 단추 `#filterbar` | 3260~3271 |
+| `#btnSearch`(title "검색 (제목, 메모, 과제)") | 3274 |
+| ⋯ 메뉴의 접기 자리 `.mm-fold-rp`, `.mm-fold-pk`(다른 사람 일정), `.mm-fold`(`#btnSearchFold` 등 넷) | 3306~3320 |
+| 탭 줄 `#pcTabs`(개인, 과제, 근태). 장애 띠가 이 줄 아래에 들어간다 | 3346~3350 |
+| 과제 탭에서 숨김: 개인 달력, 패널, `.topbar .nav`, `#btnSearch`, `#btnPeerPick`, 접기 셋 | CSS 2500~2502 |
+| 근태 탭에서 숨김: 위와 같은 목록 | CSS 2776~2778 |
+| 상단바 기본 모양, `header.topbar .nav{flex-wrap:wrap}` | CSS 150~176 |
+| 좁은 폭: ≤440 보조 넷 접기, ≤549 다른 사람 일정 접기, ≤320 접기, ≤440 상단바 두 줄(이동 줄 한 줄, 단추 한 줄), 441~660 라벨 접기 | CSS 2203~2245 |
+| 열람 프레임: 상단바 단추를 다 숨기고 `#btnSearch` 만 살림 | CSS 1670~1677 |
+
+### 2.2 과제 탭
+
+- `pcBarHtml(narrow)`(25903~25935)가 두 줄을 만든다.
+  - `.pc-bar1`: 제목 "전체 과제"와 "n개 과제 표시"(좁은 폭은 과제 목록 단추 `#pcScope`), [최근 변경] `#pcChanges`, [+ 일정 등록] `#pcNew`.
+  - `.pc-bar2`: `.nav`(◀ 오늘 ▶, 연월 `.pc-range`), [월간 | 주간], 빈칸, [메모 첫 줄 표시], 확인 시각 `#pcChecked`, [새로고침] `#pcRefresh`.
+- `pcRender`(25777~25825)가 그릴 때마다 두 줄을 지우고 `#pcBody` 앞에 다시 넣는다. 포커스는 `data-fk` 로 되돌린다(`pcRestoreFocus`, `#pcView` 안만 찾는다). 제목 최소 폭은 `fitTitleMinWidth`(25817), 글꼴이 바뀌면 `fitTitlesAgain`(11893)이 `.pc-range` 를 다시 잰다.
+- 누름은 `#pcView` 의 `pcOnViewClick`(27136~)이 `data-act` 로 받는다(`prev`, `next`, `today`, `view`, `refresh`, `changes`, `new`). 이동은 `pcMove`(27118), `pcToday`(27123).
+- 좁은 폭 판정은 `pcNarrow()`(≤760px, 25620).
+
+### 2.3 근태 탭
+
+- 일간 달력: `atRenderMonth`(22258~)가 `#atMonth` 맨 위에 `.at-bar` 를 그린다: `atKindSeg()`, `.nav`(◀ 오늘 ▶, `.at-range`), 빈칸, `#atMonSum`(이 달 앱으로 보고 n일, 초과 합계). 누름은 `data-atact`(23381 부근).
+- 주간 목록: `awListRender`(23708~)가 한 번만 머리를 만든다: `atKindSeg()`(근태 창이면 없음), "주간보고", 건수, [작성], 그 아래 `#awFilter`(기간 종류, 날짜 둘, 찾기).
+- 월간: `#asBar`(3397)에 `atSumShow`(23590)가 `atKindSeg()` 만 넣는다. 그 아래 `#asTop`(실적 기간 단추, 출처, 읽어 오기)과 결과.
+- 종류 칸: `atKindSeg`(23596), `atKindSet`(23600, 편집 화면에서는 바꾸지 않는다). 화면 전환은 `atSyncScreen`(23241).
+- 단축키: 전역 keydown(21602~21609)이 과제 탭이면 `pcKeyNav`(27125), 근태 탭이면 `atKeyNav`(22252, 일간 달력에서만), 개인이면 `stepCal`, `goToday`. 창이 떠 있거나 입력 칸이면 걸리지 않는다.
+
+### 2.4 검색
+
+- 창 `#searchModal`(4141~4158): 탭 줄 `#sTabs`(키워드 검색, 과제별 모아보기), `#sInput`, `#sCatSelect`, `#sSummary`, `#sResults`.
+- `openSearch`(17517), `setSearchMode`(17505), `runSearch`(17567)는 `state.entries`(개인 일정)만 브라우저 안에서 거른다. 줄은 `sRowHtml`, 날짜 묶음은 `groupByDateHtml`, 강조 `hl`, 메모 조각 `memoSnippet`.
+- 입력 180ms 쉼, 결과 누름은 `goto(ds, id)`(13071, 창 닫고 거르기 풀고 날짜 고르고 카드 강조). 배선 21526~21534. 버튼 배선 20785.
+
+### 2.5 과제 일정 데이터
+
+- 표 `cal_project_event`(schema-calendar.sql 1747~1779): 글 칸은 `title` VARCHAR(200), `location` VARCHAR(200), `memo` TEXT(앱 상한 8,000자), `created_by_name`, `updated_by_name`. 반복 `recur_freq`(weekly, monthly, NULL), 소프트 삭제 `is_deleted`. 색인은 `ix_cal_project_event_range (project_id, is_deleted, start_date, end_date)` 와 `ix_cal_project_event_updated`. 문자 규칙 `utf8mb4_0900_ai_ci`(대소문자, 악센트 무시).
+- 예외일 `cal_project_event_except (event_id, except_date)`(1793~).
+- 앱 계정 권한: `cal_project_event` SELECT, INSERT, UPDATE, 예외 표 SELECT, INSERT, DELETE(server-app-account.sql 28~29, grants-calendar.sql 196, 201). 검색은 SELECT 만 쓰므로 권한 추가 없음.
+- 호스트 `ProjectCalendarDb.cs`: 명령 목록 `Commands`(78~85), 분기 `HandleAsync`(204~), 읽기 판정 `ReadableProjectsAsync`(313~, 숨기지 않은 공식 과제 또는 숨겨졌어도 내 과제), 범위 읽기 `LoadAsync`(489~536), 예외일 채우기 `FillExceptAsync`(1181), uid 목록 `UidList`(1353, 상한 200), `InList`(1465). 메인 창 분기 `MainWindow.xaml.cs` 1083~1093.
+- 웹: `PCAL_CMDS`(25367), `pcReq`(25584, 브라우저, 열람, 따로 뜬 창이면 보내지 않음), `pcVisible`(25615), `pcLoad`(25726), `pcOpenDetail`(26157), `pcRenderDetail`(26166, 일정이 `PCAL.events` 에 있어야 그린다), `pcSelectDate`(26029), 회차 펼치기 `pcOccurrences`(25477).
+
+## 3. 이동 줄 구현(공유)
+
+### 3.1 상단바
+
+```
+header.topbar
+  .brand
+  .nav            개인과 과제 탭이 같이 쓴다(근태 탭에서는 지금처럼 숨김)
+    #btnPrev #btnToday #btnNext #btnTitle #jumpMonth #calViewSeg #filterbar
+  .spacer
+  .actions        #btnSearch #btnPeerPick ...
+```
+
+- CSS(과제 탭): `body.pc-on .mm-fold-pk{display:none !important}` 와 `body.pc-on #filterbar,body.pc-on #btnPeerPick{visibility:hidden}`. 예전 숨김 목록의 `.topbar .nav`, `#btnSearch`, `.mm-fold-rp`, `#btnSearchFold` 는 걷었다. 근태 탭 규칙(`body.at-on ...`)은 그대로다.
+- 좁은 폭 규칙(≤440 보조 넷 접기, ≤549 다른 사람 일정 접기, ≤320 접기, ≤440 상단바 두 줄, 441~660 라벨 접기)은 탭과 무관하게 같다.
+
+### 3.2 디스패치(task-calendar-prototype.html, syncCalViewSeg 바로 아래)
+
+| 함수 | 개인 탭 | 과제 탭 |
+|---|---|---|
+| `navPcOn()` | false | true(`PCAL.tab === 'project'`, PCAL 이 아직 없으면 false) |
+| `navPrev()` / `navNext()` | stepCal(-1 / 1) | pcMove(-1 / 1) |
+| `navToday()` | goToday() | pcToday() |
+| `navSetView(v)` | setCalView(v)(다를 때만) | pcSetView(v)(다를 때만, 설정 저장, 다시 그리기, 범위 읽기) |
+| `navKey(key)` | ←/PageUp, →/PageDown, Home 을 위 셋으로 | 같음(pcKeyNav 가 부른다) |
+| `navJumpValue()` | view 의 연월 | 과제 제목(pcRangeLabel)의 연월 |
+| `navJumpTo(y, m0)` | view 를 그 달로, 주간이면 selectedDate 의 일을 그 달 안으로 | PCAL.anchor 를 그 달 1일로, 주간이면 지금 일을 그 달 안으로. 다시 그리고 읽기 |
+| `navSync()` | 제목 calTitleLabel, 눌림 calView | 제목 pcRangeLabel, 눌림 PCAL.view |
+
+- navSync 는 ◀ ▶ 의 aria-label 과 title(이전 달/주), #btnSearch title(과제 탭은 "과제 일정 검색 (제목, 장소, 메모)")도 맞춘다. 제목을 바꾼 뒤 fitCalTitle 로 최소 폭을 잰다.
+- 부르는 곳: renderGrid 가 syncCalViewSeg(개인 주간 표시 body.cal-week 와 navSync)를, pcRender 가 맨 앞에서 navSync 를 부른다(읽는 중, 오류, 브라우저 안내에서도). 과제 탭이 보이는 동안 개인 달력을 다시 그려도(데이터 주입) 제목과 눌림은 과제 달력 것이다.
+- 탭을 바꾸면(pcSetTab) 열린 연월 칸(#jumpMonth)을 닫는다. 개인 탭으로 돌아오면 renderAll 이 개인 상태로 맞춘다.
+- fitTitlesAgain 은 #btnTitle 하나만 잰다(.pc-range 는 없다).
+
+### 3.3 과제 화면 안 머리 줄
+
+- `pcBarHtml(narrow)`: `.pc-bar1` 하나. 넓은 폭은 "전체 과제" 와 "n개 과제 표시", 빈칸, 그다음 [메모 첫 줄 표시], 확인 시각 #pcChecked, [새로고침] #pcRefresh, [최근 변경] #pcChanges, [+ 일정 등록] #pcNew. 좁은 폭(≤760)은 머리가 과제 목록 단추 #pcScope(`flex:1 1 120px`)라 자리가 모자라면 뒤 단추들이 다음 줄로 간다.
+- `.pc-bar1` 은 margin-bottom 8px(옛 .pc-bar2 의 아래 여백). 항목은 줄이지 않고 통째로 줄을 넘긴다(옛 .pc-bar2 규칙을 옮김). 1100px 이하 확인 시각 숨김은 그대로.
+- pcOnViewClick 의 prev, next, today, view 갈래는 지웠다(화면 안 단추가 없다).
+
+### 3.4 키보드
+
+- 전역 keydown: 과제 탭이면 pcKeyNav(= navKey), 근태 탭이면 atKeyNav(그대로), 개인 탭이면 navKey. 창이 떠 있거나 입력 칸이면 걸리지 않는 것도 그대로다.
+
+### 3.5 두 탭 상단 픽셀이 달라질 수 있는 곳(실위젯 확인)
+
+- 상단바 높이: 이동 줄(.nav)은 같은 DOM 이라 같은 폭이다(#filterbar 는 자리를 남김). 단추 줄도 #btnPeerPick 이 자리를 남겨 같은 폭이다. 그래서 줄이 꺾이는 폭이 두 탭에서 같아야 한다.
+- 제목 폭: 두 탭 모두 "YYYY년 M월" 이고 최소 폭은 그 해 12개월 중 가장 넓은 폭이다. 해가 다르면(예: 개인 2026, 과제 2031) 최소 폭이 다를 수 있다.
+- #filterbar 안의 칩 폭은 개인 상태다. 과제 탭에서는 보이지 않지만 그 폭이 그대로 남아 줄 꺾임도 같다.
+- 탭 줄(#pcTabs)과 장애 띠 자리는 그대로다.
+
+## 4. 과제 탭 검색 설계
+
+### 4.1 창
+
+- `openSearch()` 가 `pcOn()` 이면 `pcsOpen()`(과제 모드), 아니면 지금 개인 모드. 모양은 열 때마다 `srchShape(scope)` 가 정한다(`searchScope`).
+- 과제 모드에서 바뀌는 것:
+  - 창 제목(#sTitle) "과제 일정 검색". `#sTabs`, `#sCategoryPane` 숨김. `#sKeywordPane` 만 보인다.
+  - 입력 줄 `.s-qrow`: 왼쪽 #sProjSelect(과제 모드에서만 보임, `pcsFillSelect`), 오른쪽 #sInput. placeholder "찾을 말을 입력하세요 (제목, 장소, 메모)".
+  - 안내 줄(`#sSummary`)에 대상 범위를 늘 적는다.
+- 찾을 말은 모드별로 따로 둔다(`SRCH_Q`). 고르기 칸의 고른 과제는 창을 다시 열어도 남는다(목록에 없어지면 기본값).
+- 열 수 없는 경우는 창을 열고 안내 줄로 말한다(단추를 막지 않는다).
+  - 브라우저(HOST 없음): "과제 일정 검색은 서버에 연결된 위젯에서만 됩니다."
+  - 과제 목록을 아직 못 읽음(`!PCAL.loaded`): "과제 목록을 읽는 중입니다. 잠시 뒤 다시 찾으세요."(읽기 실패면 그 이유)
+  - 대상 과제 0개: "달력에 보이는 과제가 없습니다. 왼쪽 목록에서 과제를 체크하거나 위 칸에서 과제를 고르세요."
+
+### 4.2 찾기와 결과
+
+- 입력이 바뀌면 300ms 쉬었다가(`pcsSchedule`), 고르기 칸이 바뀌면 바로 `pcsRun` 이 `pcReq('projectCalendarSearch', { projectUids, q })` 를 보낸다. projectUids 는 기본값이면 pcVisible(), 과제를 골랐으면 그 하나. 글자는 앞뒤 공백을 지우고 100자 이하(넘으면 100자에서 자르고 안내). 빈 말은 과제 하나를 골랐을 때만 보낸다(그 과제 전부). 한글 조합 중에도 입력 이벤트가 오지만 쉼과 세대 번호로 마지막 것만 그린다.
+- 회신의 `events` 를 `pcFromDto` 로 고친다. 각 일정의 갈 날짜(4.4)를 정해 그 날짜로 묶고, 날짜 내림차순, 같은 날은 `pcEvSort` 순서다.
+- 줄(`pcsRowHtml`, 개인 `sRowHtml` 의 짝):
+  - 점 색 = 과제 색(관심 과제는 빈 동그라미 `pc-ring`).
+  - 제목(강조), 메모 조각(`memoSnippet`), 장소가 맞았으면 장소도 강조해 메타 줄에.
+  - 메타 줄: 과제 이름, 시각(없으면 생략), 표: 반복 "매주 반복, M월 D일부터", 기간 "M/D~M/D".
+  - `data-pcev`(일정 uid), `data-proj`(과제 uid), `data-occ`(반복이면 갈 회차), `data-goto`(갈 날짜).
+- 안내 줄 문구는 6절.
+- 강조는 `hl`(소문자로 바꿔 찾기)을 그대로 쓴다. DB 는 악센트도 무시하므로 드물게 DB 는 맞았는데 강조가 없을 수 있다(위험 7).
+
+### 4.3 결과 누름
+
+```
+pcsGo(uid, proj, occ, ds):
+  closeModal('#searchModal')
+  proj 가 달력에서 꺼져 있으면 PCAL.sel 에 더하고 저장   // 고르기 칸으로 고른 과제
+  PCAL.anchor = ds            // 월간은 그 달, 주간은 그 주
+  pcRender()                  // 상단바 제목과 달력 칸이 먼저 움직인다
+  ok = await pcLoad()
+  if(그 사이 탭이나 날짜가 바뀜) return
+  if(!ok) { loadErr 가 있으면 toast(읽지 못함, error); return }
+  pcSelectDate(ds)
+  pcOpenDetail(uid, occ)      // 반복이면 그 회차
+```
+
+- 기본값(달력에 보이는 과제)으로 찾았으면 그 과제는 이미 보인다. 과제를 골라 찾았으면 위처럼 켠다.
+- 그 사이 일정이 지워졌거나 날짜가 옮겨졌으면 상세 창은 지금 문구("이 일정은 지금 읽어 온 범위에 없습니다…")를 보인다. 따로 만들지 않는다.
+- 상세 창을 닫으면 그 날짜가 골라진 달력이 남는다. 따로 깜빡임 강조는 넣지 않는다.
+
+### 4.4 반복 일정과 예외일
+
+- 결과 한 줄 = 일정 한 건. 회차마다 줄을 만들지 않는다(끝이 없다).
+- 갈 회차(`pcsGoDate`): `pcOccurrences([ev], 오늘, 오늘 + 400일)` 에서 회차 시작일이 오늘 이후인 첫 회차(여러 날 회차가 오늘에 걸쳐 있어도 시작일이 지났으면 다음 회차). 이 함수가 예외일을 이미 뺀다. 매월 31일처럼 건너뛰는 달이 있어도 400일 안에 회차가 있다. 시작일이 오늘보다 뒤면 시작일이 첫 회차다. 400일 안에 회차가 하나도 없으면(예외일로 다 지운 드문 경우) 시작일로 간다.
+- 결과 묶음 날짜도 이 회차다. 그래서 매주 회의 같은 일정은 결과 맨 위 근처(이번 주나 다음 주)에 보인다.
+- 예외일은 회신의 `recurExcept` 로 온다(`FillExceptAsync`). 화면은 펼칠 때만 쓴다.
+- 반복 일정은 SQL 에서 먼저 받는다(5.2 ORDER BY). 시작일이 오래된 반복 일정이 200건 상한에 잘려 나가지 않게 하려는 것이다.
+
+### 4.5 오류와 오프라인
+
+| 경우 | 보이는 것 |
+|---|---|
+| 서버에 닿지 못함, 시간 넘김 | 안내 줄: "찾지 못했습니다. " + `pcErrText`. 결과 칸은 비운다. 입력을 고치면 다시 찾는다 |
+| 버전 관문 막힘(gate) | `pcErrText` 가 빈 글자라 "지금은 찾을 수 없습니다. 위 안내를 확인하세요." 차단 카드가 이유를 말한다 |
+| 읽을 수 없게 된 과제(`excluded`) | 나머지 과제의 결과만 보인다. 목록 다시 읽기는 다음 `pcLoad` 가 한다(검색은 부트스트랩을 부르지 않는다) |
+| 잘못된 값(invalid) | 호스트 고정 문구 그대로 |
+
+오프라인 큐는 쓰지 않는다. 검색은 읽기라 쌓아 둘 것이 없다.
+
+## 5. 호스트 명령 규격과 SQL(구현)
+
+### 5.1 `projectCalendarSearch`
+
+요청:
+
+```json
+{ "projectUids": ["<uuid>", "..."], "q": "회의", "limit": 200 }
+```
+
+- `projectUids`: `UidList` 그대로(없으면 invalid, 형식 검사, 중복 제거, 200개 상한).
+- `q`: 앞뒤 공백을 지운 0~100 코드 포인트(`SearchText`, `CheckSearchText`, `SearchMaxQ = 100`). 제어 문자(char.IsControl)가 있으면 invalid("검색어 형식이 잘못되었습니다."). 문자열이 아닌 값도 invalid. **빈 q 는 과제 하나일 때만**(아니면 invalid "찾을 말을 입력하세요.").
+- `limit`: 선택. 1~200 정수, 없거나 null 이면 200(`SearchLimit`). 웹은 보내지 않는다(규격의 여지만 둔다).
+
+회신(성공):
+
+```json
+{ "ok": true, "data": {
+  "projects": [ { "projectUid": "...", "writable": true, "mine": true } ],
+  "events":   [ { EventDto 와 같은 모양, recurFreq, recurExcept 포함 } ],
+  "excluded": ["..."],
+  "truncated": false,
+  "q": "회의", "limit": 200
+} }
+```
+
+회신(실패): 다른 명령과 같은 `{ ok:false, error:{ kind, message } }`.
+
+처리 순서(LoadAsync 와 같은 틀):
+
+1. 값 검사(위).
+2. `SessionLoginId()`, `OpenReadSnapshotAsync`, `IdentityAsync`(비활성, 미등록이면 forbidden).
+3. `ReadableProjectsAsync(me, uids)` 로 다시 판정한다. 웹이 보낸 uid 를 믿지 않는다. 빠진 것은 `excluded`.
+4. 남은 과제가 없으면 빈 결과.
+5. 찾기 SQL(5.2), `limit + 1` 행을 읽어 넘치면 `truncated = true` 로 하고 `limit` 건만 남긴다.
+6. `FillExceptAsync` 로 반복 일정 예외일 채우기, `EventDto` 로 회신.
+
+등록할 곳:
+
+- `ProjectCalendarDb.Commands` 에 projectCalendarMembers 다음으로 더했다(명령 열둘). `HandleAsync` 의 `case "projectCalendarSearch": ... SearchAsync`.
+- `MainWindow.xaml.cs` 의 과제 캘린더 case 묶음에 projectCalendarMembers 다음 한 줄(줄끝 \r\r\n 그대로).
+- 따로 뜬 창 허용 목록(PeerWinCommands, AdminWinCommands, AttendWinCommands, 웹 PEERWIN_CMD, ADMINWIN_CMD, ATTENDWIN_CMD, PEER_SILENT_CMD)에는 넣지 않았다.
+- 웹 `PCAL_CMDS` 에 같은 자리로 더했다(호스트 목록과 순서까지 같다).
+
+### 5.2 SQL(상수 SearchSqlHead, SearchSqlLike, SearchSqlTail)
+
+```sql
+SELECT <EventCols>
+FROM cal_project_event e
+JOIN project p ON p.id = e.project_id
+WHERE e.project_id IN (@p0, @p1, ...)          -- 판정을 통과한 project.id 만(InList 매개변수)
+  AND e.is_deleted = 0
+  AND (e.title LIKE @q ESCAPE '!'                -- q 가 비면(과제 하나) 이 세 줄이 없다
+       OR e.location LIKE @q ESCAPE '!'
+       OR e.memo LIKE @q ESCAPE '!')
+ORDER BY (e.recur_freq IS NULL), e.start_date DESC, e.uid
+LIMIT @lim;                                      -- limit + 1
+```
+
+- 고르는 칸은 `EventCols` 상수를 그대로 쓴다.
+- `IN` 목록은 `InList` 로 매개변수를 만든다(범위 읽기는 판정에서 나온 숫자를 이어 붙이지만, 새 코드는 매개변수로 통일한다).
+- LIKE 이스케이프: 이스케이프 문자를 `!` 로 한다. 먼저 `!` 를 `!!`, 그다음 `%` 를 `!%`, `_` 를 `!_` 로 바꾸고 앞뒤에 `%` 를 붙여 `@q` 로 넘긴다. 역슬래시를 쓰지 않는 까닭은 서버의 `NO_BACKSLASH_ESCAPES` 설정에 따라 뜻이 달라지기 때문이다. 바꾸기 함수 `LikeContains(string)` 는 순수 함수로 두고 호스트 시험이 본다.
+- 문자 규칙은 표 기본(`utf8mb4_0900_ai_ci`)을 따른다. 대소문자를 가리지 않는다. `COLLATE` 를 따로 붙이지 않는다.
+- 색인 영향: `ix_cal_project_event_range` 의 앞 두 칸(project_id, is_deleted)으로 고른 과제의 살아 있는 일정만 훑고, LIKE 는 그 행들에서 거른다. `%말%` 꼴이라 글 칸 색인은 쓸 수 없다. 과제당 일정이 수백에서 수천 건인 지금 규모에서는 문제가 없다. 실DB 루프에서 시간을 재어 남긴다(8.3). 전문 색인(FULLTEXT ngram)은 구조 변경이라 이번에 하지 않는다.
+- 읽기 스냅샷 한 번, 문장 둘(판정, 찾기) 더하기 예외일 하나. 잠금 없음. 명령 시간 상한은 연결 기본 10초.
+
+### 5.3 권한
+
+- 판정은 범위 읽기와 똑같다: 숨기지 않은 공식 과제, 또는 숨겨졌어도 내 과제. 관심 과제도 읽힌다(지금 달력에 보이는 것과 같다).
+- 웹이 보낸 uid 목록 밖의 과제는 찾지 않는다. 다른 사람의 개인 일정 표(`cal_entry`)는 건드리지 않는다.
+- 공유 앱 계정 구조라 보안 경계가 아니라 난간이라는 점은 다른 명령과 같다(파일 머리 주석).
+
+## 6. 화면 문구 후보
+
+| 자리 | 문구 |
+|---|---|
+| 창 제목(과제 모드) | 과제 일정 검색 |
+| 입력 칸 | 찾을 말을 입력하세요 (제목, 장소, 메모) |
+| `#btnSearch` title(과제 탭) | 과제 일정 검색 (제목, 장소, 메모) |
+| 안내 줄, 빈 입력 | 찾을 말을 입력하면 달력에 보이는 과제 n개의 일정에서 제목, 장소, 메모를 찾습니다. 기간 제한은 없습니다. 과제 하나를 고르면 그 과제의 일정을 모두 봅니다. |
+| 안내 줄, 찾는 중 | 찾는 중입니다. |
+| 안내 줄, 결과 | 'q': 과제 일정 n건 (달력에 보이는 과제 m개, 전체 기간, 최신순, 누르면 과제 달력의 그 날짜로 이동) |
+| 고르기 칸 기본값 | 달력에 보이는 과제 전체 (n) |
+| 안내 줄, 넘침 | (결과 문구 뒤에) 앞의 200건만 보입니다. 찾을 말을 더 자세히 쓰세요. |
+| 안내 줄, 없음 | 'q': 일치하는 과제 일정이 없습니다. |
+| 과제 0개 | 달력에 보이는 과제가 없습니다. 왼쪽 목록에서 과제를 체크하거나 위 칸에서 과제를 고르세요. |
+| 목록 못 읽음 | 과제 목록을 읽는 중입니다. 잠시 뒤 다시 찾으세요. |
+| 브라우저 | 과제 일정 검색은 서버에 연결된 위젯에서만 됩니다. |
+| 실패 | 찾지 못했습니다. (이유) |
+| 반복 표 | 매주 반복, 3월 2일부터 / 매월 반복, 3월 2일부터 |
+| 이동 뒤 읽기 실패 토스트 | 그 날짜의 일정을 읽지 못했습니다. (이유) |
+| 상단바 ◀ title(두 탭 같음) | 이전 달 (←) / 이전 주 (←) |
+
+"최신순" 은 개인 검색과 같은 말이고 날짜 내림차순이다. 반복 일정은 다음 회차 날짜로 묶이므로 맨 위 근처에 온다.
+
+## 7. 위험
+
+| 위험 | 대응 |
+|---|---|
+| 두 탭 상단바 높이가 다른 폭이 남음 | #filterbar, #btnPeerPick 을 visibility 로 감춰 폭을 같게. 실위젯에서 380, 440, 520, 549, 660, 760, 1100, 1200px 에서 두 탭 상단바 높이와 #btnPrev, #btnTitle, #calViewSeg 의 x, y 를 잰다 |
+| 과제 탭에서 빈 자리(#btnPeerPick 자리 40px 남짓)가 단추 줄 사이에 보임 | 픽셀 동일성을 위한 선택이다. 거슬리면 display:none 으로 바꿀 수 있지만 그러면 줄이 꺾이는 폭에서 상단바 높이가 탭마다 달라질 수 있다(1줄 CSS) |
+| 개인 달력을 다시 그리면(데이터 주입) 과제 탭 제목을 덮음 | 제목과 눌림은 navSync 가 지금 탭을 보고 맞춘다. 시험 이동R② |
+| 연월 칸이 다른 탭 달을 들고 남음 | 탭을 바꾸면 닫는다(pcSetTab) |
+| 검색어가 `%`, `_`, `!` 를 포함 | `LikeContains` 이스케이프와 호스트 시험 |
+| DB 문자 규칙이 악센트를 무시해 강조가 빠짐 | 결과는 맞다. 강조만 없을 수 있다 |
+| 큰 메모(8,000자)를 많이 훑어 느림 | 과제 단위로 좁혀 훑고, 200건 상한. 실DB 루프에서 시간 기록. 1초를 넘으면 다시 본다 |
+| 반복 일정의 갈 날짜가 사용자 기대(지난 회차)와 다름 | 상세 창에서 반복 규칙과 회차 날짜가 보인다 |
+| 옛 회신이 새 결과를 덮음 | 세대 번호로 버린다. 창 모드가 개인으로 바뀌었어도 버린다(searchScope 검사) |
+| 개인 검색과 창을 같이 써서 모양이 섞임 | 열 때마다 srchShape. 시험 검색R⑦ 이 개인, 과제, 개인 순으로 열어 본다 |
+| 고른 과제가 꺼져 있어 상세 창을 못 엶 | 결과를 누를 때 그 과제를 켠다(시험 검색R⑥) |
+
+## 8. 시험
+
+### 8.1 jsdom 과 정적(새 파일 `tests/topbar-nav-search.test.mjs`, 20개)
+
+- 이동S①~③: 과제 탭 숨김 규칙(이동 줄, 검색, 접기 규칙 걷음, #filterbar 와 #btnPeerPick 은 visibility), 근태 규칙 그대로, 이동 줄 DOM 하나(복제 없음), 화면 안 이동 줄 없음과 머리 줄 순서, nav* 디스패치 배선.
+- 검색S④~⑦: 명령 등록(호스트, 웹, 메인 창 스위치, 따로 뜬 창 목록 밖), SQL(SELECT 만, 지운 일정 제외, IN 매개변수, 세 칸 ESCAPE, 정렬과 상한, 판정 뒤, 쓰기 없음), LikeContains 바꾸기 순서(`a%b_c!d` 가 `%a!%b!_c!!d%`), 찾을 말 검사와 상한 100(웹과 같음), 기호 규칙.
+- 변이: 숨김 규칙 되살리기, 화면 안 이동 단추, 디스패치 우회, Replace 순서 뒤집기, ESCAPE 빼기, 말을 SQL 에 붙이기, 쓰기 문장, 관리 창 목록에 넣기.
+- 이동R①~③: 같은 상단바 DOM, ▶ ◀ 오늘 [주간] 이 과제 달력만 움직이고 개인 상태는 그대로, 제목과 눌림, 같은 주의 두 탭 제목 글자가 같음, 개인 renderGrid 가 과제 제목을 덮지 않음, 단축키, 연월 바로 이동, 탭 전환 때 연월 칸 닫힘.
+- 검색R①~⑧: 과제 모드 모양과 고르기 칸 목록, 300ms 와 요청 payload, 체크 해제와 과제 고르기, 결과 그리기(묶음, 강조, 장소, 반복 회차와 예외일, 미래 반복, 관심 과제 빈 동그라미, 상한 알림, 없음), 옛 회신 버림, 실패와 관문 안내, 결과 누름(이동, 범위, 상세 창 회차, 읽기 실패 알림), 꺼진 과제 켜기, 목록 못 읽음과 과제 0개, 개인 모드 되돌림과 모드별 찾을 말, 브라우저와 ⋯ 의 검색.
+
+### 8.2 바뀐 기존 시험
+
+- `project-calendar-web.test.mjs`: 숨김 목록에서 `.topbar .nav`, `#btnSearch` 를 빼고 숨기지 않는지 보게, 화면①은 이동 줄과 검색이 보이고 #btnPeerPick, #filterbar 가 visibility 로 감춰지는지, 과제 화면 안 단추 누름(`#pcView [data-act="next"]` 등)을 상단바 단추(#btnNext, #btnCalViewWeek)로.
+- `project-calendar-host.test.mjs`: 명령 열둘(COMMANDS 에 projectCalendarSearch), 요청 키 허용 목록에 q, 판정 확인 목록에 SearchAsync.
+- `pc-recur.test.mjs`: 명령 수 11 에서 12(검색은 반복과 무관한 읽기), 단추 선택자.
+- `pc-watch.test.mjs`: 읽기 판정을 쓰는 명령 셋에서 넷(SearchAsync), 호출 수 6 에서 7.
+- `nav-layout-c.test.mjs`: #filterbar 의 과제 탭 visibility 규칙 허용(display:none 금지), 제목 폭 재기는 navSync 에서.
+- `pc-watch-2.test.mjs`, `scroll-stability.test.mjs`: 단추 선택자와 제목(#btnTitle).
+- 실위젯 루프 `tests/loop-project-calendar.mjs`: 월간 주간 단추를 #btnCalViewWeek, #btnCalViewMonth 로.
+
+### 8.3 실위젯과 실DB 루프(남은 일)
+
+- `tests/loop-project-calendar.mjs` 에 더할 것: 두 탭 상단바 높이와 이동 줄 자리 0px 차이, 검색 열기, 시험 과제 일정 제목으로 찾기, 결과 누르기, 상세 창 열림, 반복 일정 하나(예외일 하나 포함), 찾기 응답 시간 기록.
+- `tests/loop-ui-visual.mjs`: 380, 440, 520, 760, 1100px, 밝게와 어둡게. 상단바 넘침 0, 두 탭.
+- `tests/db-project-calendar.mjs`(실DB): 검색 명령 성공, 숨긴 과제와 관심 과제 판정, 지운 일정 빠짐, `%` 와 `_` 가 글자로 맞음, 상한과 truncated.
+
+## 9. 위키
+
+- `docs/wiki/과제-캘린더.md`: 화면 절(날짜 이동은 상단바 공유, 화면 안 머리 줄 하나), 새 절 "과제 일정 검색(다음 판)".
+- `docs/wiki/Home.md`, `docs/wiki/_Sidebar.md`: 과제 캘린더 줄에 과제 일정 검색.
+- 근태 쪽 문서는 바뀌지 않는다(근태 제외). 패치노트와 RELEASE_NOTES 는 버전 갱신 때.
+
+## 10. 열린 질문
+
+- Q2. 반복 일정 결과를 누르면 갈 날짜. 구현: 오늘 또는 그 뒤의 첫 회차(D12). 다른 안은 첫 회차(시작일)다.
+- Q3. 과제 탭 단추 줄의 #btnPeerPick 빈자리(D5). 픽셀 동일성 때문에 남겼다. 실위젯에서 보고 정한다.

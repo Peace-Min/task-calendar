@@ -320,8 +320,8 @@ if (!JSDOM) {
     assert.ok(sc.querySelectorAll('.pc-wname').length >= 1, '전체 선택 뒤 주간 표에 과제 줄이 돌아오지 않았다');
     //  메모 첫 줄, 다음 주
     await W.click('#pcView [data-act="memoLine"]'); same('메모 첫 줄');
-    const range0 = W.q('#pcView .pc-range').textContent, cells0 = sc.querySelector('.pc-wcells').dataset.from;
-    await W.click('#pcView [data-act="next"]'); same('다음 주');
+    const range0 = W.q('#btnTitle').textContent, cells0 = sc.querySelector('.pc-wcells').dataset.from;
+    await W.click('#btnNext'); same('다음 주');
     assert.notStrictEqual(sc.querySelector('.pc-wcells') && sc.querySelector('.pc-wcells').dataset.from, cells0, '다음 주 뒤 표 안이 바뀌지 않았다');
     assert.ok(typeof range0 === 'string');
     //  창 크기 조절

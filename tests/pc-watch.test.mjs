@@ -65,12 +65,12 @@ const hostChecks = {
       const viaBegin = /BeginSharedWriteAsync\(conn, login, projectUid, ct\)/.test(b);
       assert.ok(direct || viaBegin, `${fn} 가 쓰기 판정(내 과제만)을 거치지 않는다`);
     }
-    //  읽기 판정을 쓰는 곳은 읽기 명령 셋뿐이다
-    const users = ['LoadAsync', 'ChangesAsync', 'MembersAsync'];
+    //  읽기 판정을 쓰는 곳은 읽기 명령 넷뿐이다(2026-11-18 과제 일정 검색 SearchAsync 가 더해졌다, docs/TOPBAR-NAV-SEARCH.md)
+    const users = ['LoadAsync', 'ChangesAsync', 'MembersAsync', 'SearchAsync'];
     for (const fn of users) assert.ok(/ReadableProjectsAsync\(|RequireReadableAsync\(/.test(code(extractCsMember(cs, `private async Task<object> ${fn}(`))), `${fn} 가 읽기 판정을 쓰지 않는다`);
     const all = [...c.matchAll(/\b(?:ReadableProjectsAsync|RequireReadableAsync)\(/g)].length;
-    //  선언 둘(ReadableProjectsAsync, RequireReadableAsync), 읽기 명령 셋의 호출 셋, RequireReadableAsync 안의 호출 하나
-    assert.strictEqual(all, 6, `읽기 판정이 읽기 명령 셋(Load, Changes, Members) 말고 다른 곳에서도 쓰인다(${all})`);
+    //  선언 둘(ReadableProjectsAsync, RequireReadableAsync), 읽기 명령 넷의 호출 넷, RequireReadableAsync 안의 호출 하나
+    assert.strictEqual(all, 7, `읽기 판정이 읽기 명령 넷(Load, Changes, Members, Search) 말고 다른 곳에서도 쓰인다(${all})`);
   },
   //  ② 읽기 규칙
   readableRule(cs) {

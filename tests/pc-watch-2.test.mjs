@@ -202,7 +202,7 @@ if (!JSDOM) {
     assert.ok(W.q('#pcDetailBody .pcd-proj .pc-dot.pc-ring') && W.q('#pcDetailBody .pc-ro').textContent === '관심 과제', '상세 창 머리가 빈 동그라미와 "관심 과제"가 아니다');
     W.ev('closeModal("#pcDetailModal")'); await settle(); W.clock.advance(400); await settle();
     //  주간 과제 줄
-    await W.click('#pcView [data-act="view"][data-v="week"]');
+    await W.click('#btnCalViewWeek');
     await loadReply(W, evs);
     const names = W.qa('#pcView .pc-wname').map((n) => [n.querySelector('.pc-wpn').textContent, !!n.querySelector('.pc-ring'), (n.querySelector('.pc-state') || {}).textContent || '']);
     assert.deepStrictEqual(names, [['장비 개발', false, ''], ['구형 유지', false, '숨긴 과제, 읽기 전용'], ['하늘 훈련장비', true, '관심 과제']], '주간 과제 줄의 빈 동그라미나 이름표가 틀렸다');

@@ -106,9 +106,11 @@ const statics = {
     const web = /const PCAL_CMDS = Object\.freeze\(\[([\s\S]*?)\]\);/.exec(app);
     const hc = /internal static readonly string\[\] Commands =\s*\{([\s\S]*?)\};/.exec(cs);
     const names = (s) => [...s.matchAll(/['"](\w+)['"]/g)].map((m) => m[1]);
-    //  반복은 새 명령 없이 저장, 삭제, 복사의 값으로 간다. 일곱 명령에 구조 21 의 보기만 목록 넷(pcWatch*, docs/PC-WATCH.md)이 더해져 열하나다.
-    assert.strictEqual(names(web[1]).filter((n) => !/^pcWatch/.test(n)).length, 7, '웹 명령에서 보기만 목록 넷을 뺀 것이 일곱이 아니다(반복은 새 명령 없이 저장, 삭제, 복사의 값으로 간다)');
-    assert.strictEqual(names(web[1]).length, 11, '웹 명령이 열하나(일곱과 보기만 목록 넷)가 아니다');
+    //  반복은 새 명령 없이 저장, 삭제, 복사의 값으로 간다. 일곱 명령에 구조 21 의 보기만 목록 넷(pcWatch*, docs/PC-WATCH.md)과
+    //  2026-11-18 과제 일정 검색(projectCalendarSearch, 반복과 무관한 읽기, docs/TOPBAR-NAV-SEARCH.md)이 더해져 열둘이다.
+    const base = names(web[1]).filter((n) => !/^pcWatch/.test(n) && n !== 'projectCalendarSearch');
+    assert.strictEqual(base.length, 7, '웹 명령에서 보기만 목록 넷과 검색을 뺀 것이 일곱이 아니다(반복은 새 명령 없이 저장, 삭제, 복사의 값으로 간다)');
+    assert.strictEqual(names(web[1]).length, 12, '웹 명령이 열둘(일곱, 검색, 보기만 목록 넷)이 아니다');
     assert.deepStrictEqual(names(web[1]), names(hc[1]), '웹과 호스트 명령 목록이 다르다');
   },
 };
@@ -302,10 +304,10 @@ if (!JSDOM) {
       assert.strictEqual(W.qa('#pcPop .pc-dl-row').length, 0, '예외일의 그날 목록에 그 일정이 있다');
       W.ev('pcClosePop(true)');
       //  주간: 오늘이 든 주는 예외일이라 비고, 한 주 앞은 회차 하나
-      await W.click('#pcView [data-act="view"][data-v="week"]');
+      await W.click('#btnCalViewWeek');
       await W.load([e]);
       assert.strictEqual(W.qa(`#pcView .pc-wcells .pc-ev[data-ev="${U(1)}"]`).length, 0, '예외일이 든 주의 주간 줄에 그 회차가 보인다');
-      await W.click('#pcView [data-act="prev"]');
+      await W.click('#btnPrev');
       await W.load([e]);
       const wk = W.evJSON('pcWeekRange(PCAL.anchor)');
       assert.deepStrictEqual(occsOf(W, `#pcView .pc-wcells .pc-ev[data-ev="${U(1)}"]`), expectWeekly(W, start, wk.from, wk.to, [t]), '주간 줄이 그 주의 회차와 다르다');
