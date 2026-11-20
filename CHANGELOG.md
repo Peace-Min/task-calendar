@@ -7,6 +7,19 @@
 
 ---
 
+## 🆕 2026-11-20, 다음 판: 근태 일간 보고 회의 피드백 7~12번(docs/FEEDBACK-1118-ATTEND.md, docs/ATTEND-DAILY-STATES.md)
+
+별도 세션이 코드 기준 5c842f5 에서 만든 변경분을 feat/pc-event-inline 위에 커밋 909bb6c 로 옮겨 얹었다(글자 충돌 없음, 병합 절은 FEEDBACK-1118-ATTEND.md 끝). DB 구조 변경 없음.
+
+- 7: 일간 보고 창 가져오기 출처 이름 "캘린더" 를 "개인 일정" 으로.
+- 8: [전체 초기화] 자리에 [작성 취소](그날 임시 저장을 버리고 처음 상태로). 날짜 옆 상태 표시(작성 중, 완료, 수정 중)는 해당할 때만.
+- 9: 일간 미리보기 탭 삭제(주간 미리보기는 그대로). 브라우저에서는 [보고]가 보낼 글을 클립보드에 복사.
+- 10: 근태 선택지에서 조퇴, 지각, 지각+야근, 병가를 숨김(값과 저장, 검증은 그대로).
+- 11: 고정 과제 핀(블록 머리와 [+ 과제 추가] 목록). 이 PC 계정별 localStorage 에 기억, 창을 열 때 빈 0시간 블록으로 깔림.
+- 12: 0시간이고 내용 없는 블록은 보내지 않음(기타 포함).
+- 상태 모델(미보고, 작성 중, 보고함, 보고 후 고치는 중)과 전이는 docs/ATTEND-DAILY-STATES.md 가 정본.
+- 시험: attend-window-reuse, attendance-web, category-list-groups, report-wiring, scroll-stability, loop-attendance 고침.
+
 ## 🆕 2026-11-19, 다음 판: 과제 일정 바로 고치기, 결과, 참여자(docs/PC-EVENT-INLINE.md)
 
 시안 docs/prototypes/pc-result.html, pc-people-c.html. DB 구조 22 에서 23(이관 조각 필요).

@@ -203,7 +203,9 @@ async function fillAndSave(v) {
     if (!(await ev(`typeof pcDeOpen === 'function' && PCAL_CMDS.includes('projectCalendarPatch')`))) { undecide('P10 바로 고치기', '구조 23 이전 빌드'); return; }
     await ev(`(() => { pcOpenDetail(${S(E1)}); return 1; })()`);
     await waitFor(`!document.getElementById('pcDetailModal').classList.contains('hidden')`, 5000);
-    const rect = (sel) => `(() => { const e = document.querySelector(${S(sel)}); if(!e) return null; const r = e.getBoundingClientRect(); const n = document.querySelector('#pcDetailBody [data-sec="result"]'); return { x: r.left, y: r.top, w: r.width, h: r.height, below: n ? n.getBoundingClientRect().top : -1 }; })()`;
+    //  창이 열리는 애니메이션(mdIn, scale .97 에서 1)이 끝난 뒤 잰다. 도중에 재면 폭과 높이가 0.5% 작아 0px 판정이 틀린다(2026-11-20)
+    await waitFor(`(() => { const m = document.querySelector('#pcDetailModal .modal'); return !!m && !(m.getAnimations ? m.getAnimations().length : 0); })()`, 3000);
+    const rect =(sel) => `(() => { const e = document.querySelector(${S(sel)}); if(!e) return null; const r = e.getBoundingClientRect(); const n = document.querySelector('#pcDetailBody [data-sec="result"]'); return { x: r.left, y: r.top, w: r.width, h: r.height, below: n ? n.getBoundingClientRect().top : -1 }; })()`;
     const r0 = await J(rect('#pcDetailBody [data-sec="memo"] .pcd-txt'));
     const rv10 = await ev(`pcEv(${S(E1)}).rowVersion`);
     await ev(`(() => { document.querySelector('#pcDetailBody [data-sec="memo"] .pcd-txt').click(); return 1; })()`);
