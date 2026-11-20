@@ -867,6 +867,7 @@ DROP TABLE IF EXISTS cal_project_watch;    -- 과제 탭 보기만 목록(구조
 DROP TABLE IF EXISTS project_schedule_image; -- 월간보고 개발 일정 그림(구조 17). project, app_user 를 참조(둘 다 이 파일이 지우지 않는다)
 DROP TABLE IF EXISTS cal_project_change;    -- 과제 캘린더(구조 16). cal_project_event 를 참조, 자식 먼저
 DROP TABLE IF EXISTS cal_project_event_except; -- 과제 반복 일정의 예외일(구조 20). cal_project_event 를 참조, 자식 먼저
+DROP TABLE IF EXISTS cal_project_event_member; -- 과제 일정 참여자(구조 23). cal_project_event, app_user 를 참조, 자식 먼저
 DROP TABLE IF EXISTS cal_project_event;     -- project 를 참조(project 는 이 파일이 지우지 않는다)
 DROP TABLE IF EXISTS cal_schema_meta;   -- FK 없음, 순서 무관
 DROP TABLE IF EXISTS cal_migration_log;      -- 폐지(구조 22). 옛 배포분 정리용. 재생성하지 않는다
@@ -1673,9 +1674,12 @@ CREATE TABLE cal_schema_meta (
 --       cal_report_hours 의 옛 줄을 지우고 cat_no, fk_crh_cat, idx_crh_cat 을 걷은 뒤 cat_uid, project_uid, body 와 색인 둘을 더하고
 --       시간 제약을 0 이상으로 넓힌다. cal_report_daily.memo, cal_report_weekly_hours.cat_uid(기존 줄 채우기)와 ix_crwh_cat 을 더한다.
 --       안 쓰는 표 셋(cal_task_hours, cal_migration_log, cal_user_pref)을 지운다. 표 수가 셋 준다. 앱 상수는 DbGate.AppStructureVersion(22).
+--   - 23 (2026-11-19): 과제 일정 바로 고치기, 결과, 참여자(이관 조각 db/deploy/migrations/v23-pc-event-inline.sql, docs/PC-EVENT-INLINE.md).
+--       cal_project_event 에 result, result_by_name, result_at(memo 뒤)을 더하고 참여자 표 cal_project_event_member(아래 14-3)를 더한다.
+--       옮길 데이터는 없다. 표 수가 하나 는다. 앱 상수는 DbGate.AppStructureVersion(23).
 --   ★ app_ 세 키는 빈 값으로 시딩한다(새 버전 없음). 배포 때 release-v<버전>.sql 이 채운다(DB-RELEASE-OPS §4).
 --   ★ 첫 줄(db_structure_version)의 모양을 바꾸지 말 것. setup-taskcalendar.ps1 과 시험이 이 줄에서 기대값을 읽는다.
-INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '22', UTC_TIMESTAMP(3)),
+INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '23', UTC_TIMESTAMP(3)),
   ('db_updating', '0', UTC_TIMESTAMP(3)),
   ('app_latest_version', '', UTC_TIMESTAMP(3)),
   ('app_installer_file', '', UTC_TIMESTAMP(3)),
@@ -1744,6 +1748,10 @@ SELECT user_id, 0 FROM app_user;
 --   ★ 이 칸은 v16 조각의 CREATE 에 없다. v20 조각이 memo 뒤에 ALTER 로 더한다(INSTANT). 그래서 v16 조각의 정의는 이 정의에서
 --     recur_freq 줄 하나를 뺀 것과 글자까지 같고, v20 조각의 ADD COLUMN 은 이 줄과 같다(tests/project-calendar-host.test.mjs,
 --     tests/pc-recur.test.mjs 가 대조한다).
+-- ★ 결과 칸 셋 result, result_by_name, result_at(구조 23, 2026-11-19, docs/PC-EVENT-INLINE.md): 메모와 따로인 일정 뒤 결과다. 상태 값은 없다.
+--   빈 결과는 NULL 로 둔다(빈 글자를 쓰지 않는다, 호스트가 맞춘다). 적은 사람과 시각은 결과 글이 바뀔 때만 바뀐다.
+--   ★ 이 셋도 v16 조각의 CREATE 에 없다. v23 조각이 memo 뒤에 ALTER 로 더한다(INSTANT). 그래서 v16 조각의 정의는 이 정의에서
+--     recur_freq 줄과 이 세 줄을 뺀 것과 글자까지 같고, v23 조각의 ADD COLUMN 은 이 세 줄과 같다(tests/pc-event-inline.test.mjs 가 대조한다).
 CREATE TABLE cal_project_event (
   event_id         INT UNSIGNED    NOT NULL AUTO_INCREMENT                                      COMMENT '내부 번호. 이력이 가리킨다',
   uid              CHAR(36)        CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL           COMMENT '클라이언트가 만든 안정 id. 생성 재시도의 멱등 키',
@@ -1755,6 +1763,9 @@ CREATE TABLE cal_project_event (
   end_time         TIME            NULL DEFAULT NULL                                            COMMENT '종료 시각. 날짜만 있는 일정은 NULL',
   location         VARCHAR(200)    NOT NULL DEFAULT ''                                          COMMENT '장소(앱 상한 200자)',
   memo             TEXT            NOT NULL                                                     COMMENT '메모(앱 상한 8,000자)',
+  result           TEXT            NULL                                                         COMMENT '결과(앱 상한 2,000자). NULL 이면 없음',
+  result_by_name   VARCHAR(200)    NOT NULL DEFAULT ''                                          COMMENT '결과를 마지막으로 적은 사람 이름',
+  result_at        DATETIME(3)     NULL DEFAULT NULL                                            COMMENT '결과를 마지막으로 적은 시각(UTC)',
   recur_freq       ENUM('weekly','monthly') NULL DEFAULT NULL                                   COMMENT '반복(구조 20). NULL 이면 반복 아님. 끝 없이 반복하고 예외일은 cal_project_event_except',
   row_version      BIGINT UNSIGNED NOT NULL DEFAULT 1                                           COMMENT '낙관적 잠금 판. 저장과 삭제마다 1씩 오른다',
   is_deleted       TINYINT(1)      NOT NULL DEFAULT 0                                           COMMENT '소프트 삭제. 행을 지우지 않는다',
@@ -1798,6 +1809,28 @@ CREATE TABLE cal_project_event_except (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
   COMMENT='과제 반복 일정의 예외일(이 날짜만 삭제). PK=(event_id,except_date). 부모 삭제 시 CASCADE';
+
+-- ---------------------------------------------------------------------
+--  14-3. cal_project_event_member: 과제 일정 참여자(구조 23, 2026-11-19, docs/PC-EVENT-INLINE.md)
+-- ---------------------------------------------------------------------
+-- 과제 일정 하나에 참여한 사람들이다. 그 과제의 참여자 명단(cal_category source='db')에서만 더한다(호스트 ProjectCalendarDb 가 거른다).
+-- ★ 자기 번호가 없고 (일정, 사람) 이 신원이다. 순서는 저장하지 않는다(화면이 과제 명단 순서로 정렬한다).
+-- ★ 일정 FK 는 CASCADE(부모 없이는 뜻이 없는 값. 부모 행은 이력이 RESTRICT 로 붙들고 있다). 사람 FK 는 RESTRICT(기존 통일 규칙)이고
+--   이 표는 그 사람의 기록이다(ProjectDb.UserRecordTables). 과제에서 나간 사람과 꺼진 계정도 그대로 남아 이름이 보인다.
+-- ★ 고치기는 지울 사람 DELETE, 새 사람 INSERT 다(그 일정 행 잠금 안에서). 고칠 칸이 없어 UPDATE 권한이 필요 없다.
+-- ★ 이 정의는 이관 조각 db/deploy/migrations/v23-pc-event-inline.sql 의 CREATE TABLE IF NOT EXISTS 와 **글자까지 같다**
+--   (작은따옴표만 두 겹). 그래서 정의 안에 -- 주석을 두지 않고 설명은 COMMENT 로 적는다.
+-- ★ 앱 계정 권한(grants-calendar.sql): SELECT, INSERT, DELETE.
+CREATE TABLE cal_project_event_member (
+  event_id  INT UNSIGNED      NOT NULL COMMENT '과제 일정(cal_project_event.event_id)',
+  user_id   SMALLINT UNSIGNED NOT NULL COMMENT '참여자(app_user.user_id)',
+  added_at  DATETIME(3)       NOT NULL COMMENT '넣은 시각(UTC)',
+  PRIMARY KEY (event_id, user_id),
+  KEY ix_cal_project_event_member_user (user_id),
+  CONSTRAINT fk_cal_project_event_member_event FOREIGN KEY (event_id) REFERENCES cal_project_event (event_id) ON DELETE CASCADE  ON UPDATE RESTRICT,
+  CONSTRAINT fk_cal_project_event_member_user  FOREIGN KEY (user_id)  REFERENCES app_user (user_id)           ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  COMMENT='과제 일정 참여자. PK=(event_id,user_id). 순서는 저장하지 않는다(화면이 과제 명단 순서로 정렬)';
 
 -- ---------------------------------------------------------------------
 --  15. cal_project_change: 과제 일정 변경 이력(지우지 않는 기록)

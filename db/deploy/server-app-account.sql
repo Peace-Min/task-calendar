@@ -15,6 +15,8 @@
 -- 2026-11-04 과제 탭 다른 과제 보기(구조 번호 21, docs/PC-WATCH.md): cal_project_watch 를 더했다. SELECT, INSERT, DELETE(grants-calendar.sql).
 -- 2026-11-06 일간보고 과제별 줄(구조 번호 22, docs/DB-V22-REPORT-HOURS.md): 안 쓰는 표 셋(cal_task_hours, cal_migration_log, cal_user_pref)을 지웠다.
 --   그 GRANT 줄도 뺐다. cal_report_hours, cal_report_daily, cal_report_weekly_hours 의 새 칸과 색인은 표 단위 권한이 그대로 닿는다.
+-- 2026-11-19 과제 일정 결과와 참여자(구조 번호 23, docs/PC-EVENT-INLINE.md): cal_project_event_member 를 더했다. SELECT, INSERT, DELETE(grants-calendar.sql).
+--   cal_project_event 의 결과 칸 셋은 표 단위 권한이 그대로 닿는다.
 -- 파일에 바꾼 비밀번호를 남기지 말 것. 실행 뒤 이 줄을 다시 자리표시로 되돌린다.
 
 CREATE USER IF NOT EXISTS 'taskmgr_app'@'%' IDENTIFIED BY 'CHANGE_ME_ON_DEPLOY';
@@ -27,6 +29,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON `taskcalendar`.`cal_entry` TO 'taskmgr_a
 GRANT SELECT, INSERT ON `taskcalendar`.`cal_project_change` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON `taskcalendar`.`cal_project_event` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, DELETE ON `taskcalendar`.`cal_project_event_except` TO 'taskmgr_app'@'%';
+GRANT SELECT, INSERT, DELETE ON `taskcalendar`.`cal_project_event_member` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, DELETE ON `taskcalendar`.`cal_project_watch` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON `taskcalendar`.`cal_report_daily` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON `taskcalendar`.`cal_report_hours` TO 'taskmgr_app'@'%';

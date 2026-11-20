@@ -42,17 +42,18 @@ const punctBad = (t) => PUNCT.filter(([re]) => re.test(t)).map(([, n]) => n);
 /* ── (S) 정적 ─────────────────────────────────────────────────────────── */
 const statics = {
   limits(app) {
-    const web = /const PCAL_LIMITS = Object\.freeze\(\{ title: (\d+), location: (\d+), memo: (\d+) \}\);/.exec(app);
+    //  결과(result, 구조 23, docs/PC-EVENT-INLINE.md)도 같은 상수에 있다.
+    const web = /const PCAL_LIMITS = Object\.freeze\(\{ title: (\d+), location: (\d+), memo: (\d+), result: (\d+) \}\);/.exec(app);
     assert.ok(web, '웹 글자 상한 상수 PCAL_LIMITS 가 없다(한 곳에 두어야 한다)');
     const host = (k) => { const m = new RegExp(`public const int ${k} = (\\d+);`).exec(hostCs); assert.ok(m, `호스트 Limits.${k} 가 없다`); return Number(m[1]); };
-    assert.deepStrictEqual([+web[1], +web[2], +web[3]], [host('Title'), host('Location'), host('Memo')], '웹 글자 상한이 호스트 ProjectCalendarDb.Limits 와 다르다');
+    assert.deepStrictEqual([+web[1], +web[2], +web[3], +web[4]], [host('Title'), host('Location'), host('Memo'), host('Result')], '웹 글자 상한이 호스트 ProjectCalendarDb.Limits 와 다르다');
     const ev = /CREATE TABLE cal_project_event \(([\s\S]*?)\) ENGINE=/.exec(canon);
     assert.ok(ev, '정본에 cal_project_event 가 없다');
     const width = (col) => { const m = new RegExp(`\\n\\s+${col}\\s+VARCHAR\\((\\d+)\\)`).exec(ev[1]); assert.ok(m, `DDL ${col} 폭을 찾지 못했다`); return Number(m[1]); };
     assert.strictEqual(width('title'), +web[1], 'DDL title 폭이 웹 상한과 다르다');
     assert.strictEqual(width('location'), +web[2], 'DDL location 폭이 웹 상한과 다르다');
     const ml = (id) => { const m = new RegExp(`id="${id}"[^>]*maxlength="(\\d+)"`).exec(app); assert.ok(m, `#${id} 에 maxlength 가 없다`); return Number(m[1]); };
-    assert.deepStrictEqual([ml('pcfTitle'), ml('pcfLoc'), ml('pcfMemo')], [+web[1], +web[2], +web[3]], '입력 칸 maxlength 가 글자 상한과 다르다');
+    assert.deepStrictEqual([ml('pcfTitle'), ml('pcfLoc'), ml('pcfMemo'), ml('pcfResult')], [+web[1], +web[2], +web[3], +web[4]], '입력 칸 maxlength 가 글자 상한과 다르다');
   },
   commands(app) {
     const m = moduleOf(app);
@@ -194,7 +195,7 @@ test('변이S③: 주기 확인을 넣거나 띠 자리를 되돌리거나 esc �
 
 /* ── (P) 순수 계산 ───────────────────────────────────────────────────── */
 const PURE_FNS = ['pcLen', 'pcFirstLine', 'pcEvSort', 'pcLayoutWeek', 'pcMonthCap', 'pcMonthRange', 'pcWeekRange', 'pcPrefsNorm',
-  'pcSelReconcile', 'pcFromDto', 'pcEventPayload', 'pcValidate', 'pcDiffRows', 'pcMd', 'pcWhenText'];
+  'pcSelReconcile', 'pcFromDto', 'pcMembersFromDto', 'pcEventPayload', 'pcValidate', 'pcDiffRows', 'pcMd', 'pcWhenText'];
 function pureCtx(app = src) {
   const consts = ['const pad = ', 'const ymd = ', 'const parseYmd = ', 'const fmtShort = ', 'const addDays = ', 'const diffDays = ', 'const PCAL_LIMITS = ']
     .map((k) => { const i = app.indexOf(k); assert.ok(i >= 0, k + ' 를 찾지 못했다'); return app.slice(i, app.indexOf('\n', i)); });
@@ -272,9 +273,10 @@ test('순수⑤: 메모 첫 줄, DTO 왕복(호스트 회신 → 화면 → 저�
     location: '3층', memo: '안건\n둘째', rowVersion: 4, deleted: false, createdBy: '가', updatedBy: '나', createdAt: '2026-10-21T01:00:00.000Z', updatedAt: '2026-10-22T01:00:00.000Z',
     recurFreq: null, recurExcept: [] };
   const e = P.pcFromDto(dto);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(e)), dto, 'DTO 를 화면 모양으로 바꾸며 값이 변했다');
+  //  결과와 참여자(구조 23)가 없는 옛 회신은 빈 결과, 빈 참여자로 읽는다
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(e)), Object.assign({}, dto, { result: '', resultBy: '', resultAt: '', members: [] }), 'DTO 를 화면 모양으로 바꾸며 값이 변했다');
   const back = P.pcEventPayload(e);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(back)), { title: '회의', startDate: '2026-10-22', endDate: '2026-10-22', startTime: '09:00', endTime: '10:00', location: '3층', memo: '안건\n둘째', recurFreq: null });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(back)), { title: '회의', startDate: '2026-10-22', endDate: '2026-10-22', startTime: '09:00', endTime: '10:00', location: '3층', memo: '안건\n둘째', recurFreq: null, result: '', members: [] });
   const day = P.pcFromDto({ eventUid: 'e2', startDate: '2026-10-01', endDate: null, startTime: null });
   assert.deepStrictEqual([day.endDate, day.startTime, day.endTime], ['2026-10-01', null, null], '하루 일정의 종료일이나 빈 시각 처리가 다르다');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(P.pcEventPayload({ title: '  t  ', startDate: '2026-10-01', endDate: '', startTime: '09:00:00', endTime: '', location: ' 곳 ', memo: ' m ' }))),
@@ -886,7 +888,7 @@ if (!JSDOM) {
     assert.strictEqual(s.projectUid, P1);
     assert.ok(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s.eventUid) && /^[0-9a-f-]{36}$/.test(s.mutationUid), '일정 id 나 변경 id 가 uuid 가 아니다');
     assert.ok(!('expectedVersion' in s), '새 일정인데 판을 보냈다');
-    assert.deepStrictEqual(s.event, { title: '새 일정', startDate: today(), endDate: today(), startTime: '09:00', endTime: '10:00', location: '3층', memo: '메모', recurFreq: null });
+    assert.deepStrictEqual(s.event, { title: '새 일정', startDate: today(), endDate: today(), startTime: '09:00', endTime: '10:00', location: '3층', memo: '메모', recurFreq: null, result: '', members: [] });
     assert.strictEqual(W.el('pcfSave').disabled, true, '저장 중에 다시 누를 수 있다');
     const l0 = W.cmds('projectCalendarLoad').length;
     await W.reply('projectCalendarSave', { ok: true, data: { event: EV(5, { eventUid: s.eventUid, title: '새 일정' }), rowVersion: 1, replayed: false } });
@@ -1027,7 +1029,7 @@ if (!JSDOM) {
     ['종료 자동 채움을 빼면', "  writeTimeIn(document.getElementById('pcfET'), plusOneHM(s));\n}", '}', checkAutoEnd, /1시간 뒤로 채워지지/],
     ['dirty 를 무시하면', "  if(pcfEndDirty) return;\n  const s = readTimeIn", '  const s = readTimeIn', checkAutoEnd, /자동 채움이 종료를 덮었다/],
     ['종일인데 시각을 읽으면', "startTime: allDay ? '' : $id('pcfST').value, endTime: allDay ? '' : $id('pcfET').value", "startTime: $id('pcfST').value, endTime: $id('pcfET').value", checkAllDay, /종일인데 시각을 저장했다/],
-    ['상세 안내 문구를 되살리면', `'<div class="pcd-memo none">메모 없음</div>');`, `'<div class="pcd-memo none">메모 없음</div>') + '<p class="pcd-note">' + (ro ? '종료된 과제라 읽기 전용입니다.' : '공용 일정입니다.') + '</p>';`, checkDetailNote, /안내 문구가 남아 있다/],
+    ['상세 안내 문구를 되살리면', `pcDeTextSec(e, 'result', '결과', e.result, pcResultMeta(e), !ro);`, `pcDeTextSec(e, 'result', '결과', e.result, pcResultMeta(e), !ro) + '<p class="pcd-note">' + (ro ? '종료된 과제라 읽기 전용입니다.' : '공용 일정입니다.') + '</p>';`, checkDetailNote, /안내 문구가 남아 있다/],
   ]) {
     test(`변이R⑩: ${name} 화면⑧b, ⑧c, ⑦e 가 잡는다`, async () => {
       const W = await boot({ source: mutate(from, to) });

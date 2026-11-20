@@ -56,6 +56,10 @@
 //   ADD INDEX, COMMENT(MySQL 의 1091, 1553, 1828, 3821, 3822, 1060, 1061 을 흉내 낸다), 주간 줄 채우기 두 문장(V22_FILL_DB, V22_FILL_LOCAL),
 //   DROP TABLE IF EXISTS(지울 표 셋), SELECT COUNT(*) INTO, 그리고 information_schema 의 COLUMNS, STATISTICS, TABLE_CONSTRAINTS,
 //   CHECK_CONSTRAINTS(LIKE), REFERENTIAL_CONSTRAINTS, TABLES 하위 질의(GROUP_CONCAT 과 COUNT(DISTINCT) 포함)에 답한다.
+//   과제 일정 결과와 참여자(v23 조각 migrations/v23-pc-event-inline.sql, 2026-11-19 docs/PC-EVENT-INLINE.md): cal_project_event 의 결과 칸 셋을
+//   v20 의 반복 칸과 같은 열 목록으로 흉내 낸다. ALTER TABLE cal_project_event ADD COLUMN <칸> <TEXT|VARCHAR(n)|DATETIME(n)> <NULL|NOT NULL>
+//   [DEFAULT NULL|DEFAULT '...'] COMMENT '...' AFTER <칸>, ALGORITHM=INSTANT 와, COLUMN_TYPE(크기까지), 기본값(IS NULL 또는 = '...') 하위 질의.
+//   참여자 표 cal_project_event_member 는 cal_project_watch 처럼 표 모양(defs: 열 수, 기본 키 열 수, FK 의 대상과 규칙)이다.
 //
 // ★ *.test.mjs 가 아니다(러너가 수집하지 않는다. ps-guard-lib.mjs 머리말과 같은 이유).
 
@@ -300,10 +304,13 @@ export function defShape(createSql) {
       return `${m[1]}:${rule('DELETE')}:${rule('UPDATE')}`;
     });
   //  v20(과제 일정 반복): 열 목록. 형은 information_schema.COLUMNS.COLUMN_TYPE 처럼 ENUM 은 값까지(enum('weekly','monthly')), 나머지는 첫 낱말.
+  //  v23: ctype 은 COLUMN_TYPE 처럼 크기까지(varchar(200), datetime(3)), def 는 COLUMN_DEFAULT(DEFAULT 가 없거나 NULL 이면 null).
   const list = body.split('\n').filter((l) => COL_LINE.test(l)).map((l) => {
-    const x = /^\s*([a-z_][a-z0-9_]*)\s+(ENUM\([^)]*\)|\w+)/i.exec(l);
+    const x = /^\s*([a-z_][a-z0-9_]*)\s+(ENUM\([^)]*\)|\w+)(\(\d+\))?/i.exec(l);
     const noCmt = l.replace(/COMMENT\s+'(?:[^']|'')*'/i, '');
-    return { name: x[1], type: x[2].toLowerCase(), nullable: !/\bNOT NULL\b/i.test(noCmt) };
+    const dv = /\bDEFAULT\s+(NULL\b|'((?:[^']|'')*)')/i.exec(noCmt);
+    return { name: x[1], type: x[2].toLowerCase(), ctype: (x[2] + (/^ENUM/i.test(x[2]) ? '' : (x[3] || ''))).toLowerCase(), nullable: !/\bNOT NULL\b/i.test(noCmt),
+      def: dv && dv[2] !== undefined ? dv[2].replace(/''/g, "'") : null };
   });
   return {
     cols: list.length, fks: (body.match(/\bFOREIGN KEY\b/g) || []).length,
@@ -535,21 +542,24 @@ export class FakeDb {
       return m[1].toUpperCase() === 'COLUMNS' ? d.cols : d.fks;
     }
     //  v20: 주간 과제투입시간 표의 기본 키 열 수, CHECK 이름, 대상과 규칙을 붙인 FK 수(모양은 defs. 모르면 판정 불가로 실패)
-    m = /^SELECT COUNT\(\*\) FROM information_schema\.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours|cal_project_event_except|cal_project_watch)' AND CONSTRAINT_NAME = 'PRIMARY'$/.exec(s);
+    m = /^SELECT COUNT\(\*\) FROM information_schema\.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours|cal_project_event_except|cal_project_watch|cal_project_event_member)' AND CONSTRAINT_NAME = 'PRIMARY'$/.exec(s);
     if (m) return this.shapeOf(m[1], 'pk', (d) => d.pk);
     m = /^SELECT COUNT\(\*\) FROM information_schema\.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours)' AND CONSTRAINT_NAME = '(\w+)' AND CONSTRAINT_TYPE = 'CHECK'$/.exec(s);
     if (m) { const c = m[2]; return this.shapeOf(m[1], 'checks', (d) => d.checks.filter((x) => x === c).length); }
-    m = /^SELECT COUNT\(\*\) FROM information_schema\.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours|cal_project_event_except|cal_project_watch)' AND REFERENCED_TABLE_NAME = '(\w+)' AND DELETE_RULE = '([A-Z ]+)' AND UPDATE_RULE = '([A-Z ]+)'$/.exec(s);
+    m = /^SELECT COUNT\(\*\) FROM information_schema\.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours|cal_project_event_except|cal_project_watch|cal_project_event_member)' AND REFERENCED_TABLE_NAME = '(\w+)' AND DELETE_RULE = '([A-Z ]+)' AND UPDATE_RULE = '([A-Z ]+)'$/.exec(s);
     if (m) { const want = `${m[2]}:${m[3]}:${m[4]}`; return this.shapeOf(m[1], 'refs', (d) => d.refs.filter((x) => x === want).length); }
     //  v20(과제 일정 반복): cal_project_event 의 칸(이름만, 또는 형과 NULL 허용과 기본값 NULL)과 바로 앞 칸 자리. 열 목록은 defs.list.
-    m = /^SELECT COUNT\(\*\) FROM information_schema\.COLUMNS WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_project_event)' AND COLUMN_NAME = '(\w+)'(?: AND COLUMN_TYPE = '((?:[^']|'')+)' AND IS_NULLABLE = '(YES|NO)' AND COLUMN_DEFAULT IS NULL)?$/.exec(s);
+    //  v23(결과 칸 셋): COLUMN_TYPE 은 크기까지(ctype), 기본값은 IS NULL 또는 = '글자'.
+    m = /^SELECT COUNT\(\*\) FROM information_schema\.COLUMNS WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_project_event)' AND COLUMN_NAME = '(\w+)'(?: AND COLUMN_TYPE = '((?:[^']|'')+)' AND IS_NULLABLE = '(YES|NO)' AND COLUMN_DEFAULT (IS NULL|= '((?:[^']|'')*)'))?$/.exec(s);
     if (m) {
       const list = this.pcList(m[1]);
       if (!list) return 0;
       const c = list.find((x) => x.name === m[2]);
       if (!c) return 0;
       if (m[3] === undefined) return 1;
-      return c.type === m[3].replace(/''/g, "'") && c.nullable === (m[4] === 'YES') ? 1 : 0;
+      const want = m[3].replace(/''/g, "'"), def = c.def === undefined ? null : c.def;
+      const defOk = m[5] === 'IS NULL' ? def === null : def === m[6].replace(/''/g, "'");
+      return (c.ctype || c.type) === want && c.nullable === (m[4] === 'YES') && defOk ? 1 : 0;
     }
     m = /^SELECT COUNT\(\*\) FROM information_schema\.COLUMNS a JOIN information_schema\.COLUMNS b ON b\.TABLE_SCHEMA = a\.TABLE_SCHEMA AND b\.TABLE_NAME = a\.TABLE_NAME AND b\.ORDINAL_POSITION = a\.ORDINAL_POSITION \+ 1 WHERE a\.TABLE_SCHEMA = DATABASE\(\) AND a\.TABLE_NAME = '(cal_project_event)' AND a\.COLUMN_NAME = '(\w+)' AND b\.COLUMN_NAME = '(\w+)'$/.exec(s);
     if (m) {
@@ -682,7 +692,7 @@ export class FakeDb {
         const d = this.defs.cal_report_weekly_hours;
         if (d) {
           const list = d.list ? [...d.list] : undefined;
-          if (list) list.splice(list.findIndex((x) => x.name === m[3]) + 1, 0, { name: m[1], type: ty[0].replace(/\(.*$/, ''), nullable: true });
+          if (list) list.splice(list.findIndex((x) => x.name === m[3]) + 1, 0, { name: m[1], type: ty[0].replace(/\(.*$/, ''), ctype: ty[0].toLowerCase(), nullable: true, def: null });
           this.defs.cal_report_weekly_hours = { ...d, cols: d.cols + 1, ...(list ? { list } : {}) };
         }
       }
@@ -823,7 +833,25 @@ export class FakeDb {
       const at = names.indexOf(m[3]);
       if (at < 0) throw new SqlStop('1054 칸 ' + m[3] + ' 이 없다');
       const list = [...d.list];
-      list.splice(at + 1, 0, { name: m[1], type: m[2].toLowerCase(), nullable: true });
+      list.splice(at + 1, 0, { name: m[1], type: m[2].toLowerCase(), ctype: m[2].toLowerCase(), nullable: true, def: null });
+      this.defs.cal_project_event = { ...d, cols: d.cols + 1, list };
+      this.writes.push({ k: 'col:cal_project_event.' + m[1], v: 'add' });
+      return;
+    }
+    //  v23(결과 칸 셋): TEXT, VARCHAR(n), DATETIME(n) 칸 하나(AFTER). NULL 허용과 기본값까지 열 목록에 둔다. 이미 있으면 1060.
+    if ((m = /^ALTER TABLE cal_project_event ADD COLUMN (\w+) (TEXT|VARCHAR\(\d+\)|DATETIME\(\d+\)) (NULL|NOT NULL)(?: DEFAULT (NULL|'((?:[^']|'')*)'))? COMMENT '(?:[^']|'')*' AFTER (\w+), ALGORITHM=INSTANT$/.exec(q))) {
+      if (this.tx) throw new Error('트랜잭션 안의 DDL(자동 확정된다)');
+      this.mutating(s, opts);
+      this.need('cal_project_event');
+      const d = this.defs.cal_project_event;
+      if (!d || !d.list) throw new Error('모양을 모르는 표를 바꾼다(defs 에 cal_project_event.list 가 없다)');
+      const names = d.list.map((c) => c.name);
+      if (names.includes(m[1])) throw new SqlStop('1060 칸 ' + m[1] + ' 이 이미 있다');
+      const at = names.indexOf(m[6]);
+      if (at < 0) throw new SqlStop('1054 칸 ' + m[6] + ' 이 없다');
+      const list = [...d.list];
+      list.splice(at + 1, 0, { name: m[1], type: m[2].replace(/\(.*$/, '').toLowerCase(), ctype: m[2].toLowerCase(), nullable: m[3] === 'NULL',
+        def: m[5] !== undefined ? m[5].replace(/''/g, "'") : null });
       this.defs.cal_project_event = { ...d, cols: d.cols + 1, list };
       this.writes.push({ k: 'col:cal_project_event.' + m[1], v: 'add' });
       return;

@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import * as D from './demo-data.mjs';
 
-export const SCHEMA_VERSION = '22';   // cal_schema_meta.db_structure_version(2026-10-21 부터, 옛 키 schema_version)
+export const SCHEMA_VERSION = '23';   // cal_schema_meta.db_structure_version(2026-10-21 부터, 옛 키 schema_version)
 export const LOGIN_RE = /^[A-Za-z0-9._@-]{1,50}$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -35,9 +35,10 @@ export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // 과제 반복 일정의 예외일(cal_project_event_except, 구조 20)은 cal_project_event 의 자식이라 그 앞에서 지운다(같은 까닭으로 이름을 적는다).
 // 과제 탭 보기만 목록(cal_project_watch, 구조 21)은 app_user 와 project 의 자식이라 맨 앞에서 지운다. 데모는 채우지 않는다.
 // 구조 22(docs/DB-V22-REPORT-HOURS.md): cal_task_hours, cal_user_pref, cal_migration_log 는 표째 없어져 목록에서 뺐다.
+// 과제 일정 참여자(cal_project_event_member, 구조 23)는 cal_project_event 와 app_user 의 자식이라 일정보다 먼저 지운다. 데모는 채우지 않는다.
 export const WIPE_TABLES = [
   'project_schedule_image', 'cal_project_watch',
-  'cal_project_change', 'cal_project_event_except', 'cal_project_event',
+  'cal_project_change', 'cal_project_event_member', 'cal_project_event_except', 'cal_project_event',
   'cal_report_hours', 'cal_report_daily', 'cal_report_weekly_hours', 'cal_report_weekly',
   'cal_todo_day_note', 'cal_todo',
   'cal_entry_except', 'cal_entry', 'cal_category',

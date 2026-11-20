@@ -17,8 +17,9 @@ namespace TaskCalendarWidget
     //  정본 db/deploy/schema-calendar.sql 14~15)이고, 그 표의 SQL 규칙은 이 파일에만 있다. 과제별 감시점 표는 없다.
     //  개인 일정에 등록(복사)은 그 순간의 사본을 개인 일정 한 건으로 만들 뿐 대응표가 없다. 원본과 사본은 어느 쪽으로도 이어지지 않는다.
     //
-    //  【명령 열둘】 일곱(projectCalendar*)에 보기만 목록 넷(pcWatchList, pcWatchAdd, pcWatchRemove, pcWatchCatalog, 구조 21, docs/PC-WATCH.md)을 더했고,
+    //  【명령 열셋】 일곱(projectCalendar*)에 보기만 목록 넷(pcWatchList, pcWatchAdd, pcWatchRemove, pcWatchCatalog, 구조 21, docs/PC-WATCH.md)을 더했고,
     //    과제 일정 검색(projectCalendarSearch, 2026-11-18, docs/TOPBAR-NAV-SEARCH.md, 읽기 전용, DB 구조 변경 없음)을 더했다.
+    //    칸 하나 바로 고치기(projectCalendarPatch, 구조 23, 2026-11-19, docs/PC-EVENT-INLINE.md: 메모, 결과, 참여자)를 더했다.
     //    MainWindow 의 메인 창에서만 온다(관리 창, 열람 창 허용 목록 밖). 회신은
     //    { ok, data?, error?: { kind, message } }. kind 는 forbidden, conflict, invalid 와 연결 분류(DbErrorKind).
     //
@@ -53,6 +54,15 @@ namespace TaskCalendarWidget
     //      매월은 시작일과 같은 날(그날이 없는 달은 건너뛴다). 예외일과 개인 복사의 회차 날짜는 이 규칙으로 거른다.
     //    - 수정은 반복 전체에 걸린다. 반복 종류를 바꾸거나 끄면 그 일정의 예외일을 지운다(날짜가 뜻을 잃는다, 개인 폼과 같다).
     //    - 범위 읽기는 반복 일정이면 시작일만 본다(끝이 없어 종료일로 거를 수 없다). 회차를 펼치는 것은 화면이다.
+    //
+    //  【결과와 참여자】 구조 23(2026-11-19, docs/PC-EVENT-INLINE.md).
+    //    - 결과는 cal_project_event.result(빈 결과는 NULL), 적은 사람과 시각(result_by_name, result_at)은 결과 글이 바뀔 때만 바뀐다.
+    //    - 참여자는 cal_project_event_member(일정, 사람). 읽을 때는 app_user 로 바로 이어 이름을 얻는다(과제에서 나간 사람, 꺼진 계정도 나온다).
+    //      inProject 는 그 사람이 지금 과제 명단(참여자 명단과 같은 기준: 활성이고 cal_category source='db')에 있는지다.
+    //      새로 **더하는** 사람만 명단에 있어야 한다. 이미 있던 사람(나간 사람)을 남기는 것은 된다. 웹과 호스트 사이는 login_id 다.
+    //    - 칸 하나 고치기(projectCalendarPatch)는 판(row_version)이 아니라 **그 칸의 지금 값**을 웹이 연 때의 값과 비교한다(칸 단위 충돌).
+    //      다른 칸이 그사이 바뀐 것은 충돌이 아니다. 성공하면 판을 올려 수정 창이 들고 있던 판은 낡는다(수정 창 저장은 지금 규칙대로 충돌).
+    //      판정, 잠금 순서, 멱등, 커밋은 저장과 같다.
     // ================================================================================
     internal sealed class ProjectCalendarDb
     {
@@ -65,6 +75,8 @@ namespace TaskCalendarWidget
             public const int Location = 200;   // cal_project_event.location VARCHAR(200)
             public const int Name = 200;       // created_by_name, updated_by_name, actor_name, title_snapshot
             public const int Memo = 8000;      // cal_project_event.memo TEXT, 앱 상한
+            public const int Result = 2000;    // cal_project_event.result TEXT, 앱 상한(구조 23)
+            public const int Members = 200;    // 일정 하나의 참여자 수(cal_project_event_member). 과제 명단보다 넉넉한 난간
         }
 
         //  호스트가 채우는 error.kind 셋. 연결 오류는 DbErrorKind(network, auth, schema, gate, unknown)를 그대로 쓴다.
@@ -75,13 +87,14 @@ namespace TaskCalendarWidget
             public const string Invalid = "invalid";
         }
 
-        //  명령 열둘(여덟 + 보기만 목록 넷). MainWindow 의 스위치와 시험이 이 이름을 쓴다. 참여자 명단(projectCalendarMembers)은 2026-10-23 에 더했다(기획 §6.9).
-        //  과제 일정 검색(projectCalendarSearch)은 2026-11-18 에 더했다(docs/TOPBAR-NAV-SEARCH.md). 웹 PCAL_CMDS 와 순서까지 같다.
+        //  명령 열셋(아홉 + 보기만 목록 넷). MainWindow 의 스위치와 시험이 이 이름을 쓴다. 참여자 명단(projectCalendarMembers)은 2026-10-23 에 더했다(기획 §6.9).
+        //  과제 일정 검색(projectCalendarSearch)은 2026-11-18 에 더했다(docs/TOPBAR-NAV-SEARCH.md). 칸 하나 고치기(projectCalendarPatch)는
+        //  2026-11-19 에 더했다(docs/PC-EVENT-INLINE.md). 웹 PCAL_CMDS 와 순서까지 같다.
         internal static readonly string[] Commands =
         {
             "projectCalendarBootstrap", "projectCalendarLoad", "projectCalendarSave",
             "projectCalendarDelete", "projectCalendarChanges", "projectCalendarCopy",
-            "projectCalendarMembers", "projectCalendarSearch",
+            "projectCalendarMembers", "projectCalendarSearch", "projectCalendarPatch",
             //  보기만 목록(구조 21, docs/PC-WATCH.md)
             "pcWatchList", "pcWatchAdd", "pcWatchRemove", "pcWatchCatalog",
         };
@@ -134,7 +147,7 @@ namespace TaskCalendarWidget
             "e.event_id, e.uid, p.uid AS project_uid, e.project_id, e.title, " +
             "DATE_FORMAT(e.start_date, '%Y-%m-%d') AS sd, DATE_FORMAT(COALESCE(e.end_date, e.start_date), '%Y-%m-%d') AS ed, " +
             "TIME_FORMAT(e.start_time, '%H:%i') AS st, TIME_FORMAT(e.end_time, '%H:%i') AS et, " +
-            "e.location, e.memo, e.recur_freq, e.row_version, e.is_deleted, e.created_by_name, e.updated_by_name, e.created_at, e.updated_at";
+            "e.location, e.memo, e.result, e.result_by_name, e.result_at, e.recur_freq, e.row_version, e.is_deleted, e.created_by_name, e.updated_by_name, e.created_at, e.updated_at";
 
         //  반복 값 둘(정본 recur_freq ENUM 과 같은 글자). null 은 반복 아님.
         internal static readonly string[] RecurFreqs = { "weekly", "monthly" };
@@ -156,6 +169,16 @@ namespace TaskCalendarWidget
             public string Title = ""; public string StartDate = ""; public string EndDate = "";
             public string? StartTime; public string? EndTime; public string Location = ""; public string Memo = "";
             public string? RecurFreq;   // weekly, monthly, null(반복 아님). 구조 20
+            public string Result = "";  // 결과(구조 23). 빈 글 = 없음(DB 는 NULL)
+            public bool HasResult;      // 저장 요청에 result 가 있었나. 없으면 지금 값을 그대로 둔다(옛 화면)
+        }
+
+        //  일정 참여자 한 사람(구조 23). 이름, 소속, 직급은 app_user 에서 바로 읽는다(과제 명단과 엮지 않는다).
+        private sealed class Mem
+        {
+            public int UserId; public string LoginId = ""; public string Name = ""; public string Title = ""; public string Org = "";
+            public int? Sort;        // app_user.sort_order(소속 안 순서). 화면이 나간 사람을 명단의 원래 자리에 끼울 때 쓴다
+            public bool InProject;   // 지금 이 과제 명단(활성이고 cal_category source='db')에 있나
         }
 
         private sealed class Ev
@@ -163,7 +186,9 @@ namespace TaskCalendarWidget
             public uint EventId; public string Uid = ""; public string ProjectUid = ""; public uint ProjectId;
             public Fields F = new Fields(); public long RowVersion; public bool Deleted;
             public List<string> Except = new List<string>();   // 반복 일정의 예외일(YYYY-MM-DD, 오름차순). 읽은 뒤 따로 채운다
+            public List<Mem> Members = new List<Mem>();         // 참여자(구조 23). 읽은 뒤 따로 채운다(FillMembersAsync)
             public string CreatedBy = ""; public string UpdatedBy = ""; public DateTime CreatedAt; public DateTime UpdatedAt;
+            public string ResultBy = ""; public DateTime? ResultAt;
         }
 
         //  안에서 멈출 때 던진다. 바깥 HandleAsync 가 롤백 뒤 회신으로 바꾼다.
@@ -193,6 +218,9 @@ namespace TaskCalendarWidget
         internal const string MsgOccGone = "이미 지운 날짜입니다.";
         //  쓰는 사이 과제가 영구 삭제되었거나(FK 1452) 지우려는 쪽과 엇갈렸다(1451). 원문 오류 대신 이 문장으로 거부한다.
         internal const string MsgProjectGone = "과제가 지워졌거나 내 과제에서 빠져 저장하지 못했습니다. 과제 목록을 다시 읽으세요.";
+        //  참여자(구조 23). 화면은 과제 명단에서만 고르므로 보통 닿지 않는다(낡은 명단, 그사이 과제에서 빠진 사람).
+        internal const string MsgMemberUnknown = "참여자 가운데 등록되지 않은 사람이 있습니다. 명단을 다시 여세요.";
+        internal const string MsgMemberNotInProject = "과제 참여자 명단에 없는 사람은 넣을 수 없습니다. 명단을 다시 여세요.";
 
         private static readonly JsonSerializerOptions JsonOpt = new JsonSerializerOptions
         {
@@ -230,6 +258,7 @@ namespace TaskCalendarWidget
                     }
                     case "projectCalendarMembers":   return ProjectCalendarReply.Success(await MembersAsync(q, ct));
                     case "projectCalendarSearch":    return ProjectCalendarReply.Success(await SearchAsync(q, ct));
+                    case "projectCalendarPatch":     return ProjectCalendarReply.Success(await PatchAsync(q, ct));
                     //  보기만 목록 넷(구조 21). 웹과 호스트 사이는 uid, DB 는 project.id.
                     case "pcWatchList":              return ProjectCalendarReply.Success(await WatchListAsync(ct));
                     case "pcWatchAdd":               return ProjectCalendarReply.Success(await WatchAddAsync(q, ct));
@@ -484,7 +513,7 @@ namespace TaskCalendarWidget
             return new Dictionary<string, object?>
             {
                 ["projects"] = projects,
-                ["limits"] = new Dictionary<string, object?> { ["title"] = Limits.Title, ["location"] = Limits.Location, ["memo"] = Limits.Memo },
+                ["limits"] = new Dictionary<string, object?> { ["title"] = Limits.Title, ["location"] = Limits.Location, ["memo"] = Limits.Memo, ["result"] = Limits.Result },
             };
         }
 
@@ -527,6 +556,7 @@ namespace TaskCalendarWidget
                     while (await rd.ReadAsync(ct)) evs.Add(ReadEvent(rd));
                 }
                 await FillExceptAsync(conn, null, evs, ct);
+                await FillMembersAsync(conn, null, evs, ct);   // 참여자(구조 23)는 IN 으로 한 번에 모은다
                 foreach (var e in evs) events.Add(EventDto(e));
             }
             var projects = new List<object>();
@@ -548,6 +578,8 @@ namespace TaskCalendarWidget
             if (!q.TryGetProperty("event", out var evEl) || evEl.ValueKind != JsonValueKind.Object)
                 throw new PcFail(Kind.Invalid, "저장할 일정이 없습니다.");
             var f = ValidateFields(evEl);   // 글자 상한, 날짜, 시각. 넘으면 자르지 않고 invalid
+            //  참여자(구조 23). 없으면(옛 화면) 지금 참여자를 그대로 둔다. 있으면 그 명단으로 맞춘다(새로 더하는 사람은 과제 명단에 있어야 한다).
+            var wantIds = OptLoginIdList(evEl, "members");
 
             string login = SessionLoginId();
             string now = NowDb();
@@ -579,13 +611,17 @@ namespace TaskCalendarWidget
                         await SafeRollbackAsync(tx);
                         return SaveData(cur, replayed: true);
                     }
+                    //  참여자는 모두 새로 더하는 사람이라 모두 과제 명단에 있어야 한다
+                    var newMembers = wantIds == null ? new List<Mem>() : await ResolveMembersAsync(conn, tx, projectUid, wantIds, new List<Mem>(), ct);
                     try
                     {
                         await Exec(conn, tx,
-                            "INSERT INTO cal_project_event (uid, project_id, title, start_date, end_date, start_time, end_time, location, memo, recur_freq, " +
+                            "INSERT INTO cal_project_event (uid, project_id, title, start_date, end_date, start_time, end_time, location, memo, " +
+                            "result, result_by_name, result_at, recur_freq, " +
                             "row_version, is_deleted, created_by_name, updated_by_name, created_at, updated_at, deleted_at) " +
-                            "VALUES (@uid, @p, @t, @sd, @ed, @st, @et, @loc, @memo, @rf, 1, 0, @who, @who, @now, @now, NULL)", ct,
-                            FieldParams(f, P("@uid", eventUid), P("@p", projectId), P("@who", me.Name), P("@now", now)));
+                            "VALUES (@uid, @p, @t, @sd, @ed, @st, @et, @loc, @memo, @res, @rby, @rat, @rf, 1, 0, @who, @who, @now, @now, NULL)", ct,
+                            FieldParams(f, P("@uid", eventUid), P("@p", projectId), P("@who", me.Name), P("@now", now),
+                                P("@rby", f.Result.Length == 0 ? "" : me.Name), P("@rat", f.Result.Length == 0 ? null : now)));
                     }
                     catch (MySqlException dx) when (dx.Number == 1062)
                     {
@@ -596,7 +632,14 @@ namespace TaskCalendarWidget
                         return SaveData(won, replayed: true);
                     }
                     var made = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 넣은 일정을 읽지 못했다");
-                    await InsertChangeAsync(conn, tx, projectId, made.EventId, mutationUid, "create", me.Name, f.Title, null, FieldMap(f, null), now, ct);
+                    var createdMap = FieldMap(f, null);
+                    if (newMembers.Count > 0)
+                    {
+                        await ApplyMembersAsync(conn, tx, made.EventId, new List<Mem>(), newMembers, now, ct);
+                        createdMap["members"] = MemberNames(newMembers);
+                        made = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 넣은 일정을 읽지 못했다");
+                    }
+                    await InsertChangeAsync(conn, tx, projectId, made.EventId, mutationUid, "create", me.Name, f.Title, null, createdMap, now, ct);
                     await CommitWithGateAsync(conn, tx, ct);
                     _log("과제 일정 생성: " + projectUid + " " + eventUid);
                     return SaveData(made, replayed: false);
@@ -606,7 +649,14 @@ namespace TaskCalendarWidget
                 if (cur == null) throw new PcFail(Kind.Conflict, MsgGone, ConflictData(null));
                 if (cur.ProjectId != projectId) throw new PcFail(Kind.Invalid, MsgOtherProject);
                 if (cur.Deleted || cur.RowVersion != expected.Value) throw new PcFail(Kind.Conflict, cur.Deleted ? MsgGone : MsgConflict, ConflictData(cur));
+                if (!f.HasResult) f.Result = cur.F.Result;   // 결과를 보내지 않은 옛 화면은 결과를 그대로 둔다
                 var changed = FieldMap(f, cur.F);
+                var before = FieldMap(cur.F, f);
+                bool resultChanged = !string.Equals(f.Result, cur.F.Result, StringComparison.Ordinal);
+                //  참여자: 보냈으면 지금 명단과 견준다. 새로 더하는 사람만 과제 명단에 있어야 한다(나간 사람을 남기는 것은 된다).
+                List<Mem>? wantMembers = wantIds == null ? null : await ResolveMembersAsync(conn, tx, projectUid, wantIds, cur.Members, ct);
+                bool membersChanged = wantMembers != null && !SameMembers(wantMembers, cur.Members);
+                if (membersChanged) { before["members"] = MemberNames(cur.Members); changed["members"] = MemberNames(wantMembers!); }
                 if (changed.Count == 0)
                 {
                     //  바뀐 것이 없는 저장은 아무것도 쓰지 않는다(이력 행도, 판도). 지금 행을 그대로 돌려준다.
@@ -615,22 +665,139 @@ namespace TaskCalendarWidget
                     same["unchanged"] = true;
                     return same;
                 }
+                //  결과의 적은 사람과 시각은 결과 글이 바뀔 때만 바꾼다(결과를 비우면 둘도 비운다)
                 int n = await Exec(conn, tx,
-                    "UPDATE cal_project_event SET title=@t, start_date=@sd, end_date=@ed, start_time=@st, end_time=@et, location=@loc, memo=@memo, recur_freq=@rf, " +
+                    "UPDATE cal_project_event SET title=@t, start_date=@sd, end_date=@ed, start_time=@st, end_time=@et, location=@loc, memo=@memo, result=@res, recur_freq=@rf, " +
+                    (resultChanged ? "result_by_name=@rby, result_at=@rat, " : "") +
                     "row_version = row_version + 1, updated_by_name=@who, updated_at=@now " +
                     "WHERE event_id=@e AND row_version=@exp AND is_deleted=0", ct,
-                    FieldParams(f, P("@e", cur.EventId), P("@exp", expected.Value), P("@who", me.Name), P("@now", now)));
+                    FieldParams(f, P("@e", cur.EventId), P("@exp", expected.Value), P("@who", me.Name), P("@now", now),
+                        P("@rby", f.Result.Length == 0 ? "" : me.Name), P("@rat", f.Result.Length == 0 ? null : now)));
                 if (n == 0) throw new PcFail(Kind.Conflict, MsgConflict, ConflictData(await EventByUidForUpdateAsync(conn, tx, eventUid, ct)));
                 //  반복 종류를 바꾸거나 껐으면 예외일이 뜻을 잃는다(개인 폼의 recurExcept 규칙과 같다). 그 일정의 날짜를 지운다.
                 if (!string.Equals(cur.F.RecurFreq, f.RecurFreq, StringComparison.Ordinal) && cur.Except.Count > 0)
                     await Exec(conn, tx, "DELETE FROM cal_project_event_except WHERE event_id=@e", ct, P("@e", cur.EventId));
-                await InsertChangeAsync(conn, tx, projectId, cur.EventId, mutationUid, "update", me.Name, f.Title, FieldMap(cur.F, f), changed, now, ct);
+                if (membersChanged) await ApplyMembersAsync(conn, tx, cur.EventId, cur.Members, wantMembers!, now, ct);
+                await InsertChangeAsync(conn, tx, projectId, cur.EventId, mutationUid, "update", me.Name, f.Title, before, changed, now, ct);
                 var after = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 고친 일정을 읽지 못했다");
                 await CommitWithGateAsync(conn, tx, ct);
                 _log("과제 일정 수정: " + projectUid + " " + eventUid + " v" + after.RowVersion);
                 return SaveData(after, replayed: false);
             }
             catch { await SafeRollbackAsync(tx); throw; }
+        }
+
+        // ================================================================================
+        //  13. projectCalendarPatch: { projectUid, eventUid, field, expected, value, mutationUid } → 칸 하나 바로 고치기(구조 23, docs/PC-EVENT-INLINE.md §5.2)
+        // ================================================================================
+        //  field: memo, result(글, expected = 칸을 열 때의 글) 또는 members(login_id 배열, expected = 열 때의 배열).
+        //  ★ 충돌은 판(row_version)이 아니라 그 칸의 지금 값과 expected 의 비교다. 다르면 conflict(MsgConflict)와 최신 행.
+        //    다른 칸이 그사이 바뀐 것은 충돌이 아니다. 값이 그대로면 아무것도 쓰지 않고 unchanged.
+        //  ★ 성공하면 그 칸만 바꾸고 판, 마지막 수정자, 수정 시각을 올린다(수정 창의 낡은 판은 지금 규칙대로 충돌한다).
+        //    결과는 적은 사람과 시각도(비우면 둘도 비운다). 참여자는 뺀 사람 DELETE, 새 사람 INSERT(이 일정 행 잠금 안에서).
+        //  ★ 판정, 잠금 순서(과제 행 공유, 일정 행 배타), 멱등(같은 mutationUid 이력), 커밋(CommitWithGateAsync)은 저장과 같다.
+        //  ★ 이력은 update 한 줄, 앞뒤 값은 바뀐 칸만(members 는 이름 배열).
+        private async Task<object> PatchAsync(JsonElement q, CancellationToken ct)
+        {
+            string projectUid = ReqUid(q, "projectUid", "과제");
+            string eventUid = ReqClientId(q, "eventUid", "일정 id");
+            string mutationUid = ReqClientId(q, "mutationUid", "변경 id");
+            string field = Str(q, "field");
+            if (Array.IndexOf(PatchFields, field) < 0) throw new PcFail(Kind.Invalid, "고칠 칸은 memo, result, members 중 하나입니다.");
+            string expText = "", valText = "";
+            List<string>? expIds = null, valIds = null;
+            if (field == "members")
+            {
+                expIds = ReqLoginIdList(q, "expected");
+                valIds = ReqLoginIdList(q, "value");
+            }
+            else
+            {
+                expText = PatchText(q, "expected");
+                valText = PatchText(q, "value");
+                if (field == "result")
+                {
+                    expText = NormResult(expText);
+                    valText = NormResult(valText);
+                    if (CountChars(valText) > Limits.Result) throw new PcFail(Kind.Invalid, "결과는 " + Limits.Result.ToString("N0", CultureInfo.InvariantCulture) + "자까지 쓸 수 있습니다.");
+                }
+                else if (CountChars(valText) > Limits.Memo)
+                    throw new PcFail(Kind.Invalid, "메모는 " + Limits.Memo.ToString("N0", CultureInfo.InvariantCulture) + "자까지 쓸 수 있습니다.");
+            }
+
+            string login = SessionLoginId();
+            string now = NowDb();
+            await using var conn = await OpenAsync(WritePreambleSql, ct);
+            var (tx, me, proj) = await BeginSharedWriteAsync(conn, login, projectUid, ct);
+            uint projectId = proj.Id;
+            await using var txOwn = tx;
+            try
+            {
+                //  일정 행을 먼저 잡고(저장, 삭제와 같은 순서) 그다음 같은 변경 id 의 재시도인지 본다
+                var cur = await EventByUidForUpdateAsync(conn, tx, eventUid, ct);
+                var replay = await ReplayAsync(conn, tx, projectId, mutationUid, ct);
+                if (replay != null) { await SafeRollbackAsync(tx); return SaveData(replay, replayed: true); }
+                if (cur == null) throw new PcFail(Kind.Conflict, MsgGone, ConflictData(null));
+                if (cur.ProjectId != projectId) throw new PcFail(Kind.Invalid, MsgOtherProject);
+                if (cur.Deleted) throw new PcFail(Kind.Conflict, MsgGone, ConflictData(cur));
+
+                var before = new Dictionary<string, object?>(StringComparer.Ordinal);
+                var after = new Dictionary<string, object?>(StringComparer.Ordinal);
+                string set;
+                var ps = new List<(string, object?)> { P("@e", cur.EventId), P("@who", me.Name), P("@now", now) };
+                List<Mem>? want = null;
+                if (field == "members")
+                {
+                    if (!SameLoginSet(cur.Members, expIds!)) throw new PcFail(Kind.Conflict, MsgConflict, ConflictData(cur));
+                    want = await ResolveMembersAsync(conn, tx, projectUid, valIds!, cur.Members, ct);
+                    if (SameMembers(want, cur.Members)) return await UnchangedAsync(tx, cur);
+                    before["members"] = MemberNames(cur.Members);
+                    after["members"] = MemberNames(want);
+                    set = "";
+                }
+                else if (field == "memo")
+                {
+                    if (!string.Equals(cur.F.Memo, expText, StringComparison.Ordinal)) throw new PcFail(Kind.Conflict, MsgConflict, ConflictData(cur));
+                    if (string.Equals(cur.F.Memo, valText, StringComparison.Ordinal)) return await UnchangedAsync(tx, cur);
+                    before["memo"] = cur.F.Memo;
+                    after["memo"] = valText;
+                    set = "memo=@v, ";
+                    ps.Add(P("@v", valText));
+                }
+                else
+                {
+                    if (!string.Equals(cur.F.Result, expText, StringComparison.Ordinal)) throw new PcFail(Kind.Conflict, MsgConflict, ConflictData(cur));
+                    if (string.Equals(cur.F.Result, valText, StringComparison.Ordinal)) return await UnchangedAsync(tx, cur);
+                    before["result"] = cur.F.Result;
+                    after["result"] = valText;
+                    set = "result=@v, result_by_name=@rby, result_at=@rat, ";
+                    ps.Add(P("@v", valText.Length == 0 ? null : valText));
+                    ps.Add(P("@rby", valText.Length == 0 ? "" : me.Name));
+                    ps.Add(P("@rat", valText.Length == 0 ? null : now));
+                }
+                int n = await Exec(conn, tx,
+                    "UPDATE cal_project_event SET " + set + "row_version = row_version + 1, updated_by_name=@who, updated_at=@now " +
+                    "WHERE event_id=@e AND is_deleted=0", ct, ps);
+                if (n == 0) throw new PcFail(Kind.Conflict, MsgGone, ConflictData(await EventByUidForUpdateAsync(conn, tx, eventUid, ct)));
+                if (want != null) await ApplyMembersAsync(conn, tx, cur.EventId, cur.Members, want, now, ct);
+                await InsertChangeAsync(conn, tx, projectId, cur.EventId, mutationUid, "update", me.Name, cur.F.Title, before, after, now, ct);
+                var done = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 고친 일정을 읽지 못했다");
+                await CommitWithGateAsync(conn, tx, ct);
+                _log("과제 일정 칸 고침(" + field + "): " + projectUid + " " + eventUid + " v" + done.RowVersion);
+                return SaveData(done, replayed: false);
+            }
+            catch { await SafeRollbackAsync(tx); throw; }
+        }
+
+        internal static readonly string[] PatchFields = { "memo", "result", "members" };
+
+        //  바뀐 것이 없는 고치기: 아무것도 쓰지 않는다(이력 행도, 판도). 지금 행을 그대로 돌려준다(저장의 unchanged 와 같은 모양).
+        private static async Task<object> UnchangedAsync(MySqlTransaction tx, Ev cur)
+        {
+            await SafeRollbackAsync(tx);
+            var same = (Dictionary<string, object?>)SaveData(cur, replayed: false);
+            same["unchanged"] = true;
+            return same;
         }
 
         // ================================================================================
@@ -871,7 +1038,8 @@ namespace TaskCalendarWidget
         }
 
         // ================================================================================
-        //  12. projectCalendarSearch: { projectUids, q, limit? } → 과제 공유 일정에서 제목, 장소, 메모 찾기(docs/TOPBAR-NAV-SEARCH.md §5)
+        //  12. projectCalendarSearch: { projectUids, q, limit? } → 과제 공유 일정에서 제목, 장소, 메모, 결과 찾기(docs/TOPBAR-NAV-SEARCH.md §5,
+        //      결과는 구조 23 에서 더했다, docs/PC-EVENT-INLINE.md D10)
         // ================================================================================
         //  읽기 전용 한 스냅샷(SELECT 만). 범위 읽기(LoadAsync)와 같은 읽기 판정(ReadableProjectsAsync)을 다시 본다. 웹이 보낸 uid 를 믿지 않고,
         //  판정에서 빠진 과제는 excluded 로 알린다. 기간 제한은 없다(지운 일정만 뺀다). 개인 일정 표(cal_entry)는 건드리지 않는다.
@@ -886,7 +1054,7 @@ namespace TaskCalendarWidget
             "SELECT " + EventCols + " FROM cal_project_event e JOIN project p ON p.id = e.project_id " +
             "WHERE e.project_id IN ({0}) AND e.is_deleted = 0";
         internal const string SearchSqlLike =
-            " AND (e.title LIKE @q ESCAPE '!' OR e.location LIKE @q ESCAPE '!' OR e.memo LIKE @q ESCAPE '!')";
+            " AND (e.title LIKE @q ESCAPE '!' OR e.location LIKE @q ESCAPE '!' OR e.memo LIKE @q ESCAPE '!' OR e.result LIKE @q ESCAPE '!')";
         internal const string SearchSqlTail =
             " ORDER BY (e.recur_freq IS NULL), e.start_date DESC, e.uid LIMIT @lim";
 
@@ -924,6 +1092,7 @@ namespace TaskCalendarWidget
                 }
                 if (evs.Count > limit) { truncated = true; evs.RemoveRange(limit, evs.Count - limit); }
                 await FillExceptAsync(conn, null, evs, ct);
+                await FillMembersAsync(conn, null, evs, ct);
                 foreach (var e in evs) events.Add(EventDto(e));
             }
             var projects = new List<object>();
@@ -969,7 +1138,8 @@ namespace TaskCalendarWidget
         //  읽기 전용 한 스냅샷. 읽기 판정(구조 21)을 통과한 과제만: 숨기지 않은 모든 공식 과제, 또는 숨겨졌어도 내 과제. 아니면 forbidden.
         //  ★ 사람의 집합은 부트스트랩의 참여자 수와 같은 규칙이다: 그 과제를 cal_category(source='db')로 가진 활성 사용자.
         //    그래서 목록의 n명과 명단의 total 이 늘 같다.
-        //  ★ 보내는 것은 이름, 소속 이름, 직급 이름, 나인지뿐이다. 번호, login_id, 이메일은 고르지도 않는다.
+        //  ★ 보내는 것은 이름, 소속 이름, 직급 이름, 나인지와 login_id 다(login_id 는 구조 23 의 일정 참여자 고르기가 사람을 가리키는 값.
+        //    다른 명령, pcWatchCatalog 의 memberIds 와 같은 값). 번호, 이메일은 고르지도 않는다.
         //  ★ 순서는 "다른 사람 일정" 명부와 같다(ProjectDb.cs 구성원 조회의 ② 조직 트리와 ④ 구성원):
         //    소속 묶음 = 조직 트리 순서. 활성 조직을 ORDER BY sort_order, name 으로 읽고, 부모가 없거나 활성 목록에 없으면 루트,
         //    루트부터 깊이 우선(형제는 읽은 순서 그대로, 웹 renderUnitTree 와 pkOrgIndex 의 걷기와 같다).
@@ -1036,6 +1206,8 @@ namespace TaskCalendarWidget
                     string org = Str(rd, "org_name");
                     var row = new Dictionary<string, object?>
                     {
+                        ["loginId"] = Str(rd, "login_id"),
+                        ["sort"] = SortOf(rd),   // 소속 안 순서 값(구조 23). 화면이 나간 참여자를 원래 자리에 끼운다
                         ["name"] = Str(rd, "name"),
                         ["org"] = org,
                         ["title"] = Str(rd, "title_name"),
@@ -1066,7 +1238,7 @@ namespace TaskCalendarWidget
             "SELECT t.org_id, t.name, t.parent_id, t.sort_order FROM org_unit t " +
             "WHERE t.is_active=1 ORDER BY t.sort_order, t.name";
         private const string MembersSql =
-            "SELECT u.name, u.org_id, o.name AS org_name, t.name AS title_name, (u.user_id = @me) AS is_me " +
+            "SELECT u.login_id, u.name, u.sort_order, u.org_id, o.name AS org_name, t.name AS title_name, (u.user_id = @me) AS is_me " +
             "FROM app_user u LEFT JOIN org_unit o ON o.org_id = u.org_id " +
             "LEFT JOIN title_code t ON t.title_id = u.title_id " +
             "WHERE u.is_active = 1 AND EXISTS (SELECT 1 FROM cal_category c WHERE c.user_id = u.user_id AND c.source='db' AND c.project_uid = @pu) " +
@@ -1268,9 +1440,131 @@ namespace TaskCalendarWidget
             Ev? e;
             await using (var rd = await cmd.ExecuteReaderAsync(ct))
                 e = await rd.ReadAsync(ct) ? ReadEvent(rd) : null;
-            if (e != null) await FillExceptAsync(conn, tx, new List<Ev> { e }, ct);
+            if (e != null)
+            {
+                await FillExceptAsync(conn, tx, new List<Ev> { e }, ct);
+                await FillMembersAsync(conn, tx, new List<Ev> { e }, ct);
+            }
             return e;
         }
+
+        //  참여자를 채운다(구조 23). 여러 일정을 IN 으로 한 번에 묻는다(일정마다 따로 묻지 않는다).
+        //  이름은 app_user 로 바로 잇는다(과제 명단과 엮지 않는다. 나간 사람, 꺼진 계정도 이름이 나온다).
+        //  inProject 는 참여자 명단(MembersSql)과 같은 기준: 활성이고 그 과제를 cal_category(source='db')로 가진 사람.
+        //  순서는 명부와 같은 소속 안 순서(sort_order, 이름). 화면은 과제 명단 순서로 다시 줄 세운다.
+        private const string FillMembersSql =
+            "SELECT m.event_id, u.user_id, u.login_id, u.name, u.sort_order, IFNULL(o.name, '') AS org_name, IFNULL(t.name, '') AS title_name, " +
+            "(u.is_active = 1 AND EXISTS (SELECT 1 FROM cal_category c WHERE c.user_id = u.user_id AND c.source='db' AND c.project_uid = p.uid)) AS in_project " +
+            "FROM cal_project_event_member m JOIN cal_project_event e ON e.event_id = m.event_id JOIN project p ON p.id = e.project_id " +
+            "JOIN app_user u ON u.user_id = m.user_id LEFT JOIN org_unit o ON o.org_id = u.org_id LEFT JOIN title_code t ON t.title_id = u.title_id " +
+            "WHERE m.event_id IN ({0}) ORDER BY m.event_id, u.sort_order IS NULL, u.sort_order, u.name";
+
+        private static async Task FillMembersAsync(MySqlConnection conn, MySqlTransaction? tx, List<Ev> evs, CancellationToken ct)
+        {
+            if (evs.Count == 0) return;
+            var byId = new Dictionary<uint, Ev>();
+            foreach (var x in evs) { x.Members.Clear(); byId[x.EventId] = x; }
+            var (inSql, inPs) = InList("@x", evs.ConvertAll(x => (object)x.EventId));
+            await using var cmd = new MySqlCommand(string.Format(CultureInfo.InvariantCulture, FillMembersSql, inSql), conn, tx);
+            foreach (var (k, v) in inPs) cmd.Parameters.AddWithValue(k, v);
+            await using var rd = await cmd.ExecuteReaderAsync(ct);
+            while (await rd.ReadAsync(ct))
+                if (byId.TryGetValue(Convert.ToUInt32(rd["event_id"], CultureInfo.InvariantCulture), out var x)) x.Members.Add(ReadMem(rd));
+        }
+
+        private static Mem ReadMem(MySqlDataReader rd) => new Mem
+        {
+            UserId = Convert.ToInt32(rd["user_id"], CultureInfo.InvariantCulture),
+            LoginId = Str(rd, "login_id"),
+            Name = Str(rd, "name"),
+            Org = Str(rd, "org_name"),
+            Title = Str(rd, "title_name"),
+            Sort = SortOf(rd),
+            InProject = Convert.ToInt32(rd["in_project"], CultureInfo.InvariantCulture) == 1,
+        };
+
+        private static int? SortOf(MySqlDataReader rd)
+        {
+            int i = rd.GetOrdinal("sort_order");
+            return rd.IsDBNull(i) ? (int?)null : Convert.ToInt32(rd.GetValue(i), CultureInfo.InvariantCulture);
+        }
+
+        //  웹이 보낸 login_id 들을 사람으로 바꾼다. 모르는 login_id 는 invalid. 새로 **더하는** 사람(current 에 없는 사람)은
+        //  지금 과제 명단(활성이고 cal_category source='db')에 있어야 한다. 이미 있던 사람(나간 사람)은 그대로 남길 수 있다.
+        private const string ResolveMembersSql =
+            "SELECT u.user_id, u.login_id, u.name, u.sort_order, IFNULL(o.name, '') AS org_name, IFNULL(t.name, '') AS title_name, " +
+            "(u.is_active = 1 AND EXISTS (SELECT 1 FROM cal_category c WHERE c.user_id = u.user_id AND c.source='db' AND c.project_uid = @pu)) AS in_project " +
+            "FROM app_user u LEFT JOIN org_unit o ON o.org_id = u.org_id LEFT JOIN title_code t ON t.title_id = u.title_id " +
+            "WHERE u.login_id IN ({0}) ORDER BY u.sort_order IS NULL, u.sort_order, u.name";
+
+        private static async Task<List<Mem>> ResolveMembersAsync(MySqlConnection conn, MySqlTransaction tx, string projectUid,
+            List<string> loginIds, List<Mem> current, CancellationToken ct)
+        {
+            var list = new List<Mem>();
+            if (loginIds.Count == 0) return list;
+            var (inSql, inPs) = InList("@l", loginIds.ConvertAll(l => (object)l));
+            await using (var cmd = new MySqlCommand(string.Format(CultureInfo.InvariantCulture, ResolveMembersSql, inSql), conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@pu", projectUid);
+                foreach (var (k, v) in inPs) cmd.Parameters.AddWithValue(k, v);
+                await using var rd = await cmd.ExecuteReaderAsync(ct);
+                var seen = new HashSet<int>();
+                while (await rd.ReadAsync(ct)) { var m = ReadMem(rd); if (seen.Add(m.UserId)) list.Add(m); }
+            }
+            if (list.Count != loginIds.Count) throw new PcFail(Kind.Invalid, MsgMemberUnknown);
+            var had = new HashSet<int>(current.ConvertAll(m => m.UserId));
+            foreach (var m in list)
+                if (!had.Contains(m.UserId) && !m.InProject) throw new PcFail(Kind.Invalid, MsgMemberNotInProject);
+            return list;
+        }
+
+        //  참여자 표를 want 로 맞춘다: 뺀 사람 DELETE, 새 사람 INSERT. 일정 행을 잡은 트랜잭션 안에서만 부른다.
+        private static async Task ApplyMembersAsync(MySqlConnection conn, MySqlTransaction tx, uint eventId, List<Mem> current, List<Mem> want,
+            string now, CancellationToken ct)
+        {
+            var wantIds = new HashSet<int>(want.ConvertAll(m => m.UserId));
+            var curIds = new HashSet<int>(current.ConvertAll(m => m.UserId));
+            var gone = current.FindAll(m => !wantIds.Contains(m.UserId)).ConvertAll(m => (object)m.UserId);
+            var added = want.FindAll(m => !curIds.Contains(m.UserId)).ConvertAll(m => (object)m.UserId);
+            if (gone.Count > 0)
+            {
+                var (inSql, inPs) = InList("@g", gone);
+                var ps = new List<(string, object?)> { P("@e", eventId) };
+                foreach (var (k, v) in inPs) ps.Add((k, v));
+                await Exec(conn, tx, "DELETE FROM cal_project_event_member WHERE event_id=@e AND user_id IN (" + inSql + ")", ct, ps);
+            }
+            if (added.Count > 0)
+            {
+                var rows = new List<string>(added.Count);
+                var ps = new List<(string, object?)> { P("@e", eventId), P("@now", now) };
+                for (int i = 0; i < added.Count; i++)
+                {
+                    string k = "@a" + i.ToString(CultureInfo.InvariantCulture);
+                    rows.Add("(@e, " + k + ", @now)");
+                    ps.Add((k, added[i]));
+                }
+                await Exec(conn, tx, "INSERT INTO cal_project_event_member (event_id, user_id, added_at) VALUES " + string.Join(", ", rows), ct, ps);
+            }
+        }
+
+        private static bool SameMembers(List<Mem> a, List<Mem> b)
+        {
+            if (a.Count != b.Count) return false;
+            var s = new HashSet<int>(a.ConvertAll(m => m.UserId));
+            foreach (var m in b) if (!s.Contains(m.UserId)) return false;
+            return true;
+        }
+
+        //  칸 단위 충돌 판정(참여자): 지금 참여자의 login_id 집합과 웹이 열 때의 집합이 같은가(순서 무관, 대소문자 무시)
+        private static bool SameLoginSet(List<Mem> cur, List<string> ids)
+        {
+            if (cur.Count != ids.Count) return false;
+            var s = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);
+            foreach (var m in cur) if (!s.Contains(m.LoginId)) return false;
+            return true;
+        }
+
+        private static List<string> MemberNames(List<Mem> ms) => ms.ConvertAll(m => m.Name);
 
         //  반복 일정의 예외일을 채운다(구조 20). 반복이 아닌 일정은 읽지 않는다(반복을 끄면 예외일은 지워진다).
         //  번호는 DB 에서 읽은 값이지만 그래도 매개변수로 넘긴다.
@@ -1316,8 +1610,11 @@ namespace TaskCalendarWidget
                 EndTime = NStr(rd, "et"),
                 Location = Str(rd, "location"),
                 Memo = Str(rd, "memo"),
+                Result = Str(rd, "result"),   // NULL 은 빈 글
                 RecurFreq = NStr(rd, "recur_freq"),
             },
+            ResultBy = Str(rd, "result_by_name"),
+            ResultAt = rd.IsDBNull(rd.GetOrdinal("result_at")) ? (DateTime?)null : (DateTime)rd["result_at"],
             RowVersion =Convert.ToInt64(rd["row_version"], CultureInfo.InvariantCulture),
             Deleted = Convert.ToInt32(rd["is_deleted"], CultureInfo.InvariantCulture) == 1,
             CreatedBy = Str(rd, "created_by_name"),
@@ -1365,6 +1662,7 @@ namespace TaskCalendarWidget
             Put("endTime", a.EndTime, b?.EndTime);
             Put("location", a.Location, b?.Location);
             Put("memo", a.Memo, b?.Memo);
+            Put("result", a.Result, b?.Result);   // 결과(구조 23). 빈 글 = 없음
             Put("recurFreq", a.RecurFreq, b?.RecurFreq);   // 반복 전체 수정도 한 줄로 남는다(구조 20)
             return d;
         }
@@ -1380,6 +1678,7 @@ namespace TaskCalendarWidget
                 ("@et", f.EndTime),
                 ("@loc", f.Location),
                 ("@memo", f.Memo),
+                ("@res", f.Result.Length == 0 ? null : f.Result),   // 빈 결과는 NULL(구조 23, 빈 글자를 쓰지 않는다)
                 ("@rf", f.RecurFreq),
             };
             l.AddRange(extra);
@@ -1397,6 +1696,13 @@ namespace TaskCalendarWidget
             ["endTime"] = e.F.EndTime,
             ["location"] = e.F.Location,
             ["memo"] = e.F.Memo,
+            ["result"] = e.F.Result,
+            ["resultBy"] = e.ResultBy,
+            ["resultAt"] = e.ResultAt == null ? null : Iso(e.ResultAt.Value),
+            ["members"] = e.Members.ConvertAll(m => (object)new Dictionary<string, object?>
+            {
+                ["loginId"] = m.LoginId, ["name"] = m.Name, ["title"] = m.Title, ["unitName"] = m.Org, ["inProject"] = m.InProject, ["sort"] = m.Sort,
+            }),
             ["recurFreq"] = e.F.RecurFreq,
             ["recurExcept"] = e.Except,
             ["rowVersion"] = e.RowVersion,
@@ -1525,6 +1831,14 @@ namespace TaskCalendarWidget
             if (CountChars(f.Title) > Limits.Title) throw new PcFail(Kind.Invalid, "제목은 " + Limits.Title + "자까지 쓸 수 있습니다.");
             if (CountChars(f.Location) > Limits.Location) throw new PcFail(Kind.Invalid, "장소는 " + Limits.Location + "자까지 쓸 수 있습니다.");
             if (CountChars(f.Memo) > Limits.Memo) throw new PcFail(Kind.Invalid, "메모는 " + Limits.Memo.ToString("N0", CultureInfo.InvariantCulture) + "자까지 쓸 수 있습니다.");
+            //  결과(구조 23): 없으면 HasResult false(수정이면 지금 값을 둔다). 공백뿐이면 빈 글(= NULL). 넘으면 자르지 않고 거절.
+            if (e.TryGetProperty("result", out var rsEl))
+            {
+                if (rsEl.ValueKind != JsonValueKind.String && rsEl.ValueKind != JsonValueKind.Null) throw new PcFail(Kind.Invalid, "결과 형식이 잘못되었습니다.");
+                f.HasResult = true;
+                f.Result = NormResult(rsEl.ValueKind == JsonValueKind.String ? (rsEl.GetString() ?? "") : "");
+            }
+            if (CountChars(f.Result) > Limits.Result) throw new PcFail(Kind.Invalid, "결과는 " + Limits.Result.ToString("N0", CultureInfo.InvariantCulture) + "자까지 쓸 수 있습니다.");
             if (!IsDate(f.StartDate)) throw new PcFail(Kind.Invalid, "시작일 형식이 잘못되었습니다.");
             if (f.EndDate.Length == 0) f.EndDate = f.StartDate;
             if (!IsDate(f.EndDate)) throw new PcFail(Kind.Invalid, "종료일 형식이 잘못되었습니다.");
@@ -1537,6 +1851,39 @@ namespace TaskCalendarWidget
                 if (string.CompareOrdinal(f.EndTime, f.StartTime) <= 0) throw new PcFail(Kind.Invalid, "종료 시각이 시작 시각보다 늦어야 합니다.");
             }
             return f;
+        }
+
+        //  결과 글: 공백뿐이면 빈 글(DB 는 NULL). 나머지는 그대로(메모처럼 앞뒤 공백 정리는 화면이 한다).
+        internal static string NormResult(string s) => (s ?? "").Trim().Length == 0 ? "" : s!;
+
+        //  칸 하나 고치기의 글 값: 글자 또는 null(빈 글). 다른 형은 invalid.
+        private static string PatchText(JsonElement q, string key)
+        {
+            if (!q.TryGetProperty(key, out var v) || v.ValueKind == JsonValueKind.Null) return "";
+            if (v.ValueKind != JsonValueKind.String) throw new PcFail(Kind.Invalid, "고칠 값의 형식이 잘못되었습니다.");
+            return v.GetString() ?? "";
+        }
+
+        //  참여자 login_id 배열(구조 23). 글자만, 앞뒤 공백 없이 1~64자, 제어 문자 없음, 같은 값은 하나로(대소문자 무시), 200명까지.
+        private static List<string> ReqLoginIdList(JsonElement q, string key) =>
+            OptLoginIdList(q, key) ?? throw new PcFail(Kind.Invalid, "참여자 목록이 없습니다.");
+
+        private static List<string>? OptLoginIdList(JsonElement q, string key)
+        {
+            if (!q.TryGetProperty(key, out var a) || a.ValueKind == JsonValueKind.Null) return null;
+            if (a.ValueKind != JsonValueKind.Array) throw new PcFail(Kind.Invalid, "참여자 목록 형식이 잘못되었습니다.");
+            var l = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var x in a.EnumerateArray())
+            {
+                string v = x.ValueKind == JsonValueKind.String ? (x.GetString() ?? "") : "";
+                bool bad = v.Length == 0 || v.Length > 64 || v.Trim().Length != v.Length;
+                foreach (char c in v) if (char.IsControl(c)) bad = true;
+                if (bad) throw new PcFail(Kind.Invalid, "참여자 목록 형식이 잘못되었습니다.");
+                if (seen.Add(v)) l.Add(v);
+            }
+            if (l.Count > Limits.Members) throw new PcFail(Kind.Invalid, "참여자는 " + Limits.Members + "명까지 넣을 수 있습니다.");
+            return l;
         }
 
         //  세션 사람 이름이 이름 칸(200자)에 들어가는가. app_user.name 은 더 짧아 보통 닿지 않는다.

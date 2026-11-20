@@ -54,7 +54,8 @@ const statics = {
   },
   hostRead(cs = host) {
     const code = stripCsComments(cs);
-    assert.ok(/e\.memo, e\.recur_freq, e\.row_version/.test(code), '일정 읽기(EventCols)가 recur_freq 를 고르지 않는다');
+    //  구조 23(docs/PC-EVENT-INLINE.md)의 결과 칸 셋이 memo 와 recur_freq 사이에 있다
+    assert.ok(/e\.memo, (?:e\.result, e\.result_by_name, e\.result_at, )?e\.recur_freq, e\.row_version/.test(code), '일정 읽기(EventCols)가 recur_freq 를 고르지 않는다');
     const load = stripCsComments(extractCsMember(cs, 'private async Task<object> LoadAsync('));
     assert.ok(load.includes('AND e.start_date <= @to AND (e.recur_freq IS NOT NULL OR COALESCE(e.end_date, e.start_date) >= @from)'),
       '범위 읽기가 반복 일정을 시작일만으로 거르지 않는다(시작이 범위 앞인 반복 일정이 빠진다)');
@@ -69,8 +70,8 @@ const statics = {
   },
   hostSave(cs = host) {
     const save = stripCsComments(extractCsMember(cs, 'private async Task<object> SaveAsync('));
-    assert.ok(/location, memo, recur_freq, " \+/.test(save) && /@loc, @memo, @rf, 1, 0,/.test(save), '생성이 recur_freq 를 쓰지 않는다');
-    assert.ok(/memo=@memo, recur_freq=@rf, " \+/.test(save), '수정이 recur_freq 를 쓰지 않는다');
+    assert.ok(/location, memo, (?:" \+\s*"result, result_by_name, result_at, )?recur_freq, " \+/.test(save) && /@loc, @memo, (?:@res, @rby, @rat, )?@rf, 1, 0,/.test(save), '생성이 recur_freq 를 쓰지 않는다');
+    assert.ok(/memo=@memo, (?:result=@res, )?recur_freq=@rf, " \+/.test(save), '수정이 recur_freq 를 쓰지 않는다');
     const iUpd = save.indexOf('recur_freq=@rf'), iDel = save.indexOf('DELETE FROM cal_project_event_except WHERE event_id=@e'), iChg = save.indexOf('"update", me.Name');
     assert.ok(iDel > iUpd && iChg > iDel, '반복 종류가 바뀐 수정이 그 일정의 예외일을 지우지 않는다(수정 뒤, 이력 앞)');
     assert.ok(/!string\.Equals\(cur\.F\.RecurFreq, f\.RecurFreq, StringComparison\.Ordinal\)/.test(save), '예외일 지우기가 반복 종류 바뀜에 묶여 있지 않다');
@@ -108,9 +109,10 @@ const statics = {
     const names = (s) => [...s.matchAll(/['"](\w+)['"]/g)].map((m) => m[1]);
     //  반복은 새 명령 없이 저장, 삭제, 복사의 값으로 간다. 일곱 명령에 구조 21 의 보기만 목록 넷(pcWatch*, docs/PC-WATCH.md)과
     //  2026-11-18 과제 일정 검색(projectCalendarSearch, 반복과 무관한 읽기, docs/TOPBAR-NAV-SEARCH.md)이 더해져 열둘이다.
-    const base = names(web[1]).filter((n) => !/^pcWatch/.test(n) && n !== 'projectCalendarSearch');
-    assert.strictEqual(base.length, 7, '웹 명령에서 보기만 목록 넷과 검색을 뺀 것이 일곱이 아니다(반복은 새 명령 없이 저장, 삭제, 복사의 값으로 간다)');
-    assert.strictEqual(names(web[1]).length, 12, '웹 명령이 열둘(일곱, 검색, 보기만 목록 넷)이 아니다');
+    //  2026-11-19 칸 하나 바로 고치기(projectCalendarPatch, 구조 23, docs/PC-EVENT-INLINE.md)도 반복과 무관하다. 열셋이다.
+    const base = names(web[1]).filter((n) => !/^pcWatch/.test(n) && n !== 'projectCalendarSearch' && n !== 'projectCalendarPatch');
+    assert.strictEqual(base.length, 7, '웹 명령에서 보기만 목록 넷과 검색, 바로 고치기를 뺀 것이 일곱이 아니다(반복은 새 명령 없이 저장, 삭제, 복사의 값으로 간다)');
+    assert.strictEqual(names(web[1]).length, 13, '웹 명령이 열셋(일곱, 검색, 바로 고치기, 보기만 목록 넷)이 아니다');
     assert.deepStrictEqual(names(web[1]), names(hc[1]), '웹과 호스트 명령 목록이 다르다');
   },
 };

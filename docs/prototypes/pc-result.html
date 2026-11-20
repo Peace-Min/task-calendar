@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>과제 일정 바로 고치기 시안</title>
+<style>
+:root{
+  --bg:#f3f4f7; --panel:#fff; --line:#e4e7ee; --line-2:#d6dbe6; --ctl-border:#8b93a5;
+  --text:#1d2433; --muted:#5b6373; --faint-text:#6c7488;
+  --accent:#3e5be0; --accent-soft:#eef1fd; --danger-text:#c0343a; --danger-line:#efc7c9;
+  --hover-bg:#f3f5fa; --dim-bg:#fafbfd;
+  --r-sm:6px; --r-md:10px; --shadow:0 10px 32px rgba(20,28,55,.16);
+  --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-h2:17px; --fs-head:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI','Malgun Gothic',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:var(--fs-emph)}
+.strip{position:sticky;top:0;z-index:5;background:#222a3d;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.strip .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.strip .lab{opacity:.75;font-size:var(--fs-meta);margin:0 2px 0 8px}
+.strip button{background:#323b52;color:#fff;border:1px solid #4a5470;border-radius:6px;padding:4px 10px;font:inherit;font-size:var(--fs-body);cursor:pointer}
+.strip button.on{background:var(--accent);border-color:var(--accent)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:16px;padding:16px;max-width:1240px;margin:0 auto;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.card+.card{margin-top:16px}
+h2.sec{font-size:var(--fs-body);color:var(--muted);margin:0 0 10px;font-weight:700}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs-body);margin:4px 0 12px}
+.flow .st{border:1px solid var(--line-2);border-radius:999px;padding:3px 10px;background:var(--dim-bg)}
+.flow .st.win{border-color:var(--accent);background:var(--accent-soft)}
+.flow .ar{color:var(--faint-text)}
+.flow-h{font-size:var(--fs-meta);color:var(--muted);font-weight:700}
+ul.d{margin:0;padding-left:18px;line-height:1.75;font-size:var(--fs-body)}
+ul.d li.q{color:#8a6400}
+/* 상세 창 */
+.modal{background:var(--panel);border-radius:var(--r-md);box-shadow:var(--shadow);border:1px solid var(--line);display:flex;flex-direction:column}
+.mh{display:flex;align-items:center;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.mh h3{margin:0;font-size:var(--fs-h2);flex:1}
+.mh .x{border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer}
+.mb{padding:14px 16px}
+.mf{display:flex;gap:6px;padding:10px 16px;border-top:1px solid var(--line)}
+.mf .sp{flex:1}
+.btn{border:1px solid var(--ctl-border);background:#fff;color:var(--text);border-radius:var(--r-sm);padding:5px 12px;font:inherit;font-size:var(--fs-body);cursor:pointer}
+.btn:hover{background:var(--hover-bg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--danger-text);border-color:var(--danger-line)}
+.btn.sm{padding:3px 10px;font-size:var(--fs-meta)}
+.lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:var(--fs-meta);font-weight:400;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
+.lnk[disabled]{color:var(--faint-text);cursor:default;text-decoration:none}
+.pcd-proj{display:flex;align-items:center;gap:8px;font-size:var(--fs-body);color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:#3e5be0}
+.ro{font-size:var(--fs-meta);border:1px solid var(--line-2);border-radius:999px;padding:0 7px;color:var(--muted)}
+.pcd-title{font-size:var(--fs-head);font-weight:700;margin:6px 0 10px;line-height:1.4}
+.grid{display:grid;grid-template-columns:84px minmax(0,1fr);gap:7px 12px;font-size:var(--fs-body);margin:0}
+.grid dt{color:var(--muted);font-weight:600}
+.grid dd{margin:0}
+.sh{display:flex;align-items:center;gap:10px;height:31px;font-size:var(--fs-body);font-weight:700;margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}   /* 높이 고정: 연필과 [취소][저장]이 바뀌어도 머리 줄이 그대로 */
+.sh .meta{font-weight:400;font-size:var(--fs-meta);color:var(--faint-text)}
+.sh .act{margin-left:auto}
+/* 보기와 입력이 같은 상자: 테두리 1px(보기는 투명), 안쪽 여백, 글꼴, 줄 높이가 같아 눌러도 글자가 움직이지 않는다 */
+.txt,.ed textarea{display:block;width:calc(100% + 16px);margin:0 -8px;padding:3px 7px;border:1px solid transparent;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-emph);line-height:1.65;min-height:32px;max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--text);background:transparent}
+.txt.none{color:var(--faint-text)}
+.txt.can{cursor:text}
+.txt.can:hover{background:var(--hover-bg)}
+.txt.can:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ed textarea{resize:none;background:#fff;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);outline:0}
+.ed textarea::placeholder{color:var(--faint-text)}
+.ib{margin-left:auto;width:26px;height:26px;display:inline-grid;place-items:center;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);cursor:pointer;padding:0}
+.ib:hover{background:var(--hover-bg);color:var(--text)}
+.ib[disabled]{opacity:.35;cursor:default;background:none}
+.ib svg{width:15px;height:15px}
+.hb{margin-left:auto;height:26px;display:flex;gap:4px;align-self:center}
+.hb .btn{height:26px;padding:0 10px}
+/* 참여자: 보기와 고치기가 같은 상자(칩 줄). 고칠 때만 테두리 색과 입력 자리가 들어온다 */
+.ppl{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:calc(100% + 16px);margin:0 -8px;padding:3px 7px;min-height:32px;border:1px solid transparent;border-radius:var(--r-sm)}
+.ppl.can{cursor:text}
+.ppl.can:hover{background:var(--hover-bg)}
+.ppl.ed{background:#fff;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);cursor:text}
+.pc{display:inline-flex;align-items:center;gap:2px;height:24px;padding:0 4px 0 9px;border-radius:999px;background:var(--accent-soft);color:#2e44ad;font-size:var(--fs-body);white-space:nowrap}
+.pc .rm{border:0;background:none;color:inherit;width:18px;height:18px;border-radius:50%;cursor:pointer;font-size:13px;line-height:1;padding:0}
+.pc .rm:hover{background:rgba(46,68,173,.15)}
+.ppl:not(.ed) .pc{padding-right:9px}
+.ppl > input{flex:1;min-width:90px;border:0;outline:0;font:inherit;font-size:var(--fs-emph);height:24px;padding:0 2px;background:transparent}
+.sug{position:absolute;left:-1px;right:-1px;top:calc(100% + 4px);z-index:20;background:#fff;border:1px solid var(--line-2);border-radius:var(--r-sm);box-shadow:var(--shadow);max-height:240px;overflow:auto;padding:4px}
+.sug .it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:var(--fs-body)}
+.sug .it.on{background:var(--accent-soft)}
+.sug .it .tm{color:var(--muted);font-size:var(--fs-meta);margin-left:auto}
+.sug .em{padding:8px;color:var(--faint-text);font-size:var(--fs-body)}
+.org{position:absolute;right:-1px;top:calc(100% + 4px);z-index:21;width:280px;background:#fff;border:1px solid var(--line-2);border-radius:var(--r-sm);box-shadow:var(--shadow);padding:8px}
+.org input.q{width:100%;border:1px solid var(--ctl-border);border-radius:var(--r-sm);height:28px;padding:0 8px;font:inherit;font-size:var(--fs-body);margin-bottom:6px}
+.org .list{max-height:240px;overflow:auto}
+.org .gh{font-size:var(--fs-meta);color:var(--muted);font-weight:700;padding:6px 4px 3px}
+.org label{display:flex;align-items:center;gap:8px;padding:4px;border-radius:5px;font-size:var(--fs-body);cursor:pointer}
+.org label:hover{background:var(--hover-bg)}
+.org .ft{display:flex;justify-content:flex-end;margin-top:6px}
+.before .res-sec, .before .ppl-sec, .before .sh .act{display:none}
+/* 지금: 수정 창 */
+.form{margin-top:16px}
+.form .fh{font-size:var(--fs-body);font-weight:700;margin-bottom:8px}
+.form label{display:block;font-size:var(--fs-meta);color:var(--muted);margin:8px 0 3px}
+.form .in{border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;font-size:var(--fs-body);background:#fff;color:var(--muted)}
+.form textarea.in{width:100%;min-height:70px;font:inherit;font-size:var(--fs-body);color:var(--text)}
+.after .form{display:none}
+</style>
+</head>
+<body>
+<div class="strip">
+  <b>바로 고치기 시안</b>
+  <div class="grp"><span class="lab">보기</span><button data-v="before">지금</button><button data-v="after" class="on">바꾼 뒤</button></div>
+  <div class="grp"><span class="lab">결과 칸</span><button data-r="empty" class="on">비어 있음</button><button data-r="done">적어 둠</button></div>
+  <div class="grp"><span class="lab">칸 이름</span><button data-n="결과" class="on">결과</button><button data-n="결과와 이슈">결과와 이슈</button><button data-n="결과 및 이슈">결과 및 이슈</button><button data-n="특이사항">특이사항</button></div>
+  <div class="grp"><span class="lab">권한</span><button data-p="mine" class="on">내 과제</button><button data-p="watch">관심 과제(읽기만)</button></div>
+</div>
+
+<div class="wrap" id="root">
+  <div>
+    <div class="card">
+      <h2 class="sec">메모 한 줄 고치는 길</h2>
+      <div class="flow-h">지금</div>
+      <div class="flow"><span class="st">일정 누름</span><span class="ar">→</span><span class="st win">상세 창</span><span class="ar">→</span><span class="st">[수정]</span><span class="ar">→</span><span class="st win">수정 창(과제, 제목, 날짜, 시간, 반복, 장소, 메모)</span><span class="ar">→</span><span class="st">메모 칸 찾아 고침</span><span class="ar">→</span><span class="st">[저장]</span></div>
+      <div class="flow-h">바꾼 뒤</div>
+      <div class="flow"><span class="st">일정 누름</span><span class="ar">→</span><span class="st win">상세 창</span><span class="ar">→</span><span class="st">메모 글을 누름(또는 연필)</span><span class="ar">→</span><span class="st">그 자리에서 고침</span><span class="ar">→</span><span class="st">[저장] 또는 Ctrl+Enter</span></div>
+    </div>
+    <div class="card">
+      <h2 class="sec">시안이 정한 것</h2>
+      <ul class="d">
+        <li><b>바로 고치기</b>: 상세 창의 메모와 결과는 글을 누르거나 머리 오른쪽 연필을 누르면 그 자리에서 고친다(Jira 설명 칸, Asana, Linear 와 같은 방식). 마우스를 올리면 글 바탕이 옅게 바뀌어 누를 수 있음을 알린다. 비어 있으면 글 없이 한 줄 높이의 빈 자리만 남는다(마우스를 올리면 바탕이 바뀌고 눌러 쓴다). 안내 글이나 "없음"은 두지 않는다(내가 쓴 글처럼 읽힌다). 창이 하나 더 뜨지 않는다.</li>
+        <li>한 번에 한 칸만 연다. 고치는 동안 다른 칸의 연필은 흐리고 글은 눌리지 않는다.</li>
+        <li>[저장]하면 그 칸만 보낸다. Ctrl+Enter 저장, Esc 취소.</li>
+        <li><b>결과는 메모와 따로인 칸</b>: 메모는 일정 전 준비와 참고, 결과는 일정 뒤 결과와 있었던 일. 머리에 마지막으로 적은 사람과 시각.</li>
+        <li>제목, 날짜, 시간, 장소처럼 일정 자체를 바꾸는 것은 지금처럼 [수정] 창. 수정 창에도 결과 칸을 메모 아래에 둔다(한 곳에서 다 고치고 싶을 때).</li>
+        <li>성공, 실패 같은 상태 값은 넣지 않는다(회의에서 미룸).</li>
+        <li>쓸 수 있는 사람은 지금 [수정]을 누를 수 있는 사람. 관심 과제, 숨긴 과제는 연필이 없고 글도 눌리지 않는다.</li>
+        <li><b>참여자</b>: 칸에서 이름을 치거나 <code>@</code> 를 치면 후보가 뜬다(이름, 팀으로 찾음). ↑ ↓ 로 고르고 Enter 나 Tab 으로 넣는다. 빈 칸에서 Backspace 는 마지막 사람을 뺀다. 칩의 × 로도 뺀다.</li>
+        <li>여럿을 한꺼번에: 머리의 조직도 단추를 누르면 팀별 체크 목록(찾기 칸 포함). 체크와 칩은 같은 목록이라 어느 쪽에서 바꿔도 같이 바뀐다. 실제 앱에서는 이미 있는 사람 고르기 창(#peerPicker)을 고르기 모드로 쓴다.</li>
+        <li>고를 수 있는 사람은 앱 사용자(조직도). 외부 인원은 메모에.</li>
+        <li>참여자는 등록 창과 수정 창에도 같은 칸으로 둔다. 나중에 알림(5번)은 이 사람들에게 보낸다.</li>
+        <li>DB: <code>cal_project_event</code> 에 결과 글, 적은 사람, 적은 시각 칸 셋, 일정과 사람을 잇는 표 하나(구조 변경, 다음 조각 v23).</li>
+      </ul>
+      <h2 class="sec" style="margin-top:14px">정할 것</h2>
+      <ul class="d">
+        <li class="q">고치는 중에 창을 닫거나 Esc 를 누르면 고친 글을 버린다(시안). 확인 창은 띄우지 않는다.</li>
+        <li class="q">같은 일정을 다른 사람이 그사이 고쳤으면 지금 수정 창과 같은 충돌 안내로 보낸다.</li>
+        <li class="q">메모와 결과 글 안에서 @이름 을 쳐도 참여자로 넣을지. 시안은 참여자 칸에서만(글 속 멘션은 알림을 만들 때 다시 본다).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <div class="modal">
+      <div class="mh"><h3>과제 일정</h3><button class="x" aria-label="닫기">×</button></div>
+      <div class="mb" id="mb"></div>
+      <div class="mf" id="mf"></div>
+    </div>
+    <div class="card form">
+      <div class="fh">지금: [수정]을 누르면 뜨는 수정 창</div>
+      <label>과제</label><div class="in">가상 과제 알파</div>
+      <label>제목</label><div class="in">연동 시험 1차</div>
+      <label>날짜, 시간</label><div class="in">11월 19일 14:00 ~ 17:00</div>
+      <label>장소</label><div class="in">시험실 2</div>
+      <label>메모</label><textarea class="in">채널 1~4 순서대로. 장비 담당 동행.</textarea>
+      <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px"><button class="btn">취소</button><button class="btn primary">저장</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const USERS_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.4A6 6 0 0 1 21 20"/></svg>';
+const PEOPLE = [
+  {id:1,n:"김연구",t:"개발1팀"},{id:2,n:"이담당",t:"개발1팀"},{id:3,n:"박시험",t:"개발1팀"},{id:4,n:"김하늘",t:"개발1팀"},
+  {id:5,n:"최설계",t:"개발2팀"},{id:6,n:"정장비",t:"개발2팀"},{id:7,n:"김바다",t:"개발2팀"},
+  {id:8,n:"한검증",t:"시험팀"},{id:9,n:"오측정",t:"시험팀"},{id:10,n:"윤기록",t:"시험팀"},{id:11,n:"김산들",t:"시험팀"}];
+const P = id => PEOPLE.find(x => x.id === id);
+const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const S = { v:'after', p:'mine', open:'', name:'결과',
+  memo:'채널 1~4 순서대로. 장비 담당 동행.',
+  res:'', resMeta:'', ppl:[3,6], draft:null, q:'', hi:0, org:false, oq:'' };
+const RES_SAMPLE = '연결은 끝남. 2번 채널 응답이 늦어 다음 주 다시 확인.\n이슈: 케이블 길이 부족, 구매 요청함.';
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function sec(key, title, val, ph, meta){
+  const ro = S.p==='watch' || S.v==='before';
+  const editing = S.open===key;
+  const other = S.open && !editing;
+  const act = ro ? '' : editing ? '<span class="hb"><button class="btn sm" data-a="cancel" title="취소 (Esc)">취소</button><button class="btn sm primary" data-a="save" title="저장 (Ctrl+Enter)">저장</button></span>' : '<button class="ib" data-open="'+key+'" title="'+title+' 고치기" aria-label="'+title+' 고치기"'+(other?' disabled':'')+'>'+PEN+'</button>';
+  let body;
+  if(editing){
+    body = '<div class="ed"><textarea id="ta" rows="1" maxlength="'+(key==='memo'?8000:2000)+'">'+esc(val)+'</textarea></div>';
+  } else {
+    const can = !ro && !other;
+    const attrs = can ? ' class="txt can'+(val?'':' none')+'" data-open="'+key+'" tabindex="0" role="button" aria-label="'+title+' 고치기"' : ' class="txt'+(val?'':' none')+'"';
+    body = '<div'+attrs+'>'+(val ? esc(val) : '')+'</div>';
+  }
+  return '<div class="'+(key==='res'?'res-sec':'')+'"><div class="sh">'+title+(meta?'<span class="meta">'+meta+'</span>':'')+act+'</div>'+body+'</div>';
+}
+function chip(id, edit){
+  const u = P(id);
+  return '<span class="pc">' + esc(u.n) + (edit ? '<button class="rm" data-rm="' + id + '" aria-label="' + esc(u.n) + ' 빼기" tabindex="-1">×</button>' : '') + '</span>';
+}
+//  후보: 칸에 글이 있거나 @ 로 시작하면 뜬다. 이름이나 팀으로 찾고, 이미 넣은 사람은 뺀다
+function sugList(){
+  const q = S.q.replace(/^@/, '').trim();
+  if(!q && !S.q.startsWith('@')) return null;
+  return PEOPLE.filter(u => !S.draft.includes(u.id) && (!q || u.n.includes(q) || u.t.includes(q))).slice(0, 8);
+}
+function sugHtml(){
+  const L = sugList();
+  return L ? '<div class="sug" role="listbox">' + (L.length ? L.map((u, i) => '<div class="it' + (i === S.hi ? ' on' : '') + '" data-pick="' + u.id + '" role="option">' + esc(u.n) + '<span class="tm">' + esc(u.t) + '</span></div>').join('') : '<div class="em">맞는 사람이 없습니다</div>') + '</div>' : '';
+}
+function orgListHtml(){
+  const oq = S.oq.trim(), teams = [...new Set(PEOPLE.map(u => u.t))];
+  return teams.map(t => { const us = PEOPLE.filter(u => u.t === t && (!oq || u.n.includes(oq) || t.includes(oq))); if(!us.length) return '';
+    return '<div class="gh">' + esc(t) + '</div>' + us.map(u => '<label><input type="checkbox" data-ck="' + u.id + '"' + (S.draft.includes(u.id) ? ' checked' : '') + '>' + esc(u.n) + '</label>').join(''); }).join('');
+}
+//  글을 칠 때는 입력 칸을 다시 그리지 않는다(한글 조합이 깨진다). 후보 목록만 바꾼다
+function updSug(){
+  const box = document.getElementById('pplBox'); if(!box) return;
+  const old = box.querySelector('.sug'); if(old) old.remove();
+  const h = sugHtml(); if(h) document.getElementById('pin').insertAdjacentHTML('afterend', h);
+}
+function pplSec(){
+  const ro = S.p === 'watch' || S.v === 'before';
+  const editing = S.open === 'ppl', other = S.open && !editing;
+  const act = ro ? '' : editing
+    ? '<span class="hb"><button class="ib" data-a="org" title="조직도에서 고르기" aria-label="조직도에서 고르기" style="margin-left:0">' + USERS_IC + '</button><button class="btn sm" data-a="cancel" title="취소 (Esc)">취소</button><button class="btn sm primary" data-a="save" title="저장 (Ctrl+Enter)">저장</button></span>'
+    : '<button class="ib" data-open="ppl" title="참여자 고치기" aria-label="참여자 고치기"' + (other ? ' disabled' : '') + '>' + PEN + '</button>';
+  let body;
+  if(editing){
+    const sug = sugHtml();
+    let org = '';
+    if(S.org){
+      org = '<div class="org"><input class="q" id="oq" value="' + esc(S.oq) + '" aria-label="이름이나 팀 찾기"><div class="list">' + orgListHtml()
+        + '</div><div class="ft"><button class="btn sm" data-a="orgclose">닫기</button></div></div>';
+    }
+    body = '<div class="ppl ed" id="pplBox">' + S.draft.map(id => chip(id, true)).join('') + '<input id="pin" value="' + esc(S.q) + '" aria-label="참여자 이름" autocomplete="off">' + sug + org + '</div>';
+  } else {
+    const can = !ro && !other;
+    body = '<div class="ppl' + (can ? ' can' : '') + '"' + (can ? ' data-open="ppl" tabindex="0" role="button" aria-label="참여자 고치기"' : '') + '>' + S.ppl.map(id => chip(id, false)).join('') + '</div>';
+  }
+  return '<div class="ppl-sec"><div class="sh">참여자' + act + '</div>' + body + '</div>';
+}
+function render(){
+  const ro = S.p==='watch';
+  document.getElementById('mb').innerHTML =
+    '<div class="pcd-proj"><span class="dot"></span>가상 과제 알파'+(ro?' <span class="ro">관심 과제</span>':'')+'</div>'
+    + '<h3 class="pcd-title">연동 시험 1차</h3>'
+    + '<dl class="grid"><dt>날짜</dt><dd>11월 19일 (수)</dd><dt>시간</dt><dd>14:00 ~ 17:00</dd><dt>장소</dt><dd>시험실 2</dd><dt>글쓴이</dt><dd>이담당</dd><dt>마지막 수정</dt><dd>이담당, 11월 18일 09:12</dd></dl>'
+    + pplSec()
+    + sec('memo','메모',S.memo,'','')
+    + sec('res',S.name,S.res,'',S.res?S.resMeta:'');
+  document.getElementById('mf').innerHTML = ro ? '<span class="sp"></span><button class="btn">닫기</button>'
+    : '<button class="btn danger">삭제</button><span class="sp"></span><button class="btn">개인 일정에 등록</button><button class="btn primary">수정</button>';
+  const pin = document.getElementById('pin');
+  if(pin){
+    const f = S.org ? document.getElementById('oq') : pin;
+    f.focus(); f.setSelectionRange(f.value.length, f.value.length);
+  }
+  const ta = document.getElementById('ta');
+  if(ta){
+    //  글 높이에 맞춰 늘고 줄어든다(보기 상태와 같은 높이에서 시작, 180px 넘으면 칸 안에서 스크롤)
+    const fit = ()=>{ ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 180) + 'px'; };
+    fit(); ta.addEventListener('input', fit);
+    ta.addEventListener('keydown', e=>{
+      if(e.key==='Enter' && e.ctrlKey){ e.preventDefault(); act('save'); }
+      else if(e.key==='Escape'){ e.preventDefault(); act('cancel'); }
+    });
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+}
+function act(a){
+  if(a==='org'){ S.org = !S.org; S.oq = ''; render(); return; }
+  if(a==='orgclose'){ S.org = false; render(); return; }
+  if(a==='save' && S.open==='ppl'){ S.ppl = S.draft.slice(); }
+  else if(a==='save'){
+    const v = document.getElementById('ta').value.trim();
+    if(S.open==='memo') S.memo = v;
+    else { S.res = v; S.resMeta = v ? '김연구, 11월 19일 17:42' : ''; }
+  }
+  const was = S.open; S.open=''; S.draft=null; S.q=''; S.org=false; sync();
+  const b = document.querySelector('.ib[data-open="'+was+'"]'); if(b) b.focus();
+}
+function sync(){
+  const r = document.getElementById('root');
+  r.classList.toggle('before', S.v==='before'); r.classList.toggle('after', S.v==='after');
+  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on', b.dataset.v===S.v));
+  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on', b.dataset.p===S.p));
+  document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on', b.dataset.r===(S.res?'done':'empty')));
+  render();
+}
+document.addEventListener('click', e=>{
+  if(e.target.id==='pplBox'){ document.getElementById('pin').focus(); return; }
+  const b = e.target.closest('button,[data-open],[data-pick]'); if(!b || b.disabled) return;
+  if(b.dataset.n){ S.name=b.dataset.n; document.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on', x===b)); render(); return; }
+  if(b.dataset.v){ S.v=b.dataset.v; S.open=''; sync(); }
+  else if(b.dataset.p){ S.p=b.dataset.p; S.open=''; sync(); }
+  else if(b.dataset.r){ S.res = b.dataset.r==='done' ? RES_SAMPLE : ''; S.resMeta = S.res ? '김연구, 11월 19일 17:42' : ''; S.open=''; sync(); }
+  else if(b.dataset.open){ S.open=b.dataset.open; if(S.open==='ppl'){ S.draft=S.ppl.slice(); S.q=''; S.hi=0; S.org=false; } sync(); }
+  else if(b.dataset.pick){ S.draft.push(+b.dataset.pick); S.q=''; S.hi=0; render(); }
+  else if(b.dataset.rm){ S.draft = S.draft.filter(x => x !== +b.dataset.rm); render(); }
+  else if(b.dataset.a){ act(b.dataset.a); }
+});
+document.addEventListener('input', e=>{
+  if(e.target.id==='pin'){ S.q = e.target.value; S.hi = 0; updSug(); }
+  else if(e.target.id==='oq'){ S.oq = e.target.value; document.querySelector('.org .list').innerHTML = orgListHtml(); }
+});
+document.addEventListener('change', e=>{
+  const ck = e.target.dataset && e.target.dataset.ck; if(!ck) return;
+  const id = +ck; S.draft = e.target.checked ? S.draft.concat(id) : S.draft.filter(x => x !== id); render();
+  const again = document.querySelector('[data-ck="' + id + '"]'); if(again) again.focus();
+});
+document.addEventListener('keydown', e=>{
+  if(S.open!=='ppl' || !(e.target.id==='pin' || e.target.id==='oq' || (e.target.dataset && e.target.dataset.ck))) return;
+  if(e.isComposing || e.keyCode===229) return;   // 한글 조합 중 Enter, 화살표는 조합 끝내기용
+  const L = e.target.id==='pin' ? sugList() : null;
+  if(e.key==='Escape'){ e.preventDefault(); if(S.org){ S.org=false; render(); } else if(L){ S.q=''; render(); } else act('cancel'); return; }
+  if(e.key==='Enter' && e.ctrlKey){ e.preventDefault(); act('save'); return; }
+  if(L && L.length && (e.key==='ArrowDown' || e.key==='ArrowUp')){ e.preventDefault(); S.hi = (S.hi + (e.key==='ArrowDown' ? 1 : -1) + L.length) % L.length; updSug(); return; }
+  if(L && L.length && (e.key==='Enter' || e.key==='Tab')){ e.preventDefault(); S.draft.push(L[S.hi].id); S.q=''; S.hi=0; render(); return; }
+  if(e.key==='Backspace' && e.target.id==='pin' && !e.target.value && S.draft.length){ e.preventDefault(); S.draft.pop(); render(); }
+});
+document.addEventListener('keydown', e=>{ const t=e.target; if(t.dataset && t.dataset.open && t.tagName==='DIV' && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); S.open=t.dataset.open; sync(); } });
+sync();
+</script>
+</body>
+</html>

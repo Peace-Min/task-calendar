@@ -40,13 +40,15 @@
 > `cal_entry_commit` 표, `cal_entry.source`, `cal_category.uses_repo`, `cal_user_pref` 의 `git_author`, `svn_author`, `git_commit_body`
 > 칸과 그 CHECK 를 없앤다. 커밋 기록은 일반 일정으로 바꾸지 않고 버린다(되돌릴 수 없어 배포 전 백업 필수). 부팅 조회는 8개 표가 된다.
 > 아래 본문의 커밋 표, 저장소 플래그, 작성자 칸, `repo-paths.json` 이야기는 그 전의 기록이다.
-> **2026-11-06 현행(DB 구조 21)**: 2026-10-21 구조 14 부터 구조 변경은 이관 조각 `db/deploy/migrations/v<번호>-*.sql` 로 내고 배포 SQL
+> **2026-11-19 현행(DB 구조 23)**: 2026-10-21 구조 14 부터 구조 변경은 이관 조각 `db/deploy/migrations/v<번호>-*.sql` 로 내고 배포 SQL
 > `release-v<버전>.sql` 하나에 담긴다([`../docs/DB-RELEASE-OPS.md`](../docs/DB-RELEASE-OPS.md)). 판마다 바뀐 표는 이렇다.
 > 14 버전 관문(`cal_schema_meta` 의 키가 `schema_version` 하나에서 `db_structure_version`, `db_updating`, `app_` 세 키로. §5.5 덧붙임),
 > 15 `cal_room` 삭제와 `room_code`, 16 과제 캘린더 `cal_project_event`, `cal_project_change`(§5.10),
 > 17 `project_schedule_image` 와 `project.dev_start_date`, 18 Git, SVN 삭제, 19 `project.sort_no`,
 > 20 `cal_report_weekly.meeting`, `cal_report_weekly_hours`, `cal_project_event.recur_freq`, `cal_project_event_except`,
-> 21 과제 탭 보기만 목록 `cal_project_watch`(§5.10). 명부는 §5.1, 판별 정본은 `schema-calendar.sql` 의 `cal_schema_meta` 시딩 줄 위 주석이다.
+> 21 과제 탭 보기만 목록 `cal_project_watch`(§5.10), 22 일간보고 과제별 줄(`cal_report_hours` 의 `cat_uid`, `project_uid`, `body` 등, 안 쓰는 표 셋 삭제),
+> 23 과제 일정 결과 칸 셋 `cal_project_event.result`, `result_by_name`, `result_at` 과 참여자 표 `cal_project_event_member`(§5.10).
+> 명부는 §5.1, 판별 정본은 `schema-calendar.sql` 의 `cal_schema_meta` 시딩 줄 위 주석이다.
 > 이 문서는 **결정과 근거**를 담는다. 컬럼 수준 DDL 의 단일 소스는
 > `db/deploy/schema-calendar.sql` 이다. 문서와 그 파일이 어긋나면 **그 파일이 정본**이다.
 > **표를 두 벌 두지 않는다**: 실제로 그 사고가 났다(초안 §4.0 이 `ON DELETE CASCADE` 로 적혀
@@ -1076,6 +1078,7 @@ git/svn 작성자, **근태·초과시간**(`<attendance>` → 신규 `cal_atten
 | **`cal_project_change`** | 없음 (과제 일정 변경 이력, §5.10) |
 | **`cal_project_event_except`** | 없음 (과제 반복 일정의 예외일, §5.10, 구조 20) |
 | **`cal_project_watch`** | 없음 (과제 탭 보기만 목록, §5.10, 구조 21) |
+| **`cal_project_event_member`** | 없음 (과제 일정 참여자, §5.10, 구조 23) |
 | **`project_schedule_image`** | 없음 (사람별 과제 개발 일정 그림, 월간보고, 구조 17. 이름이 `cal_` 로 시작하지 않지만 `schema-calendar.sql` 에 있고 `init-calendar.ps1` 명부에 따로 적혀 있다) |
 
 > **2026-11-06, 이 표에 `cal_project_watch` 와 `project_schedule_image` 를 더했다.** 앞의 것은 §5.10 에만, 뒤의 것은 이 문서 어디에도
@@ -2568,6 +2571,7 @@ GRANT SELECT, INSERT, UPDATE         ON taskmgr.cal_report_weekly TO 'taskmgr_ap
 *(2026-10-22 신설, 구조 번호 16, 이관 조각 `db/deploy/migrations/v16-project-calendar.sql`. 기획과 결정은 [docs/PROJECT-CALENDAR-PLAN.md](../docs/PROJECT-CALENDAR-PLAN.md) §4, §5)*
 
 *(2026-11-06 덧붙임: 아래 문단의 "두 표"는 구조 16 때의 말이다. 지금 이 절의 표는 넷이다. 공용 표는 `cal_project_event`, `cal_project_change`, `cal_project_event_except`(구조 20) 셋이고, `cal_project_watch`(구조 21)는 공용 데이터가 아니라 사람마다의 보기 목록이다(소유자 `user_id`))*
+*(2026-11-19 덧붙임: 구조 23 에서 공용 표에 일정 참여자 `cal_project_event_member` 가 더해져 이 절의 표는 다섯이다)*
 
 위의 `cal_*` 는 모두 **사람 한 명의 개인 데이터**(소유자 키 `user_id`)다. 이 절의 두 표는 그렇지 않다. 공식 과제마다 하나씩인 **공용 캘린더**이고, 그 과제를 내 과제에 넣은 사람이 함께 쓴다. 개인 표에 가짜 소유자(`user_id = 0`)를 넣어 흉내 내지 않고 따로 둔다. 공용 일정을 개인 일정으로 옮기는 길은 사람이 누르는 **명시적 복사** 하나다. 복사는 그 순간의 내용을 한 번 찍어 두는 사본이다. 복사본은 평범한 개인 일정(`cal_entry`)이 되고 대응표가 없다. 원본이 바뀌거나 지워져도, 복사본을 고치거나 지워도 서로 이어지지 않는다. 같은 일정을 두 번 등록하면 개인 일정이 두 건 생긴다(2026-10-22 저녁 사용자 결정, 처음에 두었던 대응표 `cal_project_copy` 는 배포 전에 뺐다).
 
@@ -2577,6 +2581,7 @@ GRANT SELECT, INSERT, UPDATE         ON taskmgr.cal_report_weekly TO 'taskmgr_ap
 | `cal_project_change` | PK `change_no`, UNIQUE `(project_id, mutation_uid)` | 지우지 않는 변경 이력. 한 저장의 **바뀐 필드만** `before_json`/`after_json` 에. 바뀐 것이 없으면 행이 없다 |
 | `cal_project_event_except` | PK `(event_id, except_date)` | 반복 일정의 "이 날짜만 삭제" 날짜(구조 20). `event_id` FK **CASCADE**. 개인 `cal_entry_except` 와 같은 결 |
 | `cal_project_watch` | PK `(user_id, project_id)` | 과제 탭 "다른 과제 보기"의 **보기만 목록**(구조 21). 내 과제(`cal_category`)가 아니다. `project_id` FK **CASCADE**, `user_id` FK **RESTRICT** |
+| `cal_project_event_member` | PK `(event_id, user_id)` | 과제 일정의 **참여자**(구조 23). 그 과제 명단에서만 더한다. 순서는 저장하지 않는다. `event_id` FK **CASCADE**, `user_id` FK **RESTRICT** |
 
 > **2026-11-02, 과제 일정 반복(구조 20 에 합침,** [`../docs/PC-RECUR.md`](../docs/PC-RECUR.md)**).** `cal_project_event.recur_freq` ENUM('weekly','monthly') NULL(memo 뒤)과 예외일 표 `cal_project_event_except` 를 더했다.
 > 끝 날짜, 횟수, 간격은 두지 않는다(개인 폼과 같아 폼이 쓰지 않는다). 수정은 반복 전체에 걸리고, 이 날짜만 삭제는 예외일을 더하며, 반복 종류를 바꾸거나 끄면 그 일정의 예외일을 지운다(앱 계정 SELECT, INSERT, DELETE).
@@ -2589,9 +2594,19 @@ GRANT SELECT, INSERT, UPDATE         ON taskmgr.cal_report_weekly TO 'taskmgr_ap
 > - **판정은 둘이다**: 쓰기 판정(`EligibleProjectsAsync`, 내 과제만)은 손대지 않았고, 읽기 판정(`ReadableProjectsAsync`)이 숨기지 않은 모든 공식 과제 또는 숨겨졌어도 내 과제를 읽게 한다. 이 표는 읽기 목록만 만들고 쓰기 길에 영향이 없다.
 > - 이관은 `db/deploy/migrations/v21-project-watch.sql`(CREATE TABLE IF NOT EXISTS 하나, information_schema 검증, 구조 번호 20 → 21 한 줄). GRANT, DELETE 없음.
 
+> **2026-11-19, 바로 고치기, 결과, 참여자(구조 23,** [`../docs/PC-EVENT-INLINE.md`](../docs/PC-EVENT-INLINE.md)**).**
+> - `cal_project_event` 에 memo 뒤로 `result` TEXT NULL(앱 상한 2,000자, 빈 결과는 NULL), `result_by_name` VARCHAR(200) NOT NULL DEFAULT '', `result_at` DATETIME(3) NULL 을 더했다.
+>   적은 사람과 시각은 결과 글이 바뀔 때만 바뀐다. 상태 값(성공, 실패)은 두지 않는다.
+> - 새 표 `cal_project_event_member`(`event_id` INT UNSIGNED, `user_id` SMALLINT UNSIGNED, `added_at` DATETIME(3) UTC). PK 는 숫자 둘의 복합 키, 색인은 `ix_cal_project_event_member_user(user_id)`.
+>   일정 FK 는 CASCADE(부모 행은 이력이 RESTRICT 로 붙든다), 사람 FK 는 RESTRICT. 이 표는 그 사람의 **기록**이라 `ProjectDb.UserRecordTables` 에 들어간다(참여 기록이 있는 계정은 퇴사로만 둔다).
+>   과제에서 나간 사람과 꺼진 계정도 행이 남아 이름이 보인다(화면은 흐리게). 새로 **더하는** 사람만 그 과제 명단에 있어야 한다(호스트가 거른다).
+> - 쓰기: 칸 하나 고치기 `projectCalendarPatch` 는 판이 아니라 그 칸의 지금 값으로 충돌을 가르고, 성공하면 판을 올린다. 참여자는 뺀 사람 DELETE, 새 사람 INSERT. 앱 계정 권한은 SELECT, INSERT, DELETE.
+> - 이관은 `db/deploy/migrations/v23-pc-event-inline.sql`(칸 셋은 없을 때만 ADD COLUMN INSTANT, 표는 IF NOT EXISTS, information_schema 로 칸 형과 자리, 표 모양 검증, 구조 번호 22 → 23 한 줄). GRANT, DELETE 없음. 옮길 데이터 없음.
+
 **개인 트랙과 다른 점(일부러 다르다)**
 - **외래키가 가리키는 기본키는 번호**다(`project.id`, `event_id`, CODE-TABLE-IDS). 웹과 호스트 사이는 `projectUid`, `eventUid` 로 주고받고 호스트가 번호로 바꾼다. 개인 `cal_category` 는 `project_uid` 글자로 과제를 가리키지만(FK 아님) 공용 표는 진짜 FK 다.
 - **사람은 이름 글자로만** 남긴다(`created_by_name`, `updated_by_name`, `actor_name`). 사용자 FK 가 없어 직원 퇴사, 휴지통 인력 판정(`UserRecordTables`)과 엮이지 않는다.
+  *(2026-11-19 덧붙임: 결과를 적은 사람 `result_by_name` 도 이름 글자다. 예외는 참여자 표 `cal_project_event_member` 하나로, 사람을 번호(`user_id`, RESTRICT)로 가리키고 `UserRecordTables` 에 들어간다. 구조 23)*
 - **낙관적 잠금 토큰이 `updated_at` 이 아니라 `row_version`**(정수)이다. 웹에 판 번호를 그대로 보여 주고 받기 위해서다. 행 단위 비교(`UPDATE … WHERE row_version = @expected`), 0행이면 충돌(§3.3 과 같은 뜻).
 - **멱등 키가 둘**이다. 생성은 `uid`, 모든 변경은 `(project_id, mutation_uid)`. 응답만 잃은 재시도가 행이나 이력을 두 번 만들지 않는다.
 - 시각은 모두 UTC `DATETIME(3)` 이고 앱이 명시 대입한다(서버 기본값 없음, 머리말 시각 규약).
@@ -3394,6 +3409,10 @@ binlog 는 **변경 이력**이다. *"어느 상태에서 출발해 이 변경�
 ---
 
 ## 정정 이력
+
+- **2026-11-19, 과제 일정 바로 고치기, 결과, 참여자**([`../docs/PC-EVENT-INLINE.md`](../docs/PC-EVENT-INLINE.md), 구조 번호 23).
+  - 머리 상자를 구조 23 현행으로, 22 와 23 요약을 더했다. §5.1 명부에 `cal_project_event_member` 를 더했다.
+  - §5.10 의 표 목록에 `cal_project_event_member` 를, 아래 인용문에 결과 칸 셋, 참여자 표의 키, FK, 쓰기 규칙, 이관을 적었다. "사람은 이름 글자로만" 항목에 예외를 덧붙였다.
 
 - **2026-11-06, 구조 21 현행화**(문서만, 구조 변경 없음).
   - 머리 상자에 구조 14~21 요약을 더했다. §5.1 명부에 `cal_project_watch` 와 `project_schedule_image` 를 더했다(뒤의 것은 구조 17 부터 있었는데 빠져 있었다).

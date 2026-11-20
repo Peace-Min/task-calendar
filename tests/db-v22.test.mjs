@@ -55,7 +55,8 @@ const checks = {
   versions(gateSrc, demoSrc, demoPs) {
     const app = /public const int AppStructureVersion = (\d+);/.exec(gateSrc);
     assert.ok(app, 'DbGate.AppStructureVersion 을 찾지 못했다(판정 불가)');
-    assert.strictEqual(app[1], '22', 'DbGate.AppStructureVersion 이 22 가 아니다');
+    //  2026-11-19 구조 23(과제 일정 결과와 참여자, docs/PC-EVENT-INLINE.md)이 v22 다음 판이다. 22 이상이고 아래 넷이 같은지 본다.
+    assert.ok(Number(app[1]) >= 22, 'DbGate.AppStructureVersion 이 22 이상이 아니다');
     assert.ok(canon.includes(`VALUES ('db_structure_version', '${app[1]}', UTC_TIMESTAMP(3))`), '정본 시딩 구조 번호가 앱 상수와 다르다');
     assert.ok(demoSrc.includes(`export const SCHEMA_VERSION = '${app[1]}';`), 'build-demo-sql.mjs 의 SCHEMA_VERSION 이 앱 상수와 다르다');
     assert.ok(demoPs.includes(`$SCHEMA_VERSION = "${app[1]}"`), 'demo-db.ps1 의 $SCHEMA_VERSION 이 앱 상수와 다르다');

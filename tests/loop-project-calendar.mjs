@@ -15,7 +15,15 @@
  *    P7 개인 일정에 등록(확인 창 없이 바로) → 개인 스냅샷에 새 개인 일정(사본, 미리알림은 새 기록 기본값 null). 상세는 그대로 "개인 일정에 등록"(등록됨 없음), 배지 없음
  *    P8 새로고침 → 목록과 범위를 다시 읽고 일정이 그대로
  *    P9 참여자 명단: 왼쪽 목록의 n명 단추 → 가운데 창, 받은 total 이 목록에 보이는 수와 같다, Esc 로 닫힘
- *  정리: 과제 일정은 화면(삭제 단추)과 호스트 명령으로 지운다. **공용 일정은 소프트 삭제라 DB 에 행(is_deleted=1)과
+ *    P10 바로 고치기(메모, docs/PC-EVENT-INLINE.md, 구조 23): 상세 창의 메모 글을 누르면 같은 자리에 입력 칸(글자 위치, 칸 폭과 높이 0px 차이를 잰다),
+ *        [저장]이 그 칸만 보내 판이 오르고 칸이 닫힌다
+ *    P11 결과: Ctrl+Enter 로 저장, 머리에 적은 사람(나)과 시각
+ *    P12 참여자 넣고 빼기: 칸을 누르면 고르기 창(명단을 읽음), 나를 체크하고 Esc 로 닫으면 한 번 저장, 다시 열어 풀고 닫으면 빈 참여자
+ *    P13 칸 단위 충돌: 메모를 연 채 다른 사람의 결과 고치기(호스트 명령, 다른 계정 흉내)는 충돌이 아니고, 다른 사람의 메모 고치기는 충돌(글 보존, 다시 저장하면 최신 위에)
+ *    P14 나간 사람 흐림(화면 흉내): 화면 목록의 일정에 명단 밖 참여자를 끼워 흐린 칩과 고르기 창의 흐린 줄을 잰다. 저장하지 않고 닫은 뒤 다시 읽는다
+ *        (실제 나간 사람을 만들려면 다른 계정의 내 과제를 바꿔야 해서 루프는 만들지 않는다)
+ *  정리: 참여자가 남은 일정은 먼저 참여자를 비운다(사람 FK 가 RESTRICT 라 남기면 그 계정이 기록 있는 계정이 된다).
+ *    과제 일정은 화면(삭제 단추)과 호스트 명령으로 지운다. **공용 일정은 소프트 삭제라 DB 에 행(is_deleted=1)과
  *    변경 이력(cal_project_change)이 남는다. 설계대로다(지우지 않는 기록, 기획 §4.2).** 개인 복사본은 개인 삭제로 지운다.
  *  실행: node tests/loop-project-calendar.mjs [--port=9222] [--seed=N]
  *  종료코드: 0 통과, 1 실패, 2 판정 없음
@@ -190,9 +198,90 @@ async function fillAndSave(v) {
       await ev(`(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return 1; })()`);
       ok('P9 Esc 로 참여자 창이 닫힌다', await waitFor(`document.getElementById('pcMembersModal').classList.contains('hidden')`, 3000));
     }
+
+    // P10 바로 고치기: 메모 글 → 같은 자리 입력 칸(0px) → [저장] 은 그 칸만, 판이 오른다
+    if (!(await ev(`typeof pcDeOpen === 'function' && PCAL_CMDS.includes('projectCalendarPatch')`))) { undecide('P10 바로 고치기', '구조 23 이전 빌드'); return; }
+    await ev(`(() => { pcOpenDetail(${S(E1)}); return 1; })()`);
+    await waitFor(`!document.getElementById('pcDetailModal').classList.contains('hidden')`, 5000);
+    const rect = (sel) => `(() => { const e = document.querySelector(${S(sel)}); if(!e) return null; const r = e.getBoundingClientRect(); const n = document.querySelector('#pcDetailBody [data-sec="result"]'); return { x: r.left, y: r.top, w: r.width, h: r.height, below: n ? n.getBoundingClientRect().top : -1 }; })()`;
+    const r0 = await J(rect('#pcDetailBody [data-sec="memo"] .pcd-txt'));
+    const rv10 = await ev(`pcEv(${S(E1)}).rowVersion`);
+    await ev(`(() => { document.querySelector('#pcDetailBody [data-sec="memo"] .pcd-txt').click(); return 1; })()`);
+    const r1 = await J(rect('#pcdEd'));
+    const near = (a, b) => !!a && !!b && ['x', 'y', 'w', 'h', 'below'].every(k => Math.abs(a[k] - b[k]) <= 0.5);
+    ok('P10 메모 글을 누르면 같은 자리에 입력 칸(글 위치, 폭, 높이, 아래 칸 위치 0px)', near(r0, r1), JSON.stringify({ r0, r1 }));
+    ok('P10 고치는 동안 다른 칸 연필은 흐리다', await ev(`[...document.querySelectorAll('#pcDetailBody .pcd-ib')].every(b => b.disabled)`));
+    await ev(`(() => { const t = document.getElementById('pcdEd'); t.value = ${S('첫 줄\n둘째 줄\n' + TAG + ' 바로 고침')}; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#pcDetailBody [data-act="deSave"]').click(); return 1; })()`);
+    const p10 = await waitFor(`!PCAL.de.busy && !PCAL.de.field && (pcEv(${S(E1)}) || {}).memo.endsWith(${S(TAG + ' 바로 고침')})`, 15000);
+    ok('P10 [저장]: 메모만 바뀌고 판이 올랐다, 칸이 닫혔다', p10 && (await ev(`pcEv(${S(E1)}).rowVersion`)) === rv10 + 1 && !(await ev(`!!document.getElementById('pcdEd')`)), `v${rv10}`);
+
+    // P11 결과: Ctrl+Enter, 머리에 나와 시각
+    await ev(`(() => { pcDeOpen('result'); const t = document.getElementById('pcdEd'); t.value = ${S(TAG + ' 결과: 연결 끝남')}; t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })); return 1; })()`);
+    const p11 = await waitFor(`!PCAL.de.busy && !PCAL.de.field && (pcEv(${S(E1)}) || {}).result === ${S(TAG + ' 결과: 연결 끝남')}`, 15000);
+    const meta11 = await ev(`(document.querySelector('#pcDetailBody [data-sec="result"] .pcd-sh .meta') || {}).textContent || ''`);
+    const myName = await ev(`(pcEv(${S(E1)}) || {}).updatedBy || ''`);   // 이 저장을 한 사람(세션의 이름)
+    ok('P11 결과: Ctrl+Enter 로 저장, 머리에 적은 사람과 시각', p11 && /, \d+월 \d+일 \d\d:\d\d$/.test(meta11) && !!myName && meta11.startsWith(myName), meta11);
+
+    // P12 참여자 넣고 빼기(나만 쓴다. 끝에 비운다)
+    await ev(`(() => { document.getElementById('pcdPpl').click(); return 1; })()`);
+    const pk12 = await waitFor(`PCAL.pk && PCAL.pk.status === 'ok' && !!document.querySelector('#pcPkBox input[data-pk]')`, 15000);
+    const meId = await ev(`(() => { const r = [...document.querySelectorAll('#pcPkBox label.pcm-row')].find(l => l.querySelector('.pcm-me')); return r ? r.querySelector('input').dataset.pk : ''; })()`);
+    if (!pk12 || !meId) undecide('P12 참여자 고르기', '고르기 창이 열리지 않았거나 명단에 내가 없다');
+    else {
+      ok('P12 고르기 창은 칸 바로 아래(위로 덮임, 칸과 같은 폭)', await ev(`(() => { const a = document.getElementById('pcdPpl').getBoundingClientRect(), p = document.getElementById('pcPk').getBoundingClientRect(); return Math.abs(p.width - (a.width + 2)) <= 1 && (Math.abs(p.top - (a.bottom + 6)) <= 1 || Math.abs(p.bottom - (a.top - 6)) <= 1); })()`));
+      const h0 = await ev(`document.getElementById('pcdPpl').getBoundingClientRect().height`);
+      await ev(`(() => { document.querySelector('#pcPkBox input[data-pk=' + JSON.stringify(${S(meId)}) + ']').click(); return 1; })()`);
+      ok('P12 고르는 동안 칩이 바로 바뀌고 칸 높이는 그대로', await ev(`document.querySelectorAll('#pcdPpl .pcd-pc').length === 1 && document.getElementById('pcdPpl').getBoundingClientRect().height === ${h0}`));
+      await ev(`(() => { document.getElementById('pcPkQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return 1; })()`);
+      const in12 = await waitFor(`!PCAL.pk && !PCAL.de.busy && (pcEv(${S(E1)}) || { members: [] }).members.some(m => m.loginId === ${S(meId)})`, 15000);
+      ok('P12 Esc 로 닫으면 한 번 저장(나를 넣었다), 상세 창은 그대로', in12 && !(await ev(`document.getElementById('pcDetailModal').classList.contains('hidden')`)));
+      await ev(`(() => { document.getElementById('pcdPpl').click(); return 1; })()`);
+      await waitFor(`PCAL.pk && PCAL.pk.status === 'ok'`, 15000);
+      await ev(`(() => { document.querySelector('#pcPkBox input[data-pk=' + JSON.stringify(${S(meId)}) + ']').click(); document.querySelector('#pcDetailBody .pcd-title').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); return 1; })()`);
+      const out12 = await waitFor(`!PCAL.pk && !PCAL.de.busy && (pcEv(${S(E1)}) || { members: [1] }).members.length === 0`, 15000);
+      ok('P12 바깥을 누르면 닫고 저장(나를 뺐다, 빈 참여자)', out12);
+    }
+
+    // P13 칸 단위 충돌: 다른 사람(호스트 명령)이 결과를 고친 것은 충돌이 아니고, 메모를 고친 것은 충돌이다
+    const otherPatch = (field, value) => ev(`(async () => { const e = pcEv(${S(E1)}); const cur = field => field === 'memo' ? e.memo : e.result; const r = await hostRequest('projectCalendarPatch', { projectUid: e.projectUid, eventUid: e.eventUid, field: ${S(field)}, expected: cur(${S(field)}), value: ${S(value)}, mutationUid: pcUuid() }, 20000); return JSON.stringify({ ok: !!r.ok, err: r.error || null }); })()`);
+    await ev(`(() => { pcDeOpen('memo'); document.getElementById('pcdEd').value = ${S(TAG + ' 내 메모')}; return 1; })()`);
+    const o1 = JSON.parse(await otherPatch('result', TAG + ' 남의 결과'));
+    if (!o1.ok) undecide('P13 다른 사람 결과 고치기 흉내', JSON.stringify(o1));
+    else {
+      await ev(`(() => { document.querySelector('#pcDetailBody [data-act="deSave"]').click(); return 1; })()`);
+      const s1 = await waitFor(`!PCAL.de.busy && !PCAL.de.field && (pcEv(${S(E1)}) || {}).memo === ${S(TAG + ' 내 메모')}`, 15000);
+      ok('P13 다른 칸(결과)이 그사이 바뀐 것은 충돌이 아니다(메모 저장 성공)', s1);
+    }
+    await ev(`(() => { pcDeOpen('memo'); document.getElementById('pcdEd').value = ${S(TAG + ' 내 메모 둘')}; return 1; })()`);
+    const o2 = JSON.parse(await otherPatch('memo', TAG + ' 남의 메모'));
+    if (!o2.ok) undecide('P13 다른 사람 메모 고치기 흉내', JSON.stringify(o2));
+    else {
+      await ev(`(() => { document.querySelector('#pcDetailBody [data-act="deSave"]').click(); return 1; })()`);
+      const cf13 = await waitFor(`!PCAL.de.busy && PCAL.de.field === 'memo' && PCAL.de.base === ${S(TAG + ' 남의 메모')}`, 15000);
+      ok('P13 같은 칸(메모)은 충돌: 칸이 열린 채 내 글이 남고 기준이 최신 값이 된다', cf13 && (await ev(`document.getElementById('pcdEd').value`)) === TAG + ' 내 메모 둘');
+      await ev(`(() => { document.querySelector('#pcDetailBody [data-act="deSave"]').click(); return 1; })()`);
+      ok('P13 다시 [저장]하면 최신 위에 내 글로 저장', await waitFor(`!PCAL.de.busy && !PCAL.de.field && (pcEv(${S(E1)}) || {}).memo === ${S(TAG + ' 내 메모 둘')}`, 15000));
+    }
+
+    // P14 나간 사람 흐림(화면 흉내, 저장하지 않는다)
+    const gone = await J(`(() => { const e = pcEv(${S(E1)}); e.members = e.members.concat([{ loginId: 'zz-gone-' + ${S(SEED)}, name: ${S(TAG + ' 나간사람')}, title: '선임', unitName: '', inProject: false, sort: null }]);
+      pcRenderDetail(); const c = document.querySelector('#pcdPpl .pcd-pc.gone'); if(!c) return null; const n = document.querySelector('#pcdPpl .pcd-pc:not(.gone)');
+      return { gone: getComputedStyle(c).color, bg: getComputedStyle(c).backgroundColor, faint: getComputedStyle(document.documentElement).getPropertyValue('--faint-text').trim() }; })()`);
+    ok('P14 나간 사람 칩은 문구 없이 흐린 칩(흐린 글자, 다른 바탕)', !!gone && gone.gone !== '' && !/나간|퇴사/.test(await ev(`document.getElementById('pcdPpl').textContent.replace(${S(TAG + ' 나간사람')}, '')`)), JSON.stringify(gone));
+    await ev(`(() => { document.getElementById('pcdPpl').click(); return 1; })()`);
+    const p14 = await waitFor(`PCAL.pk && PCAL.pk.status === 'ok' && !!document.querySelector('#pcPkBox label.pcm-row.gone')`, 15000);
+    ok('P14 고르기 창에 나간 사람이 흐린 줄로 체크된 채 있고 전체 선택은 그 사람을 다시 넣지 않는다', p14 && (await ev(`(() => { const g = document.querySelector('#pcPkBox label.pcm-row.gone input'); g.click(); document.querySelector('#pcPkActs [data-act="pkAll"]').click(); return !document.querySelector('#pcPkBox label.pcm-row.gone input').checked; })()`)));
+    await ev(`(() => { pcPkClose(false); PCAL.de.field = ''; closeModal('#pcDetailModal'); return 1; })()`);
+    await ev(`pcLoad()`);
+    await waitFor(idle, 15000);
+    ok('P14 흉내는 저장하지 않았다(다시 읽은 참여자 0명)', (await ev(`(pcEv(${S(E1)}) || { members: [1] }).members.length`)) === 0);
   } catch (e) { fail++; console.log('  ✗ 예외: ' + e.message); }
   finally {
     try {
+      //  참여자가 남은 일정은 먼저 비운다(사람 FK RESTRICT. 남기면 그 계정이 기록 있는 계정이 된다)
+      for (const u of made) {
+        await ev(`(async () => { await pcLoad(); const e = pcEv(${S(u)}); if(!e || !e.members || !e.members.length) return 0; const r = await hostRequest('projectCalendarPatch', { projectUid: e.projectUid, eventUid: e.eventUid, field: 'members', expected: e.members.map(m => m.loginId), value: [], mutationUid: pcUuid() }, 20000); return r && r.ok ? 1 : 0; })()`);
+      }
       //  과제 일정: 하나는 화면의 삭제 단추로, 나머지는 호스트 명령으로(지금 판으로).
       const first = made[1] || made[0];
       if (first) {

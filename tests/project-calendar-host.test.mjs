@@ -43,10 +43,11 @@ const src = {
 };
 
 const TABLES = ['cal_project_event', 'cal_project_change'];
-//  명령 열둘: 일곱(projectCalendar*), 과제 일정 검색(projectCalendarSearch, 2026-11-18, docs/TOPBAR-NAV-SEARCH.md), 보기만 목록 넷(pcWatch*, 구조 21, docs/PC-WATCH.md).
+//  명령 열셋: 일곱(projectCalendar*), 과제 일정 검색(projectCalendarSearch, 2026-11-18, docs/TOPBAR-NAV-SEARCH.md),
+//  칸 하나 바로 고치기(projectCalendarPatch, 구조 23, docs/PC-EVENT-INLINE.md), 보기만 목록 넷(pcWatch*, 구조 21, docs/PC-WATCH.md).
 //  이 순서가 MainWindow 의 case 순서다.
 const COMMANDS = ['projectCalendarBootstrap', 'projectCalendarLoad', 'projectCalendarSave',
-  'projectCalendarDelete', 'projectCalendarChanges', 'projectCalendarCopy', 'projectCalendarMembers', 'projectCalendarSearch',
+  'projectCalendarDelete', 'projectCalendarChanges', 'projectCalendarCopy', 'projectCalendarMembers', 'projectCalendarSearch', 'projectCalendarPatch',
   'pcWatchList', 'pcWatchAdd', 'pcWatchRemove', 'pcWatchCatalog'];
 
 // 정본의 CREATE TABLE 한 개(머리부터 COMMENT='...' 까지, 끝 ; 제외)
@@ -55,10 +56,13 @@ function canonDef(canon, t) {
   assert.ok(m, `정본 schema-calendar.sql 에 ${t} 정의가 없다`);
   return m[1];
 }
-//  v16 때의 정의: 정본에서 반복 칸 줄(recur_freq, 구조 20 의 v20 조각이 ALTER 로 더한다, docs/PC-RECUR.md)을 뺀 것.
-//  v16 조각은 지난 판이라 고치지 않는다. 반복 칸 줄과 v20 조각의 ADD COLUMN 대조는 tests/release-sql.test.mjs ③p3 가 한다.
+//  v16 때의 정의: 정본에서 반복 칸 줄(recur_freq, 구조 20 의 v20 조각이 ALTER 로 더한다, docs/PC-RECUR.md)과
+//  결과 칸 세 줄(result, result_by_name, result_at, 구조 23 의 v23 조각이 ALTER 로 더한다, docs/PC-EVENT-INLINE.md)을 뺀 것.
+//  v16 조각은 지난 판이라 고치지 않는다. 반복 칸 줄과 v20 조각의 ADD COLUMN 대조는 tests/release-sql.test.mjs ③p3 가,
+//  결과 칸 줄과 v23 조각의 대조는 tests/pc-event-inline.test.mjs 가 한다.
 const RECUR_LINE = /^  recur_freq .*\n/m;
-function canonDefV16(canon, t) { return canonDef(canon, t).replace(RECUR_LINE, ''); }
+const RESULT_LINES = /^  result(?:_by_name|_at)? .*\n/gm;
+function canonDefV16(canon, t) { return canonDef(canon, t).replace(RECUR_LINE, '').replace(RESULT_LINES, ''); }
 // 조각의 PREPARE 문자열 안 CREATE TABLE IF NOT EXISTS 한 개(작은따옴표를 한 겹으로 되돌린 것)
 function fragDef(frag, t) {
   const m = new RegExp(`SET @s := IF\\(@go,\\n  'CREATE TABLE IF NOT EXISTS ${t} \\(([\\s\\S]*?\\) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci\\s+COMMENT=''(?:[^']|'')*'')',\\n  'DO 0'\\);\\nPREPARE _s FROM @s; EXECUTE _s; DEALLOCATE PREPARE _s;`).exec(frag);
@@ -186,7 +190,7 @@ const checks = {
       assert.ok(!admin.has(c), `${c} 가 관리 창 허용 목록(AdminWinCommands)에 있다`);
       assert.ok(code.includes(`case "${c}":`), `메인 창 스위치에 ${c} 가 없다`);
     }
-    //  일곱 case 가 한 덩어리로 RunProjectCalendarAsync 를 부른다
+    //  열셋 case 가 한 덩어리로 RunProjectCalendarAsync 를 부른다
     assert.ok(new RegExp(COMMANDS.map((c) => `case "${c}":\\s*`).join('') + '_ = RunProjectCalendarAsync\\(cmd, GetStr\\(doc, "reqId"\\), raw\\);\\s*break;').test(code),
       '일곱 명령이 한 덩어리로 RunProjectCalendarAsync 를 부르지 않는다');
     //  따로 뜨는 창의 거절: 그 종류의 허용 목록(WinKind.Commands = 위 두 집합) 밖이면 거절 회신
@@ -213,14 +217,18 @@ const checks = {
       'startTime', 'endTime', 'location', 'memo', 'projectUids', 'from', 'to', 'changedFrom', 'changedTo', 'kind', 'fieldFilter',
       'cursor', 'changedAt', 'changeNo', 'limit',
       'recurFreq', 'occDate',   // 반복(구조 20, docs/PC-RECUR.md): 저장의 반복 값, 이 날짜만 삭제와 개인 복사의 회차 날짜
-      'q']);   // 과제 일정 검색의 찾을 말(2026-11-18, docs/TOPBAR-NAV-SEARCH.md)
-    //  요청 JSON 에서 읽는 키: Str(q|e|cur, "k"), ReqUid/ReqClientId/OptVersion/ReqDate/UidList/OptInstant(q, "k"), TryGetProperty("k")
+      'q',   // 과제 일정 검색의 찾을 말(2026-11-18, docs/TOPBAR-NAV-SEARCH.md)
+      //  칸 하나 고치기(구조 23, docs/PC-EVENT-INLINE.md): 고칠 칸, 열 때의 값, 새 값. 저장의 결과와 참여자.
+      //  참여자는 사람을 가리키는 값(login_id 배열)이지 요청한 사람이 아니다. 신원은 여전히 세션이다.
+      'field', 'expected', 'value', 'result', 'members']);
+    //  요청 JSON 에서 읽는 키: Str(q|e|cur, "k"), ReqUid/ReqClientId/OptVersion/ReqDate/UidList/OptInstant/PatchText/ReqLoginIdList/OptLoginIdList(q, "k"), TryGetProperty("k")
     const keys = new Set();
-    for (const m of code.matchAll(/\b(?:Str|ReqUid|ReqClientId|OptVersion|ReqDate|UidList|OptInstant)\((?:q|e|cur|evEl), "(\w+)"/g)) keys.add(m[1]);
-    for (const m of code.matchAll(/\bq\.TryGetProperty\("(\w+)"|\bcur\.TryGetProperty\("(\w+)"/g)) keys.add(m[1] || m[2]);
+    for (const m of code.matchAll(/\b(?:Str|ReqUid|ReqClientId|OptVersion|ReqDate|UidList|OptInstant|PatchText|ReqLoginIdList|OptLoginIdList)\((?:q|e|cur|evEl), "(\w+)"/g)) keys.add(m[1]);
+    for (const m of code.matchAll(/\b(?:q|cur|e)\.TryGetProperty\("(\w+)"/g)) keys.add(m[1]);
     assert.ok(keys.size >= 10, `요청 키를 ${keys.size}개만 찾았다(정규식이 빗나갔다)`);
     for (const k of keys) assert.ok(ALLOWED.has(k), `요청에서 정해진 목록 밖의 값(${k})을 읽는다(웹이 보낸 사용자 값을 쓰지 않는다)`);
-    assert.ok(!/"(loginId|login_id|userId|user_id|actor|userName)"\s*\)/.test(code.replace(/rd\["user_id"\]/g, '')), '요청에서 사용자 값을 읽는 것처럼 보이는 키가 있다');
+    //  DB 행 읽기(rd)는 요청이 아니다
+    assert.ok(!/"(loginId|login_id|userId|user_id|actor|userName)"\s*\)/.test(code.replace(/rd\["user_id"\]/g, '').replace(/Str\(rd, "\w+"\)/g, '')), '요청에서 사용자 값을 읽는 것처럼 보이는 키가 있다');
     //  신원은 세션에서, 활성 사용자만, edit_role 은 보지 않는다
     const sess = extractCsMember(pcdb, 'private string SessionLoginId(');
     assert.ok(/UserSession\.Load\(_dataDir, _log\)/.test(sess), '신원을 세션(UserSession.Load)에서 읽지 않는다');
@@ -230,7 +238,8 @@ const checks = {
     //  판정 SQL(cal_category, source='db')은 한 함수에만, 모든 명령이 그 함수를 거친다
     //  c.source='db' 는 쓰기 판정(EligibleSql), 참여자 수(부트스트랩), 참여자 명단(MembersSql) 세 곳에 구조 21 의 넷이 더해진다: 읽기 판정(ReadableProjectsAsync 의 mine),
     //  보기만 목록의 "이미 내 과제는 거른다"(WatchListAsync), 그 목록의 참여자 수, 다른 과제 보기 창의 참여자 목록(WatchCatalogAsync). 참여자 집합은 모두 같은 규칙이다(⑬).
-    assert.strictEqual((code.match(/c\.source='db'/g) || []).length, 7, "c.source='db' 가 쓰기 판정, 참여자 수, 참여자 명단, 읽기 판정, 보기만 목록 둘, 목록 읽기 일곱 곳이 아니다");
+    //  구조 23 의 둘이 더해진다: 일정 참여자의 inProject(FillMembersSql), 새로 더하는 참여자의 명단 확인(ResolveMembersSql). 같은 규칙(활성, source='db', 그 과제)이다.
+    assert.strictEqual((code.match(/c\.source='db'/g) || []).length, 9, "c.source='db' 가 쓰기 판정, 참여자 수, 참여자 명단, 읽기 판정, 보기만 목록 둘, 목록 읽기, 일정 참여자 둘 아홉 곳이 아니다");
     assert.strictEqual((code.match(/\bEligibleSql\b/g) || []).length, 2, 'EligibleSql 을 EligibleProjectsAsync 밖에서도 쓴다');
     assert.ok(extractCsMember(pcdb, 'private static async Task<List<Proj>> EligibleProjectsAsync(').includes('EligibleSql'), '판정 함수가 EligibleSql 을 쓰지 않는다');
     //  공용 쓰기(저장, 삭제)는 BeginSharedWriteAsync 가 신원과 쓰기 판정을 한다
@@ -238,7 +247,7 @@ const checks = {
     assert.ok(/IdentityAsync\(/.test(begin) && /RequireProjectAsync\(conn, tx, me, projectUid, write: true, ct, lockProject: true\)/.test(begin), 'BeginSharedWriteAsync 가 신원과 쓰기 판정(숨긴 과제 거부)을 하지 않는다');
     for (const fn of ['private async Task<object> BootstrapAsync(', 'private async Task<object> LoadAsync(', 'private async Task<object> SaveAsync(',
       'private async Task<object> DeleteAsync(', 'private async Task<object> ChangesAsync(', 'private async Task<object> CopyAsync(',
-      'private async Task<object> MembersAsync(', 'private async Task<object> SearchAsync(']) {
+      'private async Task<object> MembersAsync(', 'private async Task<object> SearchAsync(', 'private async Task<object> PatchAsync(']) {
       const b = extractCsMember(pcdb, fn);
       const viaBegin = /BeginSharedWriteAsync\(conn, login, projectUid, ct\)/.test(b);
       assert.ok(viaBegin || /EligibleProjectsAsync\(|RequireProjectAsync\(|ReadableProjectsAsync\(|RequireReadableAsync\(/.test(b), `${fn} 가 판정 함수를 거치지 않는다`);
@@ -251,8 +260,13 @@ const checks = {
   limits(pcdb, canon, frag) {
     const code = stripCsComments(pcdb);
     const lim = (n) => { const m = new RegExp(`public const int ${n} = (\\d+);`).exec(code); assert.ok(m, `Limits.${n} 가 없다`); return Number(m[1]); };
-    const L = { Title: lim('Title'), Location: lim('Location'), Name: lim('Name'), Memo: lim('Memo') };
-    assert.deepStrictEqual(L, { Title: 200, Location: 200, Name: 200, Memo: 8000 }, '글자 상한이 기획(제목, 장소, 이름 200, 메모 8,000)과 다르다');
+    const L = { Title: lim('Title'), Location: lim('Location'), Name: lim('Name'), Memo: lim('Memo'), Result: lim('Result') };
+    assert.deepStrictEqual(L, { Title: 200, Location: 200, Name: 200, Memo: 8000, Result: 2000 }, '글자 상한이 기획(제목, 장소, 이름 200, 메모 8,000, 결과 2,000)과 다르다');
+    //  결과 칸(구조 23)은 정본에만 있다(v16 조각에는 없다). TEXT 이고 결과를 적은 사람 칸은 이름 폭
+    const ev = canonDef(canon, 'cal_project_event');
+    assert.ok(/^\s*result\s+TEXT\s+NULL\b/m.test(ev), '정본 result 가 TEXT NULL 이 아니다');
+    assert.ok(new RegExp(`^\\s*result_by_name\\s+VARCHAR\\(${L.Name}\\)`, 'm').test(ev), '정본 result_by_name 칸 폭이 Limits.Name 과 다르다');
+    assert.ok(L.Result * 4 <= 65535, 'Limits.Result 가 TEXT 에 들어가지 않는다');
     for (const [label, defs] of [['정본', (t) => canonDef(canon, t)], ['조각', (t) => fragDef(frag, t)]]) {
       const col = (t, c) => { const m = new RegExp(`^\\s*${c}\\s+([A-Z]+(?:\\(\\d+\\))?)`, 'm').exec(defs(t)); assert.ok(m, `${label} ${t}.${c} 가 없다`); return m[1]; };
       assert.strictEqual(col('cal_project_event', 'title'), `VARCHAR(${L.Title})`, `${label}: title 칸 폭이 Limits.Title 과 다르다`);
@@ -266,7 +280,7 @@ const checks = {
     }
     //  넘으면 자르지 않고 거절한다
     const v = extractCsMember(pcdb, 'private static Fields ValidateFields(');
-    for (const n of ['Title', 'Location', 'Memo']) assert.ok(new RegExp(`CountChars\\(f\\.${n}\\) > Limits\\.${n}\\) throw new PcFail\\(Kind\\.Invalid`).test(v), `${n} 상한 초과를 invalid 로 거절하지 않는다`);
+    for (const n of ['Title', 'Location', 'Memo', 'Result']) assert.ok(new RegExp(`CountChars\\(f\\.${n}\\) > Limits\\.${n}\\) throw new PcFail\\(Kind\\.Invalid`).test(v), `${n} 상한 초과를 invalid 로 거절하지 않는다`);
     assert.ok(!/\.Substring\(|\.Remove\(|Truncate/.test(v), '일정 값 검사가 글자를 자른다');
   },
 
@@ -289,10 +303,12 @@ const checks = {
     const g = noLineComments(grants), s = noLineComments(server);
     //  2026-11-02 과제 일정 반복(구조 20, docs/PC-RECUR.md): 예외일 표는 개인 cal_entry_except 와 같은 SELECT, INSERT, DELETE.
     //  2026-11-04 보기만 목록(구조 21, docs/PC-WATCH.md): cal_project_watch 는 SELECT, INSERT, DELETE(고칠 칸이 없어 UPDATE 없음).
-    const want = { cal_project_event: 'SELECT, INSERT, UPDATE', cal_project_change: 'SELECT, INSERT', cal_project_event_except: 'SELECT, INSERT, DELETE', cal_project_watch: 'SELECT, INSERT, DELETE' };
-    //  과제 캘린더 권한 줄은 정확히 이 넷이다(대응표 cal_project_copy 와 감시점 cal_project_rev 는 2026-10-22 저녁에 뺐다)
-    assert.strictEqual((g.match(/^GRANT [^;]*cal_project_/gm) || []).length, 4, 'grants-calendar.sql 의 과제 캘린더 권한 줄이 넷이 아니다');
-    assert.strictEqual((s.match(/^GRANT [^;]*cal_project_/gm) || []).length, 4, 'server-app-account.sql 의 과제 캘린더 권한 줄이 넷이 아니다');
+    //  2026-11-19 일정 참여자(구조 23, docs/PC-EVENT-INLINE.md): cal_project_event_member 는 SELECT, INSERT, DELETE(뺀 사람을 지우고 새 사람을 넣는다).
+    const want = { cal_project_event: 'SELECT, INSERT, UPDATE', cal_project_change: 'SELECT, INSERT', cal_project_event_except: 'SELECT, INSERT, DELETE', cal_project_watch: 'SELECT, INSERT, DELETE',
+      cal_project_event_member: 'SELECT, INSERT, DELETE' };
+    //  과제 캘린더 권한 줄은 정확히 이 다섯이다(대응표 cal_project_copy 와 감시점 cal_project_rev 는 2026-10-22 저녁에 뺐다)
+    assert.strictEqual((g.match(/^GRANT [^;]*cal_project_/gm) || []).length, 5, 'grants-calendar.sql 의 과제 캘린더 권한 줄이 다섯이 아니다');
+    assert.strictEqual((s.match(/^GRANT [^;]*cal_project_/gm) || []).length, 5, 'server-app-account.sql 의 과제 캘린더 권한 줄이 다섯이 아니다');
     for (const [t, verbs] of Object.entries(want)) {
       assert.ok(new RegExp(`^GRANT ${verbs} ON taskmgr\\.${t}\\s+TO 'taskmgr_app'@'%';`, 'm').test(g), `grants-calendar.sql 의 ${t} 권한이 ${verbs} 가 아니다`);
       assert.ok(new RegExp(`^GRANT ${verbs} ON \`taskcalendar\`\\.\`${t}\` TO 'taskmgr_app'@'%';`, 'm').test(s), `server-app-account.sql 의 ${t} 권한이 ${verbs} 가 아니다`);
@@ -301,7 +317,8 @@ const checks = {
     //  호스트의 DELETE 문은 예외일 표 하나뿐이다(반복 종류를 바꾸거나 끈 저장이 그 일정의 예외일을 지운다). 일정과 이력 행은 지우지 않는다.
     const dels = [...stripCsComments(pcdb).matchAll(/\bDELETE\s+FROM\s+(\w+)/gi)].map((m) => m[1]);
     //  보기만 목록(cal_project_watch, 구조 21)의 빼기도 DELETE 다(고칠 칸이 없는 화면 설정이라 행을 지운다). 일정과 이력 행은 지우지 않는다.
-    assert.ok(dels.every((t) => t === 'cal_project_event_except' || t === 'cal_project_watch'), `ProjectCalendarDb 가 예외일 표와 보기만 목록 말고 다른 표를 지운다(소프트 삭제, 지우지 않는 기록): ${dels}`);
+    //  일정 참여자(cal_project_event_member, 구조 23)의 빼기도 DELETE 다(일정과 사람을 잇는 줄. 일정 행은 그대로다).
+    assert.ok(dels.every((t) => t === 'cal_project_event_except' || t === 'cal_project_watch' || t === 'cal_project_event_member'), `ProjectCalendarDb 가 예외일 표, 보기만 목록, 일정 참여자 말고 다른 표를 지운다(소프트 삭제, 지우지 않는 기록): ${dels}`);
   },
 
   // ══ ⑩ 개인 복사의 행 투영 ══════════════════════════════════════════
@@ -369,22 +386,24 @@ const checks = {
     //  요청에서 읽는 키는 projectUid 하나
     const keys = new Set([...body.matchAll(/\(q, "(\w+)"/g)].map((m) => m[1]).concat([...body.matchAll(/q\.TryGetProperty\("(\w+)"/g)].map((m) => m[1])));
     assert.deepStrictEqual([...keys], ['projectUid'], '참여자 명단이 요청에서 projectUid 말고 다른 값을 읽는다: ' + [...keys].join(', '));
-    //  SQL: 고르는 열은 이름, 소속(번호와 이름), 직급 이름, 나인지뿐. login_id, 이메일은 어디에도 없다
+    //  SQL: 고르는 열은 login_id, 이름, 소속 안 순서 값, 소속(번호와 이름), 직급 이름, 나인지뿐. 이메일, 연락처는 어디에도 없다.
+    //  ★ login_id 와 순서 값은 구조 23(docs/PC-EVENT-INLINE.md 5.1)에서 더했다: 일정 참여자 고르기 창이 사람을 login_id 로 가리키고(다른 명령과 같은 값,
+    //    pcWatchCatalog 의 memberIds), 나간 사람을 명단의 원래 자리에 끼우는 데 순서 값을 쓴다.
     const cst = (name) => { const m = new RegExp(`private const string ${name} =\\s*([\\s\\S]*?);\\n`).exec(code); assert.ok(m, `${name} 가 없다`); return m[1].replace(/"\s*\+\s*"/g, '').replace(/^"|"$/g, ''); };
     const msql = cst('MembersSql'), osql = cst('MembersOrgSql');
     for (const [label, q] of [['MembersSql', msql], ['MembersOrgSql', osql]]) {
-      assert.ok(!/login_id|e_?mail|\bmail\b|password|phone/i.test(q), `${label} 가 login_id 나 연락처를 고른다`);
+      assert.ok(!/e_?mail|\bmail\b|password|phone/i.test(q), `${label} 가 연락처를 고른다`);
     }
     const sel = /^SELECT (.*?) FROM app_user u /.exec(msql);
     assert.ok(sel, 'MembersSql 이 app_user 에서 고르지 않는다');
     const aliases = sel[1].split(',').map((c) => { const t = c.trim(); const a = / AS (\w+)$/.exec(t); return a ? a[1] : t.replace(/^\w+\./, ''); });
-    assert.deepStrictEqual(aliases, ['name', 'org_id', 'org_name', 'title_name', 'is_me'], 'MembersSql 이 고르는 열이 이름, 소속, 직급, 나 말고 더 있다: ' + aliases.join(', '));
+    assert.deepStrictEqual(aliases, ['login_id', 'name', 'sort_order', 'org_id', 'org_name', 'title_name', 'is_me'], 'MembersSql 이 고르는 열이 login_id, 이름, 순서 값, 소속, 직급, 나 말고 더 있다: ' + aliases.join(', '));
     assert.ok(/\(u\.user_id = @me\) AS is_me/.test(sel[1]), '나 표시가 세션 사람과의 비교가 아니다');
-    //  회신 키: 사람 { name, org, title, me }, 묶음 { org, users }, 전체 { projectUid, groups, total }. 번호와 login_id 를 싣지 않는다
+    //  회신 키: 사람 { loginId, sort, name, org, title, me }, 묶음 { org, users }, 전체 { projectUid, groups, total }. 번호와 연락처를 싣지 않는다
     const rowKeys = [...(/var row = new Dictionary<string, object\?>\s*\{([\s\S]*?)\};/.exec(body) || ['', ''])[1].matchAll(/\["(\w+)"\] =/g)].map((m) => m[1]);
-    assert.deepStrictEqual(rowKeys, ['name', 'org', 'title', 'me'], '참여자 한 사람의 회신 키가 name, org, title, me 가 아니다');
+    assert.deepStrictEqual(rowKeys, ['loginId', 'sort', 'name', 'org', 'title', 'me'], '참여자 한 사람의 회신 키가 loginId, sort, name, org, title, me 가 아니다');
     assert.ok(/\["org"\] = org, \["users"\] = users/.test(body) && /\["projectUid"\] = projectUid, \["groups"\] = groups, \["total"\] = total/.test(body), '참여자 명단 회신 모양이 { projectUid, groups: [{ org, users }], total } 가 아니다');
-    assert.ok(!/\["(loginId|userId|login|email|orgId|id)"\]/.test(body), '참여자 명단 회신에 번호나 login_id 가 있다');
+    assert.ok(!/\["(userId|login|email|orgId|id)"\]/.test(body), '참여자 명단 회신에 번호나 연락처가 있다');
     //  사람의 집합 = 참여자 수(부트스트랩)와 같은 규칙: source='db', 그 과제, 활성 사용자
     assert.ok(/WHERE u\.is_active = 1 AND EXISTS \(SELECT 1 FROM cal_category c WHERE c\.user_id = u\.user_id AND c\.source='db' AND c\.project_uid = @pu\)/.test(msql), '참여자 명단의 사람 집합이 참여자 수 규칙(source=db, 그 과제, 활성)이 아니다');
     const boot = stripCsComments(extractCsMember(pcdb, 'private async Task<object> BootstrapAsync('));
@@ -481,7 +500,7 @@ test('변이PC17: 개인 복사의 미리알림을 0(알림 없음)으로 되돌
 test('변이PC12: 대응표 권한 줄을 되살리면 ⑨ 와 ⑪ 이 실패한다', () => {
   const bad = mutate(src.grants, "GRANT SELECT, INSERT ON taskmgr.cal_project_change TO 'taskmgr_app'@'%';",
     "GRANT SELECT, INSERT ON taskmgr.cal_project_change TO 'taskmgr_app'@'%';\nGRANT SELECT, INSERT ON taskmgr.cal_project_copy TO 'taskmgr_app'@'%';");
-  assert.throws(() => checks.grants(bad, src.server, src.pcdb), /권한 줄이 넷이 아니다/);
+  assert.throws(() => checks.grants(bad, src.server, src.pcdb), /권한 줄이 다섯이 아니다/);
   assert.throws(() => checks.copySnapshot(src.pcdb, src.host, src.canon, src.frag, bad, src.server), /cal_project_copy/);
 });
 test('변이PC13: FK 1452/1451 을 고정 문구로 바꾸는 catch 를 빼면 ⑫ 가 실패한다', () => {
@@ -491,7 +510,7 @@ test('변이PC13: FK 1452/1451 을 고정 문구로 바꾸는 catch 를 빼면 �
 test('변이PC14: 감시점 권한 줄을 되살리면 ⑨ 와 ⑫ 가 실패한다', () => {
   const bad = mutate(src.grants, "GRANT SELECT, INSERT ON taskmgr.cal_project_change TO 'taskmgr_app'@'%';",
     "GRANT SELECT, INSERT ON taskmgr.cal_project_change TO 'taskmgr_app'@'%';\nGRANT SELECT, INSERT, UPDATE ON taskmgr.cal_project_rev TO 'taskmgr_app'@'%';");
-  assert.throws(() => checks.grants(bad, src.server, src.pcdb), /권한 줄이 넷이 아니다/);
+  assert.throws(() => checks.grants(bad, src.server, src.pcdb), /권한 줄이 다섯이 아니다/);
   assert.throws(() => checks.noProjectRev(src.pcdb, src.canon, src.frag, bad, src.server), /cal_project_rev/);
 });
 test('변이PC15: 판정 SQL 의 과제 행 공유 잠금(FOR SHARE OF p)을 빼면 ③ 이 실패한다', () => {
@@ -518,8 +537,8 @@ test('변이PC18: 참여자 명단의 소속 안 순서를 이름순으로 바�
 test('변이PC19: 참여자 명단이 판정을 건너뛰거나 login_id 를 고르거나 요청에서 다른 값을 읽으면 ⑬ 이 실패한다', () => {
   const bad = mutate(src.pcdb, '            await RequireReadableAsync(conn, null, me, projectUid, ct);   // 읽기 판정(구조 21): 숨기지 않은 모든 공식 과제 또는 내 과제\n', '');
   assert.throws(() => checks.members(bad, src.pdb), /읽기 판정\(RequireReadableAsync/);
-  const bad2 = mutate(src.pcdb, '"SELECT u.name, u.org_id, o.name AS org_name,', '"SELECT u.name, u.login_id, u.org_id, o.name AS org_name,');
-  assert.throws(() => checks.members(bad2, src.pdb), /login_id/);
+  const bad2 = mutate(src.pcdb, '"SELECT u.login_id, u.name, u.sort_order, u.org_id, o.name AS org_name,', '"SELECT u.login_id, u.name, u.email, u.sort_order, u.org_id, o.name AS org_name,');
+  assert.throws(() => checks.members(bad2, src.pdb), /연락처/);
   const at = '            string projectUid = ReqUid(q, "projectUid", "과제");\n\n            string login = SessionLoginId();\n            await using var conn = await OpenReadSnapshotAsync(ct);\n            var me = await IdentityAsync(conn, null, login, ct);\n            await RequireReadableAsync(';
   const bad3 = mutate(src.pcdb, at, at.replace('"과제");\n', '"과제");\n            string who = Str(q, "loginId");\n'));
   assert.throws(() => checks.members(bad3, src.pdb), /projectUid 말고/);

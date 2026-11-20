@@ -2250,6 +2250,8 @@ namespace TaskCalendarWidget
         // 인력 '기록 0건'의 기준 표 7개(§3.2). 2026-10-21 회의실 공용화로 cal_room 이 빠져 아홉에서 여덟이 됐고,
         //   2026-10-22 월간보고(구조 17)로 개발 일정 그림의 주인(project_schedule_image.user_id)이 더해져 다시 아홉이었다.
         //   2026-11-06 구조 22 에서 작성 중 시간 표와 이관 기록 표를 없애 일곱이다(표가 없으면 휴지통의 퇴사자 영구 삭제가 "표 없음" 으로 모두 실패한다).
+        //   2026-11-19 구조 23 에서 과제 일정 참여자(cal_project_event_member.user_id, RESTRICT)가 더해져 여덟이다. 참여 기록이 있는 계정은
+        //     퇴사(숨김)로만 두고, 예전 일정의 참여자 이름이 그대로 보인다(docs/PC-EVENT-INLINE.md 3.6).
         //   ★ 원소는 '표' 또는 '표.열'이다. 열을 적지 않으면 user_id 다. 그림 표는 2026-10-23 사람별 그림으로 열 이름이 user_id 가
         //     되었지만, 다른 열로 바뀌어도 눈에 띄게 '표.열' 로 적어 둔다.
         //     그 표도 app_user 를 RESTRICT 로 붙들므로, 빠지면 그림이 있는 계정을 '기록 0건'으로 오판해 지우려 들다가 1451 로 막힌다.
@@ -2262,6 +2264,7 @@ namespace TaskCalendarWidget
             "cal_category", "cal_entry", "cal_todo",
             "cal_attendance", "cal_report_daily", "cal_report_weekly",
             "project_schedule_image.user_id",
+            "cal_project_event_member.user_id",
         };
 
         //  '표' 또는 '표.열' 을 (표, 사람 열)로. 값은 위 배열(코드 상수)에서만 온다.
@@ -2271,7 +2274,7 @@ namespace TaskCalendarWidget
             return dot < 0 ? (t, "user_id") : (t.Substring(0, dot), t.Substring(dot + 1));
         }
 
-        // 한 사람의 기록 수 = 위 배열의 표 일곱의 합. 표와 열 이름은 위 배열(상수)에서만 온다.
+        // 한 사람의 기록 수 = 위 배열의 표 여덟의 합. 표와 열 이름은 위 배열(상수)에서만 온다.
         private static string UserRefCountSql()
         {
             var parts = new List<string>(UserRecordTables.Length);

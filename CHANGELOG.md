@@ -7,6 +7,23 @@
 
 ---
 
+## 🆕 2026-11-19, 다음 판: 과제 일정 바로 고치기, 결과, 참여자(docs/PC-EVENT-INLINE.md)
+
+시안 docs/prototypes/pc-result.html, pc-people-c.html. DB 구조 22 에서 23(이관 조각 필요).
+
+- 과제 일정 상세 창에 참여자, 메모, 결과 세 칸. 수정 창을 열지 않고 그 자리에서 고친다. 글이나 머리 줄의 연필을 누르면 열리고 한 번에 한 칸만 열린다. 보기와 고치기가 같은 상자라 창과 아래 칸이 움직이지 않는다.
+- 메모, 결과: [저장](Ctrl+Enter)이 그 칸만 보내고 [취소](Esc)는 묻지 않고 버린다. 값이 그대로면 보내지 않는다. 실패하면 칸을 연 채 글을 남긴다. 결과는 새 칸(2,000자)이고 머리 줄에 마지막으로 적은 사람과 시각이 보인다.
+- 참여자: 그 과제의 참여자 명단에서만 고른다. 칸은 늘 한 줄(명단 순서 칩, 넘치면 +n). 고르기 창은 참여자 명단 창과 같은 목록에 체크와 [전체 선택] [전체 해제]를 더한 것이고, 닫을 때 달라졌으면 한 번 저장한다. 과제에서 나간 사람은 글 없이 흐린 칩과 흐린 줄로 남고 [전체 선택]에 들지 않는다.
+- 등록 창과 수정 창에도 결과, 참여자 칸(과제를 바꾸면 참여자를 비운다). 과제 일정 검색이 결과도 찾는다. 최근 변경에 결과, 참여자 칸. 개인 일정에 등록은 결과와 참여자를 복사하지 않는다. 반복 일정은 일정 하나에 결과 하나, 참여자 한 벌.
+- 관심 과제와 숨긴 과제는 읽기만(연필 없음). 빈 칸의 '메모 없음'과 메모 칸 안내 글(`#pcfMemo`, `#qaMemo` placeholder)을 없앴다.
+- DB 구조 23: `cal_project_event` 에 `result`, `result_by_name`, `result_at`, 새 표 `cal_project_event_member`(event_id, user_id, added_at). 정본 schema-calendar.sql, grants-calendar.sql(SELECT, INSERT, DELETE). `DbGate.AppStructureVersion` 23.
+- 이관 조각 `db/deploy/migrations/v23-pc-event-inline.sql`(22 에서 23, 다시 돌려도 안전, 옮길 데이터 없음, 끝에서 칸과 표 모양 검증).
+- 호스트 새 명령 `projectCalendarPatch`(명령 열셋): `{ projectUid, eventUid, field: memo|result|members, expected, value, mutationUid }`. 판정, 잠금, 멱등은 projectCalendarSave 와 같다.
+- 칸 단위 충돌: row_version 이 아니라 그 칸의 지금 값을 expected 와 비교한다. 다른 칸이 그사이 바뀐 것은 충돌이 아니다. 성공하면 row_version 이 오르므로 먼저 열어 둔 수정 창 저장은 지금 규칙대로 충돌한다.
+- 읽기 회신에 `result`, `resultBy`, `resultAt`, `members`(inProject 포함). projectCalendarSave 에 result, members. 새로 더하는 참여자는 과제 명단에 있어야 하고(아니면 invalid) 이미 있던 사람을 남기는 것은 허용. projectCalendarSearch 의 LIKE 대상에 result. 이력(cal_project_change)은 바뀐 칸만, members 는 이름 배열.
+- 웹: `pcDeOpen`, `pcDeSave`, `pcPatch`, 고르기 창 `pcPk*`, 칩 `pcChipsFit`, 나간 사람 끼우기 `pcRosterMerge`, 명단 창과 같이 쓰는 `pcmListHtml`, 아이콘 `ICON.pencil`.
+- 시험: 새 tests/pc-event-inline.test.mjs. 고침 project-calendar-host, project-calendar-web, release-sql, version-gate-host, 실DB 루프 loop-project-calendar.
+
 ## 🆕 2026-11-19, 다음 판: 사용자 피드백 묶음(docs/FEEDBACK-1118.md)
 
 DB 구조, 배포 SQL, 호스트(C#) 그대로.

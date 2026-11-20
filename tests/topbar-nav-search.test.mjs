@@ -86,7 +86,8 @@ const S = {
     const cmds = /internal static readonly string\[\] Commands =\s*\{([\s\S]*?)\};/.exec(code);
     assert.ok(cmds && cmds[1].includes('"projectCalendarSearch"'), '호스트 Commands 에 projectCalendarSearch 가 없다');
     assert.ok(/case "projectCalendarSearch":\s+return ProjectCalendarReply\.Success\(await SearchAsync\(q, ct\)\);/.test(code), 'HandleAsync 가 projectCalendarSearch 를 SearchAsync 로 보내지 않는다');
-    assert.ok(/case "projectCalendarMembers":\s*case "projectCalendarSearch":\s*case "pcWatchList":/.test(mcode), '메인 창 스위치의 과제 캘린더 묶음에 projectCalendarSearch 가 없다');
+    //  검색 뒤에 칸 하나 바로 고치기(projectCalendarPatch, 2026-11-19, docs/PC-EVENT-INLINE.md)가 들어왔다
+    assert.ok(/case "projectCalendarMembers":\s*case "projectCalendarSearch":\s*(?:case "projectCalendarPatch":\s*)?case "pcWatchList":/.test(mcode), '메인 창 스위치의 과제 캘린더 묶음에 projectCalendarSearch 가 없다');
     for (const set of ['PeerWinCommands', 'AdminWinCommands', 'AttendWinCommands']) {
       const m = new RegExp(`internal static readonly HashSet<string> ${set} = new\\(StringComparer\\.Ordinal\\)\\s*\\{([\\s\\S]*?)\\};`).exec(mcode);
       assert.ok(m, `${set} 를 찾지 못했다`);
@@ -106,8 +107,9 @@ const S = {
     assert.ok(head && like && tail, '찾기 SQL 상수 셋(SearchSqlHead, SearchSqlLike, SearchSqlTail)을 찾지 못했다');
     const h = head[1], l = like[1], t = tail[1];
     assert.ok(/^"SELECT " \+ EventCols \+ " FROM cal_project_event e JOIN project p ON p\.id = e\.project_id " \+\s*"WHERE e\.project_id IN \(\{0\}\) AND e\.is_deleted = 0"$/.test(h.trim()), '찾기 SQL 머리가 SELECT, 과제 IN 자리, 지운 일정 제외가 아니다');
-    assert.strictEqual((l.match(/LIKE @q ESCAPE '!'/g) || []).length, 3, "제목, 장소, 메모 세 칸이 모두 LIKE @q ESCAPE '!' 가 아니다");
-    for (const col of ['e.title', 'e.location', 'e.memo']) assert.ok(l.includes(col + " LIKE @q ESCAPE '!'"), `${col} 을 찾지 않는다`);
+    //  결과(e.result)는 구조 23(docs/PC-EVENT-INLINE.md D10)에서 더했다
+    assert.strictEqual((l.match(/LIKE @q ESCAPE '!'/g) || []).length, 4, "제목, 장소, 메모, 결과 네 칸이 모두 LIKE @q ESCAPE '!' 가 아니다");
+    for (const col of ['e.title', 'e.location', 'e.memo', 'e.result']) assert.ok(l.includes(col + " LIKE @q ESCAPE '!'"), `${col} 을 찾지 않는다`);
     assert.ok(/ORDER BY \(e\.recur_freq IS NULL\), e\.start_date DESC, e\.uid LIMIT @lim"/.test(t), '정렬(반복 먼저, 최신순)과 상한 매개변수가 아니다');
     const sql = [h, l, t].join(' ');
     assert.ok(!/\b(?:INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP|CREATE|GRANT)\b/.test(sql), '찾기 SQL 에 SELECT 말고 다른 문장이 있다');
@@ -164,8 +166,8 @@ test('변이H: 바꾸기 순서를 뒤집거나 ESCAPE 를 빼거나 말을 SQL 
   throwsBy(() => S.likeAndText(mutate(pcdb, '.Replace("!", "!!").Replace("%", "!%").Replace("_", "!_")', '.Replace("%", "!%").Replace("_", "!_").Replace("!", "!!")')), /이스케이프 문자를 먼저/);
   throwsBy(() => S.hostSql(mutate(pcdb, `" AND (e.title LIKE @q ESCAPE '!' OR`, `" AND (e.title LIKE @q OR`)), /ESCAPE/);
   throwsBy(() => S.hostSql(mutate(pcdb, 'if (text.Length > 0) cmd.Parameters.AddWithValue("@q", LikeContains(text));', 'sql += " AND e.title LIKE \'%" + text + "%\'";')), /매개변수/);
-  throwsBy(() => S.hostSql(mutate(pcdb, 'await FillExceptAsync(conn, null, evs, ct);\n                foreach (var e in evs) events.Add(EventDto(e));\n            }\n            var projects = new List<object>();\n            foreach (var p in take)\n                projects.Add(new Dictionary<string, object?> { ["projectUid"] = p.Uid, ["writable"] = p.Mine && p.Active, ["mine"] = p.Mine });\n            return new Dictionary<string, object?>\n            {\n                ["projects"] = projects, ["events"] = events, ["excluded"] = excluded, ["truncated"]',
-    'await FillExceptAsync(conn, null, evs, ct);\n                await Exec(conn, null, "UPDATE cal_project_event SET title = title WHERE event_id = 0", ct);\n                foreach (var e in evs) events.Add(EventDto(e));\n            }\n            var projects = new List<object>();\n            foreach (var p in take)\n                projects.Add(new Dictionary<string, object?> { ["projectUid"] = p.Uid, ["writable"] = p.Mine && p.Active, ["mine"] = p.Mine });\n            return new Dictionary<string, object?>\n            {\n                ["projects"] = projects, ["events"] = events, ["excluded"] = excluded, ["truncated"]')), /쓰거나 잠근다/);
+  throwsBy(() => S.hostSql(mutate(pcdb, 'await FillMembersAsync(conn, null, evs, ct);\n                foreach (var e in evs) events.Add(EventDto(e));\n            }\n            var projects = new List<object>();\n            foreach (var p in take)\n                projects.Add(new Dictionary<string, object?> { ["projectUid"] = p.Uid, ["writable"] = p.Mine && p.Active, ["mine"] = p.Mine });\n            return new Dictionary<string, object?>\n            {\n                ["projects"] = projects, ["events"] = events, ["excluded"] = excluded, ["truncated"]',
+    'await FillMembersAsync(conn, null, evs, ct);\n                await Exec(conn, null, "UPDATE cal_project_event SET title = title WHERE event_id = 0", ct);\n                foreach (var e in evs) events.Add(EventDto(e));\n            }\n            var projects = new List<object>();\n            foreach (var p in take)\n                projects.Add(new Dictionary<string, object?> { ["projectUid"] = p.Uid, ["writable"] = p.Mine && p.Active, ["mine"] = p.Mine });\n            return new Dictionary<string, object?>\n            {\n                ["projects"] = projects, ["events"] = events, ["excluded"] = excluded, ["truncated"]')), /쓰거나 잠근다/);
   throwsBy(() => S.hostCommand(pcdb, mutate(mainCs, 'internal static readonly HashSet<string> AdminWinCommands = new(StringComparer.Ordinal)', 'internal static readonly HashSet<string> AdminWinCommands = new(StringComparer.Ordinal) { "projectCalendarSearch" };\n        internal static readonly HashSet<string> AdminWinCommandsX = new(StringComparer.Ordinal)')), /projectCalendarSearch 가 AdminWinCommands 에 있다/);
 });
 

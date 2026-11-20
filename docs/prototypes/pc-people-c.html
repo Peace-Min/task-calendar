@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>일정 참여자 고르기 시안</title>
+<style>
+:root{
+  --bg:#f3f4f7; --panel:#fff; --line:#e4e7ee; --line-2:#d6dbe6; --ctl-border:#8b93a5;
+  --text:#1d2433; --muted:#5b6373; --faint-text:#6c7488;
+  --accent:#3e5be0; --accent-2:#2e44ad; --accent-soft:#eef1fd;
+  --hover-bg:#f3f5fa;
+  --r-sm:6px; --r-md:10px; --shadow:0 10px 32px rgba(20,28,55,.16);
+  --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-h2:17px; --fs-head:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI','Malgun Gothic',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:var(--fs-emph)}
+.strip{position:sticky;top:0;z-index:40;background:#222a3d;color:#fff;padding:10px 16px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.strip b{margin-right:8px}
+.strip .lab{opacity:.75;font-size:var(--fs-meta);margin:0 2px 0 10px}
+.strip button{background:#323b52;color:#fff;border:1px solid #4a5470;border-radius:6px;padding:4px 10px;font:inherit;font-size:var(--fs-body);cursor:pointer}
+.strip button.on{background:var(--accent);border-color:var(--accent)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:16px;padding:16px;max-width:1240px;margin:0 auto;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.card h2{font-size:var(--fs-emph);margin:0 0 8px}
+.card h3{font-size:var(--fs-body);margin:14px 0 4px;color:var(--muted)}
+.card ul{margin:0;padding-left:18px;line-height:1.75;font-size:var(--fs-body)}
+.card li.q{color:#8a6400}
+/* 상세 창 */
+.modal{background:var(--panel);border-radius:var(--r-md);box-shadow:var(--shadow);border:1px solid var(--line)}
+.mh{display:flex;align-items:center;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.mh h3{margin:0;font-size:var(--fs-h2);flex:1}
+.mb{padding:14px 16px 18px}
+.mf{display:flex;gap:6px;padding:10px 16px;border-top:1px solid var(--line)}
+.mf .sp{flex:1}
+.btn{border:1px solid var(--ctl-border);background:#fff;color:var(--text);border-radius:var(--r-sm);padding:5px 12px;font:inherit;font-size:var(--fs-body);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.pcd-proj{font-size:var(--fs-body);color:var(--muted)}
+.ro{font-size:var(--fs-meta);border:1px solid var(--line-2);border-radius:999px;padding:0 7px;margin-left:6px}
+.pcd-title{font-size:var(--fs-head);font-weight:700;margin:6px 0 10px}
+.grid{display:grid;grid-template-columns:84px minmax(0,1fr);gap:7px 12px;font-size:var(--fs-body);margin:0}
+.grid dt{color:var(--muted);font-weight:600}.grid dd{margin:0}
+.sh{display:flex;align-items:center;gap:8px;height:31px;font-size:var(--fs-body);font-weight:700;margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.sh .n{font-weight:400;color:var(--faint-text);font-size:var(--fs-meta)}
+.ib{margin-left:auto;width:26px;height:26px;display:inline-grid;place-items:center;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);cursor:pointer;padding:0}
+.ib:hover,.ib[aria-expanded="true"]{background:var(--hover-bg);color:var(--text)}
+.ib svg{width:15px;height:15px}
+.memo{line-height:1.65;padding:3px 0;min-height:32px}
+/* 참여자 칸 */
+.pf{position:relative}
+.ppl{display:flex;flex-wrap:nowrap;overflow:hidden;align-items:center;gap:4px;height:32px;width:calc(100% + 16px);margin:0 -8px;padding:3px 7px;min-height:32px;border:1px solid transparent;border-radius:var(--r-sm)}
+.ppl.can{cursor:pointer}
+.ppl.can:hover{background:var(--hover-bg)}
+.ppl.can:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ppl.open{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:#fff}
+.pc{flex:none;display:inline-block;height:24px;line-height:24px;padding:0 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-2);font-size:var(--fs-body);white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.pc.gone{background:#f0f1f4;color:var(--faint-text)}
+.pc.more{background:none;border:1px solid var(--line-2);color:var(--muted);max-width:none}
+.measure{position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;display:flex;gap:4px;white-space:nowrap}
+
+/* ── 고르기 창: 앱의 참여자 명단 창(#pcMembersModal, .pcm-*) 모양에 체크와 [전체 선택] [전체 해제]만 더함 ── */
+.pop{position:absolute;left:-9px;right:-9px;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:var(--shadow);display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px}
+.pcm-search{width:100%;border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:7px 10px;font-size:var(--fs-body);font-family:inherit;background:var(--panel);color:var(--text)}
+.pcm-search:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.acts{display:flex;align-items:center;gap:2px;margin:0 -6px}
+.acts .lk{border:0;background:transparent;color:var(--accent-2);cursor:pointer;height:24px;padding:0 6px;border-radius:4px;font:inherit;font-size:var(--fs-body)}
+.acts .lk:hover{background:var(--hover-bg)}
+.acts .lk:disabled{color:var(--faint-text);cursor:default;background:transparent}
+.acts .cnt{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);padding-right:6px}
+.pcm-box{max-height:300px;overflow:auto}
+.pcm-list{list-style:none;margin:0;padding:0}
+.pcm-grp{font-size:var(--fs-micro);color:var(--faint-text);font-weight:700;padding:10px 2px 3px}
+.pcm-grp:first-child{padding-top:2px}
+.pcm-row{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:var(--fs-body);min-width:0;cursor:pointer}
+.pcm-row:hover{background:var(--hover-bg)}
+.pcm-row.gone .pcm-nm,.pcm-row.gone .pcm-title{color:var(--faint-text)}
+.pcm-row.gone .pcm-nm{font-weight:400}
+.pcm-row input{width:15px;height:15px;flex:none;margin:0;accent-color:var(--accent)}
+.pcm-nm{font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcm-me{flex:none;font-size:var(--fs-micro);color:var(--accent-2);border:1px solid var(--accent);border-radius:99px;padding:0 6px;font-weight:600;line-height:16px}
+.pcm-title{flex:1 0 auto;margin-left:auto;text-align:right;color:var(--muted);font-size:var(--fs-meta);white-space:nowrap;padding-left:8px}
+.pcm-note{color:var(--muted);text-align:center;padding:20px 8px;margin:0}
+</style>
+</head>
+<body>
+<div class="strip">
+  <b>일정 참여자 고르기</b>
+  <span class="lab">참여자</span><button data-s="some" class="on">두 명</button><button data-s="none">없음</button><button data-s="many">아홉 명(긴 이름 섞임)</button><button data-s="gone">과제에서 나간 사람 섞임</button>
+  <span class="lab">권한</span><button data-p="mine" class="on">내 과제</button><button data-p="watch">관심 과제(읽기만)</button>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <h2>참여자 명단 창에 체크만 더한다</h2>
+    <ul>
+      <li>과제 탭에서 n명을 누르면 뜨는 <b>참여자 명단</b>과 같은 모양: 찾기 칸, 소속별 묶음(작은 머리), 줄마다 이름, 나 표시, 오른쪽 직급.</li>
+      <li>더하는 것은 둘뿐: 줄 앞의 <b>체크</b>, 찾기 칸 아래 <b>[전체 선택] [전체 해제]</b>. 트리, 경로, 조직 전원 체크는 없다.</li>
+      <li>나오는 사람은 이 과제 참여 인력(명단의 n명과 같은 사람). 찾기 칸은 명단과 같이 이름, 소속, 직급으로 좁힌다. [전체 선택] [전체 해제]는 지금 보이는 사람에게만.</li>
+      <li>명단 창의 안내 문장(이 과제를 내 과제에 넣은 사람...)은 넣지 않는다.</li>
+      <li>칸이나 연필을 누르면 칸 바로 아래에 열리고, Esc 나 바깥 누르기로 닫힌다. 닫을 때 바뀐 것이 있으면 한 번 저장한다. 고르는 동안 칸의 칩이 바로 바뀐다. 아래 메모는 움직이지 않는다(위에 덮인다).</li>
+      <li>칸은 <b>늘 한 줄(32px)</b>. 들어가는 만큼 칩을 보이고 남은 사람은 <b>+n</b>. 고르는 동안 사람이 늘어도 칸 높이가 그대로라 고르기 창과 아래 메모가 움직이지 않는다. 칸이나 +n 에 마우스를 올리면 전체 이름.</li>
+      <li>이름 길이: 칩은 이름 길이만큼. 아주 긴 이름(다섯 글자 넘는 이름, 영문 이름)은 칩 최대 폭(약 9글자)에서 말줄임, 마우스를 올리면 전체. 목록 줄도 이름이 길면 한 줄에서 말줄임, 직급 자리는 지킨다.</li>
+      <li>칸에는 이름 칩만. 비어 있으면 빈 자리. 관심 과제는 연필이 없고 칸도 눌리지 않는다.</li>
+      <li>참여 인력에 없는 사람은 넣을 수 없다. 그 사람이 과제 참여 인력으로 먼저 등록한다(회의 방침).</li>
+    </ul>
+    <h3>나간 사람</h3>
+    <ul>
+      <li>과제에서 나간 사람이 예전 일정의 참여자로 남아 있으면: 문구 없이 흐린 칩. 고르기 창에서는 원래 소속 자리에 흐린 줄로 체크된 채 나온다. 체크를 풀고 닫으면 목록에서 사라지고 다시 고를 수 없다. [전체 선택]은 그 사람을 다시 넣지 않는다.</li>
+    </ul>
+  </div>
+
+  <div class="modal">
+    <div class="mh"><h3>과제 일정</h3></div>
+    <div class="mb" id="mb"></div>
+    <div class="mf" id="mf"></div>
+  </div>
+</div>
+
+<script>
+const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+//  가짜 이름, 가짜 소속. 순서 = 명단 창과 같이 조직도 순서, 소속 안은 관리자가 정한 순서
+const ME = 1;
+const PEOPLE = [
+  {id:1,n:'김연구',r:'책임',g:'개발1팀'},{id:2,n:'이솔',r:'선임',g:'개발1팀'},{id:3,n:'박시험',r:'선임',g:'개발1팀'},{id:4,n:'남궁하늘',r:'연구원',g:'개발1팀'},{id:11,n:'황보다은비',r:'연구원',g:'개발1팀'},
+  {id:5,n:'최설계',r:'책임',g:'개발2팀'},{id:13,n:'노회로',r:'선임',g:'개발2팀',gone:true},{id:6,n:'정장비',r:'선임',g:'개발2팀'},{id:7,n:'김바다',r:'연구원',g:'개발2팀'},
+  {id:8,n:'한검증',r:'책임',g:'시험팀'},{id:9,n:'오측정',r:'선임',g:'시험팀'},
+  {id:10,n:'강지원',r:'과장',g:'경영지원팀'},{id:12,n:'Alexander Kowalski',r:'선임',g:'경영지원팀'}];
+const P = id => PEOPLE.find(x => x.id === id);
+const S = { ppl:[3,6], p:'mine', open:false, q:'', before:null };
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+//  과제에서 나간 사람(gone)은 창을 열 때 참여자였던 경우에만 원래 소속 자리에 흐리게 나온다. 체크를 풀고 닫으면 다시는 안 나온다
+function shown(){ const q = S.q.trim(); return PEOPLE.filter(u => (!u.gone || (S.before || []).includes(u.id)) && (!q || u.n.includes(q) || u.g.includes(q) || u.r.includes(q))); }
+function boxHtml(){
+  const us = shown();
+  if(!us.length) return '<p class="pcm-note">맞는 사람이 없습니다.</p>';
+  let h = '<ul class="pcm-list">', g = '';
+  us.forEach(u => {
+    if(u.g !== g){ h += '<li class="pcm-grp">' + esc(u.g) + '</li>'; g = u.g; }
+    h += '<li><label class="pcm-row' + (u.gone ? ' gone' : '') + '"><input type="checkbox" data-ck="' + u.id + '"' + (S.ppl.includes(u.id) ? ' checked' : '') + '><span class="pcm-nm">' + esc(u.n) + '</span>' + (u.id === ME ? '<span class="pcm-me">나</span>' : '') + '<span class="pcm-title">' + esc(u.r) + '</span></label></li>';
+  });
+  return h + '</ul>';
+}
+function actsHtml(){
+  const us = shown().filter(u => !u.gone || S.ppl.includes(u.id)), on = us.filter(u => S.ppl.includes(u.id)).length;
+  return '<button class="lk" data-a="all"' + (on === us.length ? ' disabled' : '') + '>전체 선택</button><button class="lk" data-a="none"' + (on ? '' : ' disabled') + '>전체 해제</button><span class="cnt">' + S.ppl.length + '명 고름</span>';
+}
+function chip(id){ return '<span class="pc' + (P(id).gone ? ' gone' : '') + '" title="' + esc(P(id).n + ' ' + P(id).r) + '">' + esc(P(id).n) + '</span>'; }
+function chipsHtml(){ return S.ppl.map(chip).join(''); }
+//  칸은 늘 한 줄(높이 32px 고정). 들어가는 만큼 칩, 남은 사람은 +n. 칸 높이가 안 변하니 고르기 창과 아래 메모가 움직이지 않는다
+function fitChips(){
+  const f = document.getElementById('field'); if(!f) return;
+  const L = PEOPLE.filter(u => S.ppl.includes(u.id)).map(u => u.id);   // 칩 순서 = 명단 순서(고른 순서가 아니라), 고를 때마다 앞 칩이 바뀌지 않게
+  const cs = getComputedStyle(f), avail = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const m = document.createElement('div'); m.className = 'measure'; document.body.appendChild(m);
+  m.innerHTML = L.map(chip).join('');
+  const w = [...m.children].map(c => c.getBoundingClientRect().width);
+  const moreW = n => { m.innerHTML = '<span class="pc more">+' + n + '</span>'; return m.firstChild.getBoundingClientRect().width; };
+  const gap = 4; let k = L.length, used = w.reduce((a, b) => a + b, 0) + gap * Math.max(0, k - 1);
+  if(used > avail){
+    k = 0; used = 0;
+    while(k < w.length){
+      const rest = w.length - (k + 1);
+      const need = used + (k ? gap : 0) + w[k] + (rest ? gap + moreW(rest) : 0);
+      if(need > avail) break;
+      used += (k ? gap : 0) + w[k]; k++;
+    }
+  }
+  m.remove();
+  const rest = L.length - k;
+  f.innerHTML = L.slice(0, k).map(chip).join('') + (rest ? '<span class="pc more" title="' + esc(L.slice(k).map(id => P(id).n).join(', ')) + '">+' + rest + '</span>' : '');
+  f.title = L.length ? L.map(id => P(id).n).join(', ') : '';
+}
+function render(){
+  const ro = S.p === 'watch';
+  const pen = ro ? '' : '<button class="ib" data-a="toggle" aria-label="참여자 고르기" title="참여자 고르기" aria-expanded="' + S.open + '">' + PEN + '</button>';
+  const pop = S.open ? '<div class="pop" role="dialog" aria-label="참여자 고르기">'
+    + '<input type="search" class="pcm-search" id="cq" value="' + esc(S.q) + '" placeholder="이름, 소속, 직급으로 찾기" aria-label="참여자 찾기" autocomplete="off" spellcheck="false">'
+    + '<div class="acts" id="acts">' + actsHtml() + '</div><div class="pcm-box" id="box">' + boxHtml() + '</div></div>' : '';
+  document.getElementById('mb').innerHTML = '<div class="pcd-proj">가상 과제 알파' + (ro ? '<span class="ro">관심 과제</span>' : '') + '</div><h3 class="pcd-title">연동 시험 1차</h3>'
+    + '<dl class="grid"><dt>날짜</dt><dd>11월 19일 (수)</dd><dt>시간</dt><dd>14:00 ~ 17:00</dd><dt>장소</dt><dd>시험실 2</dd></dl>'
+    + '<div class="sh">참여자<span class="n" id="cnt">' + (S.ppl.length ? S.ppl.length + '명' : '') + '</span>' + pen + '</div>'
+    + '<div class="pf"><div class="ppl' + (ro ? '' : ' can') + (S.open ? ' open' : '') + '" id="field"' + (ro ? '' : ' data-a="toggle" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="' + S.open + '" aria-label="참여자 고르기"') + '>' + chipsHtml() + '</div>' + pop + '</div>'
+    + '<div class="sh">메모</div><div class="memo">채널 1~4 순서대로. 장비 담당 동행.</div><div class="sh">결과</div><div class="memo"></div>';
+  document.getElementById('mf').innerHTML = ro ? '<span class="sp"></span><button class="btn">닫기</button>' : '<span class="sp"></span><button class="btn">개인 일정에 등록</button><button class="btn primary">수정</button>';
+  document.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === S.p));
+  fitChips();
+}
+//  체크, 찾기 때는 칩, 수, 단추, 목록만 바꾼다(찾기 칸은 두어 한글 조합이 깨지지 않게)
+function upd(){
+  fitChips();
+  document.getElementById('cnt').textContent = S.ppl.length ? S.ppl.length + '명' : '';
+  const acts = document.getElementById('acts'), box = document.getElementById('box');
+  if(acts) acts.innerHTML = actsHtml();
+  if(box){ const st = box.scrollTop; box.innerHTML = boxHtml(); box.scrollTop = st; }
+}
+function openPop(){ S.open = true; S.q = ''; S.before = S.ppl.slice(); render(); document.getElementById('cq').focus(); }
+function closePop(){
+  if(!S.open) return;
+  const changed = S.before.slice().sort().join() !== S.ppl.slice().sort().join();
+  S.open = false; S.q = ''; render(); document.getElementById('field').focus();
+  if(changed) console.log('저장: 참여자', S.ppl.map(id => P(id).n).join(', '));   // 실제 앱: 닫을 때 한 번 보낸다
+}
+function setMany(on){ const ids = shown().filter(u => !on || !u.gone).map(u => u.id);   // 전체 선택은 나간 사람을 다시 넣지 않는다
+  S.ppl = on ? S.ppl.concat(ids.filter(id => !S.ppl.includes(id))) : S.ppl.filter(id => !ids.includes(id)); upd(); }
+
+document.addEventListener('mousedown', e => { if(S.open && e.target.closest && !e.target.closest('.pf') && !e.target.closest('[data-a="toggle"]')) closePop(); });
+document.addEventListener('click', e => {
+  const t = e.target;
+  const s = t.closest('[data-s]'); if(s){ S.ppl = s.dataset.s === 'some' ? [3,6] : s.dataset.s === 'many' ? [2,4,11,12,1,3,5,8,9] : s.dataset.s === 'gone' ? [3,13,6] : []; S.open = false; document.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', b === s)); render(); return; }
+  const p = t.closest('[data-p]'); if(p){ S.p = p.dataset.p; S.open = false; render(); return; }
+  const a = t.closest('[data-a]'); if(!a) return;
+  if(a.dataset.a === 'toggle') S.open ? closePop() : openPop();
+  else if(a.dataset.a === 'all'){ setMany(true); document.getElementById('cq').focus(); }
+  else if(a.dataset.a === 'none'){ setMany(false); document.getElementById('cq').focus(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if(!t.dataset.ck) return;
+  const id = +t.dataset.ck; S.ppl = t.checked ? S.ppl.concat(id) : S.ppl.filter(x => x !== id); upd();
+  document.querySelector('[data-ck="' + id + '"]').focus();
+});
+document.addEventListener('input', e => { if(e.target.id === 'cq'){ S.q = e.target.value; upd(); } });
+document.addEventListener('keydown', e => {
+  if(!S.open){ if(e.target.id === 'field' && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openPop(); } return; }
+  if(e.isComposing || e.keyCode === 229) return;
+  if(e.key === 'Escape'){ e.preventDefault(); closePop(); }
+});
+render();
+</script>
+</body>
+</html>

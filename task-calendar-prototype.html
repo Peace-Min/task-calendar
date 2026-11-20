@@ -2685,9 +2685,51 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
 .pcd-grid{display:grid;grid-template-columns:84px minmax(0,1fr);gap:7px 12px;font-size:var(--fs-body)}
 .pcd-grid dt{color:var(--muted);font-weight:600}
 .pcd-grid .none{color:var(--faint-text)}
-.pcd-memo-h{font-size:var(--fs-body);font-weight:700;margin:16px 0 6px;padding-bottom:5px;border-bottom:1px solid var(--line)}
-.pcd-memo{white-space:pre-wrap;line-height:1.65;font-size:var(--fs-emph);max-height:260px;overflow:auto}
-.pcd-memo.none{color:var(--faint-text)}
+/* 상세 창의 칸 셋(참여자, 메모, 결과, docs/PC-EVENT-INLINE.md 3장). 머리 줄은 높이 고정(31px): 연필과 [취소][저장]이 바뀌어도 줄이 그대로다 */
+.pcd-modal{position:relative}
+.pcd-sh{display:flex;align-items:center;gap:10px;height:31px;font-size:var(--fs-body);font-weight:700;margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.pcd-sh .meta{font-weight:400;font-size:var(--fs-meta);color:var(--faint-text);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcd-ib{margin-left:auto;width:26px;height:26px;display:inline-grid;place-items:center;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);cursor:pointer;padding:0;flex:none}
+.pcd-ib:hover,.pcd-ib[aria-expanded="true"]{background:var(--hover-bg);color:var(--text)}
+.pcd-ib[disabled]{opacity:.35;cursor:default;background:none}
+.pcd-ib .ic{width:15px;height:15px}
+.pcd-hb{margin-left:auto;height:26px;display:flex;gap:4px;align-self:center;flex:none}
+.pcd-hb .btn{height:26px;padding:0 10px}
+/* 보기와 고치기가 같은 상자(0px 규칙): 테두리 1px(보기는 투명), 안쪽 여백, 글꼴, 줄 높이가 같아 눌러도 글자, 칸 폭, 칸 높이, 아래 칸이 움직이지 않는다.
+   고칠 때는 테두리 색과 바깥 1px 그림자만 들어온다. 입력 칸은 글에 맞춰 늘고 준다(180px 뒤 칸 안 스크롤, pcDeFit) */
+.pcd-txt,.modal textarea.pcd-ed{display:block;width:calc(100% + 16px);margin:0 -8px;padding:3px 7px;border:1px solid transparent;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-emph);line-height:1.65;min-height:32px;max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--text);background:transparent}
+.pcd-txt.can{cursor:text}
+.pcd-txt.can:hover{background:var(--hover-bg)}
+.pcd-txt.can:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.modal textarea.pcd-ed{resize:none;background:var(--panel);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);outline:0}
+.modal textarea.pcd-ed:focus{outline:0;border-color:var(--accent)}
+/* 참여자 칸: 늘 한 줄(32px). 들어가는 만큼 칩, 남은 사람은 +n. 고르는 동안 사람이 늘어도 칸 높이가 그대로라 고르기 창과 아래 메모가 움직이지 않는다 */
+.pcd-ppl{display:flex;flex-wrap:nowrap;overflow:hidden;align-items:center;gap:4px;height:32px;width:calc(100% + 16px);margin:0 -8px;padding:3px 7px;border:1px solid transparent;border-radius:var(--r-sm)}
+.pcd-ppl.can{cursor:pointer}
+.pcd-ppl.can:hover{background:var(--hover-bg)}
+.pcd-ppl.can:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pcd-ppl.open{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--panel)}
+.pcd-ppl.off{opacity:.5;cursor:default;background:none}
+.pcd-pc{flex:none;display:inline-block;height:24px;line-height:24px;padding:0 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-2);font-size:var(--fs-body);white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.pcd-pc.gone{background:var(--dim-bg);color:var(--faint-text)}
+.pcd-pc.pcd-more{background:none;border:1px solid var(--line-2);color:var(--muted);max-width:none;line-height:22px}
+.pcd-measure{position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;display:flex;gap:4px;white-space:nowrap}
+/* 참여자 고르기 창: 참여자 명단 창(#pcMembersModal, .pcm-*)과 같은 목록에 줄 앞 체크와 [전체 선택] [전체 해제]만 더한다.
+   칸 바로 아래에 위로 덮어 연다(아래를 밀지 않는다). 창 본문이 스크롤되므로 창(.modal)에 붙여 자리를 잰다(pcPkPlace) */
+.pcd-pop{position:absolute;z-index:30;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:var(--shadow);display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px}
+.pcd-pop .pcm-box{flex:none;max-height:300px}
+.pcd-acts{display:flex;align-items:center;gap:2px;margin:0 -6px}
+.pcd-acts .lk{border:0;background:transparent;color:var(--accent-2);cursor:pointer;height:24px;padding:0 6px;border-radius:4px;font:inherit;font-size:var(--fs-body)}
+.pcd-acts .lk:hover{background:var(--hover-bg)}
+.pcd-acts .lk:disabled{color:var(--faint-text);cursor:default;background:transparent}
+.pcd-acts .cnt{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);padding-right:6px}
+.modal label.pcm-row{display:flex;margin:0;font-weight:400;color:var(--text);cursor:pointer}
+.pcm-row.pick:hover{background:var(--hover-bg)}
+.pcm-row.pick input{width:15px;height:15px;flex:none;margin:0;accent-color:var(--accent)}
+.pcm-row.pick .pcm-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcm-row.pick .pcm-title{flex:1 0 auto;padding-left:8px}
+.pcm-row.gone .pcm-nm,.pcm-row.gone .pcm-title{color:var(--faint-text)}
+.pcm-row.gone .pcm-nm{font-weight:400}
 .pcd-note{margin-top:14px;font-size:var(--fs-meta);color:var(--muted);background:var(--dim-bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;line-height:1.6}
 /* 등록과 수정 폼(한 화면) */
 .pcf-modal{width:min(520px,100%)}
@@ -3661,7 +3703,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <div class="loc-combo" data-pfx="qa"><input type="text" class="loc-in" id="qaLoc" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qaLocPop" maxlength="200" autocomplete="off" spellcheck="false" placeholder="고르거나 입력"><span class="loc-btns"><button type="button" class="loc-clr hidden" aria-label="장소 지우기" title="지우기">×</button><button type="button" class="loc-tog" tabindex="-1" aria-label="회의실 목록 열기" title="회의실 목록">▾</button></span><div class="loc-pop hidden" id="qaLocPop" role="listbox" aria-label="장소 추천"></div></div>
         </div>
         <label class="qa-chk pcf-full" id="qaPrioWrap"><input type="checkbox" id="qaPrio"> <svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" style="color:var(--star)"><path d="M12 3.5l2.5 5.3 5.8.6-4.3 3.9 1.2 5.7L12 16.6 6.8 19l1.2-5.7L3.7 9.4l5.8-.6z"/></svg> 중요</label>
-        <div class="pcf-f pcf-full" id="qaTodoNoteWrap"><label id="qaMemoLb" for="qaMemo">메모</label><textarea id="qaMemo" rows="3" placeholder="상세 내용, 진행 상황, 참고 사항"></textarea></div>
+        <div class="pcf-f pcf-full" id="qaTodoNoteWrap"><label id="qaMemoLb" for="qaMemo">메모</label><textarea id="qaMemo" rows="3"></textarea></div>
       </div>
       <div class="pcf-err" id="qaErr" role="alert"></div>
     </div>
@@ -5194,7 +5236,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   </div>
 </div>
 <div class="overlay hidden" id="pcFormModal">
-  <div class="modal qa-modal pcf-modal">
+  <div class="modal qa-modal pcf-modal" style="position:relative">
     <div class="qa-head"><h2 class="qa-edit-title" id="pcfHead">과제 일정 등록</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <div class="qa-body">
       <div id="pcfConflict"></div>
@@ -5218,7 +5260,14 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <div class="loc-combo" data-pfx="pcf"><input type="text" class="loc-in" id="pcfLoc" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pcfLocPop" maxlength="200" autocomplete="off" spellcheck="false" placeholder="고르거나 입력"><span class="loc-btns"><button type="button" class="loc-clr hidden" aria-label="장소 지우기" title="지우기">×</button><button type="button" class="loc-tog" tabindex="-1" aria-label="회의실 목록 열기" title="회의실 목록">▾</button></span><div class="loc-pop hidden" id="pcfLocPop" role="listbox" aria-label="장소 추천"></div></div>
         </div>
         <div class="pcf-f pcf-full"><span class="pcf-memo-lb"><label for="pcfMemo">메모</label><span class="pcf-count" id="pcfCount">0 / 8,000자</span></span>
-          <textarea id="pcfMemo" rows="3" maxlength="8000" placeholder="상세 내용, 준비물, 참고 사항"></textarea>
+          <textarea id="pcfMemo" rows="3" maxlength="8000"></textarea>
+        </div>
+        <div class="pcf-f pcf-full"><span class="pcf-memo-lb"><label for="pcfResult">결과</label><span class="pcf-count" id="pcfResCount">0 / 2,000자</span></span>
+          <textarea id="pcfResult" rows="2" maxlength="2000"></textarea>
+        </div>
+        <div class="pcf-f pcf-full pcf-ppl-f"><span id="pcfPplLb">참여자</span>
+          <div class="pcd-ppl" id="pcfPpl" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pcfPplLb"></div>
+          <input type="hidden" id="pcfPplIds" value="">
         </div>
       </div>
       <div class="pcf-err" id="pcfErr" role="alert"></div>
@@ -20285,6 +20334,7 @@ const ICON = {
   help:     svgIc('<circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.8 2.8 0 0 1 5.3 1c0 1.8-2.5 2.2-2.5 3.8"/><path d="M12 17.5v.5"/>'),
   user:     svgIc('<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5a7 7 0 0 1 14 0"/>'),   // 사용자 정보(상단바 👤)
   users:    svgIc('<circle cx="9" cy="8.5" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.4A6 6 0 0 1 21 20"/>'),   // 다른 사람 일정(상단바 👥 · K1)
+  pencil:   svgIc('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),   // 그 자리에서 고치기(과제 일정 상세 창의 메모, 결과, 참여자)
   palette:  svgIc('<path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-2 0-1.2-1-1.6-1-2.6a1.9 1.9 0 0 1 1.9-1.9H17a4 4 0 0 0 4-4C21 6.6 16.97 3 12 3z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="11.5" r="1.1" fill="currentColor" stroke="none"/>'),
   keyboard: svgIc('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7.5 14h9"/>'),
   clock:    svgIc('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 2"/>'),
@@ -21660,6 +21710,8 @@ function bind(){
       //  관리 창(ADMIN-WINDOW): Esc 로 창을 닫지 않는다. 허브나 거기 붙은 화면이 맨 위면 아무 일도 하지 않는다(창 닫기는 창 테두리의 ✕).
       //    안에서 뜬 확인 창과 편집 폼은 지금처럼 Esc 로 닫힌다(맨 위가 그것이다).
       if(ADMINWIN && _top && (_top.id === 'adminHub' || _top.classList.contains('docked'))){ ev.preventDefault(); return; }
+      //  과제 일정 상세 창과 등록, 수정 창: 참여자 고르기 창 닫기(저장)와 열린 글 칸 취소가 창 닫기보다 먼저다(docs/PC-EVENT-INLINE.md 6장)
+      if(_top && (_top.id === 'pcDetailModal' || _top.id === 'pcFormModal') && pcPeopleEscape(ev, _top.id)){ ev.preventDefault(); return; }
       //  ★ 맨 위가 「⚙ 관리」에 도킹된 창이면 관리 화면을 닫는다(H12 · closeOverlay 가 관리 화면으로 돌린다).
       //    안에서 뜬 확인창·편집 폼은 body 의 뒤쪽 형제라 openOverlays 의 맨 끝 = 그것부터 닫힌다.
       if(_top && _top.classList.contains('docked')){ ev.preventDefault(); closeOverlay(_top); return; }
@@ -25445,10 +25497,12 @@ function waInit(){
  *  ★ 2026-10-22 저녁 검토 반영(기획 §6.7): 달력에 보이는 과제는 체크로만 정한다(단독 보기 없음). 달력에서 무엇을 누르든 그날 일정 목록,
  *    목록의 줄은 상세 창이다(미리보기 없음). 개인 일정에 등록은 그때 내용을 찍은 사본이라 원본과 잇는 기록과 표시가 없다. */
 //  글자 상한. 호스트 ProjectCalendarDb.Limits 와 DDL 칸 폭이 같은 숫자다(tests/project-calendar-web.test.mjs 가 대조한다, 기획 §4.1).
-const PCAL_LIMITS = Object.freeze({ title: 200, location: 200, memo: 8000 });
-//  이 화면이 보내는 명령 열둘(기획 §5.4, 참여자 명단은 §6.9, 보기만 목록 넷은 docs/PC-WATCH.md, 과제 일정 검색은 docs/TOPBAR-NAV-SEARCH.md). pcReq 가 이 밖의 이름을 보내지 않는다.
+//  결과(result)는 구조 23(docs/PC-EVENT-INLINE.md)에서 더했다.
+const PCAL_LIMITS = Object.freeze({ title: 200, location: 200, memo: 8000, result: 2000 });
+//  이 화면이 보내는 명령 열셋(기획 §5.4, 참여자 명단은 §6.9, 보기만 목록 넷은 docs/PC-WATCH.md, 과제 일정 검색은 docs/TOPBAR-NAV-SEARCH.md,
+//  칸 하나 바로 고치기는 docs/PC-EVENT-INLINE.md). pcReq 가 이 밖의 이름을 보내지 않는다.
 const PCAL_CMDS = Object.freeze(['projectCalendarBootstrap', 'projectCalendarLoad', 'projectCalendarSave',
-  'projectCalendarDelete', 'projectCalendarChanges', 'projectCalendarCopy', 'projectCalendarMembers', 'projectCalendarSearch',
+  'projectCalendarDelete', 'projectCalendarChanges', 'projectCalendarCopy', 'projectCalendarMembers', 'projectCalendarSearch', 'projectCalendarPatch',
   'pcWatchList', 'pcWatchAdd', 'pcWatchRemove', 'pcWatchCatalog']);
 const PCAL = {
   user: null,           // 설정을 읽은 계정. 다른 계정이 들어오면 상태를 비운다
@@ -25467,6 +25521,11 @@ const PCAL = {
   detailOcc: '',        // 상세 창을 연 회차 날짜(반복 일정, 구조 20). 반복이 아니면 빈 글자
   rc: { group: 'project', proj: 'all', days: '7', kind: 'all', rows: [], cursor: null, more: false, busy: false, err: '', gen: 0 },
   mb: { uid: '', name: '', n: 0, hit: null, qhit: '', status: '', err: '', groups: [], total: 0, gen: 0 },   // 참여자 명단 창(기획 §6.9). 열 때마다 읽고 기억하지 않는다
+  //  상세 창 바로 고치기(docs/PC-EVENT-INLINE.md): 연 칸(field), 열 때의 값(base, 칸 단위 충돌의 expected), 초안(draft), 저장 중(busy), 변경 id(mut),
+  //  참여자 저장 중에 보일 사람(pending). 한 번에 한 칸만 연다. 상세 창을 열 때마다 비운다(창을 닫으면 쓰던 글은 버린다).
+  de: { uid: '', field: '', base: '', draft: '', busy: false, mut: '', pending: null },
+  pk: null,             // 참여자 고르기 창(상세 창과 등록, 수정 창이 같이 쓴다). 닫혀 있으면 null
+  roster: {},           // 과제별 참여자 명단(마지막으로 읽은 것). 칩을 명단 순서로 줄 세울 때만 쓴다. 고르기 창은 열 때마다 다시 읽는다
   resizeT: 0,
 };
 //  이 화면만 쓰는 단색 글리프(ICON 과 같은 svgIc). 메모 있음, 최근 변경, 목록 펼침.
@@ -25552,7 +25611,76 @@ function pcFromDto(e){
     createdAt: s(o.createdAt), updatedAt: s(o.updatedAt),
     //  반복(구조 20): weekly, monthly 아니면 null. 예외일은 실재 날짜 모양만, 겹친 것은 하나로.
     recurFreq: (o.recurFreq === 'weekly' || o.recurFreq === 'monthly') ? o.recurFreq : null,
-    recurExcept: [...new Set((Array.isArray(o.recurExcept) ? o.recurExcept : []).filter(x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort() };
+    recurExcept: [...new Set((Array.isArray(o.recurExcept) ? o.recurExcept : []).filter(x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort(),
+    //  결과와 참여자(구조 23). 참여자는 login_id 가 있는 사람만, 같은 사람은 하나로. inProject 가 false 면 과제에서 나간 사람(흐리게)
+    result: s(o.result), resultBy: s(o.resultBy), resultAt: s(o.resultAt), members: pcMembersFromDto(o.members) };
+}
+function pcMembersFromDto(a){
+  const s = x => (typeof x === 'string' ? x : ''), seen = new Set(), out = [];
+  for(const m of (Array.isArray(a) ? a : [])){
+    if(!m || typeof m.loginId !== 'string' || !m.loginId || seen.has(m.loginId)) continue;
+    seen.add(m.loginId);
+    out.push({ loginId: m.loginId, name: s(m.name), title: s(m.title), unitName: s(m.unitName), inProject: m.inProject !== false,
+      sort: (m.sort == null || !Number.isFinite(Number(m.sort))) ? null : Number(m.sort) });
+  }
+  return out;
+}
+//  참여자 명단 회신(projectCalendarMembers)의 묶음을 화면 모양으로. 명단 창, 고르기 창, 칩 순서가 같이 쓴다.
+function pcRosterFromDto(d){
+  const str = v => String(v == null ? '' : v), num = v => (v == null || !Number.isFinite(Number(v))) ? null : Number(v);
+  return (Array.isArray(d && d.groups) ? d.groups : []).map(x => ({ org: str(x && x.org),
+    users: (Array.isArray(x && x.users) ? x.users : []).map(u => ({ loginId: str(u && u.loginId), name: str(u && u.name), org: str(u && u.org),
+      title: str(u && u.title), me: !!(u && u.me === true), sort: num(u && u.sort) })) }));
+}
+//  명단에 나간 사람을 끼운다(순수 계산, docs/PC-EVENT-INLINE.md 3.6). groups: 명단 묶음(호스트 순서 그대로), extra: 이 일정의 참여자.
+//  명단에 없는 참여자만 gone 으로 원래 소속 묶음의 원래 자리에 넣는다. 원래 자리 = 그 묶음 안에서 (순서 값 없음은 뒤, 순서 값, 이름)으로
+//  처음 자기보다 뒤인 사람 앞(호스트 명단과 같은 정렬). 그 소속 묶음이 없으면 맨 끝에 묶음을 하나 만든다(소속을 모르면 "소속 없음").
+//  입력은 바꾸지 않는다. 사람마다 gone(명단 밖)이 붙는다.
+function pcRosterMerge(groups, extra){
+  const out = (Array.isArray(groups) ? groups : []).map(g => ({ org: g.org, users: g.users.map(u => Object.assign({}, u, { gone: false })) }));
+  const have = new Set();
+  out.forEach(g => g.users.forEach(u => have.add(u.loginId)));
+  const key = u => [u.sort == null ? 1 : 0, u.sort == null ? 0 : Number(u.sort), String(u.name || '')];
+  const later = (a, b) => { const x = key(a), y = key(b); for(let i = 0; i < 3; i++) if(x[i] !== y[i]) return x[i] > y[i]; return false; };
+  for(const m of (Array.isArray(extra) ? extra : [])){
+    if(!m || !m.loginId || have.has(m.loginId)) continue;
+    have.add(m.loginId);
+    const u = { loginId: m.loginId, name: m.name || '', title: m.title || '', org: m.unitName || '', sort: m.sort == null ? null : m.sort, me: false, gone: true };
+    let g = out.find(x => x.org === u.org);
+    if(!g){ g = { org: u.org, users: [] }; out.push(g); }
+    const i = g.users.findIndex(x => later(x, u));
+    if(i < 0) g.users.push(u); else g.users.splice(i, 0, u);
+  }
+  return out;
+}
+//  칩 순서 = 명단 순서(고른 순서가 아니다. 고를 때마다 앞 칩이 바뀌지 않게). 명단을 아직 읽지 않았으면 호스트 순서(소속 안 순서 값, 이름).
+function pcMemberSort(members, groups){
+  const ms = Array.isArray(members) ? members.slice() : [];
+  if(!groups) return ms;
+  const idx = new Map();
+  pcRosterMerge(groups, ms).forEach(g => g.users.forEach(u => { if(!idx.has(u.loginId)) idx.set(u.loginId, idx.size); }));
+  return ms.sort((a, b) => (idx.has(a.loginId) ? idx.get(a.loginId) : 1e9) - (idx.has(b.loginId) ? idx.get(b.loginId) : 1e9));
+}
+//  login_id 두 묶음이 같은 사람들인가(순서 무관).
+function pcSameIds(a, b){
+  const x = new Set(a || []), y = new Set(b || []);
+  if(x.size !== y.size) return false;
+  for(const k of x) if(!y.has(k)) return false;
+  return true;
+}
+//  참여자 칸에 칩이 몇 개 들어가나(순수 계산). ws: 칩 폭들, avail: 칸 안쪽 폭, moreW(n): "+n" 칩 폭, gap: 칩 사이(4px).
+//  다 들어가면 전부, 아니면 "+n" 자리를 남기고 앞에서부터 들어가는 만큼. 칸이 아직 배치되지 않았으면(폭 0) 전부.
+function pcChipsFit(ws, avail, moreW, gap){
+  const g = gap == null ? 4 : gap, n = ws.length;
+  if(!(avail > 0) || !n) return n;
+  if(ws.reduce((a, b) => a + b, 0) + g * (n - 1) <= avail) return n;
+  let k = 0, used = 0;
+  while(k < n){
+    const rest = n - (k + 1);
+    if(used + (k ? g : 0) + ws[k] + (rest ? g + moreW(rest) : 0) > avail) break;
+    used += (k ? g : 0) + ws[k]; k++;
+  }
+  return k;
 }
 //  반복 일정을 [from, to] 안의 회차로 펼친다(구조 20). 월간 막대, 주간 줄, 그날 목록, 상세가 이 함수 하나를 쓴다.
 //  규칙은 개인 expandOccurrences 그대로다(매주, 매월, 예외일 제외, 그날이 없는 달은 건너뜀). 끝, 횟수, 간격은 없다(간격 1, 끝 없음).
@@ -25574,11 +25702,15 @@ function pcRecurText(e){
   return e.recurFreq === 'weekly' ? '매주 ' + CAL_DOW[d.getDay()] + '요일' : '매월 ' + d.getDate() + '일';
 }
 //  폼 값 → 저장 요청의 event(호스트 ValidateFields 와 같은 모양). 제목과 장소는 앞뒤 공백만 걷는다. 시각이 없으면 null.
+//  결과는 메모와 같은 규칙(그대로 보낸다. 공백뿐이면 호스트가 없음으로 맞춘다). 참여자는 폼이 넘길 때만(login_id 배열, 구조 23).
 function pcEventPayload(v){
   const st = String(v.startTime || '').slice(0, 5), et = String(v.endTime || '').slice(0, 5);
-  return { title: String(v.title || '').trim(), startDate: String(v.startDate || ''), endDate: String(v.endDate || v.startDate || ''),
+  const o = { title: String(v.title || '').trim(), startDate: String(v.startDate || ''), endDate: String(v.endDate || v.startDate || ''),
     startTime: st || null, endTime: et || null, location: String(v.location || '').trim(), memo: String(v.memo == null ? '' : v.memo),
     recurFreq: (v.recurFreq === 'weekly' || v.recurFreq === 'monthly') ? v.recurFreq : null };
+  if(v.result != null) o.result = String(v.result);
+  if(Array.isArray(v.members)) o.members = v.members.filter(x => typeof x === 'string' && x);
+  return o;
 }
 //  저장 전 검사. 서버도 같은 규칙으로 다시 본다(넘으면 자르지 않고 거절). 돌려주는 값: { ok } 또는 { ok:false, field, msg }.
 function pcValidate(v, limits){
@@ -25598,6 +25730,7 @@ function pcValidate(v, limits){
   if(st && et <= st) return bad('et', '종료 시각이 시작 시각보다 늦어야 합니다.');
   if(pcLen(String(v.location || '').trim()) > L.location) return bad('loc', '장소는 ' + L.location + '자까지 쓸 수 있습니다.');
   if(pcLen(v.memo) > L.memo) return bad('memo', '메모는 ' + Number(L.memo).toLocaleString('ko-KR') + '자까지 쓸 수 있습니다.');
+  if(L.result && pcLen(v.result) > L.result) return bad('result', '결과는 ' + Number(L.result).toLocaleString('ko-KR') + '자까지 쓸 수 있습니다.');
   return { ok: true };
 }
 //  변경 이력 한 줄의 변경 전과 후(호스트 before_json, after_json 은 바뀐 칸만). create 는 후만, delete 는 전만 요약한다.
@@ -25615,6 +25748,8 @@ function pcDiffRows(action, before, after){
     if(o.startTime) put('시간', o.startTime + ' ~ ' + (o.endTime || ''));
     if(o.location) put('장소', String(o.location));
     if(o.memo) put('메모', String(o.memo), true);
+    if(o.result) put('결과', String(o.result), true);
+    if(Array.isArray(o.members) && o.members.length) put('참여자', o.members.join(', '));
     if(o.recurFreq) put('반복', PC_RECUR_NAME[o.recurFreq] || '');
     return rows;
   }
@@ -25634,6 +25769,9 @@ function pcDiffRows(action, before, after){
   }
   if(has('location')) rows.push({ label: '장소', b: val(b, 'location'), a: val(a, 'location'), memo: false });
   if(has('memo')) rows.push({ label: '메모', b: val(b, 'memo'), a: val(a, 'memo'), memo: true });
+  //  결과와 참여자(구조 23). 참여자는 이름 배열이다
+  if(has('result')) rows.push({ label: '결과', b: val(b, 'result'), a: val(a, 'result'), memo: true });
+  if(has('members')){ const nm = o => (Array.isArray(o.members) ? o.members.join(', ') : ''); rows.push({ label: '참여자', b: nm(b), a: nm(a), memo: false }); }
   if(has('recurFreq')) rows.push({ label: '반복', b: PC_RECUR_NAME[b.recurFreq] || '안 함', a: PC_RECUR_NAME[a.recurFreq] || '안 함', memo: false });
   return rows;
 }
@@ -26233,10 +26371,13 @@ function pcOpenDetail(uid, occ){
   pcClosePop(true);
   const e = pcEv(uid);
   if(!e) return;
+  if(PCAL.pk) pcPkClose(false);
   PCAL.detail = uid;
   PCAL.detailOcc = e.recurFreq ? (/^\d{4}-\d{2}-\d{2}$/.test(occ || '') ? occ : e.startDate) : '';
+  pcDeReset(uid);
   pcRenderDetail();
   openModal('#pcDetailModal');
+  pcDePaintChips();   // 창이 보인 뒤에야 칸 폭을 잴 수 있다(+n)
 }
 function pcRenderDetail(){
   const body = document.getElementById('pcDetailBody'), foot = document.getElementById('pcDetailFoot');
@@ -26247,6 +26388,10 @@ function pcRenderDetail(){
   const ro = !p.writable, watchOnly = p.mine === false;   // 관심 과제(내 과제가 아님): 닫기만
   const none = t => '<span class="none">' + t + '</span>';
   const o = pcDetailOcc(e);   // 반복 일정이면 연 회차의 날짜(구조 20)
+  //  다시 그리기 전에 열린 글 칸의 초안과 커서를 챙긴다(다른 사람 변경을 읽어 와 다시 그려도 쓰던 글을 잃지 않는다)
+  const D = PCAL.de, ta0 = document.getElementById('pcdEd');
+  let keep = null;
+  if(ta0 && D.field && D.field !== 'members'){ D.draft = ta0.value; keep = { focus: document.activeElement === ta0, s: ta0.selectionStart, en: ta0.selectionEnd, top: ta0.scrollTop }; }
   body.innerHTML = '<div class="pcd-proj"><span class="' + pcDotCls(p) + '" style="--c:' + p.color + '" aria-hidden="true"></span>' + esc(p.name) + (watchOnly ? '<span class="pc-ro" style="margin-left:0">관심 과제</span>' : ro ? '<span class="pc-ro" style="margin-left:0">숨긴 과제, 읽기 전용</span>' : '') + '</div>'
     + '<h3 class="pcd-title">' + esc(e.title) + '</h3>'
     + '<dl class="pcd-grid">'
@@ -26257,14 +26402,363 @@ function pcRenderDetail(){
     + '<dt>글쓴이</dt><dd>' + (e.createdBy ? esc(e.createdBy) : none('알 수 없음')) + '</dd>'
     + '<dt>마지막 수정</dt><dd>' + esc([e.updatedBy, pcAtText(e.updatedAt)].filter(Boolean).join(', ') || '알 수 없음') + '</dd>'
     + '</dl>'
-    + '<div class="pcd-memo-h">메모</div>'
-    + (e.memo ? '<div class="pcd-memo" tabindex="0">' + linkifyHtml(e.memo) + '</div>' : '<div class="pcd-memo none">메모 없음</div>');
+    + pcDePeopleSec(e, !ro)
+    + pcDeTextSec(e, 'memo', '메모', e.memo, '', !ro)
+    + pcDeTextSec(e, 'result', '결과', e.result, pcResultMeta(e), !ro);
+  const ta = document.getElementById('pcdEd');
+  if(ta){
+    ta.value = D.draft;   // 값은 DOM 으로 넣는다(textarea 글의 맨 앞 줄바꿈을 HTML 이 먹지 않게)
+    pcDeFit(ta);
+    if(keep){ if(keep.focus){ try{ ta.focus(); ta.setSelectionRange(keep.s, keep.en); }catch(_){} } ta.scrollTop = keep.top; }
+  }
+  pcDePaintChips();
+  if(PCAL.pk && PCAL.pk.ctx === 'detail') pcPkPlace();
   //  단추: 수정(쓸 수 있는 과제만), 개인 일정에 등록(늘, 누를 때마다 확인 창 없이 새 개인 일정), 삭제(쓸 수 있는 과제만).
   //  수정, 삭제 = writable(내 과제이고 숨기지 않음). 개인 일정에 등록 = mine(내 과제). 관심 과제는 [닫기]만(PC-WATCH §5.1).
   foot.innerHTML = (ro ? '' : '<button type="button" class="btn danger pc-w" data-act="delete">삭제</button>') + '<span class="spacer"></span>'
     + (p.mine === false ? '' : '<button type="button" class="btn pc-w" data-act="copy">' + ICON.copy + ' 개인 일정에 등록</button>')
     + (ro ? '' : '<button type="button" class="btn primary pc-w" data-act="edit">수정</button>')
     + (watchOnly ? '<button type="button" class="btn" data-close>닫기</button>' : '');
+}
+
+/* ── 상세 창 바로 고치기: 메모, 결과, 참여자(docs/PC-EVENT-INLINE.md) ────────────── */
+//  메모와 결과는 그 자리에서 고친다(보기와 고치기가 같은 상자, 0px 규칙). 머리의 연필이나 글을 누르면 열고, [저장](Ctrl+Enter)이 그 칸만 보낸다.
+//  참여자는 칸이나 연필을 누르면 칸 바로 아래에 고르기 창이 열리고, 닫을 때 열 때와 다르면 한 번 보낸다(projectCalendarPatch, 칸 단위 충돌).
+//  한 번에 한 칸만 연다. 쓰기 = 지금 [수정]을 누를 수 있는 사람(writable). 관심 과제, 숨긴 과제는 연필이 없고 몸도 눌리지 않는다.
+function pcDeReset(uid){ PCAL.de = { uid: uid || '', field: '', base: '', draft: '', busy: false, mut: '', pending: null }; }
+//  결과 머리의 메타 글: '적은 사람, M월 D일 HH:mm'(이 PC 시각). 결과가 비면 빈 글.
+function pcResultMeta(e){
+  if(!e || !e.result) return '';
+  const t = Date.parse(e.resultAt || ''), d = Number.isFinite(t) ? new Date(t) : null;
+  return [e.resultBy, d ? (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : ''].filter(Boolean).join(', ');
+}
+//  메모, 결과 칸 하나. 머리(칸 이름, 메타, 오른쪽 연필 또는 [취소][저장])와 몸(보기 글 또는 같은 자리의 입력 칸). 안내 글과 빈 상태 글은 두지 않는다.
+function pcDeTextSec(e, key, title, val, meta, can){
+  const D = PCAL.de, editing = D.field === key;
+  const other = (!!D.field && !editing) || (D.busy && !editing);   // 다른 칸이 열려 있거나 저장 중
+  let act = '';
+  if(can){
+    act = editing
+      ? '<span class="pcd-hb"><button type="button" class="btn sm" data-act="deCancel" title="취소 (Esc)">취소</button>'
+        + '<button type="button" class="btn sm primary" data-act="deSave" title="저장 (Ctrl+Enter)"' + (D.busy ? ' disabled' : '') + '>저장</button></span>'
+      : '<button type="button" class="pcd-ib" data-act="deOpen" data-k="' + key + '" title="' + title + ' 고치기" aria-label="' + title + ' 고치기"' + (other ? ' disabled' : '') + '>' + ICON.pencil + '</button>';
+  }
+  const max = key === 'memo' ? PCAL_LIMITS.memo : PCAL_LIMITS.result;
+  const html = val ? linkifyHtml(val) : '';
+  const body = editing
+    ? '<textarea class="pcd-ed" id="pcdEd" rows="1" maxlength="' + max + '" aria-label="' + title + '" spellcheck="false"></textarea>'
+    : (can && !other
+      ? '<div class="pcd-txt can" data-act="deOpen" data-k="' + key + '" tabindex="0" role="button" aria-label="' + title + ' 고치기">' + html + '</div>'
+      : '<div class="pcd-txt"' + (val ? ' tabindex="0"' : '') + '>' + html + '</div>');
+  return '<div class="pcd-sec" data-sec="' + key + '"><div class="pcd-sh">' + title + (meta ? '<span class="meta">' + esc(meta) + '</span>' : '') + act + '</div>' + body + '</div>';
+}
+//  참여자 칸. 몸은 이름 칩만(늘 한 줄, 넘치면 +n, pcChipsPaint 가 채운다). 머리에 사람 수(0명이면 없음).
+function pcDePeopleSec(e, can){
+  const D = PCAL.de, open = !!(PCAL.pk && PCAL.pk.ctx === 'detail');
+  const other = (!!D.field && D.field !== 'members') || D.busy;
+  const n = pcDePeopleList(e).length;
+  const act = can ? '<button type="button" class="pcd-ib" data-act="deOpen" data-k="members" title="참여자 고르기" aria-label="참여자 고르기" aria-haspopup="dialog" aria-expanded="' + open + '"' + (other ? ' disabled' : '') + '>' + ICON.pencil + '</button>' : '';
+  const live = can && !other;
+  const attrs = live ? ' class="pcd-ppl can' + (open ? ' open' : '') + '" data-act="deOpen" data-k="members" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="' + open + '" aria-label="참여자 고르기"'
+    : ' class="pcd-ppl"';
+  return '<div class="pcd-sec" data-sec="members"><div class="pcd-sh">참여자<span class="meta" id="pcdPplN">' + (n ? n + '명' : '') + '</span>' + act + '</div><div' + attrs + ' id="pcdPpl"></div></div>';
+}
+//  지금 칸에 보일 사람: 고르는 중이면 고른 사람, 참여자 저장 중이면 보낸 사람, 아니면 일정의 참여자(명단 순서).
+function pcDePeopleList(e){
+  if(PCAL.pk && PCAL.pk.ctx === 'detail') return pcPkChosen(PCAL.pk);
+  if(PCAL.de.pending) return PCAL.de.pending;
+  return pcMemberSort(e ? e.members : [], e ? PCAL.roster[e.projectUid] : null);
+}
+function pcDePaintChips(){
+  const e = pcEv(PCAL.detail), el = document.getElementById('pcdPpl');
+  if(!e || !el) return;
+  const list = pcDePeopleList(e);
+  pcChipsPaint(el, list);
+  const n = document.getElementById('pcdPplN'); if(n) n.textContent = list.length ? list.length + '명' : '';
+}
+//  칩 한 개. 과제에서 나간 사람은 문구 없이 흐린 칩(D6). 마우스를 올리면 이름과 직급.
+function pcChipHtml(m){ return '<span class="pcd-pc' + (m.inProject === false ? ' gone' : '') + '" title="' + esc(m.name + (m.title ? ' ' + m.title : '')) + '">' + esc(m.name) + '</span>'; }
+//  칸을 늘 한 줄로 채운다: 들어가는 만큼 칩, 남은 사람은 +n(마우스를 올리면 남은 이름). 칸에 마우스를 올리면 전체 이름.
+function pcChipsPaint(el, list){
+  if(!el) return;
+  const chips = list.map(pcChipHtml);
+  let k = list.length;
+  const cs = window.getComputedStyle(el);
+  const avail = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  if(list.length && avail > 0 && el.parentNode){
+    const m = document.createElement('div'); m.className = 'pcd-measure'; el.parentNode.appendChild(m);
+    m.innerHTML = chips.join('');
+    //  폭은 offsetWidth(배치 폭)로 잰다. getBoundingClientRect 는 창이 열리는 애니메이션(mdIn, scale .97)의 축소가 들어가
+    //  칩이 실제보다 좁게 재지고, 칩이 하나 더 들어가 끝의 +n 이 잘린다(2026-11-20 실위젯 QA). 반올림 몫으로 1px 남긴다.
+    const ws = [...m.children].map(c => c.offsetWidth + 1);
+    k = pcChipsFit(ws, avail, n => { m.innerHTML = '<span class="pcd-pc pcd-more">+' + n + '</span>'; return m.firstChild.offsetWidth + 1; });
+    m.remove();
+  }
+  const rest = list.length - k;
+  el.innerHTML = chips.slice(0, k).join('') + (rest ? '<span class="pcd-pc pcd-more" title="' + esc(list.slice(k).map(x => x.name).join(', ')) + '">+' + rest + '</span>' : '');
+  el.title = list.map(x => x.name).join(', ');
+}
+//  입력 칸 높이는 글에 맞춰 늘고 준다(보기 상태와 같은 높이에서 시작, 180px 뒤 칸 안 스크롤은 CSS max-height).
+//  앱의 공용 taGrow 를 쓴다(부모 높이 잠금으로 스크롤이 튀지 않는다, docs/SCROLL-STABILITY.md). 2 는 위아래 테두리.
+function pcDeFit(ta){ taGrow(ta, 2); }
+//  칸 열기. 참여자는 고르기 창(이미 열려 있으면 닫기, 연필을 다시 누름).
+function pcDeOpen(key){
+  const e = pcEv(PCAL.detail); if(!e) return;
+  const p = pcProj(e.projectUid); if(!p || !p.writable) return;
+  const D = PCAL.de;
+  if(key === 'members'){
+    if(PCAL.pk && PCAL.pk.ctx === 'detail'){ pcPkClose(true); return; }
+    if(D.field || D.busy || guardEdit()) return;
+    pcPkOpen('detail');
+    return;
+  }
+  if(D.field || D.busy || PCAL.pk || guardEdit()) return;
+  D.field = key; D.base = key === 'memo' ? e.memo : e.result; D.draft = D.base; D.mut = '';
+  pcRenderDetail();
+  const ta = document.getElementById('pcdEd');
+  if(ta){ try{ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }catch(_){} }
+}
+//  글 칸 닫기(취소와 저장 뒤). 고친 글은 버린다. 확인 창 없음. 초점은 그 칸의 연필로.
+function pcDeClose(){
+  const D = PCAL.de, k = D.field;
+  if(!k || k === 'members') return;
+  D.field = ''; D.draft = ''; D.base = ''; D.mut = '';
+  pcRenderDetail();
+  const b = document.querySelector('#pcDetailBody [data-act="deOpen"][data-k="' + k + '"].pcd-ib'); if(b) try{ b.focus(); }catch(_){}
+}
+//  글 칸 저장: 그 칸만 보낸다. 값이 그대로면 보내지 않고 닫는다. 실패하면 칸을 연 채 둔다(글 보존).
+async function pcDeSave(){
+  const D = PCAL.de;
+  if(!D.field || D.field === 'members' || D.busy) return;
+  if(guardEdit()) return;
+  const e = pcEv(D.uid); if(!e) return;
+  const ta = document.getElementById('pcdEd'); if(ta) D.draft = ta.value;
+  const field = D.field;
+  const val = (field === 'result' && !D.draft.trim()) ? '' : D.draft;   // 결과가 공백뿐이면 없음(호스트도 같게 맞춘다)
+  if(val === D.base){ pcDeClose(); return; }
+  const max = field === 'memo' ? PCAL_LIMITS.memo : PCAL_LIMITS.result;
+  if(pcLen(val) > max){ toast((field === 'memo' ? '메모는 ' : '결과는 ') + max.toLocaleString('ko-KR') + '자까지 쓸 수 있습니다.', 'warn'); return; }
+  D.busy = true;
+  const sb = document.querySelector('#pcDetailBody [data-act="deSave"]'); if(sb) sb.disabled = true;
+  const r = await pcPatch(e, field, D.base, val);
+  if(PCAL.de !== D) return;   // 그사이 상세 창을 다시 열었다
+  D.busy = false;
+  if(r.ok){
+    pcApplyEvent((r.data || {}).event);
+    pcDeClose();
+    if(pcOn()) pcRender();   // 달력의 메모 표시(첫 줄, 메모 있음)
+    return;
+  }
+  pcDeFail(r, D);
+  pcRenderDetail();
+}
+//  칸 하나 고치기 요청(projectCalendarPatch). 같은 칸의 다시 누름(연결 실패 뒤)은 같은 변경 id 라 서버가 한 번만 남긴다.
+async function pcPatch(e, field, expected, value){
+  const D = PCAL.de;
+  if(!D.mut) D.mut = pcUuid();
+  const ov = document.getElementById('pcDetailModal');
+  if(ov) ov.dataset.busy = '1';   // 보내는 동안 창을 붙든다(삭제, 개인 일정에 등록과 같다)
+  const r = await pcReq('projectCalendarPatch', { projectUid: e.projectUid, eventUid: e.eventUid, field, expected, value, mutationUid: D.mut }, 30000);
+  if(ov) delete ov.dataset.busy;
+  const k = r.ok ? '' : r.error.kind;
+  if(r.ok || k === 'conflict' || k === 'invalid' || k === 'forbidden' || k === 'gate') D.mut = '';
+  return r;
+}
+//  회신의 일정으로 화면 목록의 그 일정을 바꾼다. 지워졌으면 목록에서 뺀다.
+function pcApplyEvent(dto){
+  if(!dto) return null;
+  const n = pcFromDto(dto);
+  if(!n.eventUid) return null;
+  const i = PCAL.events.findIndex(x => x.eventUid === n.eventUid);
+  if(n.deleted){ if(i >= 0) PCAL.events.splice(i, 1); return n; }
+  if(i >= 0) PCAL.events[i] = n;
+  return n;
+}
+//  실패 알림(지금 상세 창처럼 알림 띠). 충돌이면 최신 값을 받아 두고 열 때의 값(base)을 그것으로 바꾼다: 내 글은 그대로 두고,
+//  다시 [저장]하면 최신 위에 내 글로 저장된다(수정 창의 "내 입력 유지" 와 같은 뜻). 지워졌으면 칸을 닫는다.
+function pcDeFail(r, D){
+  const k = r.error.kind;
+  if(k === 'gate') return;
+  toast((k === 'conflict' ? '' : '저장하지 못했습니다. ') + pcErrText(r.error), k === 'conflict' ? 'warn' : 'error');
+  if(k !== 'conflict') return;
+  const L = (r.data && r.data.latest) ? pcApplyEvent(r.data.latest) : null;
+  if(!L || L.deleted){ if(!L) PCAL.events = PCAL.events.filter(x => x.eventUid !== D.uid); D.field = ''; D.draft = ''; return; }
+  if(D.field === 'memo') D.base = L.memo; else if(D.field === 'result') D.base = L.result;
+}
+
+/* ── 참여자 고르기 창(docs/PC-EVENT-INLINE.md 3.5): 상세 창의 참여자 칸과 등록, 수정 창의 참여자 칸이 같이 쓴다 ──────── */
+//  참여자 명단 창(#pcMembersModal)과 같은 목록(pcmListHtml)에 줄 앞 체크와 [전체 선택] [전체 해제]만 더한다. 명단은 열 때마다 읽는다.
+//  목록 = 과제 참여자 명단 ∪ 열 때의 참여자(명단에 없는 사람은 흐리게, 열려 있는 동안은 풀어도 줄이 남는다).
+//  닫기: Esc, 바깥 누르기, 연필(칸) 다시 누르기. 상세 창이면 열 때와 다를 때 한 번 저장, 등록과 수정 창이면 폼 값만 바꾼다.
+function pcPkAnchor(ctx){ return document.getElementById(ctx === 'form' ? 'pcfPpl' : 'pcdPpl'); }
+function pcPkOpen(ctx){
+  let projectUid = '', cur = [];
+  if(ctx === 'detail'){ const e = pcEv(PCAL.detail); if(!e) return; projectUid = e.projectUid; cur = e.members; }
+  else { const F = PCAL.form; projectUid = pcFormProj(); if(!F || !projectUid) return; cur = F.members || []; }
+  const extra = pcMemberSort(cur, PCAL.roster[projectUid]);
+  const before = extra.map(m => m.loginId);
+  PCAL.pk = { ctx, projectUid, uid: ctx === 'detail' ? PCAL.detail : '', status: 'loading', err: '', gen: 0, groups: [], extra, before, sel: before.slice(), q: '' };
+  if(ctx === 'detail'){ PCAL.de.field = 'members'; PCAL.de.mut = ''; pcRenderDetail(); } else pcFormPplPaint();
+  pcPkMount();
+  const q = document.getElementById('pcPkQ'); if(q) try{ q.focus(); }catch(_){}
+  pcPkLoad();
+}
+async function pcPkLoad(){
+  const K = PCAL.pk; if(!K) return;
+  const g = ++K.gen;
+  K.status = 'loading'; K.err = ''; pcPkUpd();
+  const r = await pcReq('projectCalendarMembers', { projectUid: K.projectUid }, 15000);
+  if(PCAL.pk !== K || g !== K.gen) return;
+  if(!r.ok){ K.status = 'error'; K.err = pcErrText(r.error); pcPkUpd(); return; }
+  const groups = pcRosterFromDto(r.data);
+  PCAL.roster[K.projectUid] = groups;
+  K.groups = pcRosterMerge(groups, K.extra);
+  K.status = 'ok';
+  pcPkUpd(); pcPkPlace();
+}
+//  고른 사람(명단 순서). 명단을 읽기 전에는 열 때의 참여자 그대로.
+function pcPkChosen(K){
+  const sel = new Set(K.sel);
+  if(K.status !== 'ok') return K.extra.filter(m => sel.has(m.loginId));
+  const out = [];
+  K.groups.forEach(g => g.users.forEach(u => { if(sel.has(u.loginId)) out.push({ loginId: u.loginId, name: u.name, title: u.title, unitName: u.org, inProject: !u.gone, sort: u.sort }); }));
+  return out;
+}
+//  지금 보이는 사람(찾기 칸으로 걸러진). [전체 선택] [전체 해제]가 이 사람들에게만 걸린다.
+function pcPkVisible(K){
+  const q = K.q.trim().toLowerCase(), out = [];
+  K.groups.forEach(g => g.users.forEach(u => { if(!q || [u.name, u.org, u.title].some(t => String(t || '').toLowerCase().indexOf(q) >= 0)) out.push(u); }));
+  return out;
+}
+function pcPkActsHtml(K){
+  const ok = K.status === 'ok', sel = new Set(K.sel), vis = ok ? pcPkVisible(K) : [];
+  const canAll = vis.some(u => !u.gone && !sel.has(u.loginId)), canNone = vis.some(u => sel.has(u.loginId));
+  return '<button type="button" class="lk" data-act="pkAll"' + (canAll ? '' : ' disabled') + '>전체 선택</button>'
+    + '<button type="button" class="lk" data-act="pkNone"' + (canNone ? '' : ' disabled') + '>전체 해제</button>'
+    + '<span class="cnt">' + K.sel.length + '명 고름</span>';
+}
+function pcPkListHtml(K){
+  if(K.status === 'loading') return '<p class="pcm-note">명단을 읽는 중입니다.</p>';
+  if(K.status === 'error') return '<div class="pcm-note pcm-err" role="alert"><div>' + esc('명단을 읽지 못했습니다. ' + (K.err || '잠시 뒤 다시 시도하세요.')) + '</div>'
+    + '<button type="button" class="btn sm" data-act="pkRetry">다시 시도</button></div>';
+  const r = pcmListHtml(K.groups, { q: K.q, pick: new Set(K.sel) });
+  return r.shown ? r.html : '<p class="pcm-note">' + (K.q.trim() ? '찾는 사람이 없습니다.' : '참여자가 없습니다.') + '</p>';
+}
+//  창을 만들어 그 창(.modal)에 붙인다. 창 본문은 스크롤되므로 본문이 아니라 창에 붙여 칸 아래 자리를 잰다(pcPkPlace).
+function pcPkMount(){
+  const K = PCAL.pk; if(!K) return;
+  const host = document.querySelector(K.ctx === 'form' ? '#pcFormModal .pcf-modal' : '#pcDetailModal .pcd-modal');
+  if(!host) return;
+  let pop = document.getElementById('pcPk');
+  if(!pop){
+    pop = document.createElement('div');
+    pop.id = 'pcPk'; pop.className = 'pcd-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '참여자 고르기');
+    pop.innerHTML = '<input type="search" class="pcm-search" id="pcPkQ" placeholder="이름, 소속, 직급으로 찾기" aria-label="참여자 찾기" autocomplete="off" spellcheck="false">'
+      + '<div class="pcd-acts" id="pcPkActs"></div><div class="pcm-box" id="pcPkBox" aria-live="polite"></div>';
+    pcPkBind(pop);
+  }
+  if(pop.parentNode !== host) host.appendChild(pop);
+  pcPkUpd(); pcPkPlace();
+}
+//  체크, 찾기 때는 칩, 수, 단추, 목록만 바꾼다(찾기 칸은 두어 한글 조합이 깨지지 않게).
+function pcPkUpd(){
+  const K = PCAL.pk; if(!K) return;
+  const acts = document.getElementById('pcPkActs'), box = document.getElementById('pcPkBox');
+  if(box){ const st = box.scrollTop; box.innerHTML = pcPkListHtml(K); box.scrollTop = st; }
+  if(acts) acts.innerHTML = pcPkActsHtml(K);
+  if(K.ctx === 'detail') pcDePaintChips(); else pcFormPplPaint();
+}
+//  칸 바로 아래(아래 자리가 모자라면 위)에 칸과 같은 폭으로. 위로 열면 아래 끝을 칸 위에 붙인다(목록이 줄어도 칸에서 떨어지지 않게).
+function pcPkPlace(){
+  const K = PCAL.pk, pop = document.getElementById('pcPk'), anc = K && pcPkAnchor(K.ctx);
+  if(!pop || !anc || !pop.parentNode) return;
+  const hr = pop.parentNode.getBoundingClientRect(), ar = anc.getBoundingClientRect();
+  pop.style.left = (ar.left - hr.left - 1) + 'px';
+  if(ar.width > 0) pop.style.width = (ar.width + 2) + 'px';
+  const ph = pop.offsetHeight, below = (window.innerHeight || 0) - ar.bottom - 6;
+  const up = ph > 0 && below < ph + 8 && ar.top - 6 > below;
+  if(up){ pop.style.top = 'auto'; pop.style.bottom = (hr.bottom - ar.top + 6) + 'px'; }
+  else { pop.style.bottom = 'auto'; pop.style.top = (ar.bottom - hr.top + 6) + 'px'; }
+}
+function pcPkBind(pop){
+  pop.addEventListener('input', ev => { const K = PCAL.pk; if(K && ev.target.id === 'pcPkQ'){ K.q = ev.target.value; pcPkUpd(); } });
+  pop.addEventListener('change', ev => {
+    const K = PCAL.pk, id = ev.target.dataset && ev.target.dataset.pk;
+    if(!K || !id) return;
+    K.sel = ev.target.checked ? (K.sel.indexOf(id) < 0 ? K.sel.concat(id) : K.sel) : K.sel.filter(x => x !== id);
+    pcPkUpd();
+    const again = [...document.querySelectorAll('#pcPkBox input[data-pk]')].find(x => x.dataset.pk === id); if(again) try{ again.focus(); }catch(_){}
+  });
+  pop.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-act]'), K = PCAL.pk; if(!a || !K || a.disabled) return;
+    if(a.dataset.act === 'pkRetry'){ pcPkLoad(); }
+    else if(a.dataset.act === 'pkAll' || a.dataset.act === 'pkNone'){
+      const on = a.dataset.act === 'pkAll', vis = pcPkVisible(K);
+      //  전체 선택은 나간 사람(gone)을 다시 넣지 않는다
+      const ids = vis.filter(u => !on || !u.gone).map(u => u.loginId);
+      K.sel = on ? K.sel.concat(ids.filter(x => K.sel.indexOf(x) < 0)) : K.sel.filter(x => ids.indexOf(x) < 0);
+      pcPkUpd();
+    }
+    const q = document.getElementById('pcPkQ'); if(q && a.dataset.act !== 'pkRetry') try{ q.focus(); }catch(_){}
+  });
+  //  한글 조합 중의 키는 처리하지 않는다(Enter, 화살표는 조합 끝내기용). Esc 는 전역 Esc 가 pcPeopleEscape 로 닫는다.
+  pop.addEventListener('keydown', ev => { if(ev.isComposing || ev.keyCode === 229) ev.stopPropagation(); });
+}
+//  닫기. save 가 false 면 저장하지 않고 닫는다(과제를 바꾸었거나 상세 창을 다시 열었다).
+async function pcPkClose(save){
+  const K = PCAL.pk; if(!K) return;
+  PCAL.pk = null;
+  const pop = document.getElementById('pcPk'); if(pop) pop.remove();
+  const changed = !pcSameIds(K.before, K.sel);
+  const refocus = () => { const f = pcPkAnchor(K.ctx); if(f) try{ f.focus(); }catch(_){} };
+  if(K.ctx === 'form'){
+    const F = PCAL.form;
+    if(F && save !== false && changed) F.members = pcPkChosen(K);
+    pcFormPplPaint(); refocus();
+    return;
+  }
+  const D = PCAL.de;
+  if(D.field === 'members') D.field = '';
+  const e = pcEv(K.uid);
+  if(save === false || !changed || !e || PCAL.detail !== K.uid){ pcRenderDetail(); refocus(); return; }
+  const want = pcPkChosen(K);
+  D.busy = true; D.pending = want;
+  pcRenderDetail(); refocus();
+  const r = await pcPatch(e, 'members', K.before, want.map(m => m.loginId));
+  if(PCAL.de !== D) return;
+  D.busy = false; D.pending = null;
+  if(r.ok) pcApplyEvent((r.data || {}).event);
+  else pcDeFail(r, D);   // 실패면 칩은 열 때(또는 받은 최신) 상태로 돌아간다
+  const had = document.activeElement && document.activeElement.id === 'pcdPpl';
+  pcRenderDetail();
+  if(had) refocus();
+}
+//  전역 Esc 의 순서(상세 창과 등록, 수정 창이 맨 위일 때): 고르기 창이 열려 있으면 닫기(저장)가 먼저, 상세 창의 글 칸이 열려 있으면 그 칸 취소,
+//  그다음이 창 닫기(전역 처리). 한글 조합 중의 Esc 는 조합 취소라 칸을 닫지 않는다(창도 닫지 않는다). 처리했으면 true.
+function pcPeopleEscape(ev, topId){
+  const composing = !!(ev && (ev.isComposing || ev.keyCode === 229));
+  if(PCAL.pk){ if(!composing) pcPkClose(true); return true; }
+  const D = PCAL.de;
+  if(topId === 'pcDetailModal' && D.field && D.field !== 'members'){ if(!composing && !D.busy) pcDeClose(); return true; }
+  return false;
+}
+//  등록, 수정 창의 참여자 칸(D7): 과제를 고르기 전에는 흐리게, 과제를 바꾸면 비운다. 칩은 상세 창과 같은 모양.
+function pcFormProj(){
+  const F = PCAL.form; if(!F) return '';
+  if(F.mode === 'edit') return F.projectUid;
+  const s = document.getElementById('pcfProj'); return s ? s.value : '';
+}
+function pcFormPplPaint(){
+  const el = document.getElementById('pcfPpl'), F = PCAL.form; if(!el) return;
+  const pu = pcFormProj(), on = !!(F && pu), open = !!(PCAL.pk && PCAL.pk.ctx === 'form');
+  el.className = 'pcd-ppl' + (on ? ' can' : ' off') + (open ? ' open' : '');
+  el.tabIndex = on ? 0 : -1;
+  el.setAttribute('aria-disabled', String(!on));
+  el.setAttribute('aria-expanded', String(open));
+  pcChipsPaint(el, open ? pcPkChosen(PCAL.pk) : (F ? pcMemberSort(F.members, PCAL.roster[pu]) : []));
+  //  창 닫기 확인(formSnapshot 은 input 값만 본다)이 참여자 변경도 잡게 고른 사람을 숨은 칸에 적는다. 순서와 무관하게 같은 값이 되게 정렬한다
+  const ids = document.getElementById('pcfPplIds');
+  if(ids) ids.value = F ? (F.members || []).map(m => m.loginId).sort().join(',') : '';
 }
 
 //  상세 창이 보이는 회차: 반복 일정이면 연 회차 날짜와 같은 길이, 아니면 일정 그대로.
@@ -26283,8 +26777,9 @@ function pcOpenForm(opt){
   if(e){ const p = pcProj(e.projectUid); if(!p || !p.writable){ toast(pcRoMsg(p), 'warn'); return; } }
   else if(!pcCanNew()){ toast('일정을 등록할 수 있는 과제가 없습니다. 종료된 과제는 읽기 전용입니다.', 'warn'); return; }
   if(guardEdit()) return;
+  if(PCAL.pk) pcPkClose(false);
   const F = PCAL.form = { mode: e ? 'edit' : 'new', uid: e ? e.eventUid : pcUuid(), projectUid: e ? e.projectUid : '',
-    expected: e ? e.rowVersion : null, mutationUid: pcUuid(), conflict: '', latest: null, busy: false };
+    expected: e ? e.rowVersion : null, mutationUid: pcUuid(), conflict: '', latest: null, busy: false, members: e ? (e.members || []).slice() : [] };
   const $id = id => document.getElementById(id);
   $id('pcfHead').textContent = F.mode === 'edit' ? '과제 일정 수정' : '과제 일정 등록';
   const sel = $id('pcfProj');
@@ -26303,13 +26798,14 @@ function pcOpenForm(opt){
     $id('pcfProjHint').textContent = want ? '' : '저장할 과제를 고르세요. 종료된 과제는 목록에 없습니다.';
   }
   const d0 = o.date || PCAL.anchor || todayYmd();
-  pcFormFill(e || { title: '', startDate: d0, endDate: d0, startTime: null, endTime: null, location: '', memo: '', recurFreq: null }, !e);
+  pcFormFill(e || { title: '', startDate: d0, endDate: d0, startTime: null, endTime: null, location: '', memo: '', result: '', members: [], recurFreq: null }, !e);
   $id('pcfErr').textContent = '';
   pcFormBusy(false);
   pcRenderConflict();
   const ov = $id('pcFormModal');
   ov.__openSnap = formSnapshot(ov);
   openModal(ov);
+  pcFormPplPaint();   // 창이 보인 뒤에야 칸 폭을 잴 수 있다(+n)
   setTimeout(() => { const t = (!sel.disabled && !sel.value) ? sel : $id('pcfTitle'); try{ t.focus(); }catch(_){} }, 40);
 }
 function pcFormFill(e, isNew){
@@ -26325,6 +26821,9 @@ function pcFormFill(e, isNew){
   pcfEndDirty = !!e.endTime;
   locSet('pcf', e.location || '');
   $id('pcfMemo').value = e.memo || '';
+  $id('pcfResult').value = e.result || '';
+  if(PCAL.form) PCAL.form.members = (e.members || []).slice();   // 최신 내용 확인(pcConflictLatest)도 이 길로 참여자를 바꾼다
+  pcFormPplPaint();
   $id('pcfRecur').value = (e.recurFreq === 'weekly' || e.recurFreq === 'monthly') ? e.recurFreq : '';   // 수정은 반복 전체(PC-RECUR §2 2번)
   pcFormSync();
 }
@@ -26334,6 +26833,7 @@ function pcFormRead(){
   const allDay = $id('pcfAllDay').checked;   // 종일이면 시각을 비운다(날짜만 있는 일정). 칸의 00:00, 24:00 은 표시일 뿐
   return { projectUid: F.mode === 'edit' ? F.projectUid : $id('pcfProj').value, title: $id('pcfTitle').value, startDate: $id('pcfStart').value, endDate: $id('pcfEnd').value,
     startTime: allDay ? '' : $id('pcfST').value, endTime: allDay ? '' : $id('pcfET').value, location: locRead('pcf'), memo: $id('pcfMemo').value,
+    result: $id('pcfResult').value, members: (F.members || []).map(m => m.loginId),
     recurFreq: $id('pcfRecur').value || null };
 }
 //  종료 시각 자동 채움(개인 폼 qaAutoEnd, qaEndChanged 와 같은 규칙). 종료를 직접 바꾸기 전까지 시작 + 1시간.
@@ -26384,6 +26884,8 @@ function pcFormSync(){
   if(bad){ er.textContent = PCF_RANGE_ERR; } else if(er.textContent === PCF_RANGE_ERR) er.textContent = '';
   pcAllDayShow(ad.checked);
   $id('pcfCount').textContent = pcLen($id('pcfMemo').value).toLocaleString('ko-KR') + ' / ' + PCAL_LIMITS.memo.toLocaleString('ko-KR') + '자';
+  const rc = $id('pcfResCount'), rv = $id('pcfResult');
+  if(rc && rv) rc.textContent = pcLen(rv.value).toLocaleString('ko-KR') + ' / ' + PCAL_LIMITS.result.toLocaleString('ko-KR') + '자';
 }
 function pcFormBusy(on){
   const b = document.getElementById('pcfSave'), ov = document.getElementById('pcFormModal');
@@ -26392,7 +26894,7 @@ function pcFormBusy(on){
 }
 function pcFormErr(msg, field){
   const el = document.getElementById('pcfErr'); if(el) el.textContent = msg || '';
-  const map = { proj: 'pcfProj', title: 'pcfTitle', start: 'pcfStart', end: 'pcfEnd', st: 'pcfST', et: 'pcfET', loc: 'pcfLoc', memo: 'pcfMemo' };
+  const map = { proj: 'pcfProj', title: 'pcfTitle', start: 'pcfStart', end: 'pcfEnd', st: 'pcfST', et: 'pcfET', loc: 'pcfLoc', memo: 'pcfMemo', result: 'pcfResult' };
   const f = field && document.getElementById(map[field]);
   if(f){ try{ f.focus(); }catch(_){} }
 }
@@ -26578,9 +27080,9 @@ async function pcLoadMembers(){
   const r = await pcReq('projectCalendarMembers', { projectUid: uid }, 15000);
   if(g !== M.gen || M.uid !== uid) return;
   if(!r.ok){ M.status = 'error'; M.err = pcErrText(r.error); pcRenderMembers(); return; }
-  const d = r.data || {}, str = (v) => String(v == null ? '' : v);
-  M.groups = (Array.isArray(d.groups) ? d.groups : []).map(x => ({ org: str(x && x.org),
-    users: (Array.isArray(x && x.users) ? x.users : []).map(u => ({ name: str(u && u.name), org: str(u && u.org), title: str(u && u.title), me: !!(u && u.me === true) })) }));
+  const d = r.data || {};
+  M.groups = pcRosterFromDto(d);
+  PCAL.roster[uid] = M.groups;   // 참여자 칩을 명단 순서로 줄 세울 때 쓴다
   const n = M.groups.reduce((k, x) => k + x.users.length, 0);
   M.total = Number.isFinite(Number(d.total)) ? Number(d.total) : n;
   M.status = 'ok';
@@ -26601,19 +27103,29 @@ function pcRenderMembers(){
     return;
   }
   const q = (sr ? sr.value : '').trim().toLowerCase();
-  const hit = (u) => !q || [u.name, u.org, u.title].some(t => t.toLowerCase().indexOf(q) >= 0);
+  //  다른 과제 보기 창에서 사람으로 걸렸으면 그 사람들 줄을 강조한다(M.hit 이름 집합, M.qhit 찾기 글자).
+  const isHit = (u) => !!((M.hit && M.hit.has(u.name)) || (M.qhit && u.name.toLowerCase().replace(/\s+/g, '').indexOf(M.qhit) >= 0));
+  const r = pcmListHtml(M.groups, { q, hit: isHit });
+  box.innerHTML = r.shown ? r.html : '<p class="pcm-note">' + (q ? '찾는 사람이 없습니다.' : '참여자가 없습니다.') + '</p>';
+}
+//  참여자 명단 목록(명단 창과 참여자 고르기 창이 같이 쓴다, docs/PC-EVENT-INLINE.md 3.5). 묶음 순서와 묶음 안 순서는 받은 그대로다.
+//  opt.q: 찾기 글자(이름, 소속, 직급), opt.hit(u): 강조할 사람, opt.pick: 고른 login_id 집합이면 줄 앞에 체크를 단다(고르기 창, 나간 사람은 흐리게).
+//  돌려주는 값: { html, shown }. 사람 글은 esc 로만 그린다.
+function pcmListHtml(groups, opt){
+  const o = opt || {}, q = String(o.q || '').trim().toLowerCase();
+  const match = (u) => !q || [u.name, u.org, u.title].some(t => String(t || '').toLowerCase().indexOf(q) >= 0);
   let h = '', shown = 0;
-  for(const g of M.groups){
-    const us = g.users.filter(hit);
+  for(const g of (groups || [])){
+    const us = g.users.filter(match);
     if(!us.length) continue;
     shown += us.length;
-    //  다른 과제 보기 창에서 사람으로 걸렸으면 그 사람들 줄을 강조한다(M.hit 이름 집합, M.qhit 찾기 글자).
-    const isHit = (u) => !!((M.hit && M.hit.has(u.name)) || (M.qhit && u.name.toLowerCase().replace(/\s+/g, '').indexOf(M.qhit) >= 0));
-    h += '<li class="pcm-grp">' + esc(g.org || '소속 없음') + '</li>' + us.map(u => '<li class="pcm-row' + (isHit(u) ? ' hit' : '') + '"><span class="pcm-nm">' + esc(u.name) + '</span>'
-      + (u.me ? '<span class="pcm-me">나</span>' : '')
-      + '<span class="pcm-title">' + esc(u.title) + '</span></li>').join('');
+    h += '<li class="pcm-grp">' + esc(g.org || '소속 없음') + '</li>' + us.map(u => {
+      const inner = '<span class="pcm-nm">' + esc(u.name) + '</span>' + (u.me ? '<span class="pcm-me">나</span>' : '') + '<span class="pcm-title">' + esc(u.title) + '</span>';
+      if(!o.pick) return '<li class="pcm-row' + (o.hit && o.hit(u) ? ' hit' : '') + '">' + inner + '</li>';
+      return '<li><label class="pcm-row pick' + (u.gone ? ' gone' : '') + '"><input type="checkbox" data-pk="' + esc(u.loginId) + '"' + (o.pick.has(u.loginId) ? ' checked' : '') + '>' + inner + '</label></li>';
+    }).join('');
   }
-  box.innerHTML = shown ? '<ul class="pcm-list">' + h + '</ul>' : '<p class="pcm-note">' + (q ? '찾는 사람이 없습니다.' : '참여자가 없습니다.') + '</p>';
+  return { html: shown ? '<ul class="pcm-list">' + h + '</ul>' : '', shown };
 }
 
 /* ── 보기만 목록(다른 과제 보기, docs/PC-WATCH.md) ─────────────────────── */
@@ -27314,7 +27826,9 @@ function pcsRowHtml(e, ds, q){
   const meta = [esc(p.name)];
   if(e.startTime) meta.push(esc(e.startTime + (e.endTime ? '~' + e.endTime : '')));
   if(e.location) meta.push(hl(e.location, q));
-  const snip = memoSnippet(e.memo, q);
+  //  찾은 말이 메모에 없고 결과에만 있으면 결과 조각을 보인다(검색 대상에 결과를 더했다, docs/PC-EVENT-INLINE.md D10)
+  const has = (t) => !!(q && t && t.toLowerCase().indexOf(q.toLowerCase()) >= 0);
+  const snip = (!has(e.memo) && has(e.result)) ? memoSnippet(e.result, q) : memoSnippet(e.memo, q);
   const rec = e.recurFreq ? '<span class="s-badge">' + ICON.repeat + ' ' + esc((PC_RECUR_NAME[e.recurFreq] || '') + ' 반복, ' + pcsDayText(e.startDate) + '부터') + '</span>' : '';
   const span = e.endDate > e.startDate ? '<span class="s-badge">' + ICON.calendar + ' ' + esc(fmtShort(e.startDate) + '~' + fmtShort(e.endDate)) + '</span>' : '';
   return '<button type="button" class="s-row" data-pcev="' + esc(e.eventUid) + '" data-proj="' + esc(e.projectUid) + '" data-goto="' + esc(ds) + '"' + (e.recurFreq ? ' data-occ="' + esc(ds) + '"' : '') + '>'
@@ -27351,7 +27865,7 @@ async function pcsRun(){
   if([...q].length > PCS_QMAX){ q = [...q].slice(0, PCS_QMAX).join(''); cut = true; }
   const scope = pick ? pp.name : '달력에 보이는 과제 ' + targets.length + '개';
   if(!q && !pick){
-    say('찾을 말을 입력하면 ' + scope + '의 일정에서 제목, 장소, 메모를 찾습니다. 기간 제한은 없습니다. 과제 하나를 고르면 그 과제의 일정을 모두 봅니다.', '검색어를 입력하세요.');
+    say('찾을 말을 입력하면 ' + scope + '의 일정에서 제목, 장소, 메모, 결과를 찾습니다. 기간 제한은 없습니다. 과제 하나를 고르면 그 과제의 일정을 모두 봅니다.', '검색어를 입력하세요.');
     return;
   }
   sum.textContent = '찾는 중입니다.';
@@ -27433,28 +27947,59 @@ function pcInit(){
     pcClosePop(true);
   }, true);
   const det = document.getElementById('pcDetailModal');
-  if(det) det.addEventListener('click', ev => {
-    const a = ev.target.closest('[data-act]'); if(!a || a.disabled) return;
-    const uid = PCAL.detail;
-    if(a.dataset.act === 'edit') pcOpenForm({ uid });
-    else if(a.dataset.act === 'delete') pcDelete(uid);
-    else if(a.dataset.act === 'copy') pcCopy(uid);
-  });
+  if(det){
+    det.addEventListener('click', ev => {
+      if(ev.target.closest('#pcPk')) return;   // 고르기 창은 자기 처리(pcPkBind)
+      const a = ev.target.closest('[data-act]'); if(!a || a.disabled) return;
+      const uid = PCAL.detail;
+      if(a.dataset.act === 'edit') pcOpenForm({ uid });
+      else if(a.dataset.act === 'delete') pcDelete(uid);
+      else if(a.dataset.act === 'copy') pcCopy(uid);
+      else if(a.dataset.act === 'deOpen'){ if(!ev.target.closest('a[href]')) pcDeOpen(a.dataset.k); }   // 메모 속 링크는 링크로 연다
+      else if(a.dataset.act === 'deCancel') pcDeClose();
+      else if(a.dataset.act === 'deSave') pcDeSave();
+    });
+    det.addEventListener('keydown', ev => {
+      if(ev.isComposing || ev.keyCode === 229) return;
+      const t = ev.target;
+      //  글 칸: Ctrl+Enter 저장(Esc 취소는 전역 Esc 가 pcPeopleEscape 로)
+      if(t.id === 'pcdEd' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)){ ev.preventDefault(); pcDeSave(); return; }
+      //  눌러 여는 몸(글, 참여자 칸): Enter 나 Space
+      if((ev.key === 'Enter' || ev.key === ' ') && t.dataset && t.dataset.act === 'deOpen' && t.tagName === 'DIV'){ ev.preventDefault(); pcDeOpen(t.dataset.k); }
+    });
+    det.addEventListener('input', ev => { if(ev.target.id === 'pcdEd') pcDeFit(ev.target); });
+    const db = document.getElementById('pcDetailBody'); if(db) db.addEventListener('scroll', () => { if(PCAL.pk) pcPkPlace(); });
+  }
+  //  참여자 고르기 창 바깥을 누르면 닫는다(저장). 칸과 연필은 자기 누름이 닫는다(다시 누르면 닫기).
+  document.addEventListener('mousedown', ev => {
+    const K = PCAL.pk; if(!K) return;
+    const t = ev.target, pop = document.getElementById('pcPk'), anc = pcPkAnchor(K.ctx);
+    if((pop && pop.contains(t)) || (anc && anc.contains(t)) || (t.closest && t.closest('[data-act="deOpen"][data-k="members"]'))) return;
+    pcPkClose(true);
+  }, true);
+  window.addEventListener('resize', () => { if(PCAL.pk) pcPkPlace(); });
   const fm = document.getElementById('pcFormModal');
   if(fm){
     locBind('pcf');
-    fm.addEventListener('input', ev => { if(ev.target.id === 'pcfMemo') pcFormSync(); });
+    fm.addEventListener('input', ev => { if(ev.target.id === 'pcfMemo' || ev.target.id === 'pcfResult') pcFormSync(); });
     fm.addEventListener('change', ev => {
       const id = ev.target.id;
+      //  과제를 바꾸면 참여자를 비운다(그 과제 명단 기준, D7)
+      if(id === 'pcfProj'){ if(PCAL.pk && PCAL.pk.ctx === 'form') pcPkClose(false); if(PCAL.form) PCAL.form.members = []; pcFormPplPaint(); }
       if(id === 'pcfST') pcAutoEnd(); else if(id === 'pcfET') pcEndChanged(); else if(id === 'pcfStart') pcStartChanged();
       if(['pcfStart', 'pcfEnd', 'pcfST', 'pcfET', 'pcfAllDay'].indexOf(id) >= 0) pcFormSync();
     });
     fm.addEventListener('click', ev => {
+      if(ev.target.closest('#pcPk')) return;
+      if(ev.target.closest('#pcfPpl')){ const F = PCAL.form; if(PCAL.pk && PCAL.pk.ctx === 'form') pcPkClose(true); else if(F && pcFormProj()) pcPkOpen('form'); return; }
       const a = ev.target.closest('[data-act]'); if(!a) return;
       if(a.dataset.act === 'cfLatest') pcConflictLatest();
       else if(a.dataset.act === 'cfKeep') pcConflictKeep();
     });
     const sv = document.getElementById('pcfSave'); if(sv) sv.addEventListener('click', pcSaveForm);
+    const pf = document.getElementById('pcfPpl');
+    if(pf) pf.addEventListener('keydown', ev => { if((ev.key === 'Enter' || ev.key === ' ') && !PCAL.pk && pcFormProj()){ ev.preventDefault(); pcPkOpen('form'); } });
+    const qb = fm.querySelector('.qa-body'); if(qb) qb.addEventListener('scroll', () => { if(PCAL.pk) pcPkPlace(); });
     const tt = document.getElementById('pcfTitle');
     if(tt) tt.addEventListener('keydown', ev => { if(ev.isComposing || ev.keyCode === 229) return; if(ev.key === 'Enter'){ ev.preventDefault(); pcSaveForm(); } });
   }

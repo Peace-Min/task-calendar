@@ -162,14 +162,15 @@ test('보기만D①: 권한 셋(grants-calendar.sql, server-app-account.sql, cre
 });
 test('보기만D②: init-calendar 명부와 개수 주석, 데모 지우기, 정본 DROP 목록과 머리말 목록, setup 표 수', () => {
   const init = readText(R('db/deploy/init-calendar.ps1'));
-  assert.ok(/'cal_project_event','cal_project_event_except','cal_project_change','cal_project_watch',/.test(init), 'init-calendar.ps1 명부에 cal_project_watch 가 없다');
+  //  구조 23(docs/PC-EVENT-INLINE.md)의 일정 참여자 표가 예외일 표 뒤에 들어왔다
+  assert.ok(/'cal_project_event','cal_project_event_except',(?:'cal_project_event_member',)?'cal_project_change','cal_project_watch',/.test(init), 'init-calendar.ps1 명부에 cal_project_watch 가 없다');
   assert.ok(/19 → 20/.test(init), 'init-calendar.ps1 의 개수 주석(19 → 20)이 없다');
   assert.ok(/WIPE_TABLES = \[\s*'project_schedule_image', 'cal_project_watch',/.test(readText(R('db/demo/build-demo-sql.mjs'))), '데모가 보기만 목록을 맨 앞에서 비우지 않는다');
   assert.ok(/^DROP TABLE IF EXISTS cal_project_watch;/m.test(canon), '정본 DROP 목록에 cal_project_watch 가 없다');
   assert.ok(/cal_project_event, cal_project_change, cal_project_watch 가 project\(id\) 를 가리킨다/.test(canon), '정본 머리말의 project 를 가리키는 cal_ 표 목록에 cal_project_watch 가 없다');
-  //  28 은 이 표가 늘었을 때의 수다. 2026-11-06 구조 22 가 안 쓰는 표 셋을 지워 25 다(그 주석에 28 이 남는다).
+  //  28 은 이 표가 늘었을 때의 수다. 2026-11-06 구조 22 가 안 쓰는 표 셋을 지워 25, 2026-11-19 구조 23 이 일정 참여자 표를 더해 26 이다(그 주석에 28 이 남는다).
   const setupPs = readText(R('db/deploy/setup-taskcalendar.ps1'));
-  assert.ok(/cal_project_watch \+1 로 28/.test(setupPs) && /\$EXPECTED_TABLE_COUNT = 25\b/.test(setupPs), 'setup-taskcalendar.ps1 의 표 수가 25(보기만 목록 +1 로 28, 구조 22 의 -3)가 아니다');
+  assert.ok(/cal_project_watch \+1 로 28/.test(setupPs) && /\$EXPECTED_TABLE_COUNT = 26\b/.test(setupPs), 'setup-taskcalendar.ps1 의 표 수가 26(보기만 목록 +1 로 28, 구조 22 의 -3, 구조 23 의 +1)이 아니다');
 });
 test('보기만D③: 정본 정의(복합 숫자 PK, 과제 FK CASCADE, 사람 FK RESTRICT)와 조각(GRANT 없음, DELETE 없음, 키 칸 WHERE)', () => {
   const def = /CREATE TABLE cal_project_watch \(([\s\S]*?)\) ENGINE=/.exec(canon);
