@@ -53,6 +53,7 @@ namespace TaskCalendarWidget
         {
             InitializeComponent();
             StateChanged += Window_StateChanged;   // Win+위 화살표 같은 시스템 최대화를 작업 영역 최대화로 바꾼다
+            LocationChanged += (_, _) => WebViewMoveNotify.Notify(web, Log);   // 옮긴 뒤 첫 콤보 목록이 떨어져 뜨지 않게(WEBVIEW-MOVE-NOTIFY)
 
             // 비클라이언트(리사이즈) 테두리를 0으로 → 클라이언트=창 전체(WebView2가 꽉 채워 검은 테두리 없음).
             // ResizeMode=CanResize라 프로그램적 SetWindowPos 리사이즈가 허용됨(NoResize는 크기를 고정해 막음).
