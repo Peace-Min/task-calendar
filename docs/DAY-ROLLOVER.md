@@ -15,7 +15,7 @@
 6. **적용은 두 단계다.** (1) 상태 바꾸기: 기억한 오늘, 따라갈 선택과 기준일, 알림 다시 보내기. 늘 바로 한다. (2) 칠하기: 보이는 화면만 한 번씩 다시 그린다. 창이 숨겨져 있으면 칠하기만 다시 보일 때로 미룬다.
 7. **보기 따라가기 규칙.** 고른 날이 옛 오늘이었으면(사용자가 옮기지 않았으면) 새 오늘로 옮긴다. 월간 달력은 고른 날이 따라갔고 그 달이 옛 오늘의 달이었을 때만 따라간다. 주간은 고른 날이 정하므로 고른 날을 따라간다. 사용자가 옮긴 날짜와 달은 건드리지 않는다. 과제 탭(`PCAL.anchor`)도 같은 규칙이다. 근태 달력(`ATT.anchor`)은 고른 날 없이 보는 달만 있으므로 "옛 오늘의 달을 보고 있었으면 따라간다" 로 같은 규칙을 쓴다.
    - **근태 탭은 일간 달력만 다시 그린다.** `ATT.screen === 'month'` 는 일간 달력, 주간 목록(`ATT.kind === 'week'`), 월간 취합(`ATT.kind === 'sum'`)이 같이 쓴다. 날 바뀜은 `ATT.kind === 'day'` 일 때만 칠하고, 달이 바뀌어 기준일이 따라갔을 때만 그 달 보고 기록을 다시 읽는다. 주간 목록과 월간 취합은 오늘 표시가 없으므로 읽지도 그리지도 않는다(`atLoadMonth` 를 부르면 'sum' 은 `atSumShow` 로 만드는 중인 취합을 다시 열고 'week' 는 `awListLoad` 로 목록을 다시 읽는다).
-8. **쓰는 중인 것은 건드리지 않는다.** 근태 일간과 주간 보고 화면(`ATE.date`, `AWE.mon`), 열린 편집 창의 값, 취합 기간, 내보내기 창 기간은 그대로다. 열린 모달 때문에 미루지는 않는다. 모달 뒤의 달력만 다시 그린다(저장 뒤 `notifyDataChanged` 가 이미 그렇게 한다).
+8. **쓰는 중인 것은 건드리지 않는다.** 근태 일간과 주간 보고 화면(`ATE.date`, `AWE.mon`), 열린 편집 창의 값, 취합 기간은 그대로다(내보내기 창은 2026-11 에 지웠다). 열린 모달 때문에 미루지는 않는다. 모달 뒤의 달력만 다시 그린다(저장 뒤 `notifyDataChanged` 가 이미 그렇게 한다).
 9. **끌기 중에는 미룬다.** 포인터를 누르고 있거나 HTML 끌어 놓기(dragstart~dragend)가 진행 중이면 마감에 적용하지 않고 500ms 짜리 새 마감을 한 번 더 건다. 이 연장만이 마감을 늦출 수 있고 20번(약 10초)으로 묶인다. 넘으면 바쁨을 무시하고 적용한다(누름 표시가 꼬여도 영원히 밀리지 않게). 키 입력은 누름이 아니라서 연장하지 않는다.
 10. **알림 창(48시간)을 다시 보낸다.** 지금 웹은 저장할 때만 `reminderSync` 로 오늘부터 사흘 치 발생을 보낸다. 편집 없이 이틀 넘게 켜 두면 그 뒤 알림이 아예 없다. 날이 바뀌면 메인 창이 한 번 다시 보낸다. 호스트(Reminders.cs)의 20초 틱과 절전, 시계 변경 구독은 그대로 두고 새로 만들지 않는다.
 11. **설치하는 창.** 오늘을 칠하는 화면이 있는 문맥에만 설치한다: 메인 창(위젯, 브라우저 모두)과 열람 프레임(`?peer=1`). 열람 껍데기(`?peerwin=1`), 관리 창(`?win=admin`), 근태 창(`?win=attend`)에는 설치하지 않는다(오늘 표시가 없거나 쓰는 중인 화면뿐이다).
@@ -67,9 +67,7 @@
 | 21270 `attDraftPrune`, 22683 `awDraftPrune` | 임시 저장 정리, 열 때 계산 |
 | 23131 `awCalRender` | 주 고르기 팝업, 열 때 계산(근태 창 안이라 설치하지 않음) |
 | 23457 `awWinRefresh` | 근태 창 새로고침의 기본 날짜 |
-| 17580 `setExportRange`, 17574 `quarterRange` | 빠른 기간 단추, 누를 때 계산 |
-| 17651 `openExportModal` | 내보내기 창 기본 기간(최근 30일), 열 때 계산 |
-| 15033 `runOfficialXlsxExport`, 16777 `exportXML` | 파일 이름의 날짜 |
+| 15033 `runOfficialXlsxExport` | 파일 이름의 날짜 |
 | 25287 `pcOpenForm` | 새 과제 일정의 기본 날짜(기준일이나 오늘) |
 | 25661 `caActDays`, 25668 `caAgoText` | 관리 창 "오늘, n일 전". 목록을 다시 읽을 때 맞는다(관리 창에는 설치하지 않음) |
 | 26069 `pcLoadChanges`, 26121 `pcRcDayGroups` | 바뀐 기록 목록의 기간과 날짜 묶음 |
@@ -100,7 +98,6 @@
 | 22523 `AWE.mon`, 22960 | 근태 주간 보고 화면이 쓰는 주 | 같다 |
 | `ATT.screen` 'edit', 'wedit' (브라우저의 근태 탭 안 보고 화면) | 보고 화면이 떠 있는 상태 | 상태만 맞추고 칠하지 않는다(달력이 가려져 있다) |
 | 17468 `atSumInit`, 17864 `rptMOpen` 의 `#rptFrom`, `#rptTo` | 취합 기간(처음 열 때 지난달) | 만드는 중인 문서다. `rptMOpen` 을 다시 부르면 붙인 그림까지 지운다. 달이 바뀌어도 그대로 두고 사용자가 고친다 |
-| 17651 내보내기 창이 열려 있는 동안의 `#expFrom`, `#expTo` | 입력 칸 값 | 열 때 정한 값은 사용자 입력과 같다 |
 | 일정과 할 일 편집 창, 과제 일정 창(`pcOpenForm`)의 날짜 칸 | 입력 중인 값 | 편집 상태 |
 | 5619 `peerApplyCarry` | 열람 창에서 사람을 바꿀 때 잇는 달과 고른 날 | 사용자가 보던 자리 |
 | 사용자가 옮긴 `selectedDate`, `view`, `PCAL.anchor`, `ATT.anchor` | 탐색 상태 | 따라가기 규칙이 "옛 오늘과 같을 때만" 으로 지킨다 |
@@ -123,7 +120,7 @@ const todayYmd = () => ymd(nowDate());
 ```
 
 - `todayYmd()` 는 지금처럼 **늘 시계를 읽는다.** "앱의 오늘" 을 얼려 두는 방식은 쓰지 않는다. 얼리면 타이머가 늦을 때 [오늘] 단추와 Home 키까지 어제로 간다. 시계를 읽으면 자정과 적용 사이의 짧은 틈에 다른 까닭으로 다시 그려진 칸이 먼저 새 날을 보일 수 있지만 해가 없다. 따라가기 규칙은 `DAY.today`(옛 오늘)와 견주므로 틈이 있어도 같은 결과를 낸다.
-- 오늘의 날짜를 읽는 `new Date()` 는 `nowDate()` 로 바꾼다: 11190(부팅), 12855(`goToday`), 17472(`atSumInit`), 17581(`setExportRange`), 17869(`rptMOpen`), 15033, 18056. 기록 시각(`nowIso`), id, 도배 막기의 `Date.now()` 는 날짜 판정이 아니라서 그대로 둔다.
+- 오늘의 날짜를 읽는 `new Date()` 는 `nowDate()` 로 바꾼다: 11190(부팅), 12855(`goToday`), 17472(`atSumInit`), 17869(`rptMOpen`), 15033, 18056. 기록 시각(`nowIso`), id, 도배 막기의 `Date.now()` 는 날짜 판정이 아니라서 그대로 둔다.
 
 ### 상태
 
@@ -429,7 +426,7 @@ window.__test.day = {
 10. **알림**: HOST 메인 창은 넘김마다 `reminderSync` 1번, 그 occ 의 occStart 가 모두 새 오늘 이후. 열람 프레임(`?peer=1`)은 0.
 11. **시계 되돌림**: 11/13 에서 11/12 로. `applied` 1, 고른 날이 11/12 로. 일찍 실행된 타이머는 같은 날이라 아무것도 안 하고 다시 건다.
 12. **서버 읽기는 범위가 바뀔 때만**: 과제 탭(가짜 `pcReq`)에서 월 중간 넘김은 `projectCalendarLoad` 0번, 달 경계는 1번. 근태 탭 일간 달력 `reportDailyList` 도 같다. 근태 기준일을 다른 달로 옮겼다가 같은 달로 돌아온 경우(기준일 1일)도 달 경계에서 따라가 1번 읽는다. 다음 달을 보던 중이면 0번이고 기준일 그대로.
-13. **텍스트 가드**: 소스에 `setInterval` 이 새로 생기지 않았다(지금 개수 고정). `todayYmd` 정의가 `nowDate()` 를 쓴다. 날짜 판정 자리 목록(goToday, setExportRange, atSumInit, rptMOpen, 부팅 view)에 `new Date()` 가 없다. `CLOCK.set(` 를 부르는 곳이 `dayArm` 하나다. `addEventListener('focus', pcOnActivate)` 와 `addEventListener('visibilitychange', pcOnActivate)` 가 소스에 없다(창 복귀 듣기는 `dayOnActivate` 하나). `dayArm` 정의에 `Math.max(1000` 이 없다.
+13. **텍스트 가드**: 소스에 `setInterval` 이 새로 생기지 않았다(지금 개수 고정). `todayYmd` 정의가 `nowDate()` 를 쓴다. 날짜 판정 자리 목록(goToday, atSumInit, rptMOpen, 부팅 view)에 `new Date()` 가 없다. `CLOCK.set(` 를 부르는 곳이 `dayArm` 하나다. `addEventListener('focus', pcOnActivate)` 와 `addEventListener('visibilitychange', pcOnActivate)` 가 소스에 없다(창 복귀 듣기는 `dayOnActivate` 하나). `dayArm` 정의에 `Math.max(1000` 이 없다.
 14. **근태는 일간 달력만**: 브라우저가 아니라 HOST 메인으로 부팅(가짜 `hostRequest`), 근태 탭에 들어 (가) `ATT.kind = 'week'` 로 주간 목록을 연 채, (나) `atKindSet('sum')` 으로 월간 취합을 연 채 11/30 에서 12/1 로 넘긴다. 두 경우 모두 `awListLoad`, `atSumShow`, `atSumEnter` 감시 계수 0, 호스트 요청(`reportDailyList`, `reportWeeklyList` 등 모든 cmd) 0. (나)에서 `#rptFrom`, `#rptTo` 값과 미리 보기 DOM 이 그대로. 기준일은 12월로 옮겨져 있고, 그다음 `atKindSet('day')` 를 누르면 `reportDailyList` 가 12월 범위로 1번.
 15. **창 복귀 읽기는 한 번**: 과제 탭, 월간, 기준일 = 옛 오늘(11/30). 창을 숨긴 채(`visibilityState` 'hidden') 시계를 12/1 00:00:20 으로 움직이고 자정 타이머는 실행하지 않는다. `visibilityState` 를 'visible' 로 바꾸고 `visibilitychange` 와 `focus` 를 이어 쏜다. `projectCalendarLoad` 가 정확히 1번이고 그 `from`, `to` 가 12월 범위. 월 중간(11/12 에서 11/13)도 같은 순서로 쏘면 1번(창 복귀 새로고침, 새 날 상태). 미룸 중(`keydown` 바로 뒤 `focus`)이면 `focus` 때 0번, 마감에 1번이고 12월 범위.
 16. **창 복귀 근태 다시 그리기**: 근태 일간 달력에서 같은 날 `focus` 는 `atRenderMonth` 1번(지금 22499 와 같다), 날이 바뀐(월 중간) `focus` 도 1번(날 바뀜 칠하기가 하고 창 복귀 쪽은 건너뜀). 주간 목록에서 같은 날 `focus` 는 지금처럼 `awListRender` 1번이고 `awListLoad` 0번.

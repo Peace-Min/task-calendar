@@ -282,7 +282,7 @@ P6 폐쇄망 임시서버 ─▶ P7 배포·운영        P6.5 per-user 인증(a
 - [x] `XmlRetired = true`
 - [x] 잔재 제거. 웹: `__applyXml`, `__dataSource`, `isDbMode()`(`isDbHost()` 로 바뀜), `save()` 의 XML 갈래 /
       호스트: `_dataFile`, `SaveData()`, `DataSourceIsDb`, `TC_DATA_SOURCE`, `case "save"`, `case "backupdata"`
-- [x] **`toXML`/`fromXML` 은 남겼다.** 저장 경로가 아니라 'XML 내보내기/가져오기'다.
+- [x] **`toXML`/`fromXML` 은 남겼다.** 저장 경로가 아니라 'XML 내보내기/가져오기'다(내보내기 메뉴는 2026-11 에 지웠고 `toXML` 은 왕복 검증용으로 남았다).
       폐쇄망 서버 백업이 서기 전까지 **유일한 자력 백업**이고, 옛 `data.xml` 을 DB 로 들여오는
       **이관 경로**이기도 하다. 게이트에 **폐기④**(과잉 삭제 방지)를 새로 넣었다
 - [x] **★ 게이트 자체의 결함**을 잡았다. 주석 제거기가 `MainWindow.xaml.cs` 에서 아무것도 지우지

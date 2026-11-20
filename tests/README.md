@@ -561,6 +561,10 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
 
 두 파일 모두 변이 시험으로 각 검사가 정말 무는지 본다(흔적 하나를 되살린 사본을 같은 검사에 넣는다).
 
+## export-removal-1118.test.mjs: 내보내기 삭제 지킴이 (기본 스위트)
+
+2026-11-20 내보내기 정리([`../docs/FEEDBACK-1118-EXPORT.md`](../docs/FEEDBACK-1118-EXPORT.md) A안)와 함께 들어왔다. ⋯ 메뉴의 XML 내보내기와 과제 데이터 내보내기(호스트 명령 `exportResearch` 포함)가 웹과 호스트에 다시 생기지 않는지, 남길 것(XML 가져오기, 관리 Excel 추출 `exportProjectsXlsx`, 월간 보고 `exportMonthlyDocx`, `toXML`)은 그대로인지 본다. 정적 검사, 변이 시험, jsdom 메뉴 확인(jsdom 이 없으면 skip) 세 층이다.
+
 ## 하네스 API (harness.mjs)
 
 - `test(name, fn)` / `run()`: 테스트 등록·일괄 실행. `fn`은 sync/async 모두 가능.

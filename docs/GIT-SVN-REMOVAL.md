@@ -1,7 +1,7 @@
 # Git, SVN 기능 전량 삭제 기획
 
 정한 날: 2026-10-26(사용자). 상태: 구현(2026-10-26, e072104), 0.24.0 판에 실림(DB 구조 18).
-사용자 결정: Git, SVN 기능은 거의 쓰지 않으므로 전부 지운다. 이미 저장된 커밋 기록은 일반 기록으로 바꾸지 않고 **전량 삭제**한다(가장 깔끔하고 공수가 적다). 과제 데이터 내보내기도 함께 고친다.
+사용자 결정: Git, SVN 기능은 거의 쓰지 않으므로 전부 지운다. 이미 저장된 커밋 기록은 일반 기록으로 바꾸지 않고 **전량 삭제**한다(가장 깔끔하고 공수가 적다). 과제 데이터 내보내기도 함께 고친다(그 뒤 2026-11 에 XML 내보내기와 함께 통째로 지웠다, docs/FEEDBACK-1118-EXPORT.md).
 
 ## 1. 지우는 기능 (사용자에게 보이는 것)
 
@@ -37,7 +37,7 @@
 ## 3. 호스트(C#)
 
 - 파일째 삭제: `widget/Svn.cs`, `widget/RepoPaths.cs`.
-- MainWindow: 명령 `gitlog`, `gitauthor`, `gitcheck`, `pickfolder`, 그리고 git 실행 함수들(GitLog, GitAuthor, GitListCommits, GitPatchOne, SvnDiff, IsGitRepo, RunGitConfig, GitResult, GitCommit)을 지운다. `exportResearch` 는 남기되 git, svn 부분을 빼고 캘린더.md 만 쓴다.
+- MainWindow: 명령 `gitlog`, `gitauthor`, `gitcheck`, `pickfolder`, 그리고 git 실행 함수들(GitLog, GitAuthor, GitListCommits, GitPatchOne, SvnDiff, IsGitRepo, RunGitConfig, GitResult, GitCommit)을 지운다. `exportResearch` 는 남기되 git, svn 부분을 빼고 캘린더.md 만 쓴다(2026-11 에 명령째 지웠다).
 - 남기는 공용 함수: `GitReply`(모든 명령의 회신 함수. 2026-10-26 `HostReply` 로 이름을 바꿨다), `SanitizeName`, `OpenFolderSafe`, `ReplyOnUi`.
 - CalendarDb, CalendarWriteDb: cal_entry_commit 읽기와 쓰기, source, uses_repo, 작성자 설정, repoPaths 인자를 지운다. 같은 배포에서 표가 없어지므로 쓰기 경로가 그 표를 건드리면 안 된다.
 - `DbGate.AppStructureVersion = 18`. OfflineHost 의 RepoPaths.Load 줄 삭제.

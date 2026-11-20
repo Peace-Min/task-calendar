@@ -98,9 +98,9 @@ flowchart TB
 
 > **핵심 원칙**: **같은 규칙을 두 곳에 두지 않는다.** 도메인 규칙을 C#·JS 양쪽에 구현하면 하나 고칠 때 둘을 고쳐야 한다(소인원 유지보수에서 가장 비싼 실수). 그래서 도메인은 JS 한 곳에 둔다.
 
-### 예시로 확인: "XML 내보내기/불러오기"는 왜 브라우저 단독으로 되나
-- XML 문자열 만들기/파싱(`toXML`/`fromXML`)은 **순수 계산**이라 JS에 둔다. *(v0.18.0에서 저장 경로가 폐기됐지만 이 둘은 남겼다. 반출과 이관의 유일한 문이기 때문이다. `DeployConfig.cs` 주석 참조.)*
-- 파일 저장/열기는 **사용자가 직접 고르는** 브라우저 표준 API(`<a download>`, `<input type=file>`)라 브라우저가 허용한다.
+### 예시로 확인: "XML 가져오기"는 왜 브라우저 단독으로 되나
+- XML 문자열 만들기/파싱(`toXML`/`fromXML`)은 **순수 계산**이라 JS에 둔다. *(v0.18.0에서 저장 경로가 폐기됐지만 이 둘은 남겼다. `fromXML` 은 이관의 유일한 문이고 `toXML` 은 왕복 검증과 시험이 쓴다. XML 내보내기 메뉴는 2026-11 에 지웠다. `DeployConfig.cs` 주석 참조.)*
+- 파일 열기는 **사용자가 직접 고르는** 브라우저 표준 API(`<input type=file>`)라 브라우저가 허용한다.
 - 반면 **MySQL 접속**(TCP 소켓)은 브라우저가 원천 금지한다. 그래서 **위젯은 `MySqlConnector`, 브라우저는 `localStorage`** 로 갈리고, 브라우저 모드에는 **서버 데이터가 없다**. 능력 축소가 아니라 데이터가 다른 것이다.
 - 가져오기의 **파일창을 여는 것**도 호스트 능력이다(`pickImportXml`). `<input type=file>`은 시작 폴더를 웹이 정할 수 없어, 옮길 파일이 숨은 데이터 폴더에 있는 이관 시나리오에서 그 마찰이 그대로 미이관자 수가 된다.
 
@@ -120,7 +120,7 @@ const HOST = !!(window.chrome && window.chrome.webview);  // 위젯=true, 브라
 |---|---|---|---|
 | 캘린더, 할일, 반복, 테마, 검색 | ✅ | ✅ | 도메인(JS) |
 | 보고서 **초안 생성** | ✅ | ✅ | 도메인(JS) |
-| XML 내보내기/불러오기 | ✅ (파일창은 호스트) | ✅ (`<input type=file>`) | 브라우저 표준 |
+| XML 가져오기 | ✅ (파일창은 호스트) | ✅ (`<input type=file>`) | 브라우저 표준 |
 | **데이터 저장 위치** | **사내 서버 MySQL `cal_*`** | 그 브라우저의 localStorage | **갈림 (데이터가 공유되지 않는다)** |
 | **회사 계정 로그인과 권한** | ✅ | ❌ (netcus에 CORS 없음, 원천 불가) | OS 능력 |
 | **공식 과제 마스터와 구성원 명부** | ✅ | ❌ (DB 접속 불가) | OS 능력 |
@@ -148,7 +148,7 @@ JS는 C# 함수를 직접 호출하지 않는다. **문자열 메시지**만 주
 | **근태와 보고 기록** | `attendOpen`, `attendNav`, `attendSourceReq`, `attendSourcePush`, `attendCatNew`, `reportDailyList`, `reportWeeklyList`, `exportMonthlyDocx`, `scheduleImage*` | `__hostReply`, 근태 창 가져오기는 메인 창을 거쳐 `__attendSource` |
 | **창, 업데이트, 기타** | `menu`/`pin`/`focus`/`hide`/`close`, `drag*`/`resize*`, `reminderSync`, `update*`, `pickImportXml`, `openFolder`/`openLogFolder`, `export*` | `__setPinned`, `__setTray`, `__setFocus`, `__update*` |
 
-> **없앤 것(2026-10-26, Git, SVN 기능 삭제)**: `gitlog`, `gitauthor`, `gitcheck`, `pickfolder` 와 `widget/Svn.cs`, `widget/RepoPaths.cs`. `exportResearch` 는 남아 캘린더.md 만 쓴다([GIT-SVN-REMOVAL.md](GIT-SVN-REMOVAL.md)).
+> **없앤 것(2026-10-26, Git, SVN 기능 삭제)**: `gitlog`, `gitauthor`, `gitcheck`, `pickfolder` 와 `widget/Svn.cs`, `widget/RepoPaths.cs`. `exportResearch` 는 이때 캘린더.md 만 쓰도록 줄였다가([GIT-SVN-REMOVAL.md](GIT-SVN-REMOVAL.md)) 2026-11 에 명령째 지웠다([FEEDBACK-1118-EXPORT.md](FEEDBACK-1118-EXPORT.md)). 남은 `export*` 는 `exportProjectsXlsx`(관리 Excel 추출)와 `exportMonthlyDocx`(월간 보고)다.
 >
 > **없앤 것(2026-09-01, v0.18.0)**: `save`, `backupdata`(= `data.xml` 쓰기와 그 원본 백업), `__applyXml`, `__saveFailed`, `TC_DATA_SOURCE` 갈래. 저장은 위 **데이터** 행의 두 문으로만 간다. `saveState`와 `replaceAllState`를 굳이 나눈 이유는 **전량 교체가 되돌릴 수 없는 조작**이라 "평범한 저장"과 같은 문으로 들어오면 안 되기 때문이다. 호출부를 눈으로 셀 수 있어야 한다.
 
@@ -208,7 +208,7 @@ Platform.report.submitDaily(payload);        // 위젯=postMessage / 브라우�
 
 > **로컬 캐시는 없다.** 서버에 못 붙으면 캘린더 본체가 **비어 있고 그 사실을 화면에 명시**한다(낡은 로컬 데이터를 보여 주지 않는다. ADR-18과 [db/CALENDAR-TABLE-DESIGN.md](../db/CALENDAR-TABLE-DESIGN.md) §2 참조). 그 귀결로 **서버에 못 붙은 날은 미리알림도 울리지 않는다**([ROADMAP.md](ROADMAP.md) §5 결정 2).
 >
-> 위젯과 브라우저는 **저장 위치가 완전히 분리**된다(공유 안 됨). 이동은 XML 내보내기/가져오기(수동)뿐. 옛 `data.xml`을 서버로 올리는 1회 이관도 같은 문을 쓴다. 상세는 [README](../README.md#️-데이터--설정-파일).
+> 위젯과 브라우저는 **저장 위치가 완전히 분리**된다(공유 안 됨). 둘 사이에 기록을 옮기는 길은 없다(XML 내보내기는 2026-11 에 지웠다). 옛 `data.xml`을 서버로 올리는 1회 이관은 XML 가져오기로 한다. 상세는 [README](../README.md#️-데이터--설정-파일).
 
 ---
 

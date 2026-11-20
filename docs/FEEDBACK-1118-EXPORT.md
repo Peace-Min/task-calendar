@@ -69,3 +69,9 @@
 - 범위 확인(사용자 2026-11-20): **관리자 Excel 추출은 남긴다**(A안 그대로). 지운 것은 XML로 내보내기와 과제 데이터 내보내기.
 - 남은 언급 정리: 지운 함수, id, 명령, 메뉴 이름을 아직 가리키는 시험, 루프, 문서, 앱 주석, 호스트를 훑어 고친다. "없어졌는지" 보는 검사와 지운 기능, 이력 문서(CHANGELOG, RELEASE_NOTES, DECISIONS, 지운-기능 위키)는 남긴다.
 - QA: 전체 strict, 실DB 루프 전체(겹침 없이 혼자, 위젯 창 크기 확인), 실위젯 ⋯ 메뉴.
+
+### 병합 QA 결과(2026-11-20)
+- 남은 언급 정리(Opus): 앱, 호스트, 시험, 루프에는 지운 기능의 실코드가 없었다. 지금 동작을 설명하던 문서와 주석 16개를 고쳤다(README, USAGE, SPEC, ARCHITECTURE, installer/README, DAY-ROLLOVER 둘, CATEGORY-* 셋, FEEDBACK-1118, GIT-SVN-REMOVAL, CALENDAR-TABLE-DESIGN, db/ROADMAP, tests/README, .gitignore). 이력 문서와 없음 확인 시험, 남긴 기능(가져오기, Excel 추출, 월간 보고 문서, toXML, xmlRoundTrip)은 그대로. 릴리스 QA 틀(RELEASE-0.26.0-QA.md)에는 내보내기 단계가 없었다.
+- 전체 strict: 3894 통과, 실패 0, 건너뜀 0.
+- 실DB 루프 37개 모두 통과(LOOP-LOCK.txt 를 걸고 혼자 돌림). 첫 실행 20/37 은 실패 0, 판정 없음 17: 관리자 루프 15 는 위젯 로그인 잃음, category-order C8 과 personal-improve L3b 는 위젯 창이 795x582 로 줄어 있었던 탓(앞선 루프 하나가 창을 줄이고 되돌리지 않는다). 창을 1600x1000 으로 키우고 위젯을 다시 켜 다시 돌려 모두 통과.
+- 실위젯: ⋯ 메뉴는 관리, 설정, 업데이트 확인, XML 가져오기(이전 기록), 전체 데이터 초기화. 내보내기 단추와 창 id 없음. Excel 추출(exportProjectsXlsx)은 관리 창에 그대로.
