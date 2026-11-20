@@ -127,8 +127,8 @@ try {
   console.log('기준선:', JSON.stringify(base));
   if (base.cat + base.ent === 0) throw new Error('대상 사용자의 캘린더가 비어 있다 — 왕복 시험이 무의미하다');
 
-  /* ── 1. 지금 상태를 XML 로 뽑는다(= 사용자가 내보내기 한 파일) ───── */
-  console.log('\n[1] 내보내기 — 지금 상태를 XML 로');
+  /* ── 1. 지금 상태를 XML 로 뽑는다(옛 사본 파일과 같은 꼴. 내보내기 메뉴는 2026-11 에 없앴고 toXML 은 남았다) ───── */
+  console.log('\n[1] toXML: 지금 상태를 XML 로');
   const xml = await cdp.ev('toXML()');
   ok('toXML() 이 XML 을 만든다', typeof xml === 'string' && xml.startsWith('<?xml'), `${(xml || '').length}자`);
   //  커밋 목록과 작성자는 2026-10-26 Git, SVN 삭제(구조 18)로 내보내지 않는다(cal_entry_commit 도 없다).

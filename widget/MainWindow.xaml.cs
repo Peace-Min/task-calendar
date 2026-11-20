@@ -1038,16 +1038,6 @@ namespace TaskCalendarWidget
                     case "readLegacyXml":    // 감지한 파일 읽기 — 사용자가 「가져오기」를 누른 뒤에만 온다(회신은 pickImportXml 과 같다)
                         ReadLegacyXml(GetStr(doc, "reqId"), GetStr(doc, "name"));
                         break;
-                    case "exportResearch":   // 과제 데이터 내보내기: 웹이 만든 캘린더 md 를 사용자가 고른 폴더로
-                    {
-                        //  2026-10-26 Git, SVN 삭제(docs/GIT-SVN-REMOVAL.md §3): 커밋 patch 는 더 만들지 않는다.
-                        //    옛 웹이 gitRepo, gitAuthor, svnRepo, svnAuthor 를 함께 보내도 읽지 않는다.
-                        string reqId = GetStr(doc, "reqId"), project = GetStr(doc, "project"), calendarMd = GetStr(doc, "calendarMd"),
-                               from = GetStr(doc, "from"), to = GetStr(doc, "to");
-                        RunResearchExport(reqId, project, calendarMd, from, to);
-                        break;
-                    }
-
                     case "exportProjectsXlsx":   // 사업부 과제목록(+발주처) → Excel(.xlsx) 2시트. 데이터는 웹(화면 필터 결과 + 활성 발주처)이 주고 호스트는 서식만 만든다.
                     {
                         string reqId = GetStr(doc, "reqId"), subtitle = GetStr(doc, "subtitle"), fileName = GetStr(doc, "fileName");
@@ -1185,54 +1175,6 @@ namespace TaskCalendarWidget
                 Log("가져오기 파일 읽기 실패: " + ex.Message);
                 HostReply(reqId, new { ok = false, error = ex.Message });
             }
-        }
-
-        // ============ 과제 데이터 내보내기 ============
-        // 선택 과제 1개 + 기간의 캘린더 기록(md, 웹이 만든다)을 사용자가 고른 폴더로 내보낸다.
-        // 폴더 선택(모달)은 UI 스레드에서 먼저, 파일 쓰기는 백그라운드 스레드(UI 비블로킹). 실적 정리 등에 LLM 입력으로 쓴다.
-        //  2026-10-26 Git, SVN 삭제로 커밋 patch(git/, svn/ 폴더)는 없앴다. 남는 것은 calendar/캘린더.md 와 요약 파일이다.
-        private void RunResearchExport(string reqId, string project, string calendarMd, string from, string to)
-        {
-            // 1) 저장 폴더 선택: UI 스레드(OnWebMessage에서 호출). 취소면 조용히 회신(오류 아님).
-            string basePath;
-            try
-            {
-                var dlg = new OpenFolderDialog { Title = "과제 데이터를 저장할 폴더 선택", Multiselect = false };
-                if (dlg.ShowDialog(this) != true) { HostReply(reqId, new { ok = false, cancelled = true }); return; }
-                basePath = dlg.FolderName;
-            }
-            catch (Exception ex) { HostReply(reqId, new { ok = false, error = ex.Message }); return; }
-
-            // 2) 파일 쓰기는 백그라운드 스레드에서(IO, UI 비블로킹)
-            _ = Task.Run(() =>
-            {
-                try
-                {
-                    string safe = SanitizeName(project);
-                    string outDir = Path.Combine(basePath, $"과제데이터_{safe}_{from}_{to}");
-                    Directory.CreateDirectory(Path.Combine(outDir, "calendar"));
-                    // 캘린더 md(BOM 없는 UTF-8)
-                    File.WriteAllText(Path.Combine(outDir, "calendar", "캘린더.md"), calendarMd ?? "", new UTF8Encoding(false));
-
-                    // 내보내기 요약: 폴더에 남겨 무엇을 언제 뽑았는지 자명하게
-                    var summary = new StringBuilder();
-                    summary.Append("과제 데이터 내보내기 요약\n");
-                    summary.Append("================================\n");
-                    summary.Append("과제: ").Append(project).Append('\n');
-                    summary.Append("기간: ").Append(from).Append(" ~ ").Append(to).Append('\n');
-                    summary.Append("생성: ").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")).Append('\n');
-                    summary.Append('\n');
-                    summary.Append("[캘린더] calendar/캘린더.md 생성\n");
-                    File.WriteAllText(Path.Combine(outDir, "내보내기_요약.txt"), summary.ToString(), new UTF8Encoding(false));
-
-                    // 편의: 결과 폴더 열기(실패해도 무시, 필수 아님)
-                    try { Process.Start(new ProcessStartInfo { FileName = outDir, UseShellExecute = true }); } catch { }
-
-                    //  백그라운드 스레드라 UI 스레드로 넘겨 회신한다(HostReply 를 여기서 부르면 웹뷰 접근이 스레드 오류로 묻혀 웹이 끝없이 기다렸다)
-                    ReplyOnUi(reqId, new { ok = true, outPath = outDir, calendar = true });
-                }
-                catch (Exception ex) { ReplyOnUi(reqId, new { ok = false, error = ex.Message }); }
-            });
         }
 
         // ============ 사업부 과제목록 → Excel(.xlsx) 추출 (P4) ============

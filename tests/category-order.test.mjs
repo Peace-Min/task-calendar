@@ -179,7 +179,7 @@ const statics = {
     assert.ok(/#catList \.dt-row\{grid-template-columns:var\(--dt-cols-t\)\}/.test(m[1]) && /headCls: 'cat-head'/.test(fnBody(app, 'catTable')),
       '머리글(.cat-head)과 줄(.cat-row)이 한 템플릿의 열 폭을 쓰지 않는다');
   },
-  //  필터 막대·과제 선택 상자·할 일 필터·할 일 편집·내보내기 — state.categories 를 정렬 없이 돈다
+  //  필터 막대·과제 선택 상자·할 일 필터·할 일 편집 — state.categories 를 정렬 없이 돈다(과제 데이터 내보내기 창은 2026-11 에 없앴다)
   pickersInOrder(app) {
     //  보기(FILTER-MULTI, PERSONAL-PANEL): 고른 과제와 새 기록의 기본 과제는 목록 순서(filterSelCats). 팝업 목록만 기록 많은 순이다(2026-10-30 사용자 결정). 고른 과제 칩은 2026-11-03 에 없앴다.
     const fsc = fnBody(app, 'filterSelCats');
@@ -194,8 +194,6 @@ const statics = {
     //  할 일 고치기는 2026-11-05 패널 안 폼(todoEditHtml)에서 [+ 추가] 창의 할 일 수정으로 옮겼다(PC-WATCH-2 §7.1). 같은 #qaCat(fillCatSelect)이다
     const te = fnBody(app, 'openQuickAdd');
     assert.ok(/fillCatSelect\(\$\('#qaCat'\)\)/.test(te) && /setCatSelectValue\(\$\('#qaCat'\), td\.categoryId/.test(te) && !/categories[^;]*\.sort\(/.test(te), '할 일 수정의 과제 선택이 state.categories 순서(fillCatSelect)가 아니다');
-    const ex = fnBody(app, 'openExportModal');
-    assert.ok(/catOptgroupsHtml\(state\.categories\)/.test(ex) && !/\.sort\(/.test(ex), '내보내기 과제 선택이 state.categories 순서(과제 선택 상자와 같은 도우미)가 아니다');
     //  새 기록·빠른 추가·검색은 모두 fillCatSelect 를 쓴다(따로 만들면 그쪽이 낡는다)
     //  기록 폼(#qaCat)은 빈 선택지 없이 채운다(DEFAULT-TASKS §4.2). 검색 탭만 자리표시('과제를 선택하세요')를 쓴다.
     //  (예전 기록 창의 #fCat 은 2026-10-26 Git 기능과 함께 없앴다.)
@@ -209,7 +207,7 @@ test('정적①: 「내 과제」 목록이 state.categories 순서 그대로다
 test('정적②: 순서 바꾸기 = ⠿ 끌기(포인터 이벤트) + ⋯ 메뉴의 순서 묶음(끝은 꺼짐) · ▲▼ 와 반짝임, 자동 스크롤 없음', () => statics.orderUi(src));
 test('정적③: 이동은 guardEdit → 자리 옮김 → save() 1회 · 메뉴와 끌기가 catReorder 를 지난다', () => statics.handlerOrder(src));
 test('정적④: 보고서 행 = state.categories 순서 그대로(「기타」 맨 뒤 규칙, 미분류 합성 행 없음) · 정렬 없음', () => statics.reportOrder(src));
-test('정적⑤: 필터 막대·과제 선택 상자·할 일 필터·내보내기가 state.categories 를 정렬 없이 돈다', () => statics.pickersInOrder(src));
+test('정적⑤: 필터 막대·과제 선택 상자·할 일 필터가 state.categories 를 정렬 없이 돈다', () => statics.pickersInOrder(src));
 test('정적⑥: 좁은 목록 폭(380px 미만)에서 ⠿ 를 숨긴다(container) · 머리글과 줄이 한 열 규칙', () => statics.narrowGrip(src));
 test('변이①s: 개인 먼저 재묶음을 되살리면 정적① 이 실패한다', () => {
   assert.throws(() => statics.listInRealOrder(MUT.regroup(src)), /그대로 그리지 않는다|isOfficialCat|재배열/);
