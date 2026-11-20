@@ -556,8 +556,8 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
 
 | 파일 | 무엇을 지키나 |
 |---|---|
-| `git-removal.test.mjs` | 호스트와 DB 쪽 흔적 0. `widget/Svn.cs`, `widget/RepoPaths.cs` 가 다시 생기지 않고, 명령 `gitlog`, `gitauthor`, `gitcheck`, `pickfolder` 와 git, svn 실행 코드가 없다. `exportResearch` 는 `project`, `calendarMd`, `from`, `to` 넷만 받는다. 정본 스키마(주석 제외)에 `cal_entry_commit` 정의와 없앤 칸 다섯, CHECK 넷이 없다(옛 DB 정리용 DROP 한 줄만 남는다). `DbGate.AppStructureVersion`, 정본 시드, 이관 조각 사슬의 끝이 같다. 권한 파일, 시드와 데모, `xml-to-db` 가 없앤 표와 칸을 쓰지 않는다 |
-| `git-removal-web.test.mjs` | 웹 쪽 흔적 0(정적, 주석 포함). 예외는 옛 흔적을 버리는 두 함수 `isLegacyGitEntry`, `dropLegacyGit` 뿐이다. 이름만 git 처럼 보이는 공용 이름(`.git-hint`, `.git-opt`, `.git-note`, `badge-git`, `gitaTaskId`)은 금지 목록에 없다. jsdom 으로 옛 XML 가져오기(커밋 기록은 버리고 나머지는 그대로), XML 내보내기(커밋, 저장소, 작성자, `source` 를 쓰지 않음), 옛 localStorage 와 옛 DB 스냅숏, 보고서 데이터(커밋 항목 없음), 과제 데이터 내보내기 값 넷을 본다. jsdom 이 없으면 행동 시험은 skip |
+| `git-removal.test.mjs` | 호스트와 DB 쪽 흔적 0. `widget/Svn.cs`, `widget/RepoPaths.cs` 가 다시 생기지 않고, 명령 `gitlog`, `gitauthor`, `gitcheck`, `pickfolder` 와 git, svn 실행 코드가 없다. `exportResearch` 는 2026-11 내보내기 정리로 통째로 없앴다(`export-removal-1118.test.mjs`). 정본 스키마(주석 제외)에 `cal_entry_commit` 정의와 없앤 칸 다섯, CHECK 넷이 없다(옛 DB 정리용 DROP 한 줄만 남는다). `DbGate.AppStructureVersion`, 정본 시드, 이관 조각 사슬의 끝이 같다. 권한 파일, 시드와 데모, `xml-to-db` 가 없앤 표와 칸을 쓰지 않는다 |
+| `git-removal-web.test.mjs` | 웹 쪽 흔적 0(정적, 주석 포함). 예외는 옛 흔적을 버리는 두 함수 `isLegacyGitEntry`, `dropLegacyGit` 뿐이다. 이름만 git 처럼 보이는 공용 이름(`.git-hint`, `.git-opt`, `.git-note`, `badge-git`, `gitaTaskId`)은 금지 목록에 없다. jsdom 으로 옛 XML 가져오기(커밋 기록은 버리고 나머지는 그대로), XML 직렬화 `toXML`(커밋, 저장소, 작성자, `source` 를 쓰지 않음), 옛 localStorage 와 옛 DB 스냅숏, 보고서 데이터(커밋 항목 없음)를 본다. jsdom 이 없으면 행동 시험은 skip |
 
 두 파일 모두 변이 시험으로 각 검사가 정말 무는지 본다(흔적 하나를 되살린 사본을 같은 검사에 넣는다).
 

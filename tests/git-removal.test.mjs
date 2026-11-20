@@ -3,7 +3,7 @@
 // 이 파일이 지키는 것(호스트 C#, 정본 스키마, 배포 도구):
 //   ① 파일째 지운 것: widget/Svn.cs, widget/RepoPaths.cs 가 다시 생기지 않는다.
 //   ② 호스트 명령: gitlog, gitauthor, gitcheck, pickfolder 가 없고, git 이나 svn 을 실행하는 코드가 없다.
-//      exportResearch 는 남는다. 받는 값은 project, calendarMd, from, to 넷뿐이다(옛 웹이 더 보내도 읽지 않는다).
+//      과제 데이터 내보내기(exportResearch)는 2026-11 에 통째로 없앴다(docs/FEEDBACK-1118-EXPORT.md, 검사는 tests/export-removal-1118.test.mjs).
 //   ③ widget/*.cs 코드(주석 제외)에 없앤 표, 칸, state 키 이름이 없다.
 //   ④ 정본 스키마(schema-calendar.sql, 주석 제외)에 cal_entry_commit 정의, 없앤 칸 다섯, CHECK 넷이 없다.
 //      cal_entry_commit 은 옛 DB 정리용 DROP 한 줄만 남는다.
@@ -53,14 +53,6 @@ const checks = {
     for (const c of REMOVED_CMDS) assert.ok(!code.includes(`case "${c}"`), `MainWindow 에 없앤 명령 case "${c}" 가 있다`);
     assert.ok(!/new ProcessStartInfo\(\s*"git"/.test(code), 'MainWindow 가 git 프로세스를 실행한다');
     assert.ok(!/\bsvn(\.exe)?"/i.test(code), 'MainWindow 가 svn 을 실행한다');
-    assert.ok(/case "exportResearch":/.test(code), 'exportResearch 명령이 사라졌다(과제 데이터 내보내기는 남는다)');
-    const m = /case "exportResearch":[\s\S]*?break;/.exec(code);
-    const read = [...m[0].matchAll(/GetStr\(doc, "(\w+)"\)/g)].map((x) => x[1]).sort();
-    assert.deepStrictEqual(read, ['calendarMd', 'from', 'project', 'reqId', 'to'], `exportResearch 가 읽는 값이 project, calendarMd, from, to(+reqId)가 아니다: ${read.join(', ')}`);
-    assert.ok(/private void RunResearchExport\(string reqId, string project, string calendarMd, string from, string to\)/.test(code),
-      'RunResearchExport 의 인자가 (reqId, project, calendarMd, from, to) 가 아니다');
-    const body = /private void RunResearchExport\([\s\S]*?\n {8}\}\r*\n/.exec(code);
-    assert.ok(body && !/"git"|"svn"|\.patch/.test(body[0]), 'RunResearchExport 가 git, svn 폴더나 patch 를 아직 만든다');
   },
   // ③ 호스트 코드의 이름
   hostNames(list) {
@@ -120,7 +112,7 @@ const checks = {
 const fragNames = () => readdirSync(R('db/deploy/migrations/')).filter((f) => f.endsWith('.sql'));
 
 test('Git 삭제①: widget/Svn.cs, widget/RepoPaths.cs 가 없다', () => checks.files(csFiles()));
-test('Git 삭제②: 호스트에 gitlog, gitauthor, gitcheck, pickfolder 가 없고 exportResearch 는 project, calendarMd, from, to 만 받는다', () => checks.commands(src.main));
+test('Git 삭제②: 호스트에 gitlog, gitauthor, gitcheck, pickfolder 가 없다', () => checks.commands(src.main));
 test('Git 삭제③: widget/*.cs 코드에 없앤 표, 칸, state 키, 형 이름이 없다', () => checks.hostNames(hosts()));
 test('Git 삭제④: 정본 스키마에 cal_entry_commit 정의, 없앤 칸 다섯, CHECK 넷이 없다(DROP 한 줄만)', () => checks.canon(src.canon));
 test('Git 삭제⑤: 앱 구조 번호 = 정본 시드 = 이관 조각 사슬의 끝 = 18 이상', () => checks.versions(src.gate, src.canon, fragNames()));
@@ -131,11 +123,9 @@ const swap = (s, from, to) => { assert.ok(s.includes(from), `변이 준비 실�
 test('변이G1: RepoPaths.cs 가 목록에 다시 생기면 ① 이 실패한다', () => {
   assert.throws(() => checks.files([...csFiles(), 'RepoPaths.cs']), /RepoPaths\.cs 가 되살아났다/);
 });
-test('변이G2: case "gitlog" 를 되살리거나 exportResearch 가 gitRepo 를 다시 읽으면 ② 가 실패한다', () => {
-  const a = swap(src.main, 'case "exportResearch":', 'case "gitlog": break;\r\r\n                    case "exportResearch":');
+test('변이G2: case "gitlog" 를 되살리면 ② 가 실패한다', () => {
+  const a = swap(src.main, 'case "exportProjectsXlsx":', 'case "gitlog": break;\r\r\n                    case "exportProjectsXlsx":');
   assert.throws(() => checks.commands(a), /case "gitlog"/);
-  const b = swap(src.main, 'RunResearchExport(reqId, project, calendarMd, from, to);', 'string gitRepo = GetStr(doc, "gitRepo"); RunResearchExport(reqId, project, calendarMd, from, to);');
-  assert.throws(() => checks.commands(b), /읽는 값이/);
 });
 test('변이G3: 호스트 코드에 uses_repo 나 "gitAuthor" 가 되살아나면 ③ 이 실패한다', () => {
   const list = hosts();
@@ -162,23 +152,4 @@ test('변이G6: 권한 파일에 cal_entry_commit GRANT 가 되살아나거나 �
   assert.throws(() => checks.tools({ ...src, seed: src.seed + "\nconst cols = ['uses_repo'];\n" }), /uses_repo/);
 });
 
-//  ⑦ 과제 데이터 내보내기의 회신 스레드(2026-10-26 QA 실측: 무한 로딩).
-//    파일 쓰기는 Task.Run 안에서 한다. 그 안에서 HostReply 를 바로 부르면 웹뷰 접근이 스레드 오류로 묻혀(로그 'HostReply 오류')
-//    웹이 120초 동안 '내보내는 중' 에 머문다. 백그라운드 회신은 ReplyOnUi(UI 스레드로 넘김)여야 한다.
-const exportBody = (code) => {
-  const m = /private void RunResearchExport\([\s\S]*?\n {8}\}/.exec(code);
-  assert.ok(m, 'RunResearchExport 를 찾지 못했다');
-  const i = m[0].indexOf('Task.Run(');
-  assert.ok(i >= 0, 'RunResearchExport 에 Task.Run 이 없다(파일 쓰기가 UI 스레드로 왔다면 이 검사를 다시 볼 것)');
-  return m[0].slice(i);
-};
-const checkExportReply = (code) => {
-  const bg = exportBody(stripCsComments(code));
-  assert.ok(!/\bHostReply\(/.test(bg), 'RunResearchExport 의 백그라운드 구간에서 HostReply 를 바로 부른다(회신이 사라져 무한 로딩)');
-  assert.ok((bg.match(/\bReplyOnUi\(/g) || []).length >= 2, 'RunResearchExport 의 백그라운드 구간이 성공과 실패 모두 ReplyOnUi 로 회신하지 않는다');
-};
-test('Git 삭제⑦: 과제 데이터 내보내기는 백그라운드에서 ReplyOnUi 로 회신한다(무한 로딩 방지)', () => checkExportReply(src.main));
-test('변이G7: 내보내기 성공 회신을 HostReply 로 되돌리면 ⑦ 이 실패한다', () => {
-  const bad = swap(src.main, 'ReplyOnUi(reqId, new { ok = true, outPath = outDir, calendar = true });', 'HostReply(reqId, new { ok = true, outPath = outDir, calendar = true });');
-  assert.throws(() => checkExportReply(bad), /HostReply 를 바로 부른다/);
-});
+//  ⑦ 과제 데이터 내보내기의 회신 스레드 검사는 2026-11 에 그 기능과 함께 지웠다(tests/export-removal-1118.test.mjs 가 없음을 본다).

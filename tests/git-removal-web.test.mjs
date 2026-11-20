@@ -9,10 +9,9 @@
 //   (R) jsdom 행동:
 //       - 옛(0.12 꼴) XML 가져오기: source="git" 기록은 통째로 버리고, 나머지 기록과 할 일은 그대로 들어온다.
 //         커밋 목록, 저장소 경로와 버전관리 종류, 작성자, 커밋 본문 설정은 읽지 않는다.
-//       - XML 내보내기: 커밋, 저장소, 작성자, source 속성을 쓰지 않는다(옛 키가 객체에 남아 있어도).
+//       - XML 직렬화(toXML, 내보내기 메뉴는 2026-11 에 없앴다): 커밋, 저장소, 작성자, source 속성을 쓰지 않는다(옛 키가 객체에 남아 있어도).
 //       - 옛 localStorage 와 옛 DB 스냅숏(buildStateFrom): 커밋 기록을 버리고 옛 키를 지운다.
 //       - 보고서 데이터: 커밋 항목이 없다(옛 commits 배열이 남아 있어도 제목으로 펼치지 않는다).
-//       - 과제 데이터 내보내기: 호스트로 가는 exportResearch 의 값은 {project, calendarMd, from, to} 넷뿐이다.
 //   (M) 변이: 금지 식별자를 하나 되살리면 (S)가 잡는다. 허용 목록 밖에서 옛 키를 쓰면 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
 import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
@@ -78,22 +77,10 @@ const checks = {
     assert.ok(/dropLegacyGit\(s\);/.test(extractFunction(src, 'load')), 'load(옛 localStorage)가 옛 흔적을 버리지 않는다');
     assert.ok(/filter\(e => !isLegacyGitEntry\(\{ source: e\.getAttribute\('source'\) \}\)\)/.test(extractFunction(src, 'fromXML')), 'fromXML(옛 XML)이 커밋 기록을 버리지 않는다');
   },
-  //  과제 데이터 내보내기 문구가 patch 를 약속하지 않는다.
-  exportCopy(src) {
-    const a = src.indexOf('<div class="overlay hidden" id="exportModal">');
-    const modal = src.slice(a, src.indexOf('</div>\n</div>', a));
-    assert.ok(a > 0 && /<h2>과제 데이터 내보내기<\/h2>/.test(modal), '내보내기 창 제목이 「과제 데이터 내보내기」가 아니다(호스트 폴더 이름과 맞춘다)');
-    const words = modal.replace(/<[^>]*>/g, ' ');   // 보이는 글만(class 이름 git-hint 같은 공용 이름은 보지 않는다)
-    assert.ok(!/patch|커밋|Git|SVN/i.test(words), '내보내기 창이 아직 커밋, patch, Git, SVN 을 말한다');
-    assert.ok(/캘린더\.md/.test(modal), '내보내기 창이 무엇을 만드는지(캘린더.md) 말하지 않는다');
-    assert.ok(/hostRequest\('exportResearch', \{ project: cat\.name, calendarMd: md, from, to \}, 120000\)/.test(extractFunction(src, 'runResearchExport')),
-      'exportResearch 에 보내는 값이 {project, calendarMd, from, to} 넷이 아니다');
-  },
 };
 
 test('(S) Git, SVN 기능 식별자가 HTML 에 없다(허용: 옛 흔적을 버리는 두 함수)', () => checks.noGitIdentifiers(app));
 test('(S) 옛 흔적 버리기가 load, buildStateFrom, fromXML 세 입구에 걸려 있고 옛 키를 모두 지운다', () => checks.legacyDropWired(app));
-test('(S) 과제 데이터 내보내기 창은 patch 를 약속하지 않고 호스트로 넷만 보낸다', () => checks.exportCopy(app));
 
 // ── (M) 변이 ─────────────────────────────────────────────────────────
 function mutate(text, find, repl) {
@@ -118,20 +105,15 @@ test('변이 S4: dropLegacyGit 이 커밋 기록을 거르지 않으면 배선 �
   const bad = mutate(app, '    s.entries = s.entries.filter(e => !isLegacyGitEntry(e));\n', '');
   assert.throws(() => checks.legacyDropWired(bad), /커밋 기록을 버리지 않는다/);
 });
-test('변이 S5: exportResearch 에 저장소 경로를 다시 실으면 내보내기 검사가 잡는다', () => {
-  const bad = mutate(app, "{ project: cat.name, calendarMd: md, from, to }, 120000", "{ project: cat.name, calendarMd: md, repo: '', from, to }, 120000");
-  assert.throws(() => checks.exportCopy(bad), /넷이 아니다/);
-});
 
 // ── (R) jsdom ────────────────────────────────────────────────────────
 const jsdomMod = await importOptional('jsdom');
 const JSDOM = jsdomMod?.JSDOM || null;
 
 if (!JSDOM) {
-  skip('git-removal-web: jsdom 미설치: 옛 XML, 내보내기, 보고서, 옛 저장본 행동 시험을 돌리지 못했다', SKIP_NO_JSDOM,
+  skip('git-removal-web: jsdom 미설치: 옛 XML, XML 직렬화, 보고서, 옛 저장본 행동 시험을 돌리지 못했다', SKIP_NO_JSDOM,
        `이 파일의 test( 호출 ${countTestsBelow(import.meta.url, 'if (!JSDOM) {')}곳이 등록되지 않았다(정적 계수)`);
 } else {
-  const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
   const quiet = () => (jsdomMod.VirtualConsole ? new jsdomMod.VirtualConsole() : undefined);
   const shims = (win) => {
     if (typeof win.crypto === 'undefined') win.crypto = { randomUUID: () => 'x-' + Math.random().toString(36).slice(2), getRandomValues: (a) => a };
@@ -144,17 +126,6 @@ if (!JSDOM) {
       beforeParse(win) { shims(win); if (before) before(win); } });
     const w = dom.window;
     return { w, ev: (c) => w.eval(c), evJSON: (c) => JSON.parse(w.eval('JSON.stringify(' + c + ')')), close: () => { try { w.close(); } catch (_) {} } };
-  }
-  //  위젯 모드(HOST=true): 호스트로 가는 메시지를 붙잡는다.
-  function bootWidget() {
-    const posted = [];
-    const dom = new JSDOM(app, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/', virtualConsole: quiet(),
-      beforeParse(win) {
-        win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posted.push(o || { raw: String(m) }); }, addEventListener() {}, removeEventListener() {} } };
-        shims(win);
-      } });
-    const w = dom.window;
-    return { w, posted, ev: (c) => w.eval(c), evJSON: (c) => JSON.parse(w.eval('JSON.stringify(' + c + ')')), close: () => { try { w.close(); } catch (_) {} } };
   }
   const CA = '2026-07-01T00:00:00.000Z';
 
@@ -206,7 +177,7 @@ if (!JSDOM) {
     assert.ok(st.categories.every((c) => !('gitRepo' in c) && !('svnRepo' in c)), 'state 의 과제에 저장소 경로가 남았다');
   });
 
-  test('(R) XML 내보내기: 커밋, 저장소, 작성자, source, 커밋 본문 설정을 쓰지 않는다(옛 키가 객체에 남아 있어도)', () => {
+  test('(R) XML 직렬화(toXML): 커밋, 저장소, 작성자, source, 커밋 본문 설정을 쓰지 않는다(옛 키가 객체에 남아 있어도)', () => {
     B.ev('state = ' + JSON.stringify({
       categories: [{ id: 'c-1', name: '과제', color: '#3e5be0', desc: '', gitRepo: 'C:/repo', svnRepo: 'C:/wc', createdAt: CA }],
       entries: [{ id: 'e-1', date: '2026-07-08', title: '일정', categoryId: 'c-1', allDay: true, startTime: '', endTime: '', memo: '',
@@ -275,36 +246,6 @@ if (!JSDOM) {
     assert.strictEqual(B.ev("!!document.getElementById('gitCard')"), false);
     assert.strictEqual(B.ev("!!document.getElementById('entryModal') || !!document.getElementById('bulkGitModal') || !!document.getElementById('dayGitModal')"), false);
     assert.strictEqual(B.ev("document.querySelectorAll('#atSum .rpt-chips input').length"), 0, '취합 화면에 포함 항목 칸이 있다(2026-11-03 없앴다)');
-  });
-
-  test('(R) 과제 데이터 내보내기: 호스트로 가는 exportResearch 의 값은 {project, calendarMd, from, to} 넷뿐이다', async () => {
-    const Wd = bootWidget();
-    try {
-      await tick(40);
-      Wd.ev('state = ' + JSON.stringify({
-        categories: [{ id: 'c-1', name: '연구과제', color: '#3e5be0', desc: '', createdAt: CA }],
-        entries: [{ id: 'e-1', date: '2026-07-08', title: '실험', categoryId: 'c-1', allDay: true, startTime: '', endTime: '', memo: '', endDate: '', recur: null, recurExcept: [], createdAt: CA, updatedAt: CA }],
-        todos: [], reportMarker: '-', reportMarkerCustom: '', reportIndent: 2, taskHours: {}, attendance: {},
-      }) + ';');
-      Wd.ev("openExportModal(); $('#expCat').value = 'c-1'; $('#expFrom').value = '2026-07-01'; $('#expTo').value = '2026-07-31';");
-      const before = Wd.posted.length;
-      Wd.ev('window.__expP = runResearchExport();');
-      await tick(20);
-      const msg = Wd.posted.slice(before).find((m) => m && m.cmd === 'exportResearch');
-      assert.ok(msg, 'exportResearch 요청이 나가지 않았다');
-      const keys = Object.keys(msg).filter((k) => k !== 'cmd' && k !== 'reqId').sort();
-      assert.deepStrictEqual(keys, ['calendarMd', 'from', 'project', 'to'], '내보내기 값이 넷이 아니다: ' + keys.join(','));
-      assert.strictEqual(msg.project, '연구과제');
-      assert.ok(msg.calendarMd.startsWith('# 과제 데이터: 연구과제'), '캘린더 md 제목이 「과제 데이터」가 아니다: ' + msg.calendarMd.slice(0, 40));
-      assert.ok(!/작업일지|커밋/.test(msg.calendarMd), '캘린더 md 에 커밋 흔적이 있다');
-      //  호스트 회신(구조 18 호스트와 같은 꼴)으로 끝맺는다
-      Wd.ev('__hostReply(' + JSON.stringify(msg.reqId) + ', ' + JSON.stringify({ ok: true, outPath: 'C:/out/과제데이터_연구과제_2026-07-01_2026-07-31', calendar: true }) + ')');
-      await Wd.w.__expP;
-      assert.ok(/캘린더\.md/.test(Wd.ev("$('#expHint').textContent")), '완료 안내가 무엇을 만들었는지 말하지 않는다');
-      assert.ok(!/Git|SVN/.test(Wd.ev("$('#expHint').textContent")), '완료 안내에 Git, SVN 이 남았다');
-      const sent = Wd.posted.map((m) => m && m.cmd).filter(Boolean);
-      assert.ok(!sent.some((c) => ['gitlog', 'gitauthor', 'gitcheck', 'pickfolder'].includes(c)), '웹이 없앤 호스트 명령을 보냈다: ' + sent.join(','));
-    } finally { Wd.close(); }
   });
 
   test('(R) 정리', () => { B.close(); });

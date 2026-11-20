@@ -49,7 +49,7 @@ const ADMIN_CMDS = ['adminWinReady', 'userInfoGet', 'gateRecheck',
 const NEVER = ['ready', 'reloadState', 'saveState', 'replaceAllState', 'unsavedState', 'userLogin', 'userLogout', 'userSessionGet',
   'peerOpen', 'adminOpen', 'peerSchedule', 'peerMine', 'peerWinReady', 'netcusSubmit', 'netcusWeekSubmit', 'reminderSync',
   'updateApply', 'updateCheck', 'updateSetSource', 'close', 'hide', 'menu', 'pin', 'focus', 'winMinimize', 'winMaximizeToggle',
-  'dragbegin', 'resizebegin', 'pickImportXml', 'exportResearch', 'openLogFolder', '__dbFault', 'dbPing'];   // pickfolder 는 2026-10-26 Git, SVN 삭제로 명령째 없앴다
+  'dragbegin', 'resizebegin', 'pickImportXml', 'openLogFolder', '__dbFault', 'dbPing'];   // pickfolder 는 2026-10-26 Git, SVN 삭제로, exportResearch 는 2026-11 내보내기 정리로 명령째 없앴다
 const PEER_CMDS = ['gateRecheck', 'membersGet', 'openUrl', 'peerMine', 'peerSchedule', 'peerWinReady'];   // openUrl = 메모 링크(2026-11-02)
 
 function hostSet(cs, name) {
