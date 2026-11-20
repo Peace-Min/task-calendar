@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일간 보고 상태 넷</title>
+<!-- 2026-11-19 근태 일간 보고 상태 모델 정리판(docs/ATTEND-DAILY-STATES.md 4, 4-1)을 한 장으로. 작성 취소 시안 F 정리판 기준. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f3f4f7; --panel:#fff; --line:#e4e7ee; --line-2:#d6dbe6;
+  --text:#1d2433; --muted:#5b6373; --faint:#9aa2b3; --faint-text:#6c7488;
+  --accent:#3e5be0; --accent-2:#2e44ad; --dim-bg:#fafbfd;
+  --r-sm:6px; --r-md:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1420; --panel:#1a2031; --line:#2a3245; --line-2:#3a4357;
+    --text:#e6e9f2; --muted:#a8b0c3; --faint:#5c6578; --faint-text:#9aa3b7;
+    --accent:#6182ff; --accent-2:#9db0ff; --dim-bg:#141a27; }
+}
+html{color-scheme:light dark}
+body{font-family:'Segoe UI','Malgun Gothic','맑은 고딕',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.55;word-break:keep-all;padding:28px 16px 48px}
+main{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font-size:20px}
+.lead{color:var(--muted);font-size:13px;margin-top:4px}
+h3{font-size:14px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){ .grid{grid-template-columns:1fr} }
+.card{background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-md);overflow:hidden}
+.ct{display:flex;align-items:baseline;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--dim-bg)}
+.ct b{font-size:14px}
+.ct span{font-size:12px;color:var(--muted)}
+.mock{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.mh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mh h4{font-size:14px}
+.cnt{font-size:12px;color:var(--muted)}
+.tm{font-size:12px;color:var(--faint-text)}
+.mr{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.sp{flex:1}
+.lnk{font-size:12px;color:var(--accent-2);text-decoration:underline;text-underline-offset:2px}
+.lnk.off{color:var(--faint);text-decoration:none}
+.cell{display:inline-flex;flex-direction:column;width:96px;min-height:44px;border:1px solid var(--line-2);border-radius:var(--r-sm);padding:3px 6px;font-size:11px;color:var(--muted)}
+.cell .n{font-weight:600;color:var(--text)}
+.cell .s{color:var(--accent-2)}
+.foot{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-md);padding:14px}
+svg{width:100%;height:auto;display:block}
+svg .box{fill:var(--panel);stroke:var(--line-2)}
+svg .bt{fill:var(--text);font-size:14px;font-weight:600}
+svg .bs{fill:var(--faint-text);font-size:12px}
+svg .ar{stroke:var(--muted);stroke-width:1.4;fill:none}
+svg .al{fill:var(--muted);font-size:12px}
+svg .ah{fill:var(--muted)}
+.notes{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.notes b{color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>일간 보고 상태 넷</h1>
+    <p class="lead">날짜 하나 기준. 보고 기록(DB)과 이 PC 임시 저장이 있는지로 정해진다. 날짜 옆에는 상태 이름만 흐린 글자로, 있을 때만 보인다. 시각은 마우스를 올리면 보인다.</p>
+  </header>
+
+  <section>
+    <h3>화면</h3>
+    <div class="grid">
+      <div class="card"><div class="ct"><b>미보고</b><span>기록 없음, 임시 저장 없음</span></div>
+        <div class="mock"><div class="mh"><h4>근태 보고</h4><span class="cnt">2026년 11월 19일 (목)</span></div>
+          <div class="mr">근태 정근<span class="sp"></span><span class="lnk off">작성 취소</span></div>
+          <div class="foot"><span class="cell"><span class="n">19</span></span><span>열면 개인 일정과 고정 과제가 깔린 처음 상태</span></div></div></div>
+      <div class="card"><div class="ct"><b>작성 중</b><span>기록 없음, 임시 저장 있음</span></div>
+        <div class="mock"><div class="mh"><h4>근태 보고</h4><span class="cnt">2026년 11월 19일 (목)</span><span class="tm">작성 중</span></div>
+          <div class="mr">근태 정근<span class="sp"></span><span class="lnk">작성 취소</span></div>
+          <div class="foot"><span class="cell"><span class="n">19</span><span>✎ 작성 중</span></span><span>열면 임시 저장 그대로</span></div></div></div>
+      <div class="card"><div class="ct"><b>완료</b><span>기록 있음, 임시 저장 없음</span></div>
+        <div class="mock"><div class="mh"><h4>근태 보고</h4><span class="cnt">2026년 11월 19일 (목)</span><span class="tm">완료</span></div>
+          <div class="mr">근태 정근<span class="sp"></span><span class="lnk off">작성 취소</span></div>
+          <div class="foot"><span class="cell"><span class="n">19</span><span class="s">정근</span><span>- 센서 연동 시험</span></span><span>열면 보낸 내용</span></div></div></div>
+      <div class="card"><div class="ct"><b>수정 중</b><span>기록 있음, 임시 저장 있음</span></div>
+        <div class="mock"><div class="mh"><h4>근태 보고</h4><span class="cnt">2026년 11월 19일 (목)</span><span class="tm">수정 중</span></div>
+          <div class="mr">근태 정근<span class="sp"></span><span class="lnk">작성 취소</span></div>
+          <div class="foot"><span class="cell"><span class="n">19</span><span class="s">정근</span><span>✎ 작성 중</span></span><span>열면 임시 저장. 다시 보내야 회사에 반영</span></div></div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3>바뀌는 길</h3>
+    <svg viewBox="0 0 760 330" role="img" aria-label="미보고에서 고치면 작성 중, 작성 취소하면 미보고, 보고하면 완료. 완료에서 고치면 수정 중, 작성 취소나 보고하면 완료.">
+      <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="box" x="40" y="30" width="220" height="70" rx="10"/><text class="bt" x="150" y="62" text-anchor="middle">미보고</text><text class="bs" x="150" y="82" text-anchor="middle">날짜 옆 없음</text>
+      <rect class="box" x="500" y="30" width="220" height="70" rx="10"/><text class="bt" x="610" y="62" text-anchor="middle">작성 중</text><text class="bs" x="610" y="82" text-anchor="middle">날짜 옆 "작성 중"</text>
+      <rect class="box" x="40" y="230" width="220" height="70" rx="10"/><text class="bt" x="150" y="262" text-anchor="middle">완료</text><text class="bs" x="150" y="282" text-anchor="middle">날짜 옆 "완료"</text>
+      <rect class="box" x="500" y="230" width="220" height="70" rx="10"/><text class="bt" x="610" y="262" text-anchor="middle">수정 중</text><text class="bs" x="610" y="282" text-anchor="middle">날짜 옆 "수정 중"</text>
+      <path class="ar" d="M262 52H498" marker-end="url(#h)"/><text class="al" x="380" y="44" text-anchor="middle">고침</text>
+      <path class="ar" d="M498 80H262" marker-end="url(#h)"/><text class="al" x="380" y="98" text-anchor="middle">작성 취소</text>
+      <path class="ar" d="M540 102L230 228" marker-end="url(#h)"/><text class="al" x="400" y="178" text-anchor="middle">보고</text>
+      <path class="ar" d="M262 252H498" marker-end="url(#h)"/><text class="al" x="380" y="244" text-anchor="middle">고침</text>
+      <path class="ar" d="M498 280H262" marker-end="url(#h)"/><text class="al" x="380" y="298" text-anchor="middle">작성 취소, 보고</text>
+    </svg>
+  </section>
+
+  <section class="notes">
+    <p><b>완료에서 미보고로 가는 길은 없다.</b> 보고 취소는 회사 사이트에서 한다.</p>
+    <p><b>작성 취소</b>는 묻지 않고 처음 상태로 돌아간다. 되살리기는 없다.</p>
+    <p><b>보내는 중, 실패</b>는 상태가 아니다. 아래 줄 안내로만 보이고 상태는 그대로다.</p>
+    <p>손으로 처음 상태와 똑같이 고치거나, 임시 저장이 14일 지나도(보고 화면을 열 때 정리) 작성 중은 사라진다.</p>
+  </section>
+</main>
+</body>
+</html>

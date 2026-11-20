@@ -177,8 +177,10 @@ if (!JSDOM) {
     } finally { W.close(); }
   }
   const noG = (p) => Object.assign({}, p, { projects: p.projects.map(({ g, ...x }) => x) });
+  //  일간 목록의 줄은 체크 줄과 고정 핀을 감싼 .at-mrow(FEEDBACK-1118 항목 11)라 그 안의 체크 줄을 읽는다
   const addKids = (A, list, attr) => [...A.$(list).children].map((o) => o.classList.contains('at-grp')
-    ? '#' + [...o.classList].filter((k) => k !== 'at-grp').join('') + ':' + o.textContent : o.getAttribute(attr) || '?' + o.className);
+    ? '#' + [...o.classList].filter((k) => k !== 'at-grp').join('') + ':' + o.textContent
+    : (o.classList.contains('at-mrow') ? o.querySelector('[' + attr + ']') || o : o).getAttribute(attr) || '?' + o.className);
   const NAMES = DATA.categories.map((c) => c.name);
   const FULL = (n) => ['#off:' + HEADS[0], n[0], n[1], '#own:' + HEADS[1], n[2], n[3], n[4], '#def:' + HEADS[2], n[5], n[6]];
 

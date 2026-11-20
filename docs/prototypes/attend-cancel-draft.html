@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작성 취소 시안</title>
+<!-- 2026-11-19 회의 피드백 8(docs/FEEDBACK-1118-ATTEND.md, 상태 모델 docs/ATTEND-DAILY-STATES.md 4절). [작성 취소] 자리 다섯 시안: A 위 글자, B 아래 단추, C 상태 칩, D 머리 배지, E 휴지통, F 머리 상태 + 위 글자(D, A 혼합). 누르면 처음 상태로, 되살리기는 두지 않는다(사내 UI 규칙 2.2). 과제명은 모두 가짜다. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f3f4f7; --panel:#fff; --line:#e4e7ee; --line-2:#d6dbe6; --ctl-border:#8b93a5;
+  --text:#1d2433; --muted:#5b6373; --faint:#9aa2b3; --faint-text:#6c7488;
+  --accent:#3e5be0; --accent-2:#2e44ad; --accent-soft:#eef1fd; --accent-fill:var(--accent); --on-accent:#fff;
+  --r-sm:6px; --r-md:10px;
+  --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-h2:17px;
+  --hover-bg:#f3f5fa; --dim-bg:#fafbfd; --seg-sh:rgba(20,28,55,.08);
+  --proto:#fff7e0; --proto-line:#e8d39a;
+}
+html.dark{
+  color-scheme:dark;
+  --bg:#0f1420; --panel:#1a2031; --line:#2a3245; --line-2:#3a4357; --ctl-border:#666f8a;
+  --text:#e6e9f2; --muted:#a8b0c3; --faint:#5c6578; --faint-text:#9aa3b7;
+  --accent:#6182ff; --accent-2:#9db0ff; --accent-soft:#1d2742; --accent-fill:#4f66d8;
+  --hover-bg:#222b3e; --dim-bg:#141a27; --seg-sh:rgba(0,0,0,.4);
+  --proto:#2b2614; --proto-line:#5a4c22;
+}
+html,body{height:100%}
+body{display:flex;flex-direction:column;font-family:'Segoe UI','Malgun Gothic','맑은 고딕',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:var(--fs-emph);font-variant-numeric:tabular-nums;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--panel);border-radius:var(--r-sm);padding:6px 12px;font-size:var(--fs-body);cursor:pointer}
+.btn:hover{background:var(--hover-bg)}
+.btn.sm{padding:4px 10px}
+.btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;gap:2px;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--r-md);padding:2px}
+.seg-b{border:none;background:transparent;font-size:var(--fs-meta);line-height:1.3;padding:5px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg-b:hover{background:var(--hover-bg)}
+.seg-b.active{background:var(--panel);font-weight:600;box-shadow:0 0 0 1px var(--ctl-border),0 1px 2px var(--seg-sh)}
+.at-lnk{border:0;background:none;color:var(--accent-2);cursor:pointer;font-size:var(--fs-meta);text-decoration:underline;text-underline-offset:2px}
+input[type=search],input[type=text],input[type=date],select{border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--panel);padding:4px 8px;font-size:var(--fs-body)}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
+
+.proto{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 16px;background:var(--proto);border-bottom:1px solid var(--proto-line);font-size:var(--fs-meta);flex:none}
+.proto b{font-weight:600}
+.proto .grp{display:inline-flex;align-items:center;gap:6px}
+
+.app{width:100%;max-width:1280px;margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel)}
+.at-ed-head{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none}
+.at-ed-head h2{font-size:var(--fs-h2)}
+.cnt{font-size:var(--fs-meta);color:var(--muted)}
+.at-ed-body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 360px}
+.at-left{display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-height:0;overflow:auto}
+.at-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.at-lb{font-size:var(--fs-meta);color:var(--muted)}
+.at-blk{border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--panel);flex:none}
+.at-bh{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 8px 0 10px;border-bottom:1px solid var(--line);background:var(--dim-bg);border-radius:var(--r-md) var(--r-md) 0 0;font-size:var(--fs-body);font-weight:600}
+.at-bhr{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-meta);color:var(--muted);font-weight:400}
+.at-bhr input{width:48px;text-align:right;padding:2px 6px}
+.at-bt{display:block;width:100%;border:0;background:transparent;padding:8px 10px;font-size:var(--fs-body);min-height:36px;resize:none;outline:none}
+.at-x{border:0;background:none;color:var(--faint-text);cursor:pointer;padding:2px 4px}
+.at-add{border:1px dashed var(--line-2);border-radius:var(--r-md);padding:8px 10px;font-size:var(--fs-body);color:var(--muted);flex:none}
+.at-stat{margin-top:auto;font-size:var(--fs-meta);color:var(--muted)}
+.nm{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+.at-panel{border-left:1px solid var(--line);background:var(--dim-bg);display:flex;flex-direction:column;min-height:0}
+.at-ptitle{margin:12px 14px 0;font-size:var(--fs-body);font-weight:600}
+.at-pin{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px;gap:8px}
+.at-pfoot{border-top:1px solid var(--line);padding:10px 14px;flex:none}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:var(--fs-meta);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;background:var(--panel)}
+.ck-list{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);padding:4px 0}
+.ck-gh{font-size:var(--fs-meta);font-weight:600;color:var(--muted);padding:8px 12px 4px}
+.ck-it{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;font-size:var(--fs-body)}
+.ck-it:hover{background:var(--hover-bg)}
+.ck-meta{margin-left:auto;font-size:var(--fs-micro);color:var(--faint-text);white-space:nowrap}
+.at-ed-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);flex:none}
+.note{font-size:var(--fs-meta);color:var(--muted);padding:6px 16px;background:var(--proto);border-top:1px solid var(--proto-line);flex:none}
+.at-lnk:disabled{color:var(--faint);text-decoration:none;cursor:default}
+.at-stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.at-saved{color:var(--faint-text)}
+.mini{display:inline-flex;flex-direction:column;gap:2px;width:120px;min-height:58px;border:1px solid var(--proto-line);border-radius:var(--r-sm);background:var(--panel);padding:4px 6px;font-size:var(--fs-micro);vertical-align:middle}
+.mini .n{font-weight:600}
+.mini .st{color:var(--accent-2)}
+.mini .drf{color:var(--muted)}
+.at-msg{font-size:var(--fs-meta);display:inline-flex;align-items:center;gap:8px}
+.at-msg.ok{color:#1f7a4d}
+/* 시안별 */
+.btn.danger-l{color:#b42318}
+.btn.danger-l:disabled{color:var(--faint)}
+.draftchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:999px;padding:3px 4px 3px 10px;font-size:var(--fs-meta);background:var(--dim-bg)}
+.draftchip.on{border-color:#d4a72c;background:#fff8e1}
+html.dark .draftchip.on{background:#3a3218;border-color:#8a6d1e}
+.draftchip .btn{padding:2px 8px;font-size:var(--fs-micro)}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #d4a72c;background:#fff8e1;color:#7a5a00;border-radius:999px;padding:2px 10px;font-size:var(--fs-meta);cursor:pointer;position:relative}
+html.dark .badge{background:#3a3218;color:#f0d68a;border-color:#8a6d1e}
+.bmenu{position:absolute;left:0;top:calc(100% + 4px);background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:0 6px 20px var(--seg-sh);padding:4px 0;z-index:5;min-width:180px;color:var(--text)}
+.bmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 12px;font-size:var(--fs-body);cursor:pointer}
+.bmenu button:hover{background:var(--hover-bg)}
+.bmenu .meta{padding:4px 12px 6px;font-size:var(--fs-micro);color:var(--faint-text)}
+.stb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--dim-bg);color:var(--muted);border-radius:999px;padding:2px 10px;font-size:var(--fs-meta);white-space:nowrap}
+.stb.draft{border-color:#d4a72c;background:#fff8e1;color:#7a5a00}
+.stb.sent{border-color:#9cc9b0;background:#eaf6ef;color:#1f6a43}
+html.dark .stb.draft{background:#3a3218;color:#f0d68a;border-color:#8a6d1e}
+html.dark .stb.sent{background:#17301f;color:#9fd8b5;border-color:#2f6b47}
+.headx{display:inline-flex;align-items:center;gap:10px}
+.icob{width:34px;height:32px;justify-content:center;padding:0}
+.icob svg{width:16px;height:16px}
+</style>
+</head>
+<body>
+
+<div class="proto" role="region" aria-label="시안 조작">
+  <span class="grp"><b>시안</b>
+    <span class="seg"><button class="seg-b" data-v="A">A 위 글자</button><button class="seg-b" data-v="B">B 아래 단추</button><button class="seg-b" data-v="C">C 상태 칩</button><button class="seg-b" data-v="D">D 머리 배지</button><button class="seg-b" data-v="E">E 휴지통</button><button class="seg-b" data-v="F">F 머리 상태 + 위 글자</button></span></span>
+  <span class="grp"><b>그날</b>
+    <span class="seg"><button class="seg-b active" data-kind="new">미보고</button><button class="seg-b" data-kind="sent">보고함</button></span></span>
+  <button class="btn sm" id="pReopen">창 닫고 다시 열기</button>
+  <span class="grp"><b>달력 칸</b><span class="mini" id="mini"></span></span>
+  <span class="spacer"></span>
+  <label class="grp"><input type="checkbox" id="pDark"> 어두운 테마</label>
+</div>
+
+<div class="app">
+  <div class="at-ed-head"><button class="btn sm">← 근태 달력</button><h2>근태 보고</h2><span class="cnt">2026년 11월 19일 (목)</span><span id="headSlot"></span></div>
+  <div class="at-ed-body">
+    <div class="at-left">
+      <div class="at-row"><span class="at-lb">근태</span><select id="st"><option value="1">정근</option><option value="2">야근</option><option value="3">특근</option><option value="4">외근</option><option value="5">출장</option><option value="6">휴가</option><option value="12">반차</option></select>
+        <span class="at-lb">초과시간</span><select><option>없음</option></select><span class="spacer"></span>
+        <button class="at-lnk" data-cancel id="cancelA">작성 취소</button></div>
+      <div class="at-blk"><div class="at-bh">자유 메모</div><textarea class="at-bt" id="memo" placeholder="예: * 대전 출장"></textarea></div>
+      <div id="blocks" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="at-add">+ 과제 추가</div>
+      <div class="at-stat"><span id="sum"></span><span id="sent"></span><span class="at-saved" id="saved"></span></div>
+    </div>
+    <aside class="at-panel">
+      <div class="at-ptitle">가져오기</div>
+      <div class="at-pin">
+        <div class="at-row"><span class="seg"><button class="seg-b active">개인 일정</button><button class="seg-b">이전 보고</button></span><input type="date" value="2026-11-19"></div>
+        <div class="ck-list"><label class="ck-it"><input type="checkbox" checked><span class="nm"><span class="dot" style="background:#3e5be0"></span>계측 플랫폼 구축</span><span class="ck-meta">1건</span></label></div>
+      </div>
+      <div class="at-pfoot"><button class="btn primary" id="load">← 불러오기</button></div>
+    </aside>
+  </div>
+  <div class="at-ed-foot"><span id="footLeft"></span><span class="at-msg" id="msg"></span><span class="spacer"></span>
+    <button class="btn danger-l" data-cancel id="cancelB">작성 취소</button>
+    <button class="btn">닫기</button>
+    <button class="btn icob" data-cancel id="cancelE" title="작성 취소" aria-label="작성 취소"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v5M9.2 6.5v5"/></svg></button>
+    <button class="btn primary" id="send">보고</button></div>
+  <div class="note" id="note"></div>
+</div>
+
+<script>
+//  가짜 과제. 고정 과제는 a, b(빈 블록으로 깔린다).
+const TASKS = { a:{ name:'계측 플랫폼 구축', color:'#3e5be0' }, b:{ name:'현장 점검 앱 2차', color:'#c2410c' }, c:{ name:'영상 판독 모듈 고도화', color:'#0f766e' } };
+const CAL = [ { id:'a', h:'0', text:'- 주간 회의' }, { id:'c', h:'0', text:'- 판독 결과 검토' } ];
+const PINS = ['a', 'b'];
+const SENT0 = { st:'1', memo:'', blocks:[ { id:'a', h:'6', text:'- 센서 연동 시험' }, { id:'c', h:'2', text:'- 판독 결과 검토' } ], at:'18:05' };
+const ORDER = ['a', 'b', 'c'];
+const DESC = {
+  A: '<b>A 위 글자</b>(지금 시안). 근태 줄 오른쪽 끝, [전체 초기화] 자리의 밑줄 글자. 보고 단추와 멀고 작아 잘 안 보인다.',
+  B: '<b>B 아래 단추</b>(Outlook [삭제], 시간표 앱 [취소]). 아래 줄 [작성 취소] [닫기] [보고]. 붉은 글자 보통 단추, 임시 저장이 없으면 흐림. 사이에 [닫기]를 두어 [보고]와 붙지 않게 했다.',
+  C: '<b>C 상태 칩</b>(Gmail "임시보관함에 저장됨"을 행동과 묶은 꼴). 아래 줄 왼쪽에 "✎ 작성 중 16:13 [작성 취소]" 칩. 작성 중일 때만 노랗게 켜지고, 아니면 "저장된 변경 없음"으로 자리를 지킨다. 상태와 행동이 한자리라 왜 누르는지 바로 보인다.',
+  D: '<b>D 머리 배지</b>(Confluence "게시하지 않은 변경"). 날짜 옆 "✎ 작성 중" 배지(작성 중일 때만), 누르면 메뉴에 저장 시각과 [작성 취소]. 화면이 깔끔하지만 한 번 더 눌러야 하고 배지가 나타났다 사라진다.',
+  F: '<b>F 머리 상태 + 위 글자</b>. 날짜 옆에 흐린 글자로 상태 이름만, 있을 때만: 작성 중, 완료, 수정 중(완료 후 고치는 중). 시각은 마우스를 올리면 보인다. [작성 취소]는 근태 줄 오른쪽 끝 글자, 임시 저장이 있을 때만 눌린다. 묻지 않고 되살리기 없음.',
+  E: '<b>E 휴지통</b>(Gmail 작성 창 휴지통). [보고] 바로 옆 아이콘 단추. 자리는 가장 눈에 띄지만 아이콘 뜻을 알아야 하고 [보고] 옆이라 잘못 누르기 쉽다.',
+};
+//  S = 그날 상태. sent = 보고 기록, draft = 이 PC 임시 저장, undo = 작성 취소로 버린 것(메모리만), cur = 화면.
+const S = { v:'F', sent:null, draft:null, undo:null, cur:null, base:null, timer:null, menu:false };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const copy = o => JSON.parse(JSON.stringify(o));
+const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function makeBase(){
+  if(S.sent) return { st:S.sent.st, memo:S.sent.memo, blocks:copy(S.sent.blocks) };
+  const blocks = copy(CAL);
+  PINS.forEach(id => { if(!blocks.some(b => b.id === id)) blocks.push({ id, h:'0', text:'' }); });
+  blocks.sort((x, y) => ORDER.indexOf(x.id) - ORDER.indexOf(y.id));
+  return { st:'1', memo:'', blocks };
+}
+function openDay(){
+  clearTimeout(S.timer); S.undo = null; S.menu = false;
+  S.base = makeBase();
+  if(S.draft && same(S.draft.v, S.base)) S.draft = null;
+  S.cur = copy(S.draft ? S.draft.v : S.base);
+  $('#msg').textContent = ''; render();
+}
+function edited(){
+  S.undo = null;
+  clearTimeout(S.timer);
+  if(same(S.cur, S.base)){ S.draft = null; renderMeta(); return; }
+  S.timer = setTimeout(() => { S.draft = { v:copy(S.cur), at:hhmm() }; renderMeta(); }, 1000);
+  renderMeta();
+}
+function cancelDraft(){
+  if(!S.draft) return;
+  clearTimeout(S.timer);
+  S.undo = null; S.draft = null; S.menu = false;   // 되살리기 없음(UI-FEEDBACK-ATTENDANCE 2.2)
+  S.base = makeBase(); S.cur = copy(S.base);
+  render();
+}
+function restore(){ if(!S.undo) return; S.draft = S.undo; S.undo = null; S.cur = copy(S.draft.v); render(); }
+function send(){
+  clearTimeout(S.timer);
+  S.sent = { st:S.cur.st, memo:S.cur.memo, blocks:S.cur.blocks.filter(b => b.text.trim() || Number(b.h)), at:hhmm() };
+  S.draft = null; S.undo = null;
+  S.base = makeBase(); S.cur = copy(S.base);
+  render(); $('#msg').textContent = '보고했습니다'; $('#msg').className = 'at-msg ok';
+  document.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('active', b.dataset.kind === 'sent'));
+}
+function render(){
+  $('#st').value = S.cur.st; $('#memo').value = S.cur.memo;
+  $('#blocks').innerHTML = S.cur.blocks.map((b, i) => '<div class="at-blk"><div class="at-bh"><span class="nm"><span class="dot" style="background:' + TASKS[b.id].color + '"></span>' + esc(TASKS[b.id].name) + '</span><span class="at-bhr"><input type="text" value="' + esc(b.h) + '" data-bh="' + i + '">시간<button class="at-x" data-bx="' + i + '" aria-label="빼기">✕</button></span></div>'
+    + '<textarea class="at-bt" data-bt="' + i + '" rows="' + Math.max(1, b.text.split('\n').length) + '">' + esc(b.text) + '</textarea></div>').join('');
+  renderMeta();
+}
+const RESTORE = '작성을 취소했습니다 <button class="at-lnk" id="restore">되살리기</button>';
+function renderMeta(){
+  const v = S.v;
+  document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  $('#sum').innerHTML = '합계 <b>' + S.cur.blocks.reduce((a, b) => a + (Number(b.h) || 0), 0) + '</b>시간';
+  $('#sent').textContent = S.sent && v !== 'F' ? '보낸 시각 ' + S.sent.at : '';
+  //  단추: 시안마다 하나만 보인다. 임시 저장이 없으면 흐림.
+  $('#cancelA').hidden = v !== 'A' && v !== 'F'; $('#cancelB').hidden = v !== 'B'; $('#cancelE').hidden = v !== 'E';
+  document.querySelectorAll('[data-cancel]').forEach(b => b.disabled = !S.draft);
+  //  임시 저장 안내와 [되살리기] 자리
+  const savedTxt = S.draft ? '이 PC에 임시 저장됨 ' + S.draft.at : '';
+  $('#saved').innerHTML = v === 'A' ? (S.undo ? RESTORE : savedTxt) : (v === 'B' || v === 'E') ? savedTxt : '';
+  if(S.undo && v !== 'A' && v !== 'C' && v !== 'F') { $('#msg').innerHTML = RESTORE; $('#msg').className = 'at-msg'; }
+  else if(!S.undo && $('#restore') && $('#msg').contains($('#restore'))) $('#msg').textContent = '';
+  //  C: 아래 줄 왼쪽 상태 칩(늘 자리를 지킨다)
+  $('#footLeft').innerHTML = v !== 'C' ? ''
+    : S.undo ? '<span class="draftchip">' + RESTORE + '</span>'
+    : S.draft ? '<span class="draftchip on">✎ 작성 중 ' + S.draft.at + ' <button class="btn" data-cancel id="cancelC">작성 취소</button></span>'
+    : '<span class="draftchip">저장된 변경 없음 <button class="btn" disabled>작성 취소</button></span>';
+  //  D: 날짜 옆 배지(작성 중일 때만)
+  //  F: 날짜 옆 상태(늘 자리를 지킨다, 표시만). 취소 직후에만 옆에 [되살리기]
+  //  상태 이름만. 시각은 마우스를 올리면(title) 보인다.
+  const hlab = S.draft ? (S.sent ? '수정 중' : '작성 중') : (S.sent ? '완료' : '');
+  const tip = [S.sent ? '보낸 시각 ' + S.sent.at : '', S.draft ? '이 PC에 임시 저장 ' + S.draft.at : ''].filter(Boolean).join(', ');
+  const stb = hlab ? '<span class="cnt" title="' + tip + '">' + hlab + '</span>' : '';
+  if(v === 'F'){ $('#headSlot').innerHTML = '<span class="headx">' + stb + (S.undo ? '<span class="at-msg">' + RESTORE + '</span>' : '') + '</span>'; }
+  else $('#headSlot').innerHTML = v !== 'D' ? ''
+    : S.undo ? '<span class="at-msg">' + RESTORE + '</span>'
+    : S.draft ? '<span class="badge" id="badge">✎ 작성 중' + (S.menu ? '<span class="bmenu"><span class="meta" style="display:block">이 PC에 임시 저장됨 ' + S.draft.at + '</span><button data-cancel id="cancelD">작성 취소</button></span>' : '') + '</span>' : '';
+  const lab = S.sent ? ({ '1':'정근', '2':'야근', '3':'특근', '4':'외근', '5':'출장', '6':'휴가', '12':'반차' }[S.sent.st]) : '';
+  $('#mini').innerHTML = '<span class="n">19</span>' + (lab ? '<span class="st">' + lab + '</span>' : '') + (S.draft ? '<span class="drf">✎ 작성 중</span>' : '');
+  const name = S.sent ? (S.draft ? 'S3 보고 후 고치는 중' : 'S2 보고함') : (S.draft ? 'S1 작성 중' : 'S0 미보고');
+  $('#note').innerHTML = '시안 설명(앱에는 없음): 지금 <b>' + name + '</b>. ' + DESC[v] + ' 블록 글을 고치면 1초 뒤 임시 저장되어 단추가 켜진다.';
+}
+document.addEventListener('click', ev => {
+  const t = ev.target;
+  const vv = t.closest('[data-v]'); if(vv){ S.v = vv.dataset.v; S.menu = false; $('#msg').textContent = ''; renderMeta(); return; }
+  const k = t.closest('[data-kind]'); if(k){
+    document.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('active', b === k));
+    S.sent = k.dataset.kind === 'sent' ? copy(SENT0) : null; S.draft = null; openDay(); return;
+  }
+  if(t.id === 'pReopen'){ openDay(); return; }
+  if(t.closest('[data-cancel]')){ cancelDraft(); return; }
+  if(t.id === 'restore'){ restore(); return; }
+  if(t.closest('#badge')){ S.menu = !S.menu; renderMeta(); return; }
+  if(S.menu){ S.menu = false; renderMeta(); }
+  if(t.id === 'send'){ send(); return; }
+  if(t.id === 'load'){ const b = S.cur.blocks.find(x => x.id === 'a'); b.h = '0'; b.text = '- 주간 회의'; render(); edited(); return; }
+  const bx = t.closest('[data-bx]'); if(bx){ S.cur.blocks.splice(Number(bx.dataset.bx), 1); render(); edited(); }
+});
+document.addEventListener('input', ev => {
+  const d = ev.target.dataset || {};
+  if(d.bh != null){ S.cur.blocks[Number(d.bh)].h = ev.target.value; edited(); }
+  if(d.bt != null){ S.cur.blocks[Number(d.bt)].text = ev.target.value; edited(); }
+  if(ev.target.id === 'memo'){ S.cur.memo = ev.target.value; edited(); }
+});
+document.addEventListener('change', ev => {
+  if(ev.target.id === 'st'){ S.cur.st = ev.target.value; edited(); }
+  if(ev.target.id === 'pDark') document.documentElement.classList.toggle('dark', ev.target.checked);
+});
+openDay();
+</script>
+</body>
+</html>

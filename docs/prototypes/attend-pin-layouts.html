@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고정 과제 배치 시안</title>
+<!-- 2026-11-19 회의 피드백 11(docs/FEEDBACK-1118-ATTEND.md 6-3). 고정 과제를 어디에 두는지 다섯 배치 비교. A 지금 시안(가져오기 출처), B 블록 핀, C 고정 막대, D 표 모양, E 펼침 설정. 과제명은 모두 가짜다. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f3f4f7; --panel:#fff; --line:#e4e7ee; --line-2:#d6dbe6; --ctl-border:#8b93a5;
+  --text:#1d2433; --muted:#5b6373; --faint:#9aa2b3; --faint-text:#6c7488;
+  --accent:#3e5be0; --accent-2:#2e44ad; --accent-soft:#eef1fd; --accent-fill:var(--accent); --on-accent:#fff;
+  --r-sm:6px; --r-md:10px;
+  --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-h2:17px;
+  --hover-bg:#f3f5fa; --dim-bg:#fafbfd; --seg-sh:rgba(20,28,55,.08);
+  --proto:#fff7e0; --proto-line:#e8d39a;
+}
+html.dark{
+  color-scheme:dark;
+  --bg:#0f1420; --panel:#1a2031; --line:#2a3245; --line-2:#3a4357; --ctl-border:#666f8a;
+  --text:#e6e9f2; --muted:#a8b0c3; --faint:#5c6578; --faint-text:#9aa3b7;
+  --accent:#6182ff; --accent-2:#9db0ff; --accent-soft:#1d2742; --accent-fill:#4f66d8;
+  --hover-bg:#222b3e; --dim-bg:#141a27; --seg-sh:rgba(0,0,0,.4);
+  --proto:#2b2614; --proto-line:#5a4c22;
+}
+html,body{height:100%}
+body{display:flex;flex-direction:column;font-family:'Segoe UI','Malgun Gothic','맑은 고딕',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:var(--fs-emph);font-variant-numeric:tabular-nums;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--panel);border-radius:var(--r-sm);padding:6px 12px;font-size:var(--fs-body);cursor:pointer}
+.btn:hover{background:var(--hover-bg)}
+.btn.sm{padding:4px 10px}
+.btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;gap:2px;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--r-md);padding:2px}
+.seg-b{border:none;background:transparent;font-size:var(--fs-meta);line-height:1.3;padding:5px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg-b:hover{background:var(--hover-bg)}
+.seg-b.active{background:var(--panel);font-weight:600;box-shadow:0 0 0 1px var(--ctl-border),0 1px 2px var(--seg-sh)}
+.at-lnk{border:0;background:none;color:var(--accent-2);cursor:pointer;font-size:var(--fs-meta);text-decoration:underline;text-underline-offset:2px}
+input[type=search],input[type=text],input[type=date],select{border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--panel);padding:4px 8px;font-size:var(--fs-body)}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
+
+.proto{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 16px;background:var(--proto);border-bottom:1px solid var(--proto-line);font-size:var(--fs-meta);flex:none}
+.proto b{font-weight:600}
+.proto .grp{display:inline-flex;align-items:center;gap:6px}
+
+.app{width:100%;max-width:1280px;margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel)}
+.at-ed-head{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none}
+.at-ed-head h2{font-size:var(--fs-h2)}
+.cnt{font-size:var(--fs-meta);color:var(--muted)}
+.at-ed-body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 360px}
+.at-left{display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-height:0;overflow:auto}
+.at-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.at-lb{font-size:var(--fs-meta);color:var(--muted)}
+.at-blk{border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--panel);flex:none}
+.at-bh{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 8px 0 10px;border-bottom:1px solid var(--line);background:var(--dim-bg);border-radius:var(--r-md) var(--r-md) 0 0;font-size:var(--fs-body);font-weight:600}
+.at-bhr{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-meta);color:var(--muted);font-weight:400}
+.at-bhr input{width:48px;text-align:right;padding:2px 6px}
+.at-bt{display:block;width:100%;border:0;background:transparent;padding:8px 10px;font-size:var(--fs-body);min-height:36px;resize:none;outline:none}
+.at-x{border:0;background:none;color:var(--faint-text);cursor:pointer;padding:2px 4px}
+.at-add{border:1px dashed var(--line-2);border-radius:var(--r-md);padding:8px 10px;font-size:var(--fs-body);color:var(--muted);flex:none}
+.at-stat{margin-top:auto;font-size:var(--fs-meta);color:var(--muted)}
+.nm{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+.at-panel{border-left:1px solid var(--line);background:var(--dim-bg);display:flex;flex-direction:column;min-height:0}
+.at-ptitle{margin:12px 14px 0;font-size:var(--fs-body);font-weight:600}
+.at-pin{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px;gap:8px}
+.at-pfoot{border-top:1px solid var(--line);padding:10px 14px;flex:none}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:var(--fs-meta);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;background:var(--panel)}
+.ck-list{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);padding:4px 0}
+.ck-gh{font-size:var(--fs-meta);font-weight:600;color:var(--muted);padding:8px 12px 4px}
+.ck-it{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;font-size:var(--fs-body)}
+.ck-it:hover{background:var(--hover-bg)}
+.ck-meta{margin-left:auto;font-size:var(--fs-micro);color:var(--faint-text);white-space:nowrap}
+.at-ed-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);flex:none}
+.note{font-size:var(--fs-meta);color:var(--muted);padding:6px 16px;background:var(--proto);border-top:1px solid var(--proto-line);flex:none}
+/* 시안별로 더한 것 */
+.pinb{border:0;background:none;cursor:pointer;padding:2px 4px;color:var(--faint);display:inline-flex;align-items:center}
+.pinb:hover{color:var(--muted)}
+.pinb.on{color:var(--accent)}
+.pinb svg{width:14px;height:14px}
+.at-add{position:relative;cursor:pointer}
+.menu{position:absolute;left:0;top:calc(100% + 4px);width:320px;max-height:300px;overflow:auto;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:0 6px 20px var(--seg-sh);z-index:5;padding:4px 0;color:var(--text)}
+.mi{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:var(--fs-body)}
+.mi:hover{background:var(--hover-bg)}
+.mi .nm{flex:1;cursor:pointer}
+.mi.has{color:var(--faint-text)}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:var(--fs-meta);cursor:pointer}
+.chip:hover{background:var(--hover-bg)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent)}
+.poph{position:relative}
+.pop{position:absolute;right:0;top:calc(100% + 4px);width:300px;max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:0 6px 20px var(--seg-sh);z-index:5;padding:4px 0}
+.tbl{border:1px solid var(--line-2);border-radius:var(--r-md);overflow:hidden;flex:none}
+.tr{display:grid;grid-template-columns:30px minmax(150px,220px) 64px 1fr 28px;align-items:start;border-top:1px solid var(--line)}
+.tr:first-child{border-top:0}
+.tr.th{background:var(--dim-bg);font-size:var(--fs-meta);color:var(--muted);align-items:center;min-height:30px}
+.tr > *{padding:7px 6px}
+.tr .nm{padding-top:9px;font-size:var(--fs-body);font-weight:600}
+.tr input[type=text]{width:100%;text-align:right;padding:2px 6px}
+.tr textarea{width:100%;border:0;background:transparent;resize:none;outline:none;font-size:var(--fs-body);min-height:22px;padding:2px 0}
+.tr.empty .nm{color:var(--faint-text);font-weight:400}
+.vdesc{max-width:760px}
+</style>
+</head>
+<body>
+
+<div class="proto" role="region" aria-label="시안 고르기">
+  <span class="grp"><b>시안</b>
+    <span class="seg" id="vSeg">
+      <button class="seg-b" data-v="A">A 가져오기 출처</button>
+      <button class="seg-b" data-v="B">B 블록 핀</button>
+      <button class="seg-b" data-v="C">C 고정 막대</button>
+      <button class="seg-b" data-v="D">D 표 모양</button>
+      <button class="seg-b" data-v="E">E 펼침 설정</button>
+    </span></span>
+  <button class="btn sm" id="pReopen">창 닫고 다시 열기</button>
+  <span class="spacer"></span>
+  <label class="grp"><input type="checkbox" id="pDark"> 어두운 테마</label>
+</div>
+
+<div class="app">
+  <div class="at-ed-head"><button class="btn sm">← 근태 달력</button><h2>근태 보고</h2><span class="cnt">2026년 11월 19일 (목)</span></div>
+  <div class="at-ed-body">
+    <div class="at-left" id="left">
+      <div class="at-row"><span class="at-lb">근태</span><select><option>정근</option><option>야근</option><option>특근</option><option>외근</option><option>출장</option><option>휴가</option><option>반차</option></select>
+        <span class="at-lb">초과시간</span><select><option>없음</option></select><span class="spacer"></span>
+        <span class="poph" id="eWrap"><button class="at-lnk" id="ePop">고정 과제 <span id="eCnt"></span></button><div class="pop" id="ePopBox" hidden></div></span>
+        <button class="at-lnk" id="reset">전체 초기화</button></div>
+      <div class="at-blk"><div class="at-bh">자유 메모</div><textarea class="at-bt" placeholder="예: * 대전 출장"></textarea></div>
+      <div class="chips" id="chips"></div>
+      <div id="blocks" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="at-add" id="add">+ 과제 추가<div class="menu" id="menu" hidden></div></div>
+      <div class="at-stat" id="sum"></div>
+    </div>
+    <aside class="at-panel">
+      <div class="at-ptitle">가져오기</div>
+      <div class="at-pin">
+        <div class="at-row"><span class="seg" id="srcSeg"></span><input type="date" value="2026-11-19" id="srcDate"></div>
+        <div class="opt" id="optCal"><span class="at-lb">포함 항목</span><span><label><input type="checkbox" checked> 일정</label> <label><input type="checkbox" checked> 할 일</label></span>
+          <span class="at-lb">과제</span><span><label><input type="checkbox" checked> 기록 없는 과제 제외</label></span>
+          <span class="at-lb">표시</span><span><label><input type="checkbox" checked> 설명 포함</label></span></div>
+        <div class="at-row" id="pinFind"><input type="search" id="q" placeholder="찾기" style="flex:1"></div>
+        <div class="ck-list" id="list"></div>
+      </div>
+      <div class="at-pfoot"><button class="btn primary" id="load">← 불러오기</button></div>
+    </aside>
+  </div>
+  <div class="at-ed-foot"><span class="spacer"></span><button class="btn">닫기</button><button class="btn primary">보고</button></div>
+  <div class="note vdesc-wrap"><div class="vdesc" id="note"></div></div>
+</div>
+
+<script>
+//  가짜 과제. g: 0 공식, 1 일반, 2 휴가, 3 기타(앱의 묶음 순서). 고정 목록에는 휴가(2)를 뺀다.
+const TASKS = [
+  { id:'a', g:0, name:'계측 플랫폼 구축', color:'#3e5be0', pin:true },
+  { id:'b', g:0, name:'현장 점검 앱 2차', color:'#c2410c', pin:true },
+  { id:'c', g:0, name:'영상 판독 모듈 고도화', color:'#0f766e', pin:false },
+  { id:'d', g:0, name:'사내 문서 검색 개선', color:'#7344c2', pin:false },
+  { id:'e', g:1, name:'교육 자료 정리', color:'#a16207', pin:false },
+  { id:'f', g:1, name:'팀 세미나 준비', color:'#be185d', pin:false },
+  { id:'v', g:2, name:'휴가', color:'#2f9e6e', pin:false },
+  { id:'z', g:3, name:'기타', color:'#7a8699', pin:false },
+];
+const GH = ['공식 과제', '일반 과제', '휴가', '기타'];
+const SRC = {
+  cal:  { a:{ h:'0', text:'- 주간 회의' }, c:{ h:'0', text:'- 판독 결과 검토' } },
+  prev: { a:{ h:'6', text:'- 센서 연동 시험' }, b:{ h:'2', text:'- 화면 검수' } },
+};
+//  시안 설명(시안 띠 아래 노란 줄에만 보인다. 앱에는 없음)
+const DESC = {
+  A: '<b>A 가져오기 출처</b>(지금 시안). 오른쪽 가져오기에 세 번째 출처 [고정 과제]. 체크하면 바로 빈 블록. <b>상용 사례 없음</b>. 장점: 왼쪽은 그대로. 단점: 가져오기는 내용 복사, 고정은 설정이라 한 자리에 뜻이 섞이고, 고정을 바꾸려면 패널 출처를 바꿔야 한다.',
+  B: '<b>B 블록 핀</b>(Wrike, LiquidPlanner 핀, Everhour 별). 블록 머리의 핀을 누르면 고정, 다시 누르면 풀림(블록은 남음). 아직 블록이 없는 과제는 [+ 과제 추가] 메뉴 줄 끝 핀으로 고정(바로 빈 블록). 열 때 고정 과제가 빈 블록으로 들어온다. 장점: 상용 표준, 오른쪽 패널 그대로, "이 과제 계속 쓸래"를 그 자리에서. 단점: 블록마다 작은 단추 하나.',
+  C: '<b>C 고정 막대</b>(Toggl 즐겨찾기 막대). 열 때 빈 블록을 깔지 않는다. 블록 위 막대의 과제를 누르면 블록이 생기고, 빈 블록일 때 다시 누르면 빠진다(켜진 칩 = 블록 있음). 막대 편집은 [편집] 칩. 장점: 빈 블록이 쌓이지 않고 한 번 눌러 넣는다. 단점: 매일 한 번씩 눌러야 하고, 열 때 자동으로 깔리길 바란 회의 요구와는 다르다.',
+  D: '<b>D 표 모양</b>(Harvest, Everhour 시간표). 블록 카드를 표 줄로 바꾼다. 첫 칸 핀으로 고정, 고정 줄은 열 때 늘 있고 빈 줄은 흐리게. 장점: 과제가 많아도 한눈에, 시간 열이 세로로 맞아 합계 확인이 쉽다. 단점: 왼쪽 전체 모양이 바뀌는 큰 변경, 내용 여러 줄 쓰기가 카드보다 답답하다.',
+  E: '<b>E 펼침 설정</b>(설정형). 왼쪽 위 [고정 과제 n] 을 누르면 체크 목록이 펼쳐진다. 체크하면 바로 빈 블록. 블록과 패널은 지금 그대로. 장점: 보고 창이 거의 안 바뀌고 가끔 바꾸는 설정이 숨는다. 단점: 숨어 있어 처음엔 찾기 어렵다. 상용 사례 드묾.',
+};
+const PIN_SVG = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9.8 1.5 14.5 6.2l-1.1 1.1-1-.3-2.6 2.6.2 2.9-1 1-2.6-2.6-3.3 3.3-.7-.7 3.3-3.3L3.1 7.6l1-1 2.9.2 2.6-2.6-.3-1z"/></svg>';
+const P = { v:'B', src:'cal', q:'', once:{}, menu:false, pop:false };
+let BLOCKS = [];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const T = id => TASKS.find(t => t.id === id);
+const order = id => TASKS.findIndex(t => t.id === id);
+const has = id => BLOCKS.some(b => b.id === id);
+const isEmpty = b => !b.text.trim() && !Number(b.h);
+const nameHtml = t => '<span class="nm"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + '</span>';
+const pinBtn = (id, attr) => '<button class="pinb' + (T(id).pin ? ' on' : '') + '" ' + attr + '="' + id + '" title="' + (T(id).pin ? '고정 풀기' : '고정') + '" aria-pressed="' + T(id).pin + '">' + PIN_SVG + '</button>';
+function sortBlocks(){ BLOCKS.sort((x, y) => order(x.id) - order(y.id)); }
+function addBlock(id){ if(!has(id)){ BLOCKS.push({ id, h:'0', text:'' }); sortBlocks(); return true; } return false; }
+function scrollTo(id){ const i = BLOCKS.findIndex(b => b.id === id); const el = document.querySelectorAll('#blocks > *')[i + (P.v === 'D' ? 1 : 0)] || document.querySelectorAll('#blocks .tr')[i + 1]; if(el) el.scrollIntoView({ block:'nearest' }); }
+//  창을 열 때(보고 안 했고 임시 저장 없는 날): 개인 일정 자동 채움 + 고정 과제 빈 블록. C 는 고정 과제를 깔지 않는다.
+function openWindow(){
+  BLOCKS = Object.keys(SRC.cal).map(id => ({ id, h:'0', text: SRC.cal[id].text }));
+  if(P.v !== 'C') TASKS.filter(t => t.pin).forEach(t => addBlock(t.id));
+  sortBlocks();
+  for(const k of ['cal', 'prev']) P.once[k] = new Set(Object.keys(SRC[k]));
+  P.menu = P.pop = false;
+  render();
+}
+//  고정 켜고 끄기. on: 블록이 없으면 빈 블록(C 는 막대에만). off: fromRow(블록 자리에서 끔)면 블록은 두고, 아니면 빈 블록일 때만 뺀다.
+function setPin(id, on, fromRow){
+  T(id).pin = on;
+  let added = false;
+  if(on && P.v !== 'C') added = addBlock(id);
+  if(!on && !fromRow) BLOCKS = BLOCKS.filter(b => b.id !== id || !isEmpty(b));
+  render();
+  if(added) scrollTo(id);
+}
+function pinChecklist(attr){
+  let g = -1, h = '';
+  for(const t of TASKS.filter(t => t.g !== 2 && (!P.q || t.name.includes(P.q)))){
+    if(t.g !== g){ g = t.g; h += '<div class="ck-gh">' + GH[g] + '</div>'; }
+    h += '<label class="ck-it"><input type="checkbox" ' + attr + '="' + t.id + '"' + (t.pin ? ' checked' : '') + '>' + nameHtml(t) + '</label>';
+  }
+  return h;
+}
+function render(){
+  document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('active', b.dataset.v === P.v));
+  $('#note').innerHTML = DESC[P.v] + ' 빈 블록은 아무것도 안 쓰면 보낼 때 빠진다(항목 12).';
+  // E: 왼쪽 위 펼침
+  $('#eWrap').hidden = P.v !== 'E' && P.v !== 'C';
+  $('#ePop').hidden = P.v !== 'E';
+  $('#eCnt').textContent = TASKS.filter(t => t.pin).length;
+  $('#ePopBox').hidden = !P.pop;
+  if(P.pop) $('#ePopBox').innerHTML = pinChecklist('data-pin');
+  // C: 고정 막대
+  const pins = TASKS.filter(t => t.pin);
+  $('#chips').hidden = P.v !== 'C';
+  if(P.v === 'C') $('#chips').innerHTML = '<span class="at-lb">고정</span>' + pins.map(t => '<button class="chip' + (has(t.id) ? ' on' : '') + '" data-chip="' + t.id + '"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + '</button>').join('')
+    + '<button class="chip" id="cEdit">편집</button>';
+  renderBlocks(); renderMenu(); renderPanel();
+}
+function renderBlocks(){
+  if(P.v === 'D'){
+    $('#blocks').innerHTML = '<div class="tbl"><div class="tr th"><span></span><span>과제</span><span style="text-align:right">시간</span><span>내용</span><span></span></div>'
+      + BLOCKS.map((b, i) => '<div class="tr' + (isEmpty(b) ? ' empty' : '') + '"><span>' + pinBtn(b.id, 'data-pinr') + '</span>' + nameHtml(T(b.id))
+        + '<span><input type="text" value="' + esc(b.h) + '" data-bh="' + i + '"></span><span><textarea data-bt="' + i + '" rows="' + Math.max(1, b.text.split('\n').length) + '" placeholder="내용">' + esc(b.text) + '</textarea></span>'
+        + '<span><button class="at-x" data-bx="' + i + '" aria-label="빼기">✕</button></span></div>').join('') + '</div>';
+  } else {
+    $('#blocks').innerHTML = BLOCKS.map((b, i) => '<div class="at-blk"><div class="at-bh">' + nameHtml(T(b.id)) + '<span class="at-bhr">'
+      + (P.v === 'B' ? pinBtn(b.id, 'data-pinr') : '')
+      + '<input type="text" value="' + esc(b.h) + '" data-bh="' + i + '">시간<button class="at-x" data-bx="' + i + '" aria-label="빼기">✕</button></span></div>'
+      + '<textarea class="at-bt" data-bt="' + i + '" rows="' + Math.max(1, b.text.split('\n').length) + '">' + esc(b.text) + '</textarea></div>').join('');
+  }
+  renderSum();
+}
+function renderSum(){ $('#sum').innerHTML = '합계 <b>' + BLOCKS.reduce((a, b) => a + (Number(b.h) || 0), 0) + '</b>시간'; }
+//  [+ 과제 추가] 메뉴. B, D 는 줄 끝 핀(블록이 없는 과제도 여기서 고정).
+function renderMenu(){
+  $('#menu').hidden = !P.menu;
+  if(!P.menu) return;
+  let g = -1, h = '';
+  for(const t of TASKS){
+    if(t.g !== g){ g = t.g; h += '<div class="ck-gh">' + GH[g] + '</div>'; }
+    h += '<div class="mi' + (has(t.id) ? ' has' : '') + '"><span class="nm" data-madd="' + t.id + '"><span class="dot" style="background:' + t.color + '"></span>' + esc(t.name) + '</span>'
+      + ((P.v === 'B' || P.v === 'D') && t.g !== 2 ? pinBtn(t.id, 'data-pinm') : '') + '</div>';
+  }
+  $('#menu').innerHTML = h;
+}
+function renderPanel(){
+  const srcs = P.v === 'A' ? [['cal', '개인 일정'], ['prev', '이전 보고'], ['pin', '고정 과제']] : [['cal', '개인 일정'], ['prev', '이전 보고']];
+  if(!srcs.some(s => s[0] === P.src)) P.src = 'cal';
+  $('#srcSeg').innerHTML = srcs.map(s => '<button class="seg-b' + (s[0] === P.src ? ' active' : '') + '" data-src="' + s[0] + '">' + s[1] + '</button>').join('');
+  const pin = P.src === 'pin';
+  $('#optCal').hidden = P.src !== 'cal';
+  $('#srcDate').hidden = pin;
+  $('#pinFind').hidden = !pin;
+  let h = '';
+  if(pin){ h = pinChecklist('data-pin'); $('#load').disabled = !TASKS.some(t => t.pin && !has(t.id)); }
+  else {
+    const src = SRC[P.src];
+    for(const id of Object.keys(src)) h += '<label class="ck-it"><input type="checkbox" data-once="' + id + '"' + (P.once[P.src].has(id) ? ' checked' : '') + '>' + nameHtml(T(id))
+      + '<span class="ck-meta">' + (P.src === 'prev' ? src[id].h + '시간' : '1건') + '</span></label>';
+    $('#load').disabled = !P.once[P.src].size;
+  }
+  $('#list').innerHTML = h;
+}
+function load(){
+  if(P.src === 'pin') TASKS.filter(t => t.pin).forEach(t => addBlock(t.id));
+  else {
+    const src = SRC[P.src];
+    for(const id of P.once[P.src]){ let b = BLOCKS.find(x => x.id === id); if(!b){ b = { id, h:'0', text:'' }; BLOCKS.push(b); } b.h = src[id].h; b.text = src[id].text; }
+    sortBlocks();
+  }
+  render();
+}
+document.addEventListener('click', ev => {
+  const t = ev.target;
+  const v = t.closest('[data-v]'); if(v){ P.v = v.dataset.v; openWindow(); return; }
+  const sb = t.closest('[data-src]'); if(sb){ P.src = sb.dataset.src; renderPanel(); return; }
+  if(t.id === 'pReopen' || t.id === 'reset'){ openWindow(); return; }
+  if(t.id === 'load'){ load(); return; }
+  const pr = t.closest('[data-pinr]'); if(pr){ const id = pr.dataset.pinr; setPin(id, !T(id).pin, true); return; }
+  const pm = t.closest('[data-pinm]'); if(pm){ const id = pm.dataset.pinm; setPin(id, !T(id).pin, false); return; }
+  const ma = t.closest('[data-madd]'); if(ma){ const id = ma.dataset.madd; addBlock(id); P.menu = false; render(); scrollTo(id); return; }
+  if(t.closest('#menu')) return;
+  if(t.closest('#add')){ P.menu = !P.menu; renderMenu(); return; }
+  const ch = t.closest('[data-chip]'); if(ch){
+    const id = ch.dataset.chip, b = BLOCKS.find(x => x.id === id);
+    if(!b){ addBlock(id); render(); scrollTo(id); }
+    else if(isEmpty(b)){ BLOCKS = BLOCKS.filter(x => x !== b); render(); }
+    else scrollTo(id);
+    return;
+  }
+  if(t.id === 'cEdit' || t.closest('#ePop')){
+    P.pop = !P.pop;
+    if(t.id === 'cEdit'){ const r = t.getBoundingClientRect(); $('#ePopBox').style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + (r.bottom + 4) + 'px;right:auto'; }
+    else $('#ePopBox').style.cssText = '';
+    render(); return;
+  }
+  if(P.pop && !t.closest('#ePopBox')){ P.pop = false; render(); }
+  if(P.menu && !t.closest('#add')){ P.menu = false; renderMenu(); }
+});
+document.addEventListener('change', ev => {
+  const d = ev.target.dataset || {};
+  if(d.pin){ setPin(d.pin, ev.target.checked, false); return; }
+  if(d.once){ P.once[P.src][ev.target.checked ? 'add' : 'delete'](d.once); renderPanel(); return; }
+  if(ev.target.id === 'pDark') document.documentElement.classList.toggle('dark', ev.target.checked);
+});
+document.addEventListener('input', ev => {
+  if(ev.target.id === 'q'){ P.q = ev.target.value.trim(); renderPanel(); }
+  const d = ev.target.dataset || {};
+  if(d.bh != null){ BLOCKS[Number(d.bh)].h = ev.target.value; renderSum(); }
+  if(d.bt != null){ BLOCKS[Number(d.bt)].text = ev.target.value; renderSum(); }
+});
+openWindow();
+</script>
+</body>
+</html>

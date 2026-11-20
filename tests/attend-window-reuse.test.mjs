@@ -56,7 +56,7 @@ const checks = {
     assert.match(body, /awDraftFlushNow\(\)/, '쓰던 주간 글을 임시 저장에 남기지 않는다');
     assert.match(body, /atCloseEditor\(\)/, '일간 편집 상태를 비우지 않는다');
     assert.match(body, /awCloseEditor\(\)/, '주간 편집 상태를 비우지 않는다');
-    assert.match(body, /clearTimeout\(ATE\.pvT\)/, '타이머를 비우지 않는다');
+    assert.match(body, /clearTimeout\(AWE\.pvT\)/, '타이머를 비우지 않는다');   // 일간 미리보기 타이머(ATE.pvT)는 2026-11-19 미리보기와 함께 없앴다
     assert.match(body, /closeOverlay\(document\.getElementById\('confirmModal'\)\)/, '열린 하위 팝업을 닫지 않는다');
     assert.match(body, /classList\.add\('at-idle'\)/, '화면을 비우지(가리지) 않는다');
     const o = a.slice(a.indexOf('window.__attendWinOpen = function(o){'), a.indexOf('window.__attendWinHidden'));

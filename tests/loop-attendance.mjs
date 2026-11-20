@@ -12,7 +12,7 @@
  *         보고 화면이 보이고, 내 달력은 부팅하지 않았다
  *    A3   가져오기 패널과 과제 블록(결정 12): payload 과제가 있고, 옵션은 패널만 바꾸고, 불러오기가 왼쪽 블록을 채우고, 고친 뒤 불러오기도 묻지 않고 바로 바꾼다.
  *         근태에 미기록이 없고, 회사 달력 표시 미리 보기가 없다. 과제 추가 메뉴(이미 있는 과제 흐림, 캘린더 순서 자리), ▲ ▼ 없음,
- *         오른쪽 [미리보기] 탭(조립 글과 같다), [전체 초기화](되돌리기 없음)
+ *         오른쪽 패널은 늘 가져오기(일간 미리보기 없음), [작성 취소](처음 상태로, 되살리기 없음), 근태 숨긴 값 없음(FEEDBACK-1118)
  *    A3b  가져오기 캘린더(다른 날짜 = 오늘): attendSourceReq, 호스트, 메인 창 __attendSourceFor, attendSourcePush, 근태 창 __attendSource 중계로
  *         메인 창이 만든 그날 기록이 오고 카드와 불러오기가 그 기록이다
  *    A3c  가져오기 이전 보고(어제): reportDailyList(DB 읽기만) 하루로 읽는다(오류 없음, 보고가 있으면 카드, 없으면 없는 날 안내). 회사 사이트 명령은 없다
@@ -24,8 +24,8 @@
  *    A6   날짜 이동: › 가 호스트와 메인 창을 거쳐 같은 창에 2099-12-03 으로 돌아온다. 넘기기 전에 12-02 글을 바로 임시 저장한다
  *    A7   보내기(가로채기, 실제 전송 없음): 막는 블록(시간 범위 밖)은 보내지 않는다. 내용 있는 0시간은 막지 않고(구조 22) 근무시간 확인만 묻는다.
  *         근무시간 확인(정근, 야근 8시간, 반차 4시간 + 초과가 합계와 다름)은 [취소]면 보내지 않고 [보내기]면 보낸다. payload(kind, date, 자유 메모와 블록 조립, &nbsp; 들여쓰기,
- *         시간 줄(과제 id, 공식 과제 uid, 내용), 빈 과제 : 0, status 코드), 잠금, 연속 클릭 한 번,
- *         실패 회신 흉내 = 공통 안내와 창, 키 유지. 다시 보내고 __reportDailySaved 와 성공 회신 흉내 = 키 삭제, 창은 남고 쓰기 화면에 보낸 글,
+ *         시간 줄(과제 id, 공식 과제 uid, 내용), 빈 블록은 뺌, status 코드), 잠금, 연속 클릭 한 번,
+ *         실패 회신 흉내 = 공통 안내와 창, 키 유지. 다시 보내고 __reportDailySaved 와 성공 회신 흉내 = 키 삭제, 창은 남고 쓰기 화면에 보낸 글(빈 블록 빠짐),
  *         고친 것이 없으니 닫기로 창 숨김
  *    A8   메인 창 무시: 메인 창이 보내지 않았을 때 __netcusResult 와 __netcusProgress 는 메인 창 근태 상태 줄(#atMsg, #awMsg), 대기 표지, 토스트를 건드리지 않는다
  *    A9   보고한 날: 이 달에 앱으로 보고한 날(DB, 읽기만)을 열면 바로 쓰기 화면에 DB 의 글을 되살린 블록과 자유 메모가 뜨고, 고치지 않았으면 Esc 로 숨겨진다. 없으면 건너뛴다
@@ -58,7 +58,7 @@ if (ARG.has('help') || ARG.has('h')) {
 const D = '2099-12-02', D2 = '2099-12-03';
 const LAB = { [D]: '2099년 12월 2일 (수)', [D2]: '2099년 12월 3일 (목)' };
 const FAIL_MSG = '처리를 완료하지 못했습니다. 다시 시도해 주세요.';
-//  보낼 것(결정 12): 자유 메모 + 이 계정 캘린더 과제 앞의 셋으로 만든 블록. 소수 시간(2.5), 정수(3), 빈 과제(0시간, 내용 없음 = `[과제] : 0`), 들여 쓴 줄.
+//  보낼 것(결정 12): 자유 메모 + 이 계정 캘린더 과제 앞의 셋으로 만든 블록. 소수 시간(2.5), 정수(3), 빈 블록(0시간, 내용 없음, 보내지 않는다), 들여 쓴 줄.
 const SEND_MEMO = '* 루프 자유 메모';
 const sendBlocks = (P) => [
   { name: P[0], hours: 2.5, text: '- 시험 줄\n  - 하위 줄\n    - 더 하위 줄' },
@@ -66,7 +66,9 @@ const sendBlocks = (P) => [
   { name: P[2], hours: 0, text: '' },
 ];
 //  회사로 나갈 글(atCompose 와 같은 규칙을 여기서 따로 적는다): 메모, 빈 줄, `[과제] : 시간` + 내용, 블록 사이 빈 줄. 줄 앞 공백은 &nbsp;.
-const sendText = (P) => [SEND_MEMO].concat(sendBlocks(P).map((b) => `[${b.name}] : ${b.hours}` + (b.text ? '\n' + b.text : ''))).join('\n\n');
+//    0시간이고 내용 없는 블록(셋째)은 보내지 않는다(FEEDBACK-1118 항목 12). 보내기 성공 뒤 창의 블록도 보낸 것만 남는다.
+const sentBlocks = (P) => sendBlocks(P).filter((b) => b.hours || b.text.trim());
+const sendText = (P) => [SEND_MEMO].concat(sentBlocks(P).map((b) => `[${b.name}] : ${b.hours}` + (b.text ? '\n' + b.text : ''))).join('\n\n');
 const nbsp = (t) => t.split('\n').map((l) => { const n = /^ */.exec(l)[0].length; return '&nbsp;'.repeat(n) + l.slice(n); }).join('\n');
 const sendHours = (P) => [{ name: P[0], hours: 2.5 }, { name: P[1], hours: 3 }];
 
@@ -358,13 +360,12 @@ async function main() {
   ok('A2 창이 뜬 뒤 새로 읽기가 되풀이되지 않는다(3초 동안 attendOpen 3번 이하)', L2b.length <= 3, `${L2b.length}번 ${JSON.stringify(L2b.map((x) => x.refresh))}`);
 
   /* ── A3 불러오기 패널과 과제 블록 ── */
-  head('A3 불러오기 패널과 과제 블록: 옵션은 패널만, 불러오기는 왼쪽 블록을 묻지 않고 바꾸고, 과제 추가, 미리보기, 전체 초기화');
-  await A.ev(`(function(){ document.querySelector('#atPanel [data-attab="imp"]').click(); return 1; })()`);   // 가져오기 탭(카드를 보며 고른다)
+  head('A3 불러오기 패널과 과제 블록: 옵션은 패널만, 불러오기는 왼쪽 블록을 묻지 않고 바꾸고, 과제 추가, 패널은 늘 가져오기, 작성 취소');
   const p3 = await A.J(`({ rows: ATE.p.source.rows.map(function(r){ return r.name; }), projects: ATE.p.projects.map(function(x){ return x.name; }), cards: document.querySelectorAll('#atCards .at-card').length,
     pick: document.getElementById('atPick').textContent, none: (document.querySelector('#atCards .at-none') || {}).textContent || '', skip: document.getElementById('atOSkip').checked, src: ATE.src })`);
   ok('A3 payload 의 과제가 둘 이상(출처 행)', p3.rows.length >= 2, JSON.stringify(p3.rows.slice(0, 4)));
   ok('A3 payload 의 과제 목록(projects) = 메인 창 내 과제 목록', same(p3.projects, await M.J('state.categories.map(function(c){ return c.name; })')), JSON.stringify(p3.projects.slice(0, 4)));
-  ok('A3 처음은 캘린더 출처, 기록 없는 과제 제외 켬', p3.src === 'cal' && p3.skip === true);
+  ok('A3 처음은 개인 일정 출처(cal), 기록 없는 과제 제외 켬', p3.src === 'cal' && p3.skip === true);
   vlog('처음 패널:', p3.cards, p3.pick, p3.none);
   const b3 = await curBlocks();
   ok('A3 처음 블록 = 처음 체크로 한 번 불러온 블록, 자유 메모는 비어 있다', same(b3.blocks, await A.J('atLoadBlocks().map(function(b){ return { name: b.name, hours: b.hours, text: b.text }; })')) && b3.memo === '');
@@ -408,29 +409,29 @@ async function main() {
       JSON.stringify(a3.blocks.map((b) => b.name)));
     await click(A, 'atAddDone');
   } else { await A.ev(`(function(){ document.getElementById('atAdd').click(); return 1; })()`); note('모든 과제에 블록이 있어 과제 추가는 건너뛴다'); }
-  //  미리보기 탭: 보낼 때와 같은 조립 글(읽기만, 0.2초 모아 그린다). [글로 보기]는 없다
+  //  일간 미리보기 탭은 없앴다(FEEDBACK-1118 항목 9): 패널은 늘 가져오기, 왼쪽 블록이 곧 보낼 글. [글로 보기]도 없다
   ok('A3 [글로 보기]가 없다', await A.ev(`!document.getElementById('atAsText')`));
-  await A.ev(`(function(){ document.querySelector('#atPanel [data-attab="pv"]').click(); return 1; })()`);
-  await typeMemo('* 루프 미리보기');
+  ok('A3 일간 패널에 탭 줄과 미리보기가 없고 가져오기가 보인다', (await A.ev(`!document.querySelector('#atPanel [data-attab]') && !document.getElementById('atPreview') && document.getElementById('atPanel').getAttribute('aria-label') === '가져오기 패널'`)) && (await shown(A, 'atImp')));
+  await typeMemo('* 루프 메모');
   await sleep(400);
-  ok('A3 미리보기 탭 = 인트라넷 근태관리 폼 모양(이름, ID, 일자, 근태, 내용), 내용 칸 = 조립 결과(자유 메모 먼저), 블록은 그대로 보인다', (await shown(A, 'atPreview')) && (await shown(A, 'atBlocks'))
-    && (await A.ev(`(function(){ const b = document.querySelector('#atPreview .nf-box[data-nf="내용"]'); const th = [].map.call(document.querySelectorAll('#atPreview .nf-t th'), function(t){ return t.textContent; }).join(',');
-      return !!document.querySelector('#atPreview > .nf') && th === '이름,ID,일자,근태,내용' && !!b && b.textContent === atCompose(ATE.blocks, ATE.memo) && b.textContent.indexOf('* 루프 미리보기') === 0; })()`)));
-  ok('A3 미리보기의 이름과 ID = payload 의 나, 줄 수 안내는 없다', await A.ev(`(function(){ const td = document.querySelectorAll('#atPreview .nf-t td'); return td[0].textContent === ATE.p.me.name && td[1].textContent === ATE.p.me.loginId && !document.getElementById('atPvStat'); })()`));
+  ok('A3 조립 글은 자유 메모가 먼저, 머리 상태는 작성 중, 작성 취소가 켜진다', await A.ev(`atCompose(ATE.blocks, ATE.memo).indexOf('* 루프 메모') === 0 && document.getElementById('atState').textContent === '작성 중' && !document.getElementById('atCancel').disabled`));
   ok('A3 보이는 것을 되풀이하는 안내 글이 없다(정렬 안내, 자유 메모 머리 안내, 불러오기 옆 안내)', await A.ev(`!document.querySelector('.at-sorthint') && !document.querySelector('#atBlocks .at-memo .at-hint') && !document.querySelector('#atImpFoot .at-hint')`));
-  //  전체 초기화: 묻지 않고 지운다(정근, 초과 없음). 안내도 되돌리기도 없다(2026-10-29 사용자)
-  ok('A3 전체 초기화를 눌렀다', (await click(A, 'atReset')) === 'ok');
-  ok('A3 전체 초기화 = 메모와 블록이 비고 정근, 초과 없음, 묻지 않고 되돌리기 없음', await A.ev(`ATE.memo === '' && ATE.blocks.length === 0 && document.getElementById('atStatus').value === '1' && document.getElementById('atOt').value === '0'
-    && !document.getElementById('atAsk') && document.getElementById('atMsg').textContent === '' && !document.getElementById('atUndo') && document.getElementById('atReset').disabled`));
-  await A.ev(`(function(){ document.querySelector('#atPanel [data-attab="imp"]').click(); return 1; })()`);
-  ok('A3 근태 목록에 미기록이 없고 기본은 정근 또는 그날 근태', await A.ev(`(function(){ const o = [].map.call(document.getElementById('atStatus').options, function(x){ return x.value; }); return o.indexOf('') < 0 && o.length === ATTEND_STATUS.length && !!document.getElementById('atStatus').value; })()`));
+  //  작성 취소(FEEDBACK-1118 항목 8): 묻지 않고 그날 임시 저장을 지우고 처음 상태로. 안내도 되살리기도 없다. [전체 초기화]는 없다
+  ok('A3 [전체 초기화]가 없다', await A.ev(`!document.getElementById('atReset')`));
+  ok('A3 작성 취소를 눌렀다', (await click(A, 'atCancel')) === 'ok');
+  ok('A3 작성 취소 = 처음 상태(고친 것 없음), 임시 저장 없음, 묻지 않고 되살리기 없음, 단추는 다시 잠김', await A.ev(`!atDirty() && attDraftGet(ATE.date) == null && ATE.src === 'cal' && ATE.srcDate === ATE.date
+    && !document.getElementById('atAsk') && document.getElementById('atMsg').textContent === '' && !document.getElementById('atUndo') && document.getElementById('atCancel').disabled && document.getElementById('atState').textContent === ''`));
+  //  다음 A3b 가 빈 왼쪽에서 불러오기를 보도록 블록을 비운다(✕ 로 지운 것과 같다)
+  await A.ev(`(function(){ ATE.memo = ''; ATE.blocks = []; atBlocksRender(); atOnEdit(); return 1; })()`);
+  ok('A3 근태 목록에 미기록과 숨긴 값(7, 9, 10, 11)이 없고 기본은 정근 또는 그날 근태', await A.ev(`(function(){ const o = [].map.call(document.getElementById('atStatus').options, function(x){ return x.value; }); const v = document.getElementById('atStatus').value;
+    return o.indexOf('') < 0 && o.filter(function(x){ return x !== v; }).every(function(x){ return !ATTEND_STATUS_HIDDEN.has(x); }) && !!v; })()`));
   ok('A3 회사 달력 표시 미리 보기와 한 칸 글이 없다', await A.ev(`!document.getElementById('atPv') && !document.getElementById('atText')`));
 
   /* ── A3b 가져오기 캘린더(다른 날짜, 호스트와 메인 창을 거치는 중계) ── */
   head('A3b 가져오기 캘린더: 다른 날짜를 고르면 attendSourceReq, 메인 창 __attendSourceFor, attendSourcePush, __attendSource 로 그날 기록이 온다');
   const TD = await M.ev('todayYmd()');
-  ok('A3b 패널 탭(미리보기, 가져오기), 출처 단추(캘린더, 이전 보고), 날짜 칸(처음 값 = 보는 날짜)', same(await A.J(`[].map.call(document.querySelectorAll('#atPanel [data-attab]'), function(b){ return b.textContent; })`), ['미리보기', '가져오기'])
-    && same((await A.J(`[].map.call(document.querySelectorAll('[data-atsrc]'), function(b){ return b.textContent; })`)), ['캘린더', '이전 보고']) && (await A.ev(`document.getElementById('atSrcDate').value`)) === D);
+  ok('A3b 패널 탭 없음, 출처 단추(개인 일정, 이전 보고), 날짜 칸(처음 값 = 보는 날짜)', (await A.ev(`!document.querySelector('#atPanel [data-attab]')`))
+    && same((await A.J(`[].map.call(document.querySelectorAll('[data-atsrc]'), function(b){ return b.textContent; })`)), ['개인 일정', '이전 보고']) && (await A.ev(`document.getElementById('atSrcDate').value`)) === D);
   const p3c = await A.ev('__atLoopW.posts.length');
   await A.ev(`(function(){ const s = document.getElementById('atSrcDate'); s.value = ${JSON.stringify(TD)}; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`);
   const got3c = await A.waitFor(`ATE.cal.date === ${JSON.stringify(TD)} && !ATE.cal.loading && !!ATE.cal.source`, 10000, 100);
@@ -443,7 +444,7 @@ async function main() {
   ok('A3b 카드 = 그 날짜의 출처 과제, 보는 날짜는 그대로', c3c.cards === c3c.items && c3c.date === D, JSON.stringify(c3c));
   if (c3c.items > 0) {
     await click(A, 'atLoad'); await sleep(150);
-    //  A3 끝의 전체 초기화로 왼쪽이 비어 있어 합친 결과 = 불러온 블록(4-2)
+    //  A3 끝에서 왼쪽을 비워 두어 합친 결과 = 불러온 블록(4-2)
     ok('A3b 빈 왼쪽에 불러오기가 그 날짜의 블록(공수표 시간)을 바로 넣는다',same((await curBlocks()).blocks, await A.J('atLoadBlocks().map(function(b){ return { name: b.name, hours: b.hours, text: b.text }; })'))
       && same((await curBlocks()).blocks.map((b) => b.hours), (await A.J('atCalRows().map(function(r){ return r.hours == null ? 0 : r.hours; })'))));
   } else note('오늘 캘린더에 기록이 있는 과제가 없어 불러오기는 건너뛴다(카드 0)');
@@ -496,7 +497,8 @@ async function main() {
   ok('A4 값 = {v:2, memo, blocks, status, overtime, savedAt}', !!s4 && s4.v === 2 && s4.memo === TXT4 && Array.isArray(s4.blocks) && same(s4.blocks.map((b) => [b.name, b.hours, b.text]), blocks4.map((b) => [b.name, b.hours, b.text]))
     && typeof s4.status === 'string' && typeof s4.overtime === 'number' && !isNaN(Date.parse(s4.savedAt)), JSON.stringify(s4));
   ok('A4 메인 창 저장소에서도 같은 값(같은 출처)', same(await storedIn(M, KEY), s4));
-  ok('A4 상태 줄에 "이 PC에 임시 저장됨 HH:MM"', /^이 PC에 임시 저장됨 \d\d:\d\d$/.test(await A.ev(`document.getElementById('atSaved').textContent`)));
+  ok('A4 머리 상태 = 작성 중, title 에 "이 PC에 임시 저장 YYYY-MM-DD HH:MM"(아래 줄 #atSaved 는 없다)', (await A.ev(`!document.getElementById('atSaved') && document.getElementById('atState').textContent === '작성 중'`))
+    && /^이 PC에 임시 저장 \d{4}-\d\d-\d\d \d\d:\d\d$/.test(await A.ev(`document.getElementById('atState').title`)));
   const drf4 = await M.waitFor(`!!document.querySelector('#atGrid .at-day[data-date="${D}"] .at-drf')`, 3000, 200);
   if (!drf4) {
     await M.ev('atRenderMonth(); 1');
@@ -572,8 +574,7 @@ async function main() {
   ok('A7 근태 = 정근(1), 초과 없음', (await setSel('atStatus', '1')) === '1' && (await setSel('atOt', '0')) === '0');
   ok('A7 상태 줄 = 합계 5.5시간(과제 수는 쓰지 않는다)', (await A.ev(`document.getElementById('atHours').textContent`)) === '합계 5.5시간');
   await sleep(400);
-  ok('A7 조립 글과 미리보기 = 회사로 나갈 글(빨간 줄 없음)', (await A.ev('atCompose(ATE.blocks, ATE.memo)')) === sendText(P)
-    && (await A.ev(`(function(){ atPTabSet('pv', false); return document.querySelector('#atPreview .nf-box[data-nf="내용"]').textContent; })()`)) === sendText(P) && (await A.ev(`!document.querySelector('#atPreview .bad')`)));
+  ok('A7 조립 글 = 회사로 나갈 글(빈 블록은 빠진다, 빨간 블록 없음)', (await A.ev('atCompose(ATE.blocks, ATE.memo)')) === sendText(P) && (await A.ev(`!document.querySelector('#atBlocks .at-blk.bad')`)));
   if (!(await interceptOkA())) throw new Error('전송 가로채기가 제자리에 없다. 실제 전송 위험이라 누르지 않는다');
   //  근무시간 확인(2026-11-16): 정근 8시간인데 합계 5.5시간이면 한 번 묻는다. [취소]는 아무것도 보내지 않는다
   const n7c = await A.ev('__atLoopW.cap.length');
@@ -595,7 +596,7 @@ async function main() {
   const cap7 = await A.J('__atLoopW.cap[__atLoopW.cap.length - 1]');
   ok('A7 payload kind daily, 날짜, dryRun false', !!cap7 && cap7.kind === 'daily' && same(cap7.date, { y: 2099, m: 12, d: 2 }) && cap7.dryRun === false && cap7.__tc === 'netcus-report', JSON.stringify(cap7 && { kind: cap7.kind, date: cap7.date, dryRun: cap7.dryRun }));
   ok('A7 status = "5"(출장, null 없음), overtime = 0', !!cap7 && cap7.fields.status === '5' && cap7.fields.overtime === 0, JSON.stringify(cap7 && cap7.fields.status));
-  ok('A7 content = 자유 메모, [과제] : 시간 조립(2.5, 3, 빈 과제 : 0), 줄 앞 공백은 &nbsp;', !!cap7 && cap7.fields.content === nbsp(sendText(P)), JSON.stringify(cap7 && cap7.fields.content));
+  ok('A7 content = 자유 메모, [과제] : 시간 조립(2.5, 3, 빈 블록은 뺌), 줄 앞 공백은 &nbsp;', !!cap7 && cap7.fields.content === nbsp(sendText(P)), JSON.stringify(cap7 && cap7.fields.content));
   //  구조 22: 시간 줄 = { name, catUid(블록의 과제 id), projectUid(공식 과제 uid, 개인 과제면 null), hours, body(내용, &nbsp; 없음) }. 0시간 빈 과제는 넣지 않는다
   const K7 = await A.J(`(function(){ const all = atProjectsAll(); return ${JSON.stringify(P.slice(0, 2))}.map(function(n){ const p = all.find(function(x){ return x.name === n; }); return p ? String(p.key || '') : ''; }); })()`);
   const uid7 = (k) => (/^db-([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/.exec(k || '') || [])[1] || null;
@@ -636,10 +637,10 @@ async function main() {
   ok('A7 성공 회신 = 임시 저장이 지워졌다', (await storedIn(M, KEY)) === null);
   const v7 = await A.J(`({ title: document.getElementById('atEdTitle').textContent, date: document.getElementById('atEdDate').textContent,
     st: document.getElementById('atStatus').value, ot: document.getElementById('atOt').value, label: document.getElementById('atSend').textContent,
-    sent: document.getElementById('atSent').textContent, msg: document.getElementById('atMsg').textContent, dirty: atDirty(), vw: !!document.getElementById('atVw') })`);
+    state: document.getElementById('atState').textContent, sent: document.getElementById('atState').title, msg: document.getElementById('atMsg').textContent, dirty: atDirty(), vw: !!document.getElementById('atVw') })`);
   ok('A7 쓰기 화면 그대로(머리 근태 보고, 날짜만, 보기 화면 없음, 단추 보고)', v7.title === '근태 보고' && v7.date === LAB[D] && !v7.vw && v7.label === '보고', JSON.stringify(v7));
   ok('A7 쓰기 화면과 가져오기 패널이 보인다', (await shown(A, 'atEdBody')) && (await shown(A, 'atSend')) && (await shown(A, 'atPanel')));
-  ok('A7 창의 블록과 근태 = 보낸 그대로, 야근 +2, 보낸 시각', same(await curBlocks(), { memo: SEND_MEMO, blocks: sendBlocks(P) }) && v7.st === '2' && v7.ot === '2' && /^보낸 시각 \d{4}-\d\d-\d\d \d\d:\d\d$/.test(v7.sent), JSON.stringify(v7));
+  ok('A7 창의 블록과 근태 = 보낸 그대로(빈 블록은 빠짐), 야근 +2, 머리 상태 완료와 보낸 시각', same(await curBlocks(), { memo: SEND_MEMO, blocks: sentBlocks(P) }) && v7.st === '2' && v7.ot === '2' && v7.state === '완료' && /^보낸 시각 \d{4}-\d\d-\d\d \d\d:\d\d$/.test(v7.sent), JSON.stringify(v7));
   ok('A7 보낸 글을 되살리면 같은 블록(다시 열 때와 같다)', await A.ev(`(function(){ const r = atParseReport(ATE.p.saved.content, ATE.p.projects.map(function(x){ return x.name; }));
     return r.memo === ATE.memo && JSON.stringify(r.blocks.map(function(b){ return [b.name, b.hours, b.text]; })) === JSON.stringify(ATE.blocks.map(function(b){ return [b.name, b.hours, b.text]; })); })()`));
   ok('A7 성공 문구', v7.msg === '시험 회신(루프, 실제 전송 아님)');
@@ -681,10 +682,10 @@ async function main() {
     await M.ev(`atOpen(${JSON.stringify(R9.date)}); 1`);
     ok('A9 근태 창이 그 날짜로 열렸다', !!(await attachAttend(R9.date, 20000)), R9.date);
     const v9 = await A.J(`({ memo: ATE.memo, blocks: ATE.blocks.map(function(b){ return [b.name, b.hours, b.text]; }), st: document.getElementById('atStatus').value, ot: document.getElementById('atOt').value,
-      sent: document.getElementById('atSent').textContent, title: document.getElementById('atEdTitle').textContent, dirty: atDirty() })`);
+      state: document.getElementById('atState').textContent, sent: document.getElementById('atState').title, title: document.getElementById('atEdTitle').textContent, dirty: atDirty() })`);
     ok('A9 바로 쓰기 화면(근태 보고)으로 열렸다', v9.title === '근태 보고' && (await shown(A, 'atEdBody')) && (await shown(A, 'atSend')), JSON.stringify({ title: v9.title }));
     note(`보고한 날 ${R9.date}: 블록 ${v9.blocks.length}개(과제 미정 ${v9.blocks.filter((b) => !b[0]).length}개), 자유 메모 ${v9.memo ? '있음' : '없음'}`);
-    ok('A9 내용 = DB 의 그날 보고를 되살린 블록과 자유 메모, 근태, 보낸 시각, 고친 것 없음', v9.memo === R9.memo && same(v9.blocks, R9.blocks) && v9.st === R9.status && v9.ot === R9.overtime && v9.sent === (R9.sent ? '보낸 시각 ' + R9.sent : '') && !v9.dirty,
+    ok('A9 내용 = DB 의 그날 보고를 되살린 블록과 자유 메모, 근태, 보낸 시각, 고친 것 없음', v9.memo === R9.memo && same(v9.blocks, R9.blocks) && v9.st === R9.status && v9.ot === R9.overtime && v9.state === '완료' && v9.sent === (R9.sent ? '보낸 시각 ' + R9.sent : '') && !v9.dirty,
       JSON.stringify({ st: [v9.st, R9.status], ot: [v9.ot, R9.overtime], sent: [v9.sent, R9.sent] }));
     await A.ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`).catch(() => 0);
     ok('A9 고친 것이 없으면 Esc 로 근태 창이 숨겨졌다', await waitAttendTarget({ gone: true, timeout: 8000 }));

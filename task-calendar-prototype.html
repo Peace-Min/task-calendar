@@ -2906,18 +2906,25 @@ body:not(.at-on) #atView{display:none !important}
 .at-grp:first-child{margin-top:0}
 .at-grp.off{background:var(--accent-soft);color:var(--accent-2)}
 .at-grp.def{background:none;border-top:2px solid var(--line-2);border-radius:0}
+/* 고정 과제 핀(FEEDBACK-1118 항목 11): 블록 머리 시간 칸 왼쪽과 일간 체크 목록 줄 끝. 꺼진 핀도 늘 같은 자리에 흐리게, 핀이 없는 자리는 같은 폭으로 비운다 */
+.at-pin{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;border-radius:var(--r-sm);color:var(--muted);opacity:.35;cursor:pointer}
+.at-pin:hover,.at-pin:focus-visible{opacity:1}
+.at-pin.on{color:var(--accent);opacity:1}
+.at-pin:disabled{cursor:default;opacity:.2}
+.at-pin.on:disabled{opacity:.5}
+.at-pin svg{width:14px;height:14px}
+.at-pin.ph{visibility:hidden}
+.at-mrow{display:flex;align-items:center;gap:2px}
+.at-mrow>.at-mi{flex:1;min-width:0}
 .aw-mi[aria-disabled="true"]{cursor:default;opacity:.6}
 .aw-mi[aria-disabled="true"]:hover{background:none}
 /* 일간 [+ 과제 추가] 체크 목록: 목록이 스크롤되는 칸 안에 있어도 잘리지 않게 화면 기준(fixed)으로 둔다. 자리는 atAddPlace 가 [+ 과제 추가] 줄의 오른쪽 끝에 맞춘다 */
 #atAddMenu{position:fixed;left:auto;top:auto;width:300px;max-height:360px;z-index:30}
 .at-mnew{border-top:1px solid var(--line);border-radius:0;padding-top:7px;color:var(--accent-2)}
-/* 오른쪽 패널: [미리보기][가져오기] 탭. 미리보기는 회사로 나갈 글(본문 글꼴, 읽기만). 색 표시는 하지 않는다. */
+/* 주간 편집 오른쪽 패널: [미리보기][가져오기] 탭. 일간 보고 패널은 탭 없이 늘 가져오기다(FEEDBACK-1118 항목 9). */
 .at-ptabs{margin:12px 14px 0;flex:none;align-self:flex-start}
-/* 미리보기: 인트라넷 근태관리 일간 폼 모양(주간 미리보기와 같은 .nf 와 --nf-* 토큰, 테마와 상관없다. 2026-10-29 사용자: 믿고 보내려면 회사 화면과 같아야 한다) */
-.at-preview{flex:1;min-height:0;overflow:auto;margin:10px 14px}
-.nf-sel{display:inline-block;min-width:72px;padding:1px 18px 1px 5px;border:1px solid var(--nf-box);background:var(--nf-td);color:var(--nf-ink);font:11px/1.5 Gulim,'굴림',sans-serif;position:relative}
-.nf-sel::after{content:'▾';position:absolute;right:4px;top:0}
-.nf-lab{font-size:11px;margin:0 6px}
+/* 일간 머리의 상태 이름(작성 중, 완료, 수정 중). 날짜 옆 흐린 글자, 시각은 title(FEEDBACK-1118 항목 8, ATTEND-DAILY-STATES 4-1) */
+.at-ed-state{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
 .at-pick-row .at-lnk{color:var(--accent-2)}
 .at-pick-row .at-lnk:disabled{color:var(--accent-2);opacity:.45}
 .at-stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted);flex:none}
@@ -3508,6 +3515,8 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <span class="at-ed-date" id="atEdDate" aria-live="polite"></span>
           <button type="button" class="btn icon sm" id="atNext" title="다음날" aria-label="다음날">›</button>
         </span>
+        <!-- 상태 이름(작성 중, 완료, 수정 중, 미보고는 빈칸). 보낸 시각과 임시 저장 시각은 title. atStateRender 가 채운다 -->
+        <span class="at-ed-state" id="atState"></span>
         <span class="spacer"></span>
         <!-- 작성 보조(docs/WRITING-ASSIST.md): [수준][문단 모양]. waInit 이 채운다(주간 머리와 같은 한 벌) -->
         <span class="wa-tools" data-watools="d"></span>
@@ -3519,7 +3528,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
             <label class="at-lb" for="atStatus">근태</label><select id="atStatus" class="at-sel"></select>
             <label class="at-lb" for="atOt">초과시간</label><select id="atOt" class="at-sel"></select>
             <span class="spacer"></span>
-            <button type="button" class="at-lnk" id="atReset" title="자유 메모와 과제 블록을 모두 지우고 근태를 정근, 초과시간을 없음으로 돌립니다">전체 초기화</button>
+            <button type="button" class="at-lnk" id="atCancel" disabled>작성 취소</button>
           </div>
           <!-- 과제 블록(결정 12): 머리(색 점, 과제명(입력 칸이 아닌 글자), 시간 칸, ✕)와 자유 글 칸. atBlocksRender 가 채운다. 순서는 캘린더 과제 순서로 늘 정렬한다.
                [+ 과제 추가]는 마지막 블록 바로 아래, 같은 스크롤 목록 안에 있다. -->
@@ -3535,20 +3544,15 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
             </div>
           </div>
           </div>
-          <div class="at-stat"><span id="atHours"></span><span id="atSent"></span><span class="at-saved" id="atSaved"></span></div>
+          <div class="at-stat"><span id="atHours"></span></div>
         </div>
         <div class="at-split" role="separator" aria-orientation="vertical" aria-label="패널 폭" tabindex="0" title="끌어서 폭 조절, 두 번 누르면 기본 폭" data-atsplit="d"></div>
-        <aside class="at-panel" id="atPanel" aria-label="미리보기와 가져오기 패널">
-          <div class="seg at-ptabs" role="tablist" aria-label="오른쪽 패널">
-            <button type="button" class="seg-b" role="tab" data-attab="pv" aria-selected="false">미리보기</button>
-            <button type="button" class="seg-b" role="tab" data-attab="imp" aria-selected="false">가져오기</button>
-          </div>
-          <!-- 미리보기: 인트라넷 근태관리 일간 폼 모양(읽기만). 내용 칸은 보낼 때와 같은 조립 함수의 글이다. atPvRender 가 채운다. -->
-          <div class="at-preview hidden" id="atPreview" tabindex="0" role="tabpanel" aria-label="인트라넷 근태관리 폼에 들어갈 모양(읽기만)"></div>
-          <div class="at-panel-in" id="atImp" role="tabpanel">
+        <!-- 오른쪽 패널은 늘 가져오기다. 일간 미리보기 탭은 없앴다(FEEDBACK-1118 항목 9, 왼쪽 블록이 곧 보낼 글). 주간 미리보기는 그대로 -->
+        <aside class="at-panel" id="atPanel" aria-label="가져오기 패널">
+          <div class="at-panel-in" id="atImp">
             <div class="at-row">
               <div class="seg" role="group" aria-label="가져올 곳">
-                <button type="button" class="seg-b active" data-atsrc="cal" aria-pressed="true">캘린더</button>
+                <button type="button" class="seg-b active" data-atsrc="cal" aria-pressed="true">개인 일정</button>
                 <button type="button" class="seg-b" data-atsrc="prev" aria-pressed="false">이전 보고</button>
               </div>
               <input type="date" id="atSrcDate" class="at-sel" aria-label="가져올 날짜" title="가져올 날짜">
@@ -4810,7 +4814,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <div class="patch-ver"><span class="pv-tag old">v0.28.0</span><span class="pv-date">2026-11-11</span></div>
       <p class="patch-intro">일정과 할 일을 <b>원하는 순서</b>로 놓을 수 있습니다. 자동 정렬은 없어지고 추가한 순서가 기본입니다.</p>
       <ul class="patch-list">
-        <li class="key"><span class="pv-key">핵심</span><b>순서 바꾸기</b>: 오른쪽 날짜 패널의 일정 카드와 할 일 줄 앞 <b>⠿</b> 를 끌어 옮깁니다. 키보드는 카드나 줄 안에서 Alt+↑ / Alt+↓ 입니다. 왼쪽 달력 칸, 주간, 검색 결과, 일간보고 캘린더 가져오기도 같은 순서입니다.</li>
+        <li class="key"><span class="pv-key">핵심</span><b>순서 바꾸기</b>: 오른쪽 날짜 패널의 일정 카드와 할 일 줄 앞 <b>⠿</b> 를 끌어 옮깁니다. 키보드는 카드나 줄 안에서 Alt+↑ / Alt+↓ 입니다. 왼쪽 달력 칸, 주간, 검색 결과, 일간 보고 개인 일정 가져오기도 같은 순서입니다.</li>
         <li class="key"><span class="pv-key">핵심</span><b>순서가 저절로 바뀌지 않습니다</b>: 업데이트 직후에는 예전에 보이던 순서 그대로입니다. 그다음부터는 시각, 중요, 완료로 다시 정렬하지 않고, 추가하거나 끌어 놓은 순서를 그대로 지킵니다.</li>
         <li><b>월간 미리 보기 그림</b>: 개발 일정 그림이 미리 보기에서도 선명하게 보입니다.</li>
         <li><b>업데이트 알림</b>: 내용이 비어 있던 [변경내역] 단추를 없앴습니다. 바뀐 내용은 업데이트 뒤 이 창에서 봅니다.</li>
@@ -4825,7 +4829,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <li class="key"><span class="pv-key">핵심</span><b>보고 프리셋</b>: 자주 쓰는 글 9칸을 저장해 두고 본문에서 Ctrl+1~9 로 넣습니다. [문단 모양] 옆 [프리셋]에서 고칩니다.</li>
         <li><b>개발 일정 그림</b>: 과제마다 1장입니다. 빈 칸을 누르면 [파일 고르기] [붙여 넣기]가 뜨고, 과제 줄에 마우스를 둔 채 Ctrl+V 로도 넣습니다. 그림을 누르면 크게 봅니다.</li>
         <li><b>문서 미리 보기</b>: 종이, 여백, 표 폭, 줄 높이, 그림 크기를 Word 문서와 같은 치수로 그려, 줄바꿈과 그림 크기가 저장한 문서와 같습니다.</li>
-        <li><b>가져오기 서식</b>: 캘린더에서 가져올 때 본문 또는 1~7수준을 고르고 기억합니다.</li>
+        <li><b>가져오기 서식</b>: 개인 일정에서 가져올 때 본문 또는 1~7수준을 고르고 기억합니다.</li>
         <li><b>문단 모양</b>: 머리기호에 <code>:</code> <code>::</code> <code>;</code> <code>-&gt;</code> <code>=&gt;</code> <code>&gt;</code> <code>◈</code> <code>■</code> 를 더했고, 들여쓰기는 28칸까지입니다.</li>
         <li><b>할 일과 내 과제</b>: 날짜 패널의 할 일 제목이 끝까지 보입니다(지우기는 펼친 상세의 [삭제]). 내 과제 ⋯ 메뉴가 잘리지 않습니다.</li>
         <li><b>저장 속도</b>: 바뀐 일정만 서버에 써서 저장이 빨라졌습니다.</li>
@@ -5920,6 +5924,9 @@ const ATTEND_STATUS = [
   {v:'9',label:'지각'},{v:'10',label:'지각+야근'},{v:'11',label:'병가'},
 ];
 const ATTEND_STATUS_SET = new Set(ATTEND_STATUS.map(s => s.v));
+// 일간 보고 근태 선택 상자에서만 숨기는 값(조퇴, 지각, 지각+야근, 병가. FEEDBACK-1118 항목 10). 코드 체계와 검증(ATTEND_STATUS_SET)은 그대로이고,
+//   그날 보낸 값이 숨긴 값이면 그날만 선택지에 넣는다(atFillSelects).
+const ATTEND_STATUS_HIDDEN = new Set(['7', '9', '10', '11']);
 // per-day 근태 — 회사 보고 전송 보조 메타. state.attendance 에 두고 DB(cal_attendance)로 영속.
 // (구버전은 localStorage 별도 저장이었으나 WebView2 LevelDB 손상으로 최신 기록이 유실된 사고가 있어 XML로 승격했다.)
 // ★ 미기록 = null (정근'1'이 아니다). 세 상태 = 미기록(null) / 유효 코드 / (없음).
@@ -21944,8 +21951,6 @@ const AT_DRAFT_KEEP_DAYS = 14;            // 보고 화면을 열 때 마지막 
 const AT_DRAFT_DEBOUNCE_MS = 1000;        // 입력은 1초 모아서 쓴다. 날짜 이동, 닫기, 보내기 직전에는 바로 쓴다
 const AT_SRC_WAIT_MS = 15000;             // 다른 날짜의 캘린더 기록을 메인 창에 청하고 기다리는 시간(넘으면 못 가져왔다고 보인다)
 const AT_SEND_WATCHDOG_MS = 100000;       // 회신 없이 끝난 전송(호스트 이상)에서 잠금을 푸는 시간(보고서 창의 워치독과 같다)
-const AT_PTAB_KEY = 'tc_attPanelTab';     // 오른쪽 패널의 마지막 탭(미리보기 | 가져오기). 이 PC에 하나
-const AT_PV_DEBOUNCE_MS = 200;            // 미리보기는 입력을 0.2초 모아서 다시 그린다
 const AT_FLASH_MS = 600;                  // 추가되었거나 정렬로 자리가 바뀐 블록의 반짝임
 const AT_FAIL_MSG = '처리를 완료하지 못했습니다. 다시 시도해 주세요.';   // 결정 9 의 공통 안내(호스트가 문구를 주지 않았을 때)
 //  근태 달력(메인 창). rows = 날짜 → 보고 행. from, to 는 rows 를 읽은 범위(그 밖의 날짜는 캐시에 없다는 뜻).
@@ -21953,10 +21958,10 @@ const AT_FAIL_MSG = '처리를 완료하지 못했습니다. 다시 시도해 �
 const ATT = { anchor: '', screen: 'month', kind: '', rows: new Map(), from: '', to: '', loading: false, err: '', gen: 0 };
 //  보고 화면 상태. p = payload(§3.3), base = 처음 상태 { blocks, status, overtime }(고쳤는지 판단의 기준). 보고한 날도 바로 쓰기 화면으로 연다.
 //    memo = 맨 위 자유 메모(과제와 상관없는 글, 시간 없음), blocks = 왼쪽 과제 블록(결정 12), showErr = 보내기를 막은 뒤(빨간 블록을 보인다).
-//    ptab = 오른쪽 패널 탭('pv' 미리보기 | 'imp' 가져오기), pvT = 미리보기 모아 그리기 타이머.
-//    가져오기: src = 'cal' 캘린더 | 'prev' 이전 보고(이 앱으로 보낸 그날 보고), srcDate = 가져올 날짜(처음은 보는 날짜).
+//    오른쪽 패널은 늘 가져오기다(일간 미리보기 탭은 없앴다, FEEDBACK-1118 항목 9).
+//    가져오기: src = 'cal' 개인 일정 | 'prev' 이전 보고(이 앱으로 보낸 그날 보고), srcDate = 가져올 날짜(처음은 보는 날짜).
 //    cal = 다른 날짜의 캘린더 기록(보는 날짜는 p.source 를 쓴다), prev = 읽은 그날 보고(content null = 그날 보고 없음). 둘 다 날짜 하나만 기억한다.
-const ATE = { p: null, date: '', base: null, memo: '', blocks: [], showErr: false, ptab: 'pv', pvT: null, intra: false, src: 'cal', srcDate: '',
+const ATE = { p: null, date: '', base: null, memo: '', blocks: [], showErr: false, intra: false, src: 'cal', srcDate: '',
   opt: { event: true, todo: true, skip: true, desc: true },
   checked: new Set(), cal: { date: '', source: null, loading: false, err: '', wd: null },
   prev: { date: '', content: null, loading: false, err: '', gen: 0 },
@@ -22020,12 +22025,16 @@ function atBlockNorm(b){
   return { name: typeof o.name === 'string' ? o.name : '', catId: (typeof o.catId === 'string' && o.catId) ? o.catId : null,
            hours: isFinite(h) ? h : 0, text: typeof o.text === 'string' ? o.text : '', raw: typeof o.raw === 'string' ? o.raw : '' };
 }
-//  회사로 나갈 글: 블록 순서대로 `[과제명] : 시간` + (내용이 있으면) 줄바꿈 + 내용, 블록 사이 빈 줄 하나. 빈 과제는 `[과제명] : 0`.
+//  빈 블록: 0시간이고 내용이 빈칸뿐(FEEDBACK-1118 항목 12). 회사 글(atComposeParts)과 보고 기록 줄(atHoursPayload)에서 똑같이 빠지고,
+//    과제 미정이어도 보내기를 막지 않는다(atSubmitBlocked). 시간이 범위 밖이면 빈 블록이 아니다(막는다). 휴가, 기타도 예외 없다.
+function atBlockBlank(b){ return !!b && atHoursOk(b.hours) && Math.round(b.hours * 100) / 100 === 0 && !atBodyNorm(b.text).trim(); }
+//  회사로 나갈 글: 블록 순서대로 `[과제명] : 시간` + (내용이 있으면) 줄바꿈 + 내용, 블록 사이 빈 줄 하나. 빈 블록(atBlockBlank)은 넣지 않는다.
+//    내용이 있는 0시간 블록은 `[과제명] : 0` 아래 내용으로 나간다.
 //    자유 메모(과제와 상관없는 글)가 있으면 맨 앞에 두고 빈 줄 하나 뒤에 블록이 온다. 줄 앞 공백을 &nbsp; 로 바꾸는 것은 부르는 쪽(reportEditedBodyOut)이 한다.
-//    조각(atComposeParts)은 미리보기가 막는 블록의 줄만 빨갛게 칠할 때 쓴다. 보낼 글은 늘 조각을 빈 줄 하나로 이은 것이다.
+//    보낼 글은 늘 조각을 빈 줄 하나로 이은 것이다(bad = 그 블록이 보내기를 막는가).
 function atComposeParts(blocks, memo){
   const m = atBodyNorm(memo);
-  const parts = (blocks || []).filter(b => b && b.name).map(b => {
+  const parts = (blocks || []).filter(b => b && b.name && !atBlockBlank(b)).map(b => {
     const body = atBodyNorm(b.text);
     return { text: '[' + b.name + '] : ' + atHoursText(atHoursOk(b.hours) ? b.hours : 0) + (body.trim() ? '\n' + body : ''), bad: !!atBlockProblem(b, blocks) };
   });
@@ -22034,7 +22043,7 @@ function atComposeParts(blocks, memo){
 }
 function atCompose(blocks, memo){ return atComposeParts(blocks, memo).map(p => p.text).join('\n\n'); }
 //  보고 기록용 과제별 줄(cal_report_hours, 구조 22): 글에서 읽지 않고 블록에서 바로 만든다. [{name, catUid, projectUid, hours, body}]
-//    0시간 블록은 내용이 있을 때만 남긴다(호스트 DailyLineKept 와 같다). 같은 과제 id 블록은 한 줄로 합친다(시간은 더하고 내용은 줄바꿈으로 잇는다).
+//    빈 블록(atBlockBlank, 0시간이고 내용 없음)은 뺀다(호스트 DailyLineKept 와 같다, 회사 글과도 같다). 같은 과제 id 블록은 한 줄로 합친다(시간은 더하고 내용은 줄바꿈으로 잇는다).
 //    projectUid = 공식 과제(id 가 db-<uid>)의 uid, 개인 과제는 null. body = 회사로 나가는 그 블록의 내용(앞 빈 줄과 끝 공백만 정리).
 const AT_DB_CAT_RE = /^db-([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
 function atHoursPayload(blocks){
@@ -22042,7 +22051,7 @@ function atHoursPayload(blocks){
   for(const b of (blocks || [])){
     if(!b || !b.name || !atHoursOk(b.hours)) continue;
     const h = Math.round(b.hours * 100) / 100, body = atBodyNorm(b.text), cat = (typeof b.catId === 'string' && b.catId) ? b.catId : null;
-    if(h === 0 && !body.trim()) continue;
+    if(atBlockBlank(b)) continue;
     const had = cat ? byCat.get(cat) : null;
     if(had){ had.hours = Math.round((had.hours + h) * 100) / 100; if(body.trim()) had.body = had.body.trim() ? had.body + '\n' + body : body; continue; }
     const m = cat ? AT_DB_CAT_RE.exec(cat) : null;
@@ -22059,7 +22068,7 @@ function atBlockProblem(b, list){
   if(!b.name) return '과제를 고르세요. 캘린더 과제로 나누지 못한 글입니다.';
   if(!atHoursOk(b.hours)) return '시간은 0 이상 24 이하로 적으세요.';
   if(b.catId && Array.isArray(list) && atCatHoursSum(list, b.catId) > 24) return '같은 과제의 시간 합이 24시간을 넘습니다. 한 블록으로 합치거나 줄이세요.';
-  return '';   // 내용이 있는 0시간 블록도 보낸다(구조 22. 회사로는 `[과제] : 0` 아래 내용이 나간다)
+  return '';   // 내용이 있는 0시간 블록도 보낸다(구조 22. 회사로는 `[과제] : 0` 아래 내용이 나간다). 빈 블록은 보내지 않는다(atBlockBlank)
 }
 //  같은 과제 id 블록의 시간 합(범위 안의 시간만, 소수 둘째 자리까지).
 function atCatHoursSum(list, catId){
@@ -22586,43 +22595,118 @@ function atEdOpen(raw){
   if(ATE.sending){ toast('보고하는 중입니다. 끝난 뒤에 다른 날짜를 여세요', 'warn'); return; }
   if(ATE.p) atDraftFlushNow();   // 날짜를 넘기기 전에 쓰던 글을 바로 임시 저장한다
   ATE.p = p; ATE.date = p.date; ATE.navPending = '';
-  ATE.src = 'cal'; ATE.srcDate = p.date; ATE.opt = { event: true, todo: true, skip: true, desc: true };
   atIFmtLoad();   // 가져오기 서식은 계정별 기억(처음 블록도 이 서식으로 불러온다)
-  atCalCancel();
+  atImpReset(p);
   clearTimeout(ATE.timer); ATE.timer = null;
-  atCheckAll();
   attDraftPrune();
   ATE.showErr = false; atAddOpen(false);
-  //  처음 상태: 보고한 날은 보고한 글(블록으로 되살린다)과 근태, 아니면 캘린더 기본 체크로 한 번 불러온 블록과 그날 개인 캘린더 근태(없으면 정근).
-  const sv = p.saved, names = p.projects.map(x => x.name), all = p.allProjects, svr = sv ? atSavedParts(sv, names, all) : null;
-  ATE.base = svr ? { memo: svr.memo, blocks: svr.blocks, status: sv.status || '1', overtime: atOt(sv.overtime) }
-                 : { memo: '', blocks: atLoadBlocks(), status: p.attend || '1', overtime: atOt(p.attendOt) };
-  ATE.base.blocks = atSortedCopy(ATE.base.blocks, names);
+  ATE.base = atBaseBuild(p);
+  const names = p.projects.map(x => x.name), all = p.allProjects;
   let dr = attDraftGet(p.date);
   if(dr) dr = Object.assign({}, dr, dr.v === 1 ? (pr => ({ memo: pr.memo, blocks: atBlocksKnown(pr.blocks, all) }))(atParseReport(dr.text, names)) : { memo: dr.memo, blocks: atBlocksKnown(dr.blocks, all) });
   if(dr) dr.blocks = atSortedCopy(dr.blocks, names);
   if(dr && atSame(dr, ATE.base)){ attDraftDel(p.date); dr = null; }   // 처음 상태와 같은 임시 저장은 남길 까닭이 없다
-  const cur = dr || ATE.base;
-  atFillSelects(cur.status, cur.overtime);
-  ATE.memo = cur.memo || '';
-  ATE.blocks = cur.blocks.map(b => Object.assign({}, b));
-  atSortBlocks();   // 늘 캘린더 과제 순서(과제 미정은 맨 끝)
-  ATE.savedAt = dr ? dr.savedAt : '';   // 임시 저장은 안내 없이 이어서 연다. 처음부터 쓰려면 [전체 초기화](2026-10-29 사용자)
+  atApplyState(dr || ATE.base);
+  ATE.savedAt = dr ? dr.savedAt : '';   // 임시 저장은 안내 없이 이어서 연다. 처음 상태로 돌리려면 [작성 취소](FEEDBACK-1118 항목 8)
   atDateRender();
   if(ATTENDWIN) document.title = '근태 보고 ' + atDateLabel(p.date);
   atPanelRender(); atSyncNav();
   atSetBusy(false); atMsg('');
   atBlocksRender();
   atOnEdit(false);
-  //  오른쪽 패널: 블록이 없으면 가져오기, 있으면 기억한 탭(처음은 미리보기)
-  atPTabSet(ATE.blocks.length ? (atPTabLoad() || 'pv') : 'imp', false);
   const bx = $('#atList'); if(bx) bx.scrollTop = 0;
   atFocusFirst();
 }
-//  날짜 머리와 보낸 시각(보고한 날만. 위젯 보고 기록의 마지막 보낸 시각).
+//  가져오기 패널을 처음 값으로: 출처 개인 일정, 날짜는 보는 날짜, 기본 옵션, 모두 체크(창을 열 때와 [작성 취소]).
+function atImpReset(p){
+  ATE.src = 'cal'; ATE.srcDate = p.date; ATE.opt = { event: true, todo: true, skip: true, desc: true };
+  atCalCancel();
+  atCheckAll();
+}
+//  보고 안 한 날의 처음 블록: 가져오기 처음 값(개인 일정, 기본 체크)으로 한 번 불러온 블록.
+//    고정 과제(FEEDBACK-1118 항목 11, 2차)의 빈 0시간 블록은 여기서 더한다. 그래야 [작성 취소]와 열 때가 같은 처음 상태를 만든다.
+//    블록이 이미 있는 과제(같은 id 나 이름)는 더하지 않는다(개인 일정 내용이 남는다). 순서는 atBaseBuild 가 과제 순서로 맞춘다.
+function atInitBlocks(p){
+  const out = atLoadBlocks(), pins = atPinLoad();
+  if(!pins.size) return out;
+  const ids = new Set(out.map(b => b.catId).filter(Boolean)), names = new Set(out.map(b => b.name).filter(Boolean));
+  for(const x of atProjects()) if(atPinnable(x) && pins.has(x.key) && !ids.has(x.key) && !names.has(x.name)) out.push({ name: x.name, catId: x.key, hours: 0, text: '', raw: '' });
+  return out;
+}
+/* ── 고정 과제(FEEDBACK-1118 항목 11, B 블록 핀): 블록 머리(시간 칸 왼쪽)와 [+ 과제 추가] 체크 목록 줄 끝의 핀 ──
+ *  기억은 이 PC 계정별 localStorage(tc_attPin:<계정>, { v:1, ids:[과제 id] }). 읽을 때 지금 과제 목록에 없는 id 는 버린다(저장은 고치지 않는다).
+ *  켜면 기억에 넣고 그 과제 블록이 없으면 빈 0시간 블록을 과제 순서 자리에 넣는다. 끄면 기억에서만 뺀다(블록은 그대로).
+ *  휴가 묶음(g 2)은 핀이 없다. 핀이 없는 블록 머리와 줄도 같은 폭의 빈 자리를 둔다(출렁임 없음). 열람 창(PEER)은 읽지도 쓰지도 않는다. */
+const AT_PIN_PREFIX = 'tc_attPin:';
+const AT_PIN_MEM = new Map();   // localStorage 를 못 쓸 때 이 창 안의 기억(계정별 키)
+const AT_PIN_SVG = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9.8 1.5 14.5 6.2l-1.1 1.1-1-.3-2.6 2.6.2 2.9-1 1-2.6-2.6-3.3 3.3-.7-.7 3.3-3.3L3.1 7.6l1-1 2.9.2 2.6-2.6-.3-1z"/></svg>';
+function atPinnable(x){ return !!x && !!x.key && x.g !== 2; }
+function atPinLoad(){
+  if(PEER) return new Set();
+  const k = AT_PIN_PREFIX + atWho();
+  let v = null;
+  try{ const s = localStorage.getItem(k); v = s != null ? JSON.parse(s) : (AT_PIN_MEM.get(k) || null); }catch(_){ v = AT_PIN_MEM.get(k) || null; }
+  const ids = v && v.v === 1 && Array.isArray(v.ids) ? v.ids.map(String) : [];
+  const known = new Set(atProjectsAll().map(x => x.key));
+  return new Set(ids.filter(id => known.has(id)));
+}
+function atPinSave(set){
+  if(PEER) return;
+  const k = AT_PIN_PREFIX + atWho(), v = { v: 1, ids: Array.from(set || []).map(String) };
+  AT_PIN_MEM.set(k, v);
+  try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){}
+}
+//  핀 단추 하나(x = 과제). 핀을 둘 수 없는 과제는 같은 폭의 빈 자리.
+function atPinHtml(x, pins){
+  if(!atPinnable(x)) return '<span class="at-pin ph" aria-hidden="true"></span>';
+  const on = pins.has(x.key);
+  return '<button type="button" class="at-pin' + (on ? ' on' : '') + '" data-pin="' + esc(x.key) + '" aria-pressed="' + on + '" title="' + (on ? '고정 풀기' : '고정') + '" aria-label="' + esc(x.name) + ' ' + (on ? '고정 풀기' : '고정') + '">' + AT_PIN_SVG + '</button>';
+}
+//  그려 둔 핀 단추의 켬과 끔만 고친다(다시 그리지 않는다).
+function atPinPaint(){
+  const pins = atPinLoad();
+  document.querySelectorAll('#atBlocks button.at-pin[data-pin], #atAddList button.at-pin[data-pin]').forEach(b => {
+    const on = pins.has(b.dataset.pin), x = atProjects().find(p => p.key === b.dataset.pin), nm = x ? x.name : '';
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    b.title = on ? '고정 풀기' : '고정'; b.setAttribute('aria-label', nm + ' ' + b.title);
+  });
+}
+function atPinToggle(key){
+  if(PEER || ATE.sending || !ATE.p) return;
+  const x = atProjects().find(p => p.key === String(key)); if(!atPinnable(x)) return;
+  const pins = atPinLoad(), on = !pins.has(x.key);
+  if(on) pins.add(x.key); else pins.delete(x.key);
+  atPinSave(pins);
+  if(on && !ATE.blocks.some(b => b.name === x.name)){
+    const nb = { name: x.name, catId: x.key, hours: 0, text: '', raw: '' };
+    ATE.blocks.push(nb);
+    atAddApplied([nb]);   // [+ 과제 추가]로 넣을 때와 같은 길(순서, 블록과 체크 목록 다시 그리기, 임시 저장)
+    const pb = [].find.call(document.querySelectorAll('#atAddList button.at-pin[data-pin]'), e => e.dataset.pin === x.key);
+    if(pb && atAddShown()) try{ pb.focus({ preventScroll: true }); }catch(_){}
+    return;
+  }
+  atPinPaint();
+}
+//  처음 상태(ATE.base, 고쳤는지 재는 기준): 보고한 날은 보고한 글(블록으로 되살린다)과 근태, 아니면 atInitBlocks 와 그날 개인 캘린더 근태(없으면 정근).
+//    가져오기 패널이 처음 값이어야 한다(atImpReset 뒤에 부른다). 창을 열 때(atEdOpen)와 [작성 취소](atCancelDraft)가 같이 쓴다.
+function atBaseBuild(p){
+  const sv = p.saved, names = p.projects.map(x => x.name), svr = sv ? atSavedParts(sv, names, p.allProjects) : null;
+  const base = svr ? { memo: svr.memo, blocks: svr.blocks, status: sv.status || '1', overtime: atOt(sv.overtime) }
+                   : { memo: '', blocks: atInitBlocks(p), status: p.attend || '1', overtime: atOt(p.attendOt) };
+  base.blocks = atSortedCopy(base.blocks, names);
+  return base;
+}
+//  상태 하나(처음 상태나 임시 저장)를 화면 모델에 깐다: 근태 칸, 자유 메모, 블록(복사본, 캘린더 과제 순서, 과제 미정은 맨 끝).
+function atApplyState(cur){
+  atFillSelects(cur.status, cur.overtime);
+  ATE.memo = cur.memo || '';
+  ATE.blocks = cur.blocks.map(b => Object.assign({}, b));
+  atSortBlocks();
+}
+//  날짜 머리와 그 옆 상태 이름(보낸 시각은 상태 이름의 title, atStateRender).
 function atDateRender(){
   const de = $('#atEdDate'); if(de && ATE.p) de.textContent = atDateLabel(ATE.date);
-  const se = $('#atSent'); if(se){ const sv = ATE.p && ATE.p.saved, t = sv ? atSentLabel(sv.sentAt) : ''; se.textContent = t ? '보낸 시각 ' + t : ''; }
+  atStateRender();
   atIntraRender();
 }
 //  [인트라넷에서 확인](보고한 날, 위젯만): 호스트가 인트라넷에 로그인해 그 달 근태관리 달력을 열고 그 날짜 칸으로 스크롤해 강조한다(읽기만).
@@ -22656,12 +22740,12 @@ async function atIntraClick(){
 function atIntraRender(){
   intraBtnRender($('#atIntra'), !!(HOST && ATE.p && ATE.p.saved), ATE.intra, ATE.sending);
 }
-//  근태(ATTEND_STATUS 그대로, 기본 정근)와 초과시간(없음, +1~+11시간). 값이 목록에 없으면 정근.
-//    이 화면에는 미기록이 없다(2026-10-29 사용자). 보고서 창 레일의 미기록은 그대로다.
+//  근태(ATTEND_STATUS 에서 숨긴 값 ATTEND_STATUS_HIDDEN 을 뺀 것, 기본 정근)와 초과시간(없음, +1~+11시간). 값이 목록에 없으면 정근.
+//    지금 값이 숨긴 값이면(그 값으로 보낸 날) 그 option 만 그날 넣는다. 이 화면에는 미기록이 없다(2026-10-29 사용자). 보고서 창 레일의 미기록은 그대로다.
 function atFillSelects(status, overtime){
   const st = $('#atStatus'), ot = $('#atOt'); if(!st || !ot) return;
   const sv = ATTEND_STATUS_SET.has(String(status)) ? String(status) : '1';
-  st.innerHTML = ATTEND_STATUS.map(s => '<option value="' + s.v + '"' + (s.v === sv ? ' selected' : '') + '>' + esc(s.label) + '</option>').join('');
+  st.innerHTML = ATTEND_STATUS.filter(s => s.v === sv || !ATTEND_STATUS_HIDDEN.has(s.v)).map(s => '<option value="' + s.v + '"' + (s.v === sv ? ' selected' : '') + '>' + esc(s.label) + '</option>').join('');
   const n = atOt(overtime);
   ot.innerHTML = Array.from({ length: 12 }, (_, i) => '<option value="' + i + '"' + (i === n ? ' selected' : '') + '>' + (i === 0 ? '없음' : '+' + i + '시간') + '</option>').join('');
   st.value = sv; ot.value = String(n);
@@ -22732,7 +22816,7 @@ function atFlash(objs){
 function atBlocksRender(){
   const box = $('#atBlocks'); if(!box) return;
   const ae = document.activeElement, keep = (ae && box.contains(ae)) ? atFocusKey(ae) : null;
-  const projs = atProjects(), used = new Set(ATE.blocks.map(b => b.name).filter(Boolean)), n = ATE.blocks.length;
+  const projs = atProjects(), used = new Set(ATE.blocks.map(b => b.name).filter(Boolean)), n = ATE.blocks.length, pins = atPinLoad();
   //  맨 위 자유 메모: 과제와 상관없는 글(예: 외근 표시). 과제, 시간, ✕ 가 없고 비어 있어도 된다. 보낼 때 맨 앞에 붙는다.
   const memoHtml = '<div class="at-blk at-memo"><div class="at-bh"><span class="at-bn">자유 메모</span></div>'
     + '<textarea class="at-bt" data-memo="1" spellcheck="false" rows="1" aria-label="자유 메모" placeholder="예: * 대전 출장"></textarea></div>';
@@ -22746,7 +22830,7 @@ function atBlocksRender(){
         + projs.filter(x => !used.has(x.name)).map(x => '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>').join('') + '</select>';
     return '<div class="at-blk' + (pr ? ' bad' : '') + '" data-bi="' + i + '">'
       + '<div class="at-bh">' + head
-      + '<span class="at-bhr"><input type="number" min="0" max="24" step="0.5" class="at-bhn' + (atHoursBad(b) ? ' bad' : '') + '" data-bh="' + i + '" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(b.hours)) + '"'
+      + '<span class="at-bhr">' + atPinHtml(b.name ? projs.find(x => x.name === b.name) : null, pins) + '<input type="number" min="0" max="24" step="0.5" class="at-bhn' + (atHoursBad(b) ? ' bad' : '') + '" data-bh="' + i + '" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(b.hours)) + '"'
       + ' title="숫자를 쓰거나 칸 안 오른쪽 화살표로 0.5시간씩" aria-label="' + esc(lab) + ' 시간">시간</span>'
       + '<button type="button" class="at-bx" data-bx="' + i + '" title="블록 지우기" aria-label="' + esc(lab) + ' 블록 지우기">✕</button></div>'
       + '<textarea class="at-bt" data-bt="' + i + '" spellcheck="false" rows="2" aria-label="' + esc(lab) + ' 내용"></textarea>'
@@ -22795,8 +22879,7 @@ function atBlockMark(i){
 function atStatRender(){
   const sum = ATE.blocks.reduce((a, b) => a + (atHoursOk(b.hours) ? b.hours : 0), 0);
   const H = $('#atHours'); if(H) H.innerHTML = '합계 <b>' + (Math.round(sum * 100) / 100) + '</b>시간';
-  atPvSchedule();
-  atResetSync();
+  atStateRender();
 }
 /* ── 시간 칸: 글 칸(숫자 칸의 돌림 단추와 휠 바꿈이 없다). ↑ ↓ 는 0.5, Shift 와 함께 1, 0~24 로 묶는다. 칸을 떠나면 0.5 단위로 맞춘다 ── */
 //  '7.5', '8', '7,5' 를 숫자로. 빈 칸은 0, 숫자가 아니면 null(그때 모델은 앞 값 그대로다).
@@ -22903,8 +22986,9 @@ function atAddRender(){
   const L = $('#atAddList'); if(!L) return;
   const qe = $('#atAddQ'), q = (qe ? qe.value : '').trim().toLowerCase();
   const byName = new Map(ATE.blocks.filter(b => b.name).map(b => [b.name, b]));
-  const list = atProjects().filter(x => !q || x.name.toLowerCase().includes(q));
-  L.innerHTML = list.length ? atCkGrouped(list, x => { const b = byName.get(x.name); return atCkItem(x, 'data-addname', !!b, !!b && !atBlockEmpty(b)); })
+  const list = atProjects().filter(x => !q || x.name.toLowerCase().includes(q)), pins = atPinLoad();
+  //  줄 = 체크 줄(주간과 같은 atCkItem) + 줄 끝 고정 핀(항목 11). 핀은 체크 줄 밖이라 눌러도 체크가 바뀌지 않는다.
+  L.innerHTML = list.length ? atCkGrouped(list, x => { const b = byName.get(x.name); return '<div class="at-mrow">' + atCkItem(x, 'data-addname', !!b, !!b && !atBlockEmpty(b)) + atPinHtml(x, pins) + '</div>'; })
     : '<div class="at-none">' + (atProjects().length ? '맞는 과제가 없습니다.' : '내 과제가 없습니다.') + '</div>';
   atCkFit(L);
 }
@@ -22943,81 +23027,56 @@ function atCatNew(){
   if(ATTENDWIN){ hpost({ cmd: 'attendCatNew' }); atMsg('메인 창의 내 과제 창에서 고친 뒤 이 창으로 돌아오면 과제 목록에 반영됩니다.'); return; }
   if(typeof openCatModal === 'function') openCatModal();   // 내 과제 창만(과제 추가 창은 사용자가 그 안에서 연다)
 }
-/* ── 오른쪽 패널 탭: [미리보기][가져오기](2026-10-29 사용자 2차, [글로 보기] 대신) ──
- *  미리보기 = 보낼 때와 같은 조립(atCompose) 결과, 읽기만, 입력 뒤 0.2초 모아 고친다. 막는 블록의 줄은 빨갛다.
- *  마지막 탭은 이 PC에 기억한다. 날짜를 열 때 블록이 없으면 가져오기, 있으면 기억한 탭(처음은 미리보기). */
-function atPTabLoad(){ try{ const v = localStorage.getItem(AT_PTAB_KEY); return (v === 'pv' || v === 'imp') ? v : ''; }catch(_){ return ''; } }
-function atPTabSet(tab, remember){
-  ATE.ptab = tab === 'imp' ? 'imp' : 'pv';
-  if(remember){ try{ localStorage.setItem(AT_PTAB_KEY, ATE.ptab); }catch(_){} }
-  const pv = ATE.ptab === 'pv';
-  document.querySelectorAll('#atPanel [data-attab]').forEach(b => { const on = b.dataset.attab === ATE.ptab; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
-  const tog = (id, show) => { const e = document.getElementById(id); if(e) e.classList.toggle('hidden', !show); };
-  tog('atPreview', pv); tog('atImp', !pv); tog('atImpFoot', !pv);
-  if(pv) atPvRender();
-}
-function atPvSchedule(){ clearTimeout(ATE.pvT); ATE.pvT = setTimeout(atPvRender, AT_PV_DEBOUNCE_MS); }
-//  미리보기: 인트라넷 근태관리 일간 폼 모양(이름, ID, 일자, 근태와 초과시간, 내용). 테마와 상관없이 주간 미리보기와 같은 .nf 모양이다.
-//    이름과 ID 는 근태 창이면 payload 의 me, 브라우저면 지금 로그인한 사람(없으면 빈 칸). 근태와 초과시간은 고른 값을 막힌 선택 칸처럼 보인다.
-//    내용 칸은 보낼 때와 같은 조립 글이다(색 표시 없이, 유효성 표시는 기준이 정해지면 다시, 2026-10-29 사용자).
-function atPvMe(){
-  const me = ATE.p && ATE.p.me;
-  if(me && (me.name || me.loginId)) return { name: String(me.name || ''), loginId: String(me.loginId || '') };
-  try{ if(currentUser) return { name: String(currentUser.name || ''), loginId: String(currentUser.loginId || '') }; }catch(_){}
-  return { name: '', loginId: '' };
-}
-function atPvRender(){
-  clearTimeout(ATE.pvT); ATE.pvT = null;
-  const pv = $('#atPreview'); if(!pv || !ATE.p) return;
-  const text = atCompose(ATE.blocks, ATE.memo), me = atPvMe();
-  const st = $('#atStatus'), ot = $('#atOt'), stv = st ? st.value : '1', otv = atOt(ot ? ot.value : 0);
-  const sl = (ATTEND_STATUS.find(x => x.v === stv) || {}).label || '';
-  const [y, m, d] = ATE.date.split('-');
-  const row = (k, v) => '<tr><th>' + k + '</th><td>' + v + '</td></tr>';
-  pv.innerHTML = '<div class="nf"><div class="nf-who">' + esc(me.name) + '</div><table class="nf-t">'
-    + row('이름', '<span class="nf-in">' + esc(me.name) + '</span>')
-    + row('ID', '<span class="nf-in">' + esc(me.loginId) + '</span>')
-    + row('일자', '<span class="nf-in">' + y + '년 ' + m + '월 ' + d + '일</span>')
-    + row('근태', '<span class="nf-sel" data-nf="근태">' + esc(sl) + '</span><span class="nf-lab">초과시간</span><span class="nf-sel" data-nf="초과시간">' + (otv ? '+' + otv + '시간' : '선택') + '</span>')
-    + row('내용', '<div class="nf-box' + (text ? '' : ' empty') + '" data-nf="내용">' + esc(text) + '</div>')
-    + '</table></div>';
-}
-/* ── [전체 초기화]: 자유 메모와 블록을 모두 지우고 근태 정근, 초과시간 없음. 묻지 않고 되돌리기도 두지 않는다(2026-10-29 사용자) ──
- *  지운 상태도 보통 고침처럼 임시 저장 흐름을 탄다. */
-function atIsEmpty(){ const c = atCur(); return !c.memo.trim() && !c.blocks.length && c.status === '1' && c.overtime === 0; }
-function atResetSync(){ const b = $('#atReset'); if(b) b.disabled = !ATE.p || ATE.sending || atIsEmpty(); }
-function atReset(){
-  if(!ATE.p || ATE.sending || atIsEmpty()) return;
-  ATE.memo = ''; ATE.blocks = []; ATE.showErr = false;
-  atFillSelects('1', 0);
-  atAddOpen(false);
+/* ── [작성 취소](FEEDBACK-1118 항목 8, ATTEND-DAILY-STATES 4, 4-1): [전체 초기화] 자리의 글자 단추 ──
+ *  고친 것이 있거나 그날 임시 저장이 있을 때만 눌린다. 묻지 않고 그날 임시 저장을 지우고, 가져오기 패널을 처음 값으로 되돌린 뒤
+ *  처음 상태를 그 순간 다시 계산해(atBaseBuild, 창을 열 때와 같은 함수) 화면에 깐다. 작성 중은 미보고로, 수정 중은 완료로 간다. 되살리기는 없다. */
+function atHasDraft(){ return !!ATE.p && (!!ATE.savedAt || !!attDraftGet(ATE.date)); }
+function atCancelDraft(){
+  if(!ATE.p || ATE.sending || !(atDirty() || atHasDraft())) return;
+  clearTimeout(ATE.timer); ATE.timer = null;
+  attDraftDel(ATE.date); ATE.savedAt = '';
+  atImpReset(ATE.p);
+  ATE.base = atBaseBuild(ATE.p);
+  ATE.showErr = false; atAddOpen(false);
+  atApplyState(ATE.base);
+  atPanelRender(); atSyncNav();
   atBlocksRender();
-  atOnEdit();
   atMsg('');
+  atOnEdit(false);
 }
-//  입력마다: 상태 줄과 미리보기를 고치고, 1초 모아서 임시 저장한다. 처음 상태와 같아지면 임시 저장을 지운다.
+//  머리 상태(날짜 옆 흐린 글자)와 [작성 취소] 잠금. 고친 것이나 임시 저장이 있으면 보고한 날 "수정 중", 아니면 "작성 중".
+//    그 밖에 보고한 날 "완료", 보고 안 한 날 빈칸. title = 보낸 시각과 임시 저장 시각(날짜 포함, 없으면 빈 값).
+function atStateRender(){
+  const el = $('#atState'), cb = $('#atCancel');
+  //  보내는 동안은 보내기 직전 강제 임시 저장(atDraftFlushNow(true))을 작성 중으로 세지 않는다(고치지 않은 날 다시 보낼 때 잠깐 "수정 중"이 되지 않게)
+  const p = ATE.p, sv = p && p.saved, wip = !!p && (atDirty() || (!ATE.sending && atHasDraft()));
+  if(el){
+    el.textContent = !p ? '' : wip ? (sv ? '수정 중' : '작성 중') : (sv ? '완료' : '');
+    const t = [], sent = sv ? atSentLabel(sv.sentAt) : '', kept = p ? atSentLabel(ATE.savedAt) : '';
+    if(sent) t.push('보낸 시각 ' + sent);
+    if(kept) t.push('이 PC에 임시 저장 ' + kept);
+    el.title = t.join(', ');
+  }
+  if(cb) cb.disabled = !p || ATE.sending || !wip;
+}
+//  입력마다: 상태 줄과 머리 상태를 고치고, 1초 모아서 임시 저장한다. 처음 상태와 같아지면 임시 저장을 지운다.
 function atOnEdit(save){
   if(!ATE.p) return;
   atStatRender();
-  if(save === false){ atSavedRender(); return; }
+  if(save === false){ atStateRender(); return; }
   clearTimeout(ATE.timer); ATE.timer = null;
-  if(!atDirty()){ attDraftDel(ATE.date); ATE.savedAt = ''; atSavedRender(); return; }
+  if(!atDirty()){ attDraftDel(ATE.date); ATE.savedAt = ''; atStateRender(); return; }
   ATE.timer = setTimeout(() => atDraftFlushNow(), AT_DRAFT_DEBOUNCE_MS);
-  const s = $('#atSaved'); if(s && !ATE.savedAt) s.textContent = '';
+  atStateRender();
 }
 //  모아 둔 입력을 바로 쓴다(날짜 이동, 닫기, 탭 이동, pagehide). force = 보내기 직전(처음 상태와 같아도 쓴다).
 function atDraftFlushNow(force){
   clearTimeout(ATE.timer); ATE.timer = null;
   if(!ATE.p || PEER) return;
-  if(!force && !atDirty()){ attDraftDel(ATE.date); ATE.savedAt = ''; atSavedRender(); return; }
+  if(!force && !atDirty()){ attDraftDel(ATE.date); ATE.savedAt = ''; atStateRender(); return; }
   const v = attDraftPut(ATE.date, atCur());
   ATE.savedAt = v ? v.savedAt : '';
-  atSavedRender();
-}
-function atSavedRender(){
-  const s = $('#atSaved'); if(!s) return;
-  const t = atHHMM(ATE.savedAt);
-  s.textContent = (ATE.savedAt && t) ? '이 PC에 임시 저장됨 ' + t : '';
+  atStateRender();
 }
 function atMsg(t, kind){
   const m = $('#atMsg'); if(!m) return;
@@ -23030,7 +23089,7 @@ function atSetBusy(on){
   ed.querySelectorAll('input, select, textarea, button').forEach(e => { e.disabled = !!on; });
   const b = $('#atSend'); if(b) b.textContent = on ? '보고하는 중…' : '보고';
   ed.classList.toggle('busy', !!on);
-  if(!on){ atSyncNav(); atPanelRender(); atBlocksRender(); atResetSync(); }   // [전체 초기화]는 비었을 때 잠근다
+  if(!on){ atSyncNav(); atPanelRender(); atBlocksRender(); atStateRender(); }   // [작성 취소]는 고친 것도 임시 저장도 없을 때 잠근다
   atIntraRender();
   waRefresh();   // 작성 보조 도구: 보내는 중이면 끄고 문단 모양 창을 닫는다
 }
@@ -23053,8 +23112,8 @@ function atPanelRender(){
   const items = atPanelItems(), o = ATE.opt, v = ATE.prev, other = ATE.srcDate !== ATE.date;
   const retry = '<button type="button" class="at-lnk" data-atretry="1">다시 읽기</button>';
   let html = '';
-  if(ATE.src === 'cal' && other && ATE.cal.date === ATE.srcDate && ATE.cal.loading) html = '<div class="at-none">캘린더 기록을 가져오는 중입니다.</div>';
-  else if(ATE.src === 'cal' && other && !atCalSource()) html = '<div class="at-none">' + esc(ATE.cal.date === ATE.srcDate && ATE.cal.err ? ATE.cal.err : '캘린더 기록을 가져오지 못했습니다.') + ' ' + retry + '</div>';
+  if(ATE.src === 'cal' && other && ATE.cal.date === ATE.srcDate && ATE.cal.loading) html = '<div class="at-none">개인 일정을 가져오는 중입니다.</div>';
+  else if(ATE.src === 'cal' && other && !atCalSource()) html = '<div class="at-none">' + esc(ATE.cal.date === ATE.srcDate && ATE.cal.err ? ATE.cal.err : '개인 일정을 가져오지 못했습니다.') + ' ' + retry + '</div>';
   else if(ATE.src === 'prev' && !HOST) html = '<div class="at-none">이전 보고는 서버에 연결된 위젯에서만 가져올 수 있습니다.</div>';
   else if(ATE.src === 'prev' && v.date === ATE.srcDate && v.loading) html = '<div class="at-none">이전 보고를 읽는 중입니다.</div>';
   else if(ATE.src === 'prev' && v.date === ATE.srcDate && v.err) html = '<div class="at-none err" role="alert">' + esc(v.err) + ' ' + retry + '</div>';
@@ -23124,13 +23183,13 @@ function atCalLoad(date, force){
   atCalCancel();
   if(!ATTENDWIN){
     let s = null; try{ s = atNormSource(atBuildSource(date)); }catch(_){ s = null; }
-    ATE.cal = { date, source: s, loading: false, err: s ? '' : '캘린더 기록을 가져오지 못했습니다.', wd: null };
+    ATE.cal = { date, source: s, loading: false, err: s ? '' : '개인 일정을 가져오지 못했습니다.', wd: null };
     return;
   }
   ATE.cal = { date, source: null, loading: true, err: '', wd: null };
   ATE.cal.wd = setTimeout(() => {
     if(ATE.cal.date !== date || !ATE.cal.loading) return;
-    ATE.cal.loading = false; ATE.cal.err = '캘린더 기록을 가져오지 못했습니다. 메인 창이 응답하지 않습니다.';
+    ATE.cal.loading = false; ATE.cal.err = '개인 일정을 가져오지 못했습니다. 메인 창이 응답하지 않습니다.';
     atPanelRender();
   }, AT_SRC_WAIT_MS);
   hpost({ cmd: 'attendSourceReq', date });
@@ -23230,19 +23289,19 @@ function atBuildSubmit(){
            fields: { status: ATTEND_STATUS_SET.has(c.status) ? c.status : '1', overtime: c.overtime, content: reportEditedBodyOut(atCompose(c.blocks, c.memo), '&nbsp;') },
            hours: atHoursPayload(c.blocks), memo: atBodyNorm(c.memo), dryRun: false };
 }
-//  막는 것: 블록이 하나도 없음, 과제 미정, 시간이 범위 밖. 빈 과제(내용 없음, 0시간)는 `[과제명] : 0` 으로 보낸다. 내용이 있는 0시간 블록도 보낸다(구조 22).
+//  막는 것: 보낼 블록이 하나도 없음, 과제 미정, 시간이 범위 밖. 빈 블록(atBlockBlank, 0시간이고 내용 없음)은 과제 미정이어도 막지 않고 보낼 때 빠진다
+//    (FEEDBACK-1118 항목 12). 내용이 있는 0시간 블록은 보낸다(구조 22). 빈 블록만 남았으면 블록이 없는 것과 같다.
 //    막으면 그 블록들을 빨갛게 하고 첫 블록으로 옮긴다. 이 뒤로는 고치는 동안 빨간 표시가 바로 따라간다(showErr).
 function atSubmitBlocked(){
-  if(!ATE.blocks.length){
+  if(!ATE.blocks.some(b => !atBlockBlank(b))){
     atMsg('보낼 과제가 없습니다. [+ 과제 추가]나 가져오기로 채우세요.', 'err');
     const a = $('#atAdd'); if(a) try{ a.focus(); }catch(_){}
     return true;
   }
-  const bad = ATE.blocks.map((b, i) => atBlockProblem(b, ATE.blocks) ? i : -1).filter(i => i >= 0);
+  const bad = ATE.blocks.map((b, i) => (!atBlockBlank(b) && atBlockProblem(b, ATE.blocks)) ? i : -1).filter(i => i >= 0);
   if(!bad.length) return false;
   ATE.showErr = true;
   atBlocksRender();
-  atPvRender();
   const el = document.querySelector('#atBlocks .at-blk[data-bi="' + bad[0] + '"]');
   if(el) try{ el.scrollIntoView({ block: 'center' }); }catch(_){}
   atFocusBlock(bad[0], ATE.blocks[bad[0]].name ? 'hours' : 'text');
@@ -23280,13 +23339,33 @@ function atSubmit(){
     if(!atSubmitBlocked()) atSubmitGo();
   }, () => { ATE.asking = false; });
 }
+//  클립보드에 글 쓰기. 클립보드 API 가 안 되면 숨긴 textarea 와 execCommand 로 한 번 더. 결과 true | false.
+function atCopyText(text){
+  const fallback = () => {
+    const back = document.activeElement, ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    let ok = false;
+    try{ ta.select(); ok = !!document.execCommand('copy'); }catch(_){ ok = false; }
+    ta.remove();
+    if(back && back.focus){ try{ back.focus({ preventScroll: true }); }catch(_){} }
+    return ok;
+  };
+  try{
+    if(navigator.clipboard && typeof navigator.clipboard.writeText === 'function') return navigator.clipboard.writeText(text).then(() => true, () => fallback());
+  }catch(_){}
+  return Promise.resolve(fallback());
+}
 function atSubmitGo(){
   const payload = atBuildSubmit();
   atDraftFlushNow(true);
   if(!Platform.caps.reportAuto){
-    //  브라우저는 회사 전송을 못 한다(결정 11). 회신이 없으므로 잠그지 않고 임시 저장도 지우지 않는다.
+    //  브라우저는 회사 전송을 못 한다(결정 11). 보낼 글(회사로 나갈 그 글, &nbsp; 는 공백으로)을 클립보드에 복사하고 붙여 넣으라고만 한다(FEEDBACK-1118 항목 9).
+    //    회신이 없으므로 잠그지 않고 임시 저장도 지우지 않는다. 회사 창 열기는 플랫폼 어댑터(BrowserPlatform)가 맡는다.
     Platform.report.submitDaily(payload);
-    atMsg('브라우저에서는 회사에 자동으로 보낼 수 없습니다. 미리보기 글을 드래그해 복사한 뒤 회사 사이트에 직접 입력하세요.', 'err');
+    atCopyText(payload.fields.content.replace(/&nbsp;/g, ' ')).then(ok => {
+      try{ if(ok) atMsg('복사했습니다. 회사 사이트에 붙여 넣으세요.'); else atMsg('복사하지 못했습니다. 다시 누르세요.', 'err'); }catch(_){}   // 그사이 창이 닫혔으면 그만
+    });
     return;
   }
   ATE.sending = true; ATE.armed = true;
@@ -23311,6 +23390,7 @@ function atOnNetcusResult(ok, msg, extra){
   ATE.armed = false; ATE.sending = false; clearTimeout(ATE.wd);
   if(ok === true){
     //  회사 보고와 DB 저장이 둘 다 성공했다(결정 9): 임시 저장을 지우고 창은 그대로 둔다. 보낸 글이 새 처음 상태가 된다(고치지 않으면 보는 것과 같다).
+    //    새 처음 상태와 화면 블록은 보낸 블록만이다(빈 블록은 빠진다, FEEDBACK-1118 항목 12. 다시 열 때 되살린 것과 같다).
     clearTimeout(ATE.timer); ATE.timer = null;
     attDraftDel(ATE.date);
     const c = atCur(), st = ATTEND_STATUS_SET.has(c.status) ? c.status : '1';
@@ -23318,7 +23398,7 @@ function atOnNetcusResult(ok, msg, extra){
     const content = reportEditedBodyOut(atCompose(c.blocks, c.memo), '&nbsp;'), sentMemo = atBodyNorm(c.memo);
     ATE.p.saved = { date: ATE.date, status: st, overtime: c.overtime, content, sentAt: new Date().toISOString(),
                     memo: sentMemo, lines: atHoursPayload(c.blocks).map(l => ({ catUid: l.catUid, name: l.name, hours: l.hours, body: l.body })) };   // 기록과 같은 모양(구조 22)
-    const sent = c.blocks.filter(b => b.name).map(b => ({ name: b.name, catId: b.catId || null, hours: b.hours, text: atBodyNorm(b.text), raw: '' }));
+    const sent = c.blocks.filter(b => b.name && !atBlockBlank(b)).map(b => ({ name: b.name, catId: b.catId || null, hours: b.hours, text: atBodyNorm(b.text), raw: '' }));
     ATE.base = { memo: sentMemo, blocks: sent, status: st, overtime: c.overtime }; ATE.savedAt = '';
     ATE.memo = sentMemo; ATE.blocks = sent.map(b => Object.assign({}, b));   // 창에는 보낸 그대로(내용 앞뒤 빈 줄 정리)를 둔다. 다시 열 때와 같다
     if(ATE.prev.date === ATE.date) ATE.prev.date = '';   // 그날 보고가 바뀌었다(이전 보고로 다시 고르면 다시 읽는다)
@@ -23428,7 +23508,7 @@ window.__attendWinOpen = function(o){
 window.__attendWinHidden = function(){
   if(!ATTENDWIN) return;
   try{ if(!ATE.sending && atDirty()) atDraftFlushNow(); if(!AWE.sending && awDirty()) awDraftFlushNow(); }catch(_){}
-  try{ clearTimeout(ATE.pvT); ATE.pvT = null; clearTimeout(AWE.pvT); AWE.pvT = null; clearTimeout(AWE.timer); AWE.timer = null; }catch(_){}
+  try{ clearTimeout(AWE.pvT); AWE.pvT = null; clearTimeout(AWE.timer); AWE.timer = null; }catch(_){}
   try{ atCloseEditor(); }catch(_){}
   try{ awCloseEditor(); }catch(_){}
   try{ ATE.prev = { date: '', content: null, loading: false, err: '', gen: ATE.prev.gen + 1 }; ATE.intra = false; ATE.armed = false; AWE.intra = false; }catch(_){}
@@ -23459,6 +23539,7 @@ function atInit(){
     on('atBlocks', 'focusout', ev => { const t = ev.target; if(t.dataset && t.dataset.bh != null) atHoursBlur(t); });
     on('atBlocks', 'change', ev => { const t = ev.target; if(t.dataset && t.dataset.bpick != null) atBlockPick(Number(t.dataset.bpick), t.value); });
     on('atBlocks', 'click', ev => {
+      const pn = ev.target.closest && ev.target.closest('button.at-pin[data-pin]'); if(pn){ if(!pn.disabled) atPinToggle(pn.dataset.pin); return; }
       const b = ev.target.closest && ev.target.closest('button.at-bx'); if(!b || b.disabled) return;
       atBlockRemove(Number(b.dataset.bx));
     });
@@ -23469,14 +23550,15 @@ function atInit(){
       ev.preventDefault();
       const it = document.querySelector('#atAddList [data-addname]'); if(it) atAddPick(it.dataset.addname);
     });
-    on('atAddList', 'click', ev => { const it = ev.target.closest && ev.target.closest('[data-addname]'); if(it && it.getAttribute('aria-disabled') !== 'true') atAddPick(it.dataset.addname); });
+    on('atAddList', 'click', ev => {
+      const pn = ev.target.closest && ev.target.closest('button.at-pin[data-pin]'); if(pn){ ev.stopPropagation(); if(!pn.disabled) atPinToggle(pn.dataset.pin); return; }
+      const it =ev.target.closest && ev.target.closest('[data-addname]'); if(it && it.getAttribute('aria-disabled') !== 'true') atAddPick(it.dataset.addname); });
     on('atAddAll', 'click', () => atAddAll(true));
     on('atAddNone', 'click', () => atAddAll(false));
     on('atAddDone', 'click', () => { atAddOpen(false); const a = $('#atAdd'); if(a) try{ a.focus({ preventScroll: true }); }catch(_){} });
     on('atList', 'scroll', () => { if(atAddShown()) atAddPlace(); });
     on('atAddNew', 'click', atCatNew);
-    on('atReset', 'click', atReset);
-    on('atPanel', 'click', ev => { const b = ev.target.closest && ev.target.closest('[data-attab]'); if(b && !b.disabled) atPTabSet(b.dataset.attab, true); });
+    on('atCancel', 'click', atCancelDraft);
     //  메뉴 바깥을 누르면 닫는다
     document.addEventListener('mousedown', ev => { if(atAddShown() && !(ev.target.closest && ev.target.closest('#atAddWrap'))) atAddOpen(false); });
     window.addEventListener('resize', () => { if(atEdShown()) atGrowAll(); if(atAddShown()) atAddPlace(); });
@@ -23547,6 +23629,7 @@ const AW_DRAFT_PREFIX = 'tc_attWDraft:';   // 키 = tc_attWDraft:<who>:<월요�
 const AW_DRAFT_KEEP_DAYS = 120;            // 편집 화면을 열 때 이보다 오래된 주의 임시 저장은 지운다(목록에 남은 옛 작성 중을 치운다)
 const AW_HOURS_MAX = 168;                  // 과제투입시간 칸의 상한(한 주 = 168시간). 합계 검사는 하지 않는다
 const AW_PTAB_KEY = 'tc_attWPanelTab';      // 주간 편집 오른쪽 패널의 마지막 탭(미리보기 | 가져오기)
+const AW_PV_DEBOUNCE_MS = 200;              // 주간 미리보기는 입력을 0.2초 모아서 다시 그린다
 //  목록(메인 창, 브라우저, 근태 창의 목록 화면). rows = 이 앱으로 작성한 주간보고 기록(DB), from, to = 읽은 범위.
 const AWL = { rows: [], from: '', to: '', loading: false, err: '', gen: 0 };
 //  편집 화면 상태. p = payload { kind:'week', mon, me, saved, projects }, base = 처음 상태(고쳤는지 판단의 기준).
@@ -24332,7 +24415,7 @@ function awPTabSet(tab, remember){
   tog('awPv', pv); tog('awImp', !pv);
   if(pv) awPvRender();
 }
-function awPvSchedule(){ clearTimeout(AWE.pvT); AWE.pvT = setTimeout(awPvRender, AT_PV_DEBOUNCE_MS); }
+function awPvSchedule(){ clearTimeout(AWE.pvT); AWE.pvT = setTimeout(awPvRender, AW_PV_DEBOUNCE_MS); }
 //  미리보기: 인트라넷 주간보고 폼 모양 그대로(테마와 상관없이 흰 바탕, 회색 항목칸, 파란 테두리 칸, 굴림체). 칸의 글은 보낼 때와 같은 조립(awCompose)이다.
 //    미처리사항, 문제점 및 건의사항은 이 앱이 쓰지 않는 칸이라 빈칸으로 보인다(회사 폼에서 사람이 쓴다).
 function awPvRender(){

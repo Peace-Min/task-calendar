@@ -134,7 +134,8 @@ const checks = {
     // 웹: 근태 화면의 보내기가 블록으로 hours(과제별 줄)를 만든다(본문 되파싱이 아니다). 구조 22: 0시간은 내용이 있을 때만, 블록과 같은 과제명과 id 로.
     assert.ok(/hours: atHoursPayload\(c\.blocks\)/.test(extractFunction(app, 'atBuildSubmit')),
       '근태 보내기 payload 가 hours 를 블록에서 만들지 않는다 — 호스트가 본문을 되파싱하게 되거나 본문과 보고 기록이 갈린다');
-    assert.ok(/atHoursOk\(b\.hours\)/.test(extractFunction(app, 'atHoursPayload')) && /if\(h === 0 && !body\.trim\(\)\) continue;/.test(extractFunction(app, 'atHoursPayload'))
+    assert.ok(/atHoursOk\(b\.hours\)/.test(extractFunction(app, 'atHoursPayload')) && /if\(atBlockBlank\(b\)\) continue;/.test(extractFunction(app, 'atHoursPayload')) && /atBlockBlank\(b\)/.test(extractFunction(app, 'atComposeParts'))
+      && /=== 0 && !atBodyNorm\(b\.text\)\.trim\(\)/.test(extractFunction(app, 'atBlockBlank'))
       && /atCompose\(c\.blocks, c\.memo\)/.test(extractFunction(app, 'atBuildSubmit')),
       'hours 와 본문이 같은 블록에서 나오지 않는다 — 머리 줄과 hours 가 갈린다');
     assert.ok(/memo: atBodyNorm\(c\.memo\)/.test(extractFunction(app, 'atBuildSubmit')) && /memo: typeof p\.memo === 'string' \? p\.memo : ''/.test(app),
