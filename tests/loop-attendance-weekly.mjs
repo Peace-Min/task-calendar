@@ -336,7 +336,8 @@ async function main() {
   if (P.length < 3) { undecide('W3 이후', `이 계정의 캘린더 과제가 ${P.length}개라 블록 셋을 만들 수 없다`); return; }
   const LIST = { prog: `[${P[2]}](~'28/12)\n- 루프 진행 줄\n  - 들여 쓴 줄`, plan: '- 루프 다음 주 계획', hours: [{ name: P[0], hours: 12.5 }, { name: P[1], hours: 3 }] };
   const MEET = '- 루프 회의내용';
-  ok('W3 주간에 과제 블록이 없다(진행사항, 차주계획은 자유 글)', await A.ev(`!document.querySelector('#awEd .at-blk') && document.getElementById('awProg').tagName === 'TEXTAREA' && document.getElementById('awPlan').tagName === 'TEXTAREA'`));
+  //  보이는 블록만 센다: 같은 창에서 과제별을 쓴 뒤 다시 돌리면 숨은 과제별 영역(#awPa)에 블록이 남아 있다(자유 입력 화면에는 안 보임)
+  ok('W3 주간에 과제 블록이 없다(진행사항, 차주계획은 자유 글)', await A.ev(`![].some.call(document.querySelectorAll('#awEd .at-blk'), function(b){ return b.offsetParent !== null; }) && document.getElementById('awProg').tagName === 'TEXTAREA' && document.getElementById('awPlan').tagName === 'TEXTAREA'`));
   ok('W3 칸을 채웠다(자유 글, 과제 추가 메뉴, 시간 칸, 회의내용)', (await setWeek(LIST, MEET)) === 'ok');
   const c3 = await curWeek();
   ok('W3 과제투입시간 = 고른 과제(진행사항 글의 [과제]와 상관없다)', same(c3.hrs, [P[0], P[1]]) && same(c3.hours, { [P[0]]: 12.5, [P[1]]: 3 }), JSON.stringify(c3.hours));
