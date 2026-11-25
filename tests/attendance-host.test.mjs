@@ -268,23 +268,27 @@ const checks = {
     const l = member(s.rdb, 'public async Task<List<Dictionary<string, object?>>?> ListWeeklyAsync(string? loginId, DateTime from, DateTime to)');
     assert.match(l, /OpenReadAsync\(cts\.Token\)/, '주간 목록이 읽기 연결이 아니다');
     assert.match(l, /if \(from > to \|\| \(to - from\)\.TotalDays > ListMaxDays\)/, 'ReportDb 가 기간 상한을 다시 보지 않는다');
-    assert.ok(l.includes('"SELECT period_start, period_end, subject, content, endwork, plan, COALESCE(meeting, \'\') AS meeting, composed_at " +\n                    "FROM cal_report_weekly WHERE user_id=@u AND period_start BETWEEN @f AND @t ORDER BY period_start DESC";'),
+    //  미처리사항(구조 24, docs/WEEKLY-BLOCKS.md W9)은 끝 칸(8)으로 읽고 NULL 이면 null 로 준다(이 앱이 다루지 않은 주)
+    assert.ok(l.includes('"SELECT period_start, period_end, subject, content, endwork, plan, COALESCE(meeting, \'\') AS meeting, composed_at, notendwork " +\n                    "FROM cal_report_weekly WHERE user_id=@u AND period_start BETWEEN @f AND @t ORDER BY period_start DESC";'),
       '주간 SELECT 가 사람과 기간으로 거르지 않거나 회의내용을 읽지 않는다');
+    assert.ok(l.includes('["notendwork"] = r.IsDBNull(8) ? null : r.GetString(8),'), '주간 목록이 미처리사항을 싣지 않거나 NULL 을 빈 글로 바꾼다');
     for (const p of ['@u", userId', '@f", from', '@t", to'])
       assert.ok(l.includes('cmd.Parameters.AddWithValue("' + p + ')'), `파라미터 ${p.split('"')[0]} 를 묶지 않는다`);
     const q = l.slice(l.indexOf('cmd.CommandText ='), l.indexOf('ORDER BY period_start DESC";'));
     assert.ok(!/"\s*\+\s*(?:from|to|loginId|userId)\b/.test(q), 'SELECT 문에 값을 이어 붙인다');
-    for (const k of ['periodStart', 'periodEnd', 'subject', 'content', 'endwork', 'plan', 'meeting', 'composedAt'])
+    for (const k of ['periodStart', 'periodEnd', 'subject', 'content', 'endwork', 'plan', 'meeting', 'notendwork', 'composedAt'])
       assert.ok(l.includes('["' + k + '"]'), `회신 행에 ${k} 가 없다`);
     assert.ok(!/INSERT|UPDATE|DELETE/.test(stripCsComments(l)), '주간 목록 읽기가 쓴다');
     //  저장: 회의내용 칸, 없으면(null) 있던 값 그대로
     const w = member(s.rdb, 'public async Task<bool> SaveWeeklyAsync(');
-    assert.ok(w.includes('(user_id, period_start, period_end, subject, content, endwork, plan, meeting, composed_at)'), 'SaveWeeklyAsync 가 회의내용을 쓰지 않는다');
+    assert.ok(w.includes('(user_id, period_start, period_end, subject, content, endwork, plan, meeting, notendwork, composed_at)'), 'SaveWeeklyAsync 가 회의내용과 미처리사항을 쓰지 않는다');
+    assert.ok(w.includes('notendwork=COALESCE(VALUES(notendwork), notendwork)'), '미처리사항이 없는 요청(자유 입력)이 있던 미처리사항을 지운다');
+    assert.ok(w.includes('cmd.Parameters.AddWithValue("@nw", (object?)notendwork ?? DBNull.Value);'), '미처리사항을 파라미터로 묶지 않는다');
     assert.ok(w.includes('meeting=COALESCE(VALUES(meeting), meeting)'), '회의내용이 없는 요청(옛 보고서 창)이 있던 회의내용을 지운다');
     assert.ok(w.includes('cmd.Parameters.AddWithValue("@mt", (object?)meeting ?? DBNull.Value);'), '회의내용을 파라미터로 묶지 않는다');
     //  저장 성공 뒤에만 __reportWeeklySaved(두 창)
-    const h = stripCsComments(member(s.main, 'void INetcusHost.SaveWeeklyReport(string sdate, string edate, string subject, string content, string endwork, string planwork, string? meeting, string? hoursJson)'));
-    const save = h.indexOf('bool ok = await db.SaveWeeklyAsync(loginId, sdate, edate, subject, content, endwork, planwork, meeting, hours);');
+    const h = stripCsComments(member(s.main, 'void INetcusHost.SaveWeeklyReport(string sdate, string edate, string subject, string content, string endwork, string planwork, string? meeting, string? hoursJson, string? notendwork)'));
+    const save = h.indexOf('bool ok = await db.SaveWeeklyAsync(loginId, sdate, edate, subject, content, endwork, planwork, meeting, hours, notendwork);');
     assert.ok(h.includes('var hours = hoursJson == null ? null : ParseWeeklyHoursJson(hoursJson);'), '주간 시간줄을 들어오는 자리에서 거르지 않거나, 없는 요청(null)을 빈 목록으로 바꾼다');
     //  주간 과제투입시간(결정 14): 주간 행과 시간 줄을 한 트랜잭션으로, 그 주를 지우고 다시 넣는다(0 시간 제외, 공식 과제 id 꼴만)
     const t = stripCsComments(member(s.rdb, 'public async Task<bool> SaveWeeklyAsync('));
@@ -299,6 +303,7 @@ const checks = {
     assert.ok(/name\.Length > 200/.test(pj) && /if \(!ReportDb\.WeeklyHoursInDomain\(h\)\)/.test(pj) && /!ReportDb\.ProjectUidOk\(uid\)/.test(pj), 'ParseWeeklyHoursJson 이 과제명 길이, 시간 범위, 공식 과제 id 꼴을 보지 않는다');
     const ws0 = d.slice(d.indexOf('case "netcusWeekSubmit":'), d.indexOf('break;', d.indexOf('case "netcusWeekSubmit":')));
     assert.ok(ws0.includes('doc.RootElement.TryGetProperty("hours", out var whEl) && whEl.ValueKind == JsonValueKind.Array ? whEl.GetRawText() : null'), 'netcusWeekSubmit 이 hours 구조를 배열일 때만 넘기지 않는다');
+    assert.ok(ws0.includes('doc.RootElement.TryGetProperty("notendwork", out var nwEl) && nwEl.ValueKind == JsonValueKind.String ? (nwEl.GetString() ?? "") : null);'), 'netcusWeekSubmit 이 미처리사항을 칸이 있을 때만(과제별 입력) 넘기지 않는다');
     //  목록 읽기의 시간 줄: 파라미터로 묶고, 표가 없는 DB(1146)에서는 시간 줄 없이 목록만
     const lw = member(s.rdb, 'public async Task<List<Dictionary<string, object?>>?> ListWeeklyAsync(string? loginId, DateTime from, DateTime to)');
     assert.ok(lw.includes('"WHERE user_id=@u AND period_start BETWEEN @f AND @t ORDER BY period_start, line_no"') && /catch \(MySqlException mex\) when \(mex\.ErrorCode == MySqlErrorCode\.NoSuchTable\)/.test(lw),
@@ -312,13 +317,14 @@ const checks = {
     const ws = d.slice(d.indexOf('case "netcusWeekSubmit":'), d.indexOf('break;', d.indexOf('case "netcusWeekSubmit":')));
     assert.ok(ws.includes('doc.RootElement.TryGetProperty("resultwork", out var rw) && rw.ValueKind == JsonValueKind.String ? (rw.GetString() ?? "") : null'), 'resultwork 를 칸이 있을 때만 넘기지 않는다');
     //  WeekFill 두 경로: 새 글은 resultwork 칸을 채우고(요청에 있을 때), 수정 화면은 네 칸 채우기(WeekModifyFillJs)에 회의내용을 넘긴다.
-    //    미처리사항(notendwork), 문제점(problem)은 어느 경로도 채우지 않는다. 두 경로 모두 공용 임시저장과 되읽기(SaveAndVerify, 2026-11-06)로 끝나고
-    //    거기서 한 번, 회의내용과 시간 줄까지 기록한다.
+    //    미처리사항(notendwork)은 과제별 입력이 보낼 때만(Notendwork 가 null 이 아닐 때) 두 경로 모두 채운다(구조 24, docs/WEEKLY-BLOCKS.md W11).
+    //    문제점(problem)은 어느 경로도 채우지 않는다. 두 경로 모두 공용 임시저장과 되읽기(SaveAndVerify, 2026-11-06)로 끝나고 거기서 한 번, 회의내용, 시간 줄, 미처리사항까지 기록한다.
     const wf = member(s.netcus, 'private async Task NetcusWeekFill(NetcusWeekReq req)');
     assert.ok(wf.includes(`(req.Resultwork != null ? $"set('resultwork',{J(req.Resultwork)});" : "")`), '새 글 경로가 회의내용(resultwork)을 채우지 않는다');
-    assert.ok(wf.includes('WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork)'), '수정 경로가 회의내용을 넘기지 않는다');
-    assert.ok(!/set\('(notendwork|problem)'/.test(wf), '미처리사항이나 문제점을 채운다');
-    assert.strictEqual((wf.match(/_host\.SaveWeeklyReport\(req\.Sdate, req\.Edate, req\.Subject, req\.Content, req\.Endwork, req\.Planwork, req\.Resultwork, req\.HoursJson\);/g) || []).length, 1, '공용 되읽기가 회의내용과 시간 줄까지 한 번 기록하지 않는다');
+    assert.ok(wf.includes('WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork, req.Notendwork)'), '수정 경로가 회의내용과 미처리사항을 넘기지 않는다');
+    assert.ok(!/set\('problem'/.test(wf), '문제점을 채운다');
+    assert.ok(wf.includes(`(req.Notendwork != null ? $"set('notendwork',{J(req.Notendwork)});" : "")`) && (wf.match(/set\('notendwork'/g) || []).length === 1, '새 글 경로가 미처리사항을 요청에 있을 때만 채우지 않는다');
+    assert.strictEqual((wf.match(/_host\.SaveWeeklyReport\(req\.Sdate, req\.Edate, req\.Subject, req\.Content, req\.Endwork, req\.Planwork, req\.Resultwork, req\.HoursJson, req\.Notendwork\);/g) || []).length, 1, '공용 되읽기가 회의내용과 시간 줄까지 한 번 기록하지 않는다');
     assert.ok(wf.includes('await SaveAndVerify(cw, false, "", 0);') && wf.includes('await SaveAndVerify(wv, true, hit.ModifyNo, hit.Matches);'), '두 경로가 공용 임시저장과 되읽기(SaveAndVerify)로 끝나지 않는다');
     //  주간보고 보기(netcusViewWeek): 근태 창 회신은 같은 HostReply. 읽기만(저장, 제출, 값 넣기 없음).
     assert.match(d, /case "netcusViewWeek":[\s\S]{0,400}_ = _netcus\.ViewWeek\(reqId, GetStr\(doc, "sdate"\), GetStr\(doc, "edate"\)\);/, 'netcusViewWeek 가 배선되지 않았다');

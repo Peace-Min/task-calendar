@@ -40,14 +40,15 @@
 > `cal_entry_commit` 표, `cal_entry.source`, `cal_category.uses_repo`, `cal_user_pref` 의 `git_author`, `svn_author`, `git_commit_body`
 > 칸과 그 CHECK 를 없앤다. 커밋 기록은 일반 일정으로 바꾸지 않고 버린다(되돌릴 수 없어 배포 전 백업 필수). 부팅 조회는 8개 표가 된다.
 > 아래 본문의 커밋 표, 저장소 플래그, 작성자 칸, `repo-paths.json` 이야기는 그 전의 기록이다.
-> **2026-11-19 현행(DB 구조 23)**: 2026-10-21 구조 14 부터 구조 변경은 이관 조각 `db/deploy/migrations/v<번호>-*.sql` 로 내고 배포 SQL
+> **2026-11-25 현행(DB 구조 24)**: 2026-10-21 구조 14 부터 구조 변경은 이관 조각 `db/deploy/migrations/v<번호>-*.sql` 로 내고 배포 SQL
 > `release-v<버전>.sql` 하나에 담긴다([`../docs/DB-RELEASE-OPS.md`](../docs/DB-RELEASE-OPS.md)). 판마다 바뀐 표는 이렇다.
 > 14 버전 관문(`cal_schema_meta` 의 키가 `schema_version` 하나에서 `db_structure_version`, `db_updating`, `app_` 세 키로. §5.5 덧붙임),
 > 15 `cal_room` 삭제와 `room_code`, 16 과제 캘린더 `cal_project_event`, `cal_project_change`(§5.10),
 > 17 `project_schedule_image` 와 `project.dev_start_date`, 18 Git, SVN 삭제, 19 `project.sort_no`,
 > 20 `cal_report_weekly.meeting`, `cal_report_weekly_hours`, `cal_project_event.recur_freq`, `cal_project_event_except`,
 > 21 과제 탭 보기만 목록 `cal_project_watch`(§5.10), 22 일간보고 과제별 줄(`cal_report_hours` 의 `cat_uid`, `project_uid`, `body` 등, 안 쓰는 표 셋 삭제),
-> 23 과제 일정 결과 칸 셋 `cal_project_event.result`, `result_by_name`, `result_at` 과 참여자 표 `cal_project_event_member`(§5.10).
+> 23 과제 일정 결과 칸 셋 `cal_project_event.result`, `result_by_name`, `result_at` 과 참여자 표 `cal_project_event_member`(§5.10),
+> 24 주간보고 미처리사항 `cal_report_weekly.notendwork`(§5.9.5).
 > 명부는 §5.1, 판별 정본은 `schema-calendar.sql` 의 `cal_schema_meta` 시딩 줄 위 주석이다.
 > 이 문서는 **결정과 근거**를 담는다. 컬럼 수준 DDL 의 단일 소스는
 > `db/deploy/schema-calendar.sql` 이다. 문서와 그 파일이 어긋나면 **그 파일이 정본**이다.
@@ -2413,6 +2414,16 @@ buildNetcusHoursText()      :7887  주간 = Σ hoursByDate   ← 파생값
 > 캘린더가 쓴 글이라 위 원칙(캘린더가 만든 것만 담는다)과 맞는다. `NULL` 은 이 칸이 생기기 전에 작성한 주이고, 앱은 빈 글로 읽는다.
 > 그래서 주간 표의 칸은 `user_id`, `period_start`, `period_end`, `subject`, `content`(과제투입시간), `endwork`(진행사항),
 > `plan`(차주계획), `meeting`(회의내용), `composed_at` 과 감사 칸 둘이다. 이관은 `db/deploy/migrations/v20-weekly-meeting.sql`.
+> *(2026-11-25 덧붙임: 구조 24 에서 `meeting` 뒤에 `notendwork`(미처리사항)가 더해졌다. 아래 인용문)*
+
+> **2026-11-25, 미처리사항 칸(구조 24,** [`../docs/WEEKLY-BLOCKS.md`](../docs/WEEKLY-BLOCKS.md) **W9, W11).**
+> 주간 편집의 과제별 입력이 회사 폼의 미처리사항(`notendwork`)도 채우게 되어, 그 글을 `notendwork MEDIUMTEXT NULL`(`meeting` 뒤, `composed_at` 앞)에 함께 남긴다.
+> 위의 "폼에서 보완한 `notendwork` 는 담기지 않는다" 는 사용자가 인트라넷 폼에서 직접 고친 글을 말한다. 이 칸은 캘린더가 쓴 글이라 원칙(캘린더가 만든 것만 담는다)과 맞는다. `problem` 은 지금도 담지 않는다.
+> - `NULL` 은 이 앱이 그 주의 미처리사항을 다루지 않았다는 뜻이다(자유 입력으로 보낸 주, 이 칸이 생기기 전에 작성한 주). 빈 글(`''`)과 구별하고, 읽기 회신도 `NULL` 을 null 로 준다(`meeting` 처럼 빈 글로 바꾸지 않는다).
+> - 쓰는 것은 과제별 입력뿐이다. 자유 입력은 인자가 null 이라 `SaveWeeklyAsync` 의 `notendwork = COALESCE(VALUES(notendwork), notendwork)` 가 있던 값을 지킨다(`meeting` 과 같은 규칙). 새 행이면 `NULL` 로 들어간다.
+> - 인트라넷 쪽도 같은 규칙이다. `NetcusWeekReq.Notendwork` 가 null 이면 폼의 미처리사항 칸을 건드리지 않는다.
+> - 과제별 원본(블록 구조)은 저장하지 않는다. 다시 열 때 저장된 글을 `[과제명]` 머리 줄로 나눈다. 인덱스는 두지 않는다(미처리사항으로 찾는 조회가 없다).
+> - 이관은 `db/deploy/migrations/v24-weekly-notendwork.sql`(칸이 없을 때만 ADD COLUMN INSTANT, information_schema 로 형, NULL 허용, 자리 검증, 구조 번호 23 → 24 한 줄). 기존 행은 건드리지 않는다. GRANT, DELETE 없음.
 
 > **2026-11-02, 주간보고 기간 = 월~토(구조 변경 없음,** [`../docs/CALENDAR-COMMON.md`](../docs/CALENDAR-COMMON.md)**).** 인트라넷 주간보고 기간 칸이 그 주 월요일~토요일이라 `period_start` 는 월요일 그대로, `period_end` 는 토요일로 쓴다(0.25.0 까지는 일요일을 썼다, 그 주를 다시 저장하면 토요일로 덮인다). 같은 주 글 찾기가 기간 정확 일치라 회사 폼과 같아야 한다. 앱 안의 한 주(달력 줄)는 일~토이고 이 표의 기간은 그 주의 회사 보고 기간이다.
 >
@@ -3413,6 +3424,10 @@ binlog 는 **변경 이력**이다. *"어느 상태에서 출발해 이 변경�
 ---
 
 ## 정정 이력
+
+- **2026-11-25, 주간보고 미처리사항 칸**([`../docs/WEEKLY-BLOCKS.md`](../docs/WEEKLY-BLOCKS.md), 구조 번호 24).
+  - 머리 상자를 구조 24 현행으로, 24 요약을 더했다.
+  - §5.9.5 에 `cal_report_weekly.notendwork`(미처리사항, NULL 허용)의 뜻, COALESCE 쓰기 규칙, 이관을 적었다.
 
 - **2026-11-19, 과제 일정 바로 고치기, 결과, 참여자**([`../docs/PC-EVENT-INLINE.md`](../docs/PC-EVENT-INLINE.md), 구조 번호 23).
   - 머리 상자를 구조 23 현행으로, 22 와 23 요약을 더했다. §5.1 명부에 `cal_project_event_member` 를 더했다.

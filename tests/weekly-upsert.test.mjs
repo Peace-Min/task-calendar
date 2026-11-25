@@ -94,6 +94,8 @@ namespace TaskCalendarWidget
                 o["override"] = WeekModifyOverrideJs(S("postNo"), S("id"));
                 o["fill"] = WeekModifyFillJs(S("endwork"), S("content"), S("planwork"));
                 o["fill4"] = WeekModifyFillJs(S("endwork"), S("content"), S("planwork"), S("resultwork"));   // 회의내용까지(결정 13)
+                o["fill5"] = WeekModifyFillJs(S("endwork"), S("content"), S("planwork"), S("resultwork"), S("notendwork"));   // 미처리사항까지(구조 24, 과제별 입력)
+                o["fillN"] = WeekModifyFillJs(S("endwork"), S("content"), S("planwork"), null, S("notendwork"));   // 회의내용 없이 미처리사항만
                 o["saveWriteJs"] = WeekTempSaveJs(false);
                 o["saveModifyJs"] = WeekTempSaveJs(true);
                 o["saveFailMsg"] = WeekSaveFailMsg;
@@ -218,6 +220,7 @@ const NEW = {
 };
 //  회의내용(resultwork, 결정 13). 근태 탭 주간 편집만 싣는다(보고서 창의 옛 전송은 회의내용을 건드리지 않는다).
 const NEW_MEET = '- 가상 주간회의\n    - 따옴표 \' 확인';
+const NEW_TODO = '[가상과제A]\n- 가상 장비 반납 일정 미정 "확인"';   // 미처리사항(구조 24, 과제별 입력)
 //  items = [목록 순번, 기간, 보기 화면 수정 단추의 글 번호]. 목록 순번은 최신이 1 이라 글 번호와 거꾸로다(2026-11-05 결함: 순번을 글 번호로 썼다).
 const PICKS = [
   { name: '하나가 기간이 정확히 같다', items: [['1', P, '39438']], sdate: SD, edate: ED, want: { seq: '1', no: '39438', matches: 1 } },
@@ -273,7 +276,7 @@ const ALERTS = [null, [], ['저장되었습니다.'], ['수정하는데 실패�
 const PROBE_RAW_STATIC = [null, 'null', '"not json"', JSON.stringify(JSON.stringify({ sd: SD, ed: ED, wd: '2026/10/02 17:50' }))];
 const BASE_INPUT = {
   picks: PICKS.map(({ items, sdate, edate }) => ({ items, sdate, edate })),
-  js: { postNo: POST_NO, id: USER_ID, ...NEW, resultwork: NEW_MEET },
+  js: { postNo: POST_NO, id: USER_ID, ...NEW, resultwork: NEW_MEET, notendwork: NEW_TODO },
   modNos: ['39438', '039438', '', '0', '000', '12a', ' 1 ', '1234567890123456789', '123456789012345678', null],
   msgs: [0, 1, 2, 3],
   verify: VERIFY.map((c) => c.in),
@@ -544,6 +547,25 @@ if (!dotnetOk) {
       assert.ok(!base().fill.includes('resultwork'), '세 칸 채우기가 회의내용 칸을 건드린다');
     });
 
+    test('주간 고치기 B1c: 미처리사항이 실린 채우기 JS(과제별 입력, 구조 24)는 미처리사항 칸도 바꾸고 문제점, 기간, 제목은 그대로 둔다. 칸이 없으면 아무것도 쓰지 않는다', () => {
+      const P1 = page();
+      const before = P1.snap();
+      assert.strictEqual(P1.run(base().fill5), 1, '다섯 칸 채우기 JS 가 1 을 돌려주지 않았다');
+      const after = P1.snap();
+      for (const n of KEEP.filter((k) => k !== 'resultwork' && k !== 'notendwork')) assert.deepStrictEqual(after[n], before[n], `${n} 이(가) 바뀌었다`);
+      assert.deepStrictEqual([after.endwork, after.content, after.planwork, after.resultwork, after.notendwork], [NEW.endwork, NEW.content, NEW.planwork, NEW_MEET, NEW_TODO]);
+      const PN = page();
+      const bn = PN.snap();
+      assert.strictEqual(PN.run(base().fillN), 1);
+      const an = PN.snap();
+      assert.deepStrictEqual([an.notendwork, an.resultwork], [NEW_TODO, bn.resultwork], '회의내용 없이 미처리사항만 실린 채우기가 회의내용을 건드리거나 미처리사항을 채우지 않는다');
+      const P2 = page(MODIFY_FIXTURE.replace('<textarea name="notendwork">가상&nbsp;&nbsp;미처리 메모</textarea>', ''));
+      const b2 = P2.snap();
+      assert.strictEqual(P2.run(base().fill5), 0);
+      assert.deepStrictEqual(P2.snap(), b2, '미처리사항 칸이 없는 화면인데 다른 칸을 썼다');
+      assert.ok(!base().fill4.includes('notendwork'), '미처리사항이 없는 요청의 채우기가 미처리사항 칸을 건드린다');
+    });
+
     test('주간 고치기 B2: 세 칸 중 하나라도 없으면 아무것도 쓰지 않고 0 을 돌려준다', () => {
       const P2 = page(MODIFY_FIXTURE.replace('<textarea name="planwork">예전 차주 계획</textarea>', ''));
       const before = P2.snap();
@@ -708,14 +730,14 @@ if (!dotnetOk) {
       assert.strictEqual(cell(viewFixture(mo('039438'))).modNo, '039438');
     });
 
-    test('주간 고치기 B12: 채우기 전 원래 길이 JS 는 네 칸(회의내용 포함, 결정 13)의 글자 수(숫자)만 돌려준다(내용은 싣지 않는다)', () => {
+    test('주간 고치기 B12: 채우기 전 원래 길이 JS 는 다섯 칸(회의내용 결정 13, 미처리사항 구조 24 포함)의 글자 수(숫자)만 돌려준다(내용은 싣지 않는다)', () => {
       const PL = page();
       const raw = PL.run(base().origLenJs);
       const o = JSON.parse(raw);
-      assert.deepStrictEqual(Object.keys(o).sort(), ['content', 'endwork', 'planwork', 'resultwork']);
-      assert.deepStrictEqual(o, { endwork: PL.val('endwork').length, content: PL.val('content').length, planwork: PL.val('planwork').length, resultwork: PL.val('resultwork').length });
-      assert.ok(!raw.includes('예전') && !raw.includes('가상 회의'), '원래 내용이 반환값에 섞였다');
-      assert.deepStrictEqual(JSON.parse(page(BLANK_FIXTURE, '').run(base().origLenJs)), { endwork: -1, content: -1, planwork: -1, resultwork: -1 });
+      assert.deepStrictEqual(Object.keys(o).sort(), ['content', 'endwork', 'notendwork', 'planwork', 'resultwork']);
+      assert.deepStrictEqual(o, { endwork: PL.val('endwork').length, content: PL.val('content').length, planwork: PL.val('planwork').length, resultwork: PL.val('resultwork').length, notendwork: PL.val('notendwork').length });
+      assert.ok(!raw.includes('예전') && !raw.includes('가상 회의') && !raw.includes('미처리 메모'), '원래 내용이 반환값에 섞였다');
+      assert.deepStrictEqual(JSON.parse(page(BLANK_FIXTURE, '').run(base().origLenJs)), { endwork: -1, content: -1, planwork: -1, resultwork: -1, notendwork: -1 });
     });
 
     test('주간 고치기 B16: 기존 진행사항 읽기 JS 는 채우기 전 endwork 값을 그대로 돌려주고(칸이 없으면 null), 호스트는 수정 경로에서 채우기 전에 읽는다', () => {
@@ -815,20 +837,20 @@ const checks = {
     assert.ok(first && /^주간보고 /.test(first[1]), '수정 경로 성공 문구가 "주간보고 " 로 시작하지 않는다(웹이 일간 회신으로 오인한다)');
   },
 
-  //  C4. 수정 경로는 세 칸(+ 요청에 있으면 회의내용, 결정 13)만 채운다: 새 글 경로의 채우기(기간, 제목까지 쓰는 fill)를 쓰지 않고,
-  //      WeekModifyFillJs 는 그 네 칸 이름만 안다.
+  //  C4. 수정 경로는 세 칸(+ 요청에 있으면 회의내용 결정 13, 미처리사항 구조 24)만 채운다: 새 글 경로의 채우기(기간, 제목까지 쓰는 fill)를 쓰지 않고,
+  //      WeekModifyFillJs 는 그 다섯 칸 이름만 안다.
   modifyFillsThreeOnly(cs, text) {
     const om = openModify(cs);
-    assert.ok(om.includes('WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork)'), '수정 경로가 세 칸 채우기(WeekModifyFillJs)를 쓰지 않는다');
+    assert.ok(om.includes('WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork, req.Notendwork)'), '수정 경로가 세 칸 채우기(WeekModifyFillJs)를 쓰지 않는다');
     assert.ok(!/ExecuteScriptAsync\(fill\)|set\('/.test(om), '수정 경로가 새 글 경로의 채우기(기간, 제목까지 쓰는 fill)를 쓴다');
-    for (const n of ['sdate', 'edate', 'subject', 'wdate', 'ndate', 'notendwork', 'problem']) {
+    for (const n of ['sdate', 'edate', 'subject', 'wdate', 'ndate', 'problem']) {
       assert.ok(!new RegExp(`req\\.(${n})\\b`, 'i').test(om.replace(/_host\.SaveWeeklyReport\([^;]*;/, '').replace(/NcDate\(req\.(Sdate|Edate)[^)]*\)/g, '')),
         `수정 경로가 ${n} 에 요청 값을 쓴다`);
     }
     const fill = extractCsMember(text, 'internal static string WeekModifyFillJs(');
     const names = [...new Set([...fill.matchAll(/getElementsByName\('([^']+)'\)/g)].map((m) => m[1]))].sort();
-    assert.deepStrictEqual(names, ['content', 'endwork', 'planwork', 'resultwork'], `수정 화면 채우기가 세 칸 밖을 건드린다: ${names}`);
-    assert.ok(!/\.value=/.test(fill.replace(/[ecpr]\.value=/g, '')), '수정 화면 채우기가 세 칸 말고 다른 값을 쓴다');
+    assert.deepStrictEqual(names, ['content', 'endwork', 'notendwork', 'planwork', 'resultwork'], `수정 화면 채우기가 세 칸 밖을 건드린다: ${names}`);
+    assert.ok(!/\.value=/.test(fill.replace(/[ecprn]\.value=/g, '')), '수정 화면 채우기가 세 칸 말고 다른 값을 쓴다');
   },
 
   //  C5. 수정 경로는 채운 뒤 공용 임시저장과 되읽기(SaveAndVerify)로 끝나고 스스로 기록하지 않는다. 기록은 SaveAndVerify 의 되읽기 성공 뒤 한 번이다(C15).
@@ -856,7 +878,7 @@ const checks = {
     const verify = sv.indexOf('vr = NcWeekVerify(login, siteFail, again.ModifyNo, rNo, expectNo, rcell?.endwork, req.Endwork, modify ? modOld : null);');
     const gate = sv.indexOf('if (vr != 1)');
     const ok = sv.indexOf('NetcusResult(true, WeekSavedOkMsg(matches));');
-    const rec = sv.indexOf('_host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson);');
+    const rec = sv.indexOf('_host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson, req.Notendwork);');
     const close = sv.lastIndexOf('_w2win?.Close()');
     assert.ok(save > 0, "임시저장 JS(WeekTempSaveJs)를 부르지 않는다");
     assert.ok(!/Bwrite\('y'\)|Bmodify\('y'\)|WeekTempSaveJs\(true, *"y"|iscompletion', *'y'/.test(weekFill(cs).replace(/if\(iscompletion==='y'&&!confirm\('제출하시겠습니까\?'\)\)return;/g, '')), '주간 보내기가 제출(y)을 부른다');
@@ -1073,20 +1095,20 @@ test('주간 고치기 변이 CM8: 성공 문구 머리를 바꾸면 C3 이 잡�
 test('주간 고치기 변이 CM9: 수정 화면 채우기가 기간이나 제목을 건드리면 C4 가 잡는다', () => {
   const bad = mutate(txt, "p=document.getElementsByName('planwork')[0];", "p=document.getElementsByName('planwork')[0],s=document.getElementsByName('subject')[0];");
   assert.throws(() => checks.modifyFillsThreeOnly(svc, bad), /세 칸 밖을 건드린다/);
-  const bad2 = mutate(svc, 'var mfilled = await wv.ExecuteScriptAsync(WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork));',
-    'var mfilled = await wv.ExecuteScriptAsync(WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork) + SetJs("subject", req.Subject));');
+  const bad2 = mutate(svc, 'var mfilled = await wv.ExecuteScriptAsync(WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork, req.Notendwork));',
+    'var mfilled = await wv.ExecuteScriptAsync(WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork, req.Notendwork) + SetJs("subject", req.Subject));');
   assert.throws(() => checks.modifyFillsThreeOnly(bad2, txt), /subject 에 요청 값을 쓴다/);
 });
 test('주간 고치기 변이 CM10: 수정 경로가 되읽기 없이 기록하거나 임시저장 호출을 지우면 C5 가 잡는다', () => {
   const call = '                    await SaveAndVerify(wv, true, hit.ModifyNo, hit.Matches);';
   assert.throws(() => checks.modifySaveAfterSuccess(mutate(svc, call, '                    // 지워짐')), /배선이 끊겼다/);
-  const rec = '                    _host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson);';
+  const rec = '                    _host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson, req.Notendwork);';
   assert.throws(() => checks.modifySaveAfterSuccess(mutate(svc, call, rec + NL + call)), /스스로 기록한다/);
 });
 test('주간 고치기 변이 CM22: 되읽기 판정을 건너뛰거나 실패에 기록하거나 실패 창을 닫으면 C15 가 잡는다', () => {
   assert.throws(() => checks.saveVerifyContract(mutate(svc, 'if (vr != 1)', 'if (false)')), /되읽기 실패에|판정 순서/);
   const failLine = '                        NetcusResult(false, WeekVerifyMsg(vr));';
-  const rec = '_host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson);';
+  const rec = '_host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson, req.Notendwork);';
   assert.throws(() => checks.saveVerifyContract(mutate(svc, failLine, failLine + NL + '                        ' + rec)), /되읽기 실패인데 기록한다|두 번 이상/);
   assert.throws(() => checks.saveVerifyContract(mutate(svc, failLine, failLine + NL + '                        try { Dispatcher.Invoke(() => { try { _w2win?.Close(); } catch { } }); } catch { }')), /창을 닫는다/);
   assert.throws(() => checks.saveVerifyContract(mutate(svc, failLine + NL + '                        return;', failLine)), /멈추지 않는다/);
@@ -1097,7 +1119,7 @@ test('주간 고치기 변이 CM23: 성공 뒤 창 닫기를 빼거나 기록을
   assert.ok(svc.includes(tail), '성공 뒤 창 닫기 줄을 찾지 못했다(변이 전제)');
   assert.throws(() => checks.saveVerifyContract(mutate(svc, tail, '                }' + NL + '            }')), /창 닫기 순서/);
   const ok = '                    NetcusResult(true, WeekSavedOkMsg(matches));';
-  const rec = '                    _host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson);';
+  const rec = '                    _host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson, req.Notendwork);';
   assert.ok(sv.includes(ok) && sv.includes(rec));
   const swapped = mutate(mutate(svc, rec, '                    // 옮김'), ok, rec + NL + ok);
   assert.throws(() => checks.saveVerifyContract(swapped), /창 닫기 순서/);

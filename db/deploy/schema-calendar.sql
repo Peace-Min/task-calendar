@@ -1426,7 +1426,7 @@ CREATE TABLE cal_report_hours (
 -- =====================================================================
 --  ★ 이 표는 사이트의 현재 상태가 아니다
 --    위젯은 주간을 **전송하지 않는다**(NetcusService.cs:666, 폼만 채우고 사용자가 직접 제출).
---    사용자가 폼에서 보완한 내용(notendwork, problem, 차주계획 등)은 여기 담기지 않는다.
+--    사용자가 폼에서 보완한 내용(problem, 차주계획 등)은 여기 담기지 않는다. 미처리사항(notendwork)은 과제별 입력으로 채운 값만 남는다(구조 24).
 --    우리가 아는 사실은 '캘린더가 이걸 작성했다'까지다. 그래서 composed_at 이다.
 --
 --  ★ 키가 (user_id, period_start) 인 이유
@@ -1442,6 +1442,7 @@ CREATE TABLE cal_report_weekly (
   endwork      MEDIUMTEXT        NOT NULL,                                  -- 진행사항
   plan         MEDIUMTEXT        NOT NULL,                                  -- 차주계획(캘린더가 만든 머리표)
   meeting      MEDIUMTEXT        NULL,                                      -- 회의내용(구조 20, 2026-10-29). NULL = 이 칸이 생기기 전에 작성한 주
+  notendwork   MEDIUMTEXT        NULL,                                      -- 미처리사항(구조 24, 2026-11-25). NULL = 이 앱이 미처리사항을 다루지 않은 주(자유 입력 또는 구조 24 전)
   composed_at  DATETIME(3)       NOT NULL,                                  -- 캘린더가 이 주간보고를 작성한 시각
   created_at   DATETIME(3)       NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at   DATETIME(3)       NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
@@ -1677,9 +1678,12 @@ CREATE TABLE cal_schema_meta (
 --   - 23 (2026-11-19): 과제 일정 바로 고치기, 결과, 참여자(이관 조각 db/deploy/migrations/v23-pc-event-inline.sql, docs/PC-EVENT-INLINE.md).
 --       cal_project_event 에 result, result_by_name, result_at(memo 뒤)을 더하고 참여자 표 cal_project_event_member(아래 14-3)를 더한다.
 --       옮길 데이터는 없다. 표 수가 하나 는다. 앱 상수는 DbGate.AppStructureVersion(23).
+--   - 24 (2026-11-25): 주간보고 미처리사항(이관 조각 db/deploy/migrations/v24-weekly-notendwork.sql, docs/WEEKLY-BLOCKS.md W9).
+--       cal_report_weekly.notendwork(MEDIUMTEXT NULL, meeting 뒤)를 더한다. 기존 행은 NULL(미처리사항을 다루지 않은 주)이다.
+--       표 수는 그대로다. 앱 상수는 DbGate.AppStructureVersion(24).
 --   ★ app_ 세 키는 빈 값으로 시딩한다(새 버전 없음). 배포 때 release-v<버전>.sql 이 채운다(DB-RELEASE-OPS §4).
 --   ★ 첫 줄(db_structure_version)의 모양을 바꾸지 말 것. setup-taskcalendar.ps1 과 시험이 이 줄에서 기대값을 읽는다.
-INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '23', UTC_TIMESTAMP(3)),
+INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '24', UTC_TIMESTAMP(3)),
   ('db_updating', '0', UTC_TIMESTAMP(3)),
   ('app_latest_version', '', UTC_TIMESTAMP(3)),
   ('app_installer_file', '', UTC_TIMESTAMP(3)),

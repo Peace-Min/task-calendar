@@ -34,7 +34,8 @@ namespace TaskCalendarWidget
         //  meeting = 회의내용(resultwork, 구조 20). 폼에 채운 값 그대로 남긴다(ATTENDANCE-PLAN §13.3).
         //    null = 이 요청은 회의내용을 다루지 않았다(보고서 창의 옛 주간 전송). 그때는 DB 의 회의내용도 그대로 둔다.
         //    hoursJson = 과제투입시간 구조([{name, projectUid, hours}], 결정 14). null 이면 그 주의 시간 줄을 그대로 둔다(옛 전송).
-        void SaveWeeklyReport(string sdate, string edate, string subject, string content, string endwork, string planwork, string? meeting, string? hoursJson);
+        //    notendwork = 미처리사항(구조 24, docs/WEEKLY-BLOCKS.md W11). null = 이 요청은 미처리사항을 다루지 않았다(자유 입력). 그때는 DB 의 값도 그대로 둔다.
+        void SaveWeeklyReport(string sdate, string edate, string subject, string content, string endwork, string planwork, string? meeting, string? hoursJson, string? notendwork = null);
 
         //  버전 관문 확인(VERSION-GATE §2.4). 관문으로 DB 연결을 한 번 열고 닫는다. false = 막혔다.
         //  ★ 회사 사이트에 접속하기 **전에** 부른다. 보고는 사이트로 먼저 나가고 DB 기록은 나중이라,
@@ -71,12 +72,13 @@ namespace TaskCalendarWidget
         public Task SubmitDaily(int y, int m, int d, string status, int overtime, string content, bool dryRun, string hoursJson = "", string memo = "")
             => NetcusSubmit(new NetcusReq { Y = y, M = m, D = d, Status = status, Overtime = overtime, Content = content, DryRun = dryRun, HoursJson = hoursJson, Memo = memo });
 
-        //  resultwork = 회의내용(결정 13). 근태 탭 주간 편집이 보내면 새 글, 수정 화면 둘 다 채운다. 미처리사항(notendwork), 문제점(problem)은 받지 않는다.
+        //  resultwork = 회의내용(결정 13). 근태 탭 주간 편집이 보내면 새 글, 수정 화면 둘 다 채운다. 문제점(problem)은 받지 않는다.
+        //  notendwork = 미처리사항(구조 24, docs/WEEKLY-BLOCKS.md W11). 과제별 입력이 보낼 때만 글이고, 자유 입력은 null 이라 건드리지 않는다(Resultwork 와 같은 규칙).
         //    null = 요청에 회의내용 칸이 없다(보고서 창의 옛 주간 전송). 그때는 예전처럼 회의내용을 건드리지 않는다:
         //    빈 값으로 채우면 수정 화면에서 인트라넷에 이미 쓴 회의내용을 지운다.
         //  hoursJson(결정 14): 과제투입시간 구조. 회사 폼에는 쓰지 않고(폼은 content 글) 기록에만 남긴다.
-        public Task WeekFill(string sdate, string edate, string subject, string content, string endwork, string planwork, string? resultwork, string? hoursJson = null)
-            => NetcusWeekFill(new NetcusWeekReq { Sdate = sdate, Edate = edate, Subject = subject, Content = content, Endwork = endwork, Planwork = planwork, Resultwork = resultwork, HoursJson = hoursJson });
+        public Task WeekFill(string sdate, string edate, string subject, string content, string endwork, string planwork, string? resultwork, string? hoursJson = null, string? notendwork = null)
+            => NetcusWeekFill(new NetcusWeekReq { Sdate = sdate, Edate = edate, Subject = subject, Content = content, Endwork = endwork, Planwork = planwork, Resultwork = resultwork, HoursJson = hoursJson, Notendwork = notendwork });
 
         public Task WeekMerge(string reqId, string from, string to) => NetcusWeekMerge(reqId, from, to);
         public Task ViewMonth(string reqId, int y, int m, int d) => NetcusViewMonth(reqId, y, m, d);
@@ -203,6 +205,7 @@ namespace TaskCalendarWidget
             public string Sdate = "", Edate = "", Subject = "", Content = "", Endwork = "", Planwork = "";
             public string? Resultwork;   // 회의내용. null = 다루지 않는다(WeekFill 주석)
             public string? HoursJson;    // 과제투입시간 구조(결정 14). null = 다루지 않는다
+            public string? Notendwork;   // 미처리사항(구조 24). null = 다루지 않는다(WeekFill 주석)
         }
 
         // ----- 자격증명 (DPAPI, CurrentUser) -----
@@ -640,7 +643,7 @@ namespace TaskCalendarWidget
         //   같은 기간 글이 있으면 그 글의 수정 화면(pjm_modify.jsp), 없으면 새 글 화면(pjm_write.jsp)에 기간/제목/과제투입시간/진행사항/차주계획/회의내용을 채우고
         //   안전한 Bwrite/Bmodify 를 끼운 뒤 'n' 으로 부른다. 저장 뒤 같은 기간 글을 다시 찾아 보기 화면의 진행사항을 대조하고(일간 되읽기와 같은 규칙),
         //   맞으면 기록(SaveWeeklyReport)하고 창을 닫는다. 아니면 창을 되읽기 문서째 남기고 실패를 알린다(기록하지 않는다).
-        // 회의내용(resultwork)은 결정 13(2026-10-29)에서 더했다. 미처리사항(notendwork), 문제점(problem)은 여전히 건드리지 않는다.
+        // 회의내용(resultwork)은 결정 13(2026-10-29)에서 더했다. 미처리사항(notendwork)은 과제별 입력이 보낼 때만 채운다(구조 24). 문제점(problem)은 건드리지 않는다.
         // ★ 자동 수락(AttachDialogAutoAccept) 계약: 새 글 화면과 수정 화면은 이제 사용자에게 넘기는 문서가 아니다. 그래서 저장이 끝날 때까지 켜 둔다
         //   (회사 서버가 저장 뒤 알림을 띄워도 멈추지 않게). 끄는 곳은 되읽기에서 **사용자에게 남을 수 있는 문서(보기 화면 또는 목록)를 로드하기 직전** 한 곳뿐이다.
         //   켜진 채 로드된 문서(목록, 보기, 새 글, 수정, 저장 결과)는 사용자에게 남기지 않는다: 그 문서에서 끄면 confirm 이 응답 없이 멈춘다(붙였다 떼기).
@@ -740,6 +743,7 @@ namespace TaskCalendarWidget
                     + $"set('sdate',{J(req.Sdate)});set('edate',{J(req.Edate)});set('subject',{J(req.Subject)});"
                     + $"set('content',{J(req.Content)});set('endwork',{J(req.Endwork)});set('planwork',{J(req.Planwork)});"
                     + (req.Resultwork != null ? $"set('resultwork',{J(req.Resultwork)});" : "")
+                    + (req.Notendwork != null ? $"set('notendwork',{J(req.Notendwork)});" : "")
                     + "return !!document.getElementsByName('content')[0];}catch(e){return false;}})()";
                 var filled = await cw.ExecuteScriptAsync(fill);
                 if (filled != "true")
@@ -868,13 +872,14 @@ namespace TaskCalendarWidget
                     // 바꾸기 전 네 칸의 원래 길이만 남긴다(내용은 남기지 않는다). 회사에서 손으로 쓴 차주계획 등을 덮었는지 문의 때 가늠하는 근거다.
                     string olen = "";
                     try { olen = await wv.ExecuteScriptAsync(WeekModifyOrigLenJs) ?? ""; } catch (Exception lex2) { olen = "err " + lex2.Message; }
-                    Log($"netcus(week) 수정 화면 원래 길이(글자 수) {olen} → 새 길이 endwork={req.Endwork.Length}, content={req.Content.Length}, planwork={req.Planwork.Length}, resultwork={(req.Resultwork == null ? -1 : req.Resultwork.Length)}");
+                    Log($"netcus(week) 수정 화면 원래 길이(글자 수) {olen} → 새 길이 endwork={req.Endwork.Length}, content={req.Content.Length}, planwork={req.Planwork.Length}, resultwork={(req.Resultwork == null ? -1 : req.Resultwork.Length)}, notendwork={(req.Notendwork == null ? -1 : req.Notendwork.Length)}");
                     // 기존 진행사항을 읽어 둔다(되읽기 대조 토막을 '새 글에만 있는 토막'으로 고르려고, NcWeekNeedle). 못 읽으면 null 로 두어 새 글 규칙을 쓴다.
                     try { string oraw = await wv.ExecuteScriptAsync(WeekModifyOldEndworkJs) ?? "null"; modOld = oraw == "null" ? null : JsonSerializer.Deserialize<string>(oraw); } catch { modOld = null; }
                     // 진행사항, 과제투입시간, 차주계획(+ 요청에 있으면 회의내용)만 채운다. 기간, 제목, 작성일, 미처리사항, 문제점은 그대로 둔다.
                     //   회의내용은 이 앱이 DB 에 남기므로(구조 20) 완료한 주를 다시 열어도 빈칸이 아니다. 그래서 덮어써도 사라지지 않는다(결정 13).
                     //   요청에 회의내용이 없으면(보고서 창의 옛 전송, null) 예전처럼 세 칸만 채운다.
-                    var mfilled = await wv.ExecuteScriptAsync(WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork));
+                    //   미처리사항은 과제별 입력이 보낼 때만(Notendwork 가 null 이 아닐 때) 채운다(구조 24, W11).
+                    var mfilled = await wv.ExecuteScriptAsync(WeekModifyFillJs(req.Endwork, req.Content, req.Planwork, req.Resultwork, req.Notendwork));
                     if (mfilled != "1")
                     {
                         try { Dispatcher.Invoke(() => { try { _w2win?.Close(); } catch { } }); } catch { }
@@ -965,7 +970,7 @@ namespace TaskCalendarWidget
                     }
                     NetcusResult(true, WeekSavedOkMsg(matches));
                     //  ★ 회사 임시저장이 되읽기로 확인된 뒤에만 기록한다. 기록하는 것은 앱이 채운 내용이다(composed_at, §5.9.5).
-                    _host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson);
+                    _host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson, req.Notendwork);
                     //  성공이면 확인용 창을 닫는다(일간과 같다). 눈으로 보려면 주간 편집 화면의 [인트라넷에서 확인](netcusViewWeek)으로 그 글을 연다.
                     try { Dispatcher.Invoke(() => { try { _w2win?.Close(); } catch { } }); } catch { }
                 }

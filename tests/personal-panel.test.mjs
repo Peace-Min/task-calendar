@@ -508,12 +508,23 @@ if (!JSDOM) {
         W.ev('todoById("tI").categoryId = "c-b"; renderTodoAll();');
         assert.deepStrictEqual(ids('nodate'), ['tJ', 'tI'], '기한 없음 묶음의 과제 안이 중요 먼저가 아니다');
         W.ev('todoById("tI").categoryId = "c-a"; renderTodoAll();');
-        const ov = ids('over'), hi = ov.filter((id) => W.ev(`todoById("${id}").prio`) === 'high');
-        assert.deepStrictEqual(ov.slice(0, hi.length), hi, '기한 지남 묶음이 중요 먼저가 아니다');
-        const lo = ov.slice(hi.length).map((id) => W.ev(`(function(t){ return t.endDate && t.endDate > t.due ? t.endDate : t.due; })(todoById("${id}"))`));
-        assert.deepStrictEqual(lo, lo.slice().sort(), '기한 지남 묶음이 날짜순이 아니다');
+        //  중요 먼저, 그다음 날짜순은 과제(소제목) 안에서다. 묶음 전체로 보면 날짜가 지나 다른 과제의 할 일이 새로 지남에 들어올 때 틀린다(2026-11-25)
+        const catOf = (id) => W.ev(`todoById("${id}").categoryId`);
+        const endById = (id) => W.ev(`(function(t){ return t.endDate && t.endDate > t.due ? t.endDate : t.due; })(todoById("${id}"))`);
+        const checkOver = () => {
+          const ov = ids('over');
+          for (const c of [...new Set(ov.map(catOf))]) {
+            const inCat = ov.filter((id) => catOf(id) === c), hi = inCat.filter((id) => W.ev(`todoById("${id}").prio`) === 'high');
+            assert.deepStrictEqual(inCat.slice(0, hi.length), hi, '기한 지남 묶음의 과제 안이 중요 먼저가 아니다');
+            const lo = inCat.slice(hi.length).map(endById);
+            assert.deepStrictEqual(lo, lo.slice().sort(), '기한 지남 묶음의 과제 안이 날짜순이 아니다');
+          }
+          return ov;
+        };
+        checkOver();
         W.ev('todoById("tG").prio = "high"; renderTodoAll();');
-        assert.strictEqual(ids('over')[0], W.ev('state.todos').filter((t) => t.id === 'tG' || (!t.done && t.prio === 'high' && t.due && endOf(t) < T)).map((t) => t.id).sort((a, b) => endOf(W.ev(`todoById("${a}")`)) < endOf(W.ev(`todoById("${b}")`)) ? -1 : 1)[0], '기한 지난 중요한 할 일이 기한 지남 맨 앞에 있지 않다');
+        const ovG = checkOver(), gCat = catOf('tG'), firstHi = ovG.filter((id) => catOf(id) === gCat && W.ev(`todoById("${id}").prio`) === 'high');
+        assert.ok(firstHi.includes('tG') && ovG.filter((id) => catOf(id) === gCat).indexOf('tG') < firstHi.length, '기한 지난 중요한 할 일이 그 과제의 맨 앞쪽(중요 묶음)에 있지 않다');
         W.ev('todoById("tG").prio = "normal"; renderTodoAll();');
         //  완료는 처음엔 접힘, 머리 줄 끝 [펼치기]/[접기]
         assert.deepStrictEqual(ids('done'), [], '완료 묶음이 처음부터 펴져 있다');

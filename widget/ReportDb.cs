@@ -320,14 +320,17 @@ namespace TaskCalendarWidget
         //   사용자가 폼에서 보완한 내용(notendwork·problem·차주계획 보완분)은 여기 담기지 않는다.
         //   meeting(회의내용, 구조 20, ATTENDANCE-PLAN §13.3): 남기지 않으면 완료한 주를 다시 열 때 빈칸이 되고,
         //   그대로 다시 보내면 인트라넷의 회의내용을 빈칸으로 덮어쓴다(결정 13). 그래서 폼에 채운 값을 같이 남긴다.
+        //   notendwork(미처리사항, 구조 24, docs/WEEKLY-BLOCKS.md W9): 주간 편집의 과제별 입력이 보낸 미처리사항. 자유 입력은 null 이라
+        //   회의내용과 같은 규칙(COALESCE)으로 있던 값을 지킨다.
         //   hours(결정 14): 과제투입시간 줄을 cal_report_weekly_hours 에 **같은 트랜잭션**으로 쓴다. 그 주의 줄을 지우고 다시 넣는다
         //   (다시 보내면 줄 구성이 바뀔 수 있어 행 단위 UPSERT 로는 사라진 줄이 남는다. SaveDailyAsync 와 같다). 0 시간 줄은 남기지 않는다.
         public async Task<bool> SaveWeeklyAsync(
             string? loginId, string? sdate, string? edate,
             string? subject, string? content, string? endwork, string? plan, string? meeting,
-            IReadOnlyList<WeeklyHourLine>? hours = null)
+            IReadOnlyList<WeeklyHourLine>? hours = null, string? notendwork = null)
             //  meeting null = 이 요청은 회의내용을 다루지 않았다(보고서 창의 옛 주간 전송). 새 행은 NULL, 있던 행은 그 값을 그대로 둔다.
             //  hours null = 이 요청은 과제투입시간 줄을 다루지 않았다(같은 옛 전송). 그 주의 줄을 그대로 둔다.
+            //  notendwork null = 이 요청은 미처리사항을 다루지 않았다(자유 입력, 옛 전송). 새 행은 NULL, 있던 행은 그 값을 그대로 둔다.
         {
             LastFailure = null;
             var ps = ParseDate(sdate);
@@ -347,10 +350,10 @@ namespace TaskCalendarWidget
                 cmd.Transaction = tx;
                 cmd.CommandText =
                     "INSERT INTO cal_report_weekly " +
-                    "(user_id, period_start, period_end, subject, content, endwork, plan, meeting, composed_at) " +
-                    "VALUES (@u, @s, @e, @sj, @c, @ew, @pl, @mt, @at) " +
+                    "(user_id, period_start, period_end, subject, content, endwork, plan, meeting, notendwork, composed_at) " +
+                    "VALUES (@u, @s, @e, @sj, @c, @ew, @pl, @mt, @nw, @at) " +
                     "ON DUPLICATE KEY UPDATE period_end=VALUES(period_end), subject=VALUES(subject), " +
-                    "content=VALUES(content), endwork=VALUES(endwork), plan=VALUES(plan), meeting=COALESCE(VALUES(meeting), meeting), composed_at=VALUES(composed_at)";
+                    "content=VALUES(content), endwork=VALUES(endwork), plan=VALUES(plan), meeting=COALESCE(VALUES(meeting), meeting), notendwork=COALESCE(VALUES(notendwork), notendwork), composed_at=VALUES(composed_at)";
                 cmd.Parameters.AddWithValue("@u", userId);
                 cmd.Parameters.AddWithValue("@s", ps.Value);
                 cmd.Parameters.AddWithValue("@e", pe.Value);
@@ -359,6 +362,7 @@ namespace TaskCalendarWidget
                 cmd.Parameters.AddWithValue("@ew", endwork ?? "");
                 cmd.Parameters.AddWithValue("@pl", plan ?? "");
                 cmd.Parameters.AddWithValue("@mt", (object?)meeting ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@nw", (object?)notendwork ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@at", DateTime.UtcNow);
                 await cmd.ExecuteNonQueryAsync(cts.Token);
 
@@ -521,9 +525,10 @@ namespace TaskCalendarWidget
         //   이 앱으로 작성한 주만 있다(인트라넷에 직접 쓴 주는 [인트라넷에서 확인]으로 본다).
         //   사람은 호스트가 세션에서 읽어 넘긴다(payload 의 me 를 믿지 않는다). 기간은 period_start 기준 from 이상 to 이하,
         //   ListMaxDays 일까지(일간과 같은 상한. 목록 한 해치면 넉넉하다).
-        //   반환: [{periodStart, periodEnd, subject, content, endwork, plan, meeting, composedAt, hours?}] (최근 주가 위) / 실패나 잘못된 인자는 null.
+        //   반환: [{periodStart, periodEnd, subject, content, endwork, plan, meeting, notendwork, composedAt, hours?}] (최근 주가 위) / 실패나 잘못된 인자는 null.
         //   hours = [{name, projectUid, hours, catUid}](결정 14, 과제투입시간 줄. catUid 는 구조 22). 시간 표가 없는 DB 에서는 이 키가 없다.
         //   meeting 이 NULL 인 행(구조 20 전에 작성한 주)은 빈 글로 준다.
+        //   notendwork(구조 24)는 NULL 이면 null 로 준다(이 앱이 미처리사항을 다루지 않은 주. 웹이 빈 글과 구별한다).
         public async Task<List<Dictionary<string, object?>>?> ListWeeklyAsync(string? loginId, DateTime from, DateTime to)
         {
             from = from.Date; to = to.Date;
@@ -537,7 +542,7 @@ namespace TaskCalendarWidget
 
                 await using var cmd = conn.CreateCommand();
                 cmd.CommandText =
-                    "SELECT period_start, period_end, subject, content, endwork, plan, COALESCE(meeting, '') AS meeting, composed_at " +
+                    "SELECT period_start, period_end, subject, content, endwork, plan, COALESCE(meeting, '') AS meeting, composed_at, notendwork " +
                     "FROM cal_report_weekly WHERE user_id=@u AND period_start BETWEEN @f AND @t ORDER BY period_start DESC";
                 cmd.Parameters.AddWithValue("@u", userId);
                 cmd.Parameters.AddWithValue("@f", from);
@@ -557,6 +562,7 @@ namespace TaskCalendarWidget
                             ["endwork"] = r.IsDBNull(4) ? "" : r.GetString(4),
                             ["plan"] = r.IsDBNull(5) ? "" : r.GetString(5),
                             ["meeting"] = r.IsDBNull(6) ? "" : r.GetString(6),
+                            ["notendwork"] = r.IsDBNull(8) ? null : r.GetString(8),
                             //  composed_at 은 UTC 로 쓴다(쓰기 프리앰블, DateTime.UtcNow). 읽을 때 Z 를 붙인다(일간 sentAt 과 같다).
                             ["composedAt"] = at == null ? "" : at.Value.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
                         });

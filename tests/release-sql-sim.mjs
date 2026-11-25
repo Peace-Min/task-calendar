@@ -261,6 +261,13 @@ export const WEEKLY_V20 = () => {
   w.cols.splice(w.cols.indexOf('plan:mediumtext') + 1, 0, 'meeting:mediumtext?');
   return w;
 };
+//  24 부터 미처리사항 칸(notendwork, meeting 뒤)이 있다(v24 조각이 ALTER 로 더한다, 2026-11-25 docs/WEEKLY-BLOCKS.md W9).
+//  같은 ALTER 처리(위 ADD COLUMN ... MEDIUMTEXT NULL AFTER)와 같은 information_schema 물음이 그대로 흉내 낸다.
+export const WEEKLY_V24 = () => {
+  const w = WEEKLY_V20();
+  w.cols.splice(w.cols.indexOf('meeting:mediumtext?') + 1, 0, 'notendwork:mediumtext?');
+  return w;
+};
 //  열 모양을 흉내 내는 표(이름 → FakeDb 의 모양 필드)
 const COL_SHAPED = { project: 'project', cal_report_weekly: 'weekly' };
 

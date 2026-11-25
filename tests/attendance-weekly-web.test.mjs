@@ -174,7 +174,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(pl, [{ name: '알파', catUid: 'db-' + U, projectUid: U, hours: 6.5 }, { name: '감마', catUid: 'c-c', projectUid: '', hours: 2 }], '과제 id(구조 22), 공식 과제 uid 나 0 시간 제외가 다르다');
       assert.deepStrictEqual(X.evJSON("awParseHours('[알파] : 12\\n[베타] : 2.5\\n-----\\n합계 : 14.5')"), { '알파': 12, '베타': 2.5 });
       const v1 = X.evJSON(`awDraftNorm({ v: 1, subj: 's', prog: [{ name: '알파', text: '- 한 일' }, { name: '', text: '미정' }], plan: [{ name: '베타', text: '' }], hours: { '알파': 3 }, meet: 'm' })`);
-      assert.deepStrictEqual([v1.v, v1.prog, v1.plan, v1.hrs, v1.hours, v1.meet], [2, '[알파]\n- 한 일', '[베타]\n-', ['알파'], { '알파': 3 }, 'm'], '옛 블록 임시 저장을 글과 시간 목록으로 바꾸지 않았다');
+      assert.deepStrictEqual([v1.v, v1.prog, v1.plan, v1.hrs, v1.hours, v1.meet, v1.form, v1.blk], [3, '[알파]\n- 한 일', '[베타]\n-', ['알파'], { '알파': 3 }, 'm', 'free', null], '옛 블록 임시 저장을 글과 시간 목록으로 바꾸지 않았다(자유 입력으로 연다, docs/WEEKLY-BLOCKS.md §3)');
     } finally { X.close(); }
   });
 
@@ -262,10 +262,10 @@ if (!JSDOM) {
       assert.ok(X.$('#awTitle').textContent.startsWith(X.ev(`calWeekTitle('${mon}')`)), '제목이 월요일이 든 달 기준이 아니다');
       //  편집 화면: 표 네 줄과 단추들
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awEd .aw-k'), function(k){ return k.textContent; })"), ['진행사항', '과제투입시간', '차주계획', '회의내용']);
-      //  머리: [‹ 목록](앱의 ‹ 아이콘) | 주간 보고 ‹ 제목 (기간) › (오른쪽 끝에 작성 보조 [수준][문단 모양], docs/WRITING-ASSIST.md), [전체 초기화]는 기간, 제목 줄 끝
+      //  머리: [‹ 목록](앱의 ‹ 아이콘) | 주간 보고 ‹ 제목 (기간) › (오른쪽 끝에 작성 보조 [수준][문단 모양], docs/WRITING-ASSIST.md, 그 옆 설정 톱니 docs/WEEKLY-BLOCKS.md W2), [전체 초기화]는 기간, 제목 줄 끝
       assert.strictEqual(X.$('#awBack').textContent, '목록');
       assert.ok(X.$('#awBack svg.ic') && X.$('#awBack').classList.contains('btn') && X.$('#awBack').classList.contains('sm'), '목록 단추에 ‹ 아이콘이 없다');
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelector('#awEd .at-ed-head').children, function(e){ return e.id || e.className; })"), ['awBack', 'aw-sep', 'awHead', 'at-ed-nav', 'spacer', 'wa-tools']);
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelector('#awEd .at-ed-head').children, function(e){ return e.id || e.className; })"), ['awBack', 'aw-sep', 'awHead', 'at-ed-nav', 'spacer', 'wa-tools', 'aw-gear-w']);
       assert.strictEqual(X.$('#awHead').textContent, '주간 보고');
       assert.ok(X.$('#awTitle').classList.contains('at-ed-date') && X.$('#awTitle').parentElement.classList.contains('at-ed-nav'), '제목 (기간) 이 ‹ › 사이(at-ed-nav)에 있지 않다');
       assert.strictEqual(X.$('#awReset').parentElement, X.$('#awEd .aw-meta'), '[전체 초기화]가 기간, 제목 줄에 있지 않다');
@@ -277,7 +277,10 @@ if (!JSDOM) {
       assert.deepStrictEqual([X.$('#awClose').textContent, X.$('#awSend').textContent], ['닫기', '보고']);
       assert.ok(!X.$('#awEd [id*="Copy"], #awEd [data-copy]'), '복사 단추가 있다');
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; })"), ['미리보기', '가져오기']);
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awImp .aw-ibtn b'), function(b){ return b.textContent; })"), ['← 이번 주 일간 보고', '← 지난주 차주계획']);
+      //  가져오기 폼(W7): 출처 세그 둘과 바닥 넣기 단추(자유 입력은 진행사항, 차주계획 둘만 보인다). 옛 단추 두 개는 없다
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awImp [data-awsrc]'), function(b){ return b.textContent; })"), ['일간 보고', '주간 보고']);
+      assert.deepStrictEqual(X.evJSON("[].filter.call(document.querySelectorAll('#awImpFoot [data-awins]'), function(b){ return !b.hidden; }).map(function(b){ return b.textContent; })"), ['진행사항', '차주계획']);
+      assert.ok(!X.$('#awImpDaily') && !X.$('#awImpPlan') && !X.$('#awImp .aw-ibtn'), '옛 가져오기 단추가 남아 있다');
       //  목록의 행을 누르면 그 주(임시 저장으로 안내 없이)
       X.$('#awBack').click();
       assert.ok(shown(X, '#awList'), '← 주간 목록이 목록으로 돌아가지 않았다');
@@ -448,7 +451,7 @@ if (!JSDOM) {
       await tick(AW_WAIT);
       const KEY = `tc_attWDraft:me:${MON}`;
       const d = JSON.parse(X.ev(`localStorage.getItem('${KEY}')`));
-      assert.deepStrictEqual([d.v, d.prog, d.plan, d.hrs, d.hours, d.meet], [2, '- 한 일', '- 계획', ['알파'], { '알파': 7 }, '회의 메모']);
+      assert.deepStrictEqual([d.v, d.form, d.prog, d.plan, d.hrs, d.hours, d.meet], [3, 'free', '- 한 일', '- 계획', ['알파'], { '알파': 7 }, '회의 메모']);
       assert.ok(X.$('#awSaved').textContent.startsWith('이 PC에 임시 저장됨'));
       //  다른 주로 갔다가 돌아오면 그대로
       X.$('#awNext').click();
@@ -594,7 +597,7 @@ if (!JSDOM) {
       //  바닥 안내는 한 문장, 흐린 색(초록은 보고 성공만). 지난주 기록이 없다는 말은 가져오기 패널의 단추 곁에
       assert.strictEqual(A.$('#awMsg').textContent, '일간 보고 2일에서 과제 3개를 가져왔습니다.');
       assert.strictEqual(A.$('#awMsg').className, 'at-msg', '가져오기 안내가 초록(ok)이다');
-      assert.strictEqual(A.$('#awImpMsg').textContent, '', '지난주 기록이 있는데 패널 안내가 있다');
+      assert.strictEqual(A.ev('AWE.form'), 'free', '처음 입력 방식이 자유 입력이 아니다');
       assert.strictEqual(A.$('#awSend').disabled, false);
       assert.ok(A.doc.title.startsWith('주간보고 '));
       //  과제투입시간에 과제를 더하면 시간 칸이 그 주 일간 합계로 생긴다
@@ -618,21 +621,29 @@ if (!JSDOM) {
       assert.strictEqual(A.$('#awMeet').value, '- 회의 내용');
       assert.ok(/^작성한 시각 \d{4}-\d\d-\d\d \d\d:\d\d$/.test(A.$('#awSent').textContent), '작성한 시각이 없다');
       assert.strictEqual(A.ev('awDirty()'), false);
-      //  가져오기 패널: ← 지난주 차주계획 은 차주계획만
-      A.$('#awPanel [data-awtab="imp"]').click();
-      assert.ok(shown(A, '#awImp') && !shown(A, '#awPv'));
-      A.$('#awImpPlan').click(); await tick(40);
-      assert.strictEqual(A.ev('AWE.plan'), '[베타]\n- 다음 일\n\n[모름]\n- 무엇', '지난주 차주계획을 글 그대로 덮어쓰지 않았다');
-      assert.strictEqual(A.ev('AWE.prog'), '[알파]\n  - 한 일\n\n[휴가]\n-', '차주계획 가져오기가 진행사항을 바꿨다');
-      A.$('#awImpDaily').click(); await tick(40);
-      assert.ok(A.ev('AWE.prog').startsWith('[알파]\n  - 연동 환경 구축 중'), '일간 가져오기가 진행사항을 덮어쓰지 않았다');
-      assert.deepStrictEqual(hoursRows(A), [['알파', '10'], ['베타', '4'], ['휴가', '2']], '일간 가져오기가 과제투입시간을 합계로 채우지 않았다');
+      //  가져오기 폼(W7): 주간 보고 출처의 기본 주는 지난주, 글은 그 주 차주계획 전체([과제명] 머리 그대로). [차주계획]은 칸 끝에 붙인다
+      A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
+      assert.ok(shown(A, '#awImp') && !shown(A, '#awPv') && shown(A, '#awImpFoot'));
+      A.$('#awImp [data-awsrc="weekly"]').click(); await tick(40);
+      assert.strictEqual(A.$('#awImWk').textContent, '10/19~10/24', '주간 보고의 기본 주가 지난주가 아니다');
+      assert.strictEqual(A.$('#awImText').textContent, '[베타]\n- 다음 일\n\n[모름]\n- 무엇');
+      A.$('#awImpFoot [data-awins="plan"]').click();
+      assert.strictEqual(A.ev('AWE.plan'), '[베타]\n- 다음 일\n[베타]\n- 다음 일\n\n[모름]\n- 무엇', '지난주 차주계획을 차주계획 칸 끝에 붙이지 않았다');
+      assert.strictEqual(A.$('#awPlan').value, A.ev('AWE.plan'));
+      assert.strictEqual(A.ev('AWE.prog'), '[알파]\n  - 한 일\n\n[휴가]\n-', '차주계획 넣기가 진행사항을 바꿨다');
+      //  일간 보고 출처의 기본 주는 이번 주, 글은 모든 과제를 합친 글. [진행사항]은 칸 끝에 붙이고 과제투입시간은 건드리지 않는다
+      A.$('#awImp [data-awsrc="daily"]').click(); await tick(40);
+      assert.strictEqual(A.$('#awImWk').textContent, '10/26~10/31');
+      A.$('#awImpFoot [data-awins="prog"]').click();
+      assert.ok(A.ev('AWE.prog').startsWith('[알파]\n  - 한 일\n\n[휴가]\n-\n[알파]\n  - 연동 환경 구축 중'), '일간 글을 진행사항 끝에 붙이지 않았다');
+      assert.deepStrictEqual(hoursRows(A), [['알파', '8'], ['휴가', '2']], '넣기가 과제투입시간을 바꿨다');
+      assert.strictEqual(A.$('#awMsg').textContent, '진행사항에 넣음');
       assert.strictEqual(A.ev('awDirty()'), true);
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
   });
 
-  test('(A) [← 이번 주 일간 보고]: 그 주 일간 보고가 0건이면 진행사항과 과제투입시간을 그대로 두고 알리기만 한다([← 지난주 차주계획]과 같은 규칙)', async () => {
+  test('(A) 가져오기 폼: 그 주 일간 보고가 0건이면 글 자리에 없음, 넣기 단추가 꺼지고 진행사항과 과제투입시간은 그대로다', async () => {
     const A = bootAttend();
     try {
       A.ev('__attendWinOpen(' + JSON.stringify(wpayload(MON, WROW(MON, { subject: '10월 다섯째주', content: '[알파] : 8\n[휴가] : 2\n-----\n합계 : 10', endwork: '[알파]\n&nbsp;&nbsp;- 한 일\n\n[휴가]\n-', meeting: '' }))) + ')');
@@ -640,12 +651,13 @@ if (!JSDOM) {
       input(A, '#awProg', '[알파]\n- 사람이 고친 글');
       const before = { prog: A.ev('AWE.prog'), hours: hoursRows(A) };
       A.ev('__rep.reportDailyList = { ok: true, rows: [] }');
-      A.$('#awPanel [data-awtab="imp"]').click();
-      A.$('#awImpDaily').click(); await tick(40);
+      A.ev("AWE.daily = { mon: '', rows: null }");   // 열 때 읽어 둔 이번 주 일간을 버리고 폼이 다시 읽게 한다
+      A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
+      assert.ok(shown(A, '#awImNone') && !shown(A, '#awImText'), '글이 없는데 없음이 보이지 않는다');
+      assert.ok(A.evJSON("[].every.call(document.querySelectorAll('#awImpFoot [data-awins]'), function(b){ return b.disabled; })"), '글이 없는데 넣기 단추가 켜져 있다');
       assert.strictEqual(A.ev('AWE.prog'), before.prog, '일간 보고가 없는데 진행사항을 지웠다');
       assert.strictEqual(A.$('#awProg').value, before.prog);
       assert.deepStrictEqual(hoursRows(A), before.hours, '일간 보고가 없는데 과제투입시간을 바꿨다');
-      assert.strictEqual(A.$('#awImpMsg').textContent, '이번 주 일간 보고가 없습니다.', '가져올 것이 없다고 알리지 않았다');
       assert.strictEqual(A.ev('awDirty()'), true, '사람이 고친 글이 처음 상태로 돌아갔다');
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
@@ -674,7 +686,7 @@ if (!JSDOM) {
       assert.strictEqual(s.content, '[알파] : 10\n[베타] : 4\n[휴가] : 2\n-----\n합계 : 16');
       assert.strictEqual(s.planwork, '[베타]\n' + NB.repeat(2) + '- 다음 일');
       assert.strictEqual(s.resultwork, NB.repeat(2) + '- 주간회의');
-      for (const sel of ['#awSend', '#awClose', '#awBack', '#awPrev', '#awWeekBtn', '#awMeet', '#awSubj', '#awReset', '#awImpDaily'])
+      for (const sel of ['#awSend', '#awClose', '#awBack', '#awPrev', '#awWeekBtn', '#awMeet', '#awSubj', '#awReset', '#awImWk', '#awGear'])
         assert.strictEqual(A.$(sel).disabled, true, sel + ' 가 처리 중에 잠기지 않았다');
       assert.strictEqual(A.$('#awSend').textContent, '보고하는 중…');
       assert.ok(A.ev(`localStorage.getItem('${KEYA}')`), '보내기 직전에 임시 저장을 쓰지 않았다');
@@ -912,7 +924,7 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
 
-  test('(A) 빈 목록과 지난주 기록 없음: 목록은 "작성한 주간보고가 없습니다." 한 줄, 지난주 기록이 없다는 말은 가져오기 패널(바닥은 일간 결과 한 문장)', async () => {
+  test('(A) 빈 목록과 지난주 기록 없음: 목록은 "작성한 주간보고가 없습니다." 한 줄, 가져오기 폼의 주간 보고는 없음(바닥은 일간 결과 한 문장)', async () => {
     const A = boot(app, ATTEND_URL, true);
     try {
       clearDrafts(A);
@@ -920,8 +932,9 @@ if (!JSDOM) {
       await openNewA(A);
       assert.strictEqual(A.$('#awMsg').textContent, '이번 주 일간 보고가 없습니다.');
       assert.strictEqual(A.$('#awMsg').className, 'at-msg');
-      assert.strictEqual(A.$('#awImpMsg').textContent, '지난주 주간보고가 없습니다.');
-      assert.ok(A.$('#awImpMsg').previousElementSibling === A.$('#awImpPlan'), '안내가 지난주 차주계획 단추 곁에 있지 않다');
+      A.$('#awPanel [data-awtab="imp"]').click(); A.$('#awImp [data-awsrc="weekly"]').click(); await tick(40);
+      assert.ok(shown(A, '#awImNone'), '지난주 기록이 없는데 가져오기 폼에 없음이 보이지 않는다');
+      assert.deepStrictEqual(A.evJSON("__calls.filter(function(c){ return c[0] === 'reportWeeklyList'; }).length"), 1, '자동 가져오기가 읽은 지난주를 폼이 다시 읽었다');
       A.$('#awBack').click(); await tick(40);
       assert.strictEqual(A.$('#awList .aw-lempty').textContent, '작성한 주간보고가 없습니다.');
       assert.ok(!A.$('#awList .aw-tblwrap'), '빈 목록에 표 상자가 있다');

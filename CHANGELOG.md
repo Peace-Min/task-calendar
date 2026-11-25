@@ -7,6 +7,29 @@
 
 ---
 
+## 🆕 2026-11-25, 다음 판: 회의 14, 15번 주간 보고 과제별 입력과 가져오기(docs/WEEKLY-BLOCKS.md)
+
+화면 기준 시안 docs/prototypes/weekly-ref-daily.html, 결정 이력 docs/FEEDBACK-1118-WEEKLY.md. DB 구조 23 에서 24(이관 조각 필요).
+
+- 주간 편집에 입력 방식 둘: 자유 입력(지금 그대로)과 과제별. [프리셋] 옆 설정(톱니) 단추의 메뉴에서 고르고 이 PC 계정별로 기억한다(`tc_awForm:<계정>`, 처음은 자유 입력).
+- 과제별 화면은 목록 + 편집: 왼쪽 과제 목록(색 점, 이름, 시간), [+ 과제 추가], 회의내용 한 줄, 합계. 가운데는 고른 과제 하나(핀, 시간 칸, ✕, [비우기])와 머리 글 한 줄, 진행사항, 미처리사항, 차주계획 세 칸. 칸의 × 는 마우스를 올리거나 포커스일 때만.
+- 머리 글은 과제마다 이 PC 계정별 기억(`tc_awHead:<계정>`)이고 조립할 때 진행사항의 `[과제명]` 위에 붙는다.
+- 가져오기 폼(두 입력 방식 공용): 출처 [일간 보고 | 주간 보고]와 주 칸(‹ › 한 주씩, 최근 8주 목록). 과제별은 고른 과제의 글만, 자유 입력은 모든 과제를 합친 글. [넣기]는 누를 때마다 그 칸 끝에 붙인다(중복 거르기, 되돌리기 없음). 예전 `← 이번 주 일간 보고`, `← 지난주 차주계획` 두 단추는 두 방식 모두에서 이 폼으로 바뀌었다.
+- 미처리사항은 과제별로 보낼 때만 인트라넷 폼과 DB 에 쓴다. 자유 입력은 건드리지 않는다.
+- 보낸 주를 과제별로 다시 열면 저장된 글을 `[과제명]` 머리 줄로 나눈다(`awSplitByTask`). 과제를 못 찾은 글은 그 칸 맨 앞 공통 글로 둔다. 과제별 원본(블록 구조)은 DB 에 저장하지 않는다.
+- 기획과 다르게 구현한 것(사용자 수용)
+  - 0시간이고 글도 없는 과제는 조립한 보고에서 뺀다.
+  - 과제별에서는 기간, 제목 줄과 [전체 초기화]를 숨긴다. 주는 머리의 ‹ › 로 옮기고 과제마다 [비우기].
+  - 처음 여는 주는 두 방식의 상태를 함께 만든다(자유 입력은 일간 보고와 지난주 차주계획, 과제별은 이번 주 일간 보고의 진행사항과 시간만).
+  - 과제별에서 [+ 과제 추가]로 넣은 과제는 시간만 받는다(글은 빈칸).
+- DB 구조 24: `cal_report_weekly.notendwork MEDIUMTEXT NULL`(meeting 뒤). NULL = 이 앱이 그 주의 미처리사항을 다루지 않았다(자유 입력으로 보낸 주, 구조 24 전). 정본 schema-calendar.sql, `DbGate.AppStructureVersion` 24, 데모 스크립트 구조 번호.
+- 이관 조각 `db/deploy/migrations/v24-weekly-notendwork.sql`(23 에서 24, v20 과 같은 틀, 칸이 없을 때만 ADD COLUMN INSTANT, information_schema 로 형과 자리 검증, 다시 돌려도 안전, 옮길 데이터 없음, DELETE 와 GRANT 없음).
+- `ReportDb.SaveWeeklyAsync` 에 `notendwork` 인자. null 이면 `COALESCE(VALUES(notendwork), notendwork)` 로 있던 값을 지킨다(회의내용과 같은 규칙). 주간 읽기 회신에 `notendwork`(NULL 은 null 그대로, 웹이 빈 글과 구별).
+- `NetcusService`: `NetcusWeekReq.Notendwork`(null = 건드리지 않음), `WeekFill` 과 `INetcusHost.SaveWeeklyReport` 에 인자 하나, 새 글 채우기에 `set('notendwork', …)` 는 값이 있을 때만. `NetcusText.WeekModifyFillJs` 는 notendwork 가 null 이 아니면 수정 화면의 미처리사항 칸도 채우고, 길이 읽기에 notendwork 를 더했다. `MainWindow.xaml.cs` 는 웹 요청의 `notendwork`(문자열일 때만)를 넘긴다.
+- 웹: 설정 메뉴 `awGear*`, `awSetForm`, 과제별 `awBlkRender`, `awBlkCompose`, `awBlkFromDaily`, `awBlkFromSaved`, 가져오기 `awImRender`, `awImInsert`. 블록 머리, 시간 칸, 핀, 추가 목록은 일간 보고 창 부품을 다시 쓴다.
+- 임시 저장 v3: v2 에 `form`('free' | 'blk')과 과제별 상태 `blk`(`{ tasks:[{catUid, name, prog, todo, plan, hours}] }`). v1, v2 는 그대로 읽고 자유 입력으로 연다. 두 방식의 초안은 따로, 회의내용은 같이 쓴다.
+- 시험: 새 tests/weekly-blocks.test.mjs. 고침 attendance-host, attendance-weekly-web, weekly-upsert, release-sql, release-sql-sim, version-gate-host, code-ids-db, report-wiring, writing-assist, pc-event-inline, 실DB 루프 loop-attendance-weekly.
+
 ## 🆕 2026-11-20, 다음 판: 근태 일간 보고 회의 피드백 7~12번(docs/FEEDBACK-1118-ATTEND.md, docs/ATTEND-DAILY-STATES.md)
 
 별도 세션이 코드 기준 5c842f5 에서 만든 변경분을 feat/pc-event-inline 위에 커밋 909bb6c 로 옮겨 얹었다(글자 충돌 없음, 병합 절은 FEEDBACK-1118-ATTEND.md 끝). DB 구조 변경 없음.

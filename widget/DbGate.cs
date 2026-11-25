@@ -79,7 +79,8 @@ namespace TaskCalendarWidget
         //    cal_report_daily.memo, cal_report_weekly_hours.cat_uid, 안 쓰는 표 셋 cal_task_hours, cal_migration_log, cal_user_pref 삭제).
         //  ★ 2026-11-19: 22 → 23(이관 조각 migrations/v23-pc-event-inline.sql, 과제 일정 결과와 참여자: cal_project_event 의 result,
         //    result_by_name, result_at 과 cal_project_event_member 표 하나).
-        public const int AppStructureVersion = 23;
+        //  ★ 2026-11-25: 23 → 24(이관 조각 migrations/v24-weekly-notendwork.sql, 주간보고 미처리사항: cal_report_weekly.notendwork).
+        public const int AppStructureVersion = 24;
 
         //  키 다섯 개를 한 번에 읽는다. 연결을 열 때마다 도는 유일한 추가 쿼리다(DB-RELEASE-OPS §3.1 의 비용).
         internal const string MetaSql =

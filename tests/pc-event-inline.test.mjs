@@ -67,7 +67,7 @@ test('결과D②: 정본 참여자 표와 v23 조각의 정의가 글자까지 �
   const iM = code.indexOf('DROP TABLE IF EXISTS cal_project_event_member;'), iE = code.indexOf('DROP TABLE IF EXISTS cal_project_event;');
   assert.ok(iM > 0 && iE > iM, '정본 DROP 목록에서 참여자 표가 일정 표보다 먼저가 아니다(자식 먼저)');
 });
-test('결과D③: 조각 규칙(22 에서 23, 닫힌 상태, 검증, 변수, GRANT 없음, DELETE 없음, 키 칸 WHERE), 구조 번호 23, 권한, 퇴사자 기록 표', () => {
+test('결과D③: 조각 규칙(22 에서 23, 닫힌 상태, 검증, 변수, GRANT 없음, DELETE 없음, 키 칸 WHERE), 구조 번호 23 이상, 권한, 퇴사자 기록 표', () => {
   const code = noSqlComments(frag);
   assert.ok(/^-- @migration from=22 to=23\n/.test(frag), '첫 줄이 -- @migration from=22 to=23 이 아니다');
   assert.ok(/SET @go := \(@m_cur <=> '22'\);/.test(code) && /SET @skip := \([^;]*>= 23\);/.test(code), '자기 확인(@go 22, @skip 23 이상)이 없다');
@@ -76,8 +76,10 @@ test('결과D③: 조각 규칙(22 에서 23, 닫힌 상태, 검증, 변수, GRA
   assert.ok(!/\bGRANT\b/i.test(code) && !/\bDELETE\s+FROM\b/i.test(code), '조각에 GRANT 나 DELETE 가 있다');
   assert.ok(/UPDATE cal_schema_meta SET v = '23', updated_at = UTC_TIMESTAMP\(3\)\n WHERE k = 'db_structure_version' AND v = '22';/.test(code), '구조 번호 갱신이 키 칸 WHERE 한 줄이 아니다');
   assert.ok(!/@r_/.test(code) && !/lock_wait_timeout/i.test(code), '조각이 감싸개 몫(@r_, lock_wait_timeout)을 쓴다');
-  assert.ok(/public const int AppStructureVersion = 23;/.test(gate), 'DbGate.AppStructureVersion 이 23 이 아니다');
-  assert.ok(/VALUES \('db_structure_version', '23', UTC_TIMESTAMP\(3\)\)/.test(canon), '정본 시드가 23 이 아니다');
+  //  2026-11-25 주간보고 미처리사항(v24, docs/WEEKLY-BLOCKS.md)으로 앱과 정본은 24 다. 이 조각의 몫은 23 이상이고 같은 번호인지는 version-gate-host 가 본다
+  const gv = /public const int AppStructureVersion = (\d+);/.exec(gate), cv = /VALUES \('db_structure_version', '(\d+)', UTC_TIMESTAMP\(3\)\)/.exec(canon);
+  assert.ok(gv && Number(gv[1]) >= 23, 'DbGate.AppStructureVersion 이 23 이상이 아니다');
+  assert.ok(cv && Number(cv[1]) >= 23 && cv[1] === gv[1], '정본 시드가 23 이상이 아니거나 앱과 다르다');
   assert.ok(/^GRANT SELECT, INSERT, DELETE ON taskmgr\.cal_project_event_member TO 'taskmgr_app'@'%';/m.test(noSqlComments(grants)), '권한 정본에 참여자 표(SELECT, INSERT, DELETE)가 없다');
   assert.ok(!/UPDATE[^;\n]*cal_project_event_member/i.test(noSqlComments(grants)), '참여자 표에 UPDATE 를 준다(고칠 칸이 없다)');
   const urt = /private static readonly string\[\] UserRecordTables =\s*\{([\s\S]*?)\};/.exec(stripCsComments(pdb));

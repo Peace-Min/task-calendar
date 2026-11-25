@@ -1,0 +1,1272 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주간 보고</title>
+<style>
+/* 앱 task-calendar-prototype.html 밝은 테마 토큰 */
+:root{
+  color-scheme:light;
+  --bg:#f3f4f7; --panel:#ffffff; --line:#e4e7ee; --line-2:#d6dbe6;
+  --ctl-border:#8b93a5;
+  --text:#1d2433; --muted:#5b6373;
+  --faint:#9aa2b3; --faint-text:#6c7488;
+  --accent:#3e5be0; --accent-2:#2e44ad; --accent-soft:#eef1fd;
+  --accent-fill:var(--accent); --on-accent:#fff;
+  --danger:#d6494e; --danger-soft:#fdeeee; --danger-text:#c0343a;
+  --ok:#1f7a4d; --warn-text:#8a6400;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+  --shadow:0 10px 32px rgba(20,28,55,.16);
+  --seg-sh:rgba(20,28,55,.16);
+  --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-title:15px; --fs-h2:17px;
+  --hover-bg:#f3f5fa; --dim-bg:#fafbfd;
+  --nf-paper:#ffffff; --nf-ink:#000000; --nf-edge:#c9d1d6; --nf-th:#b8c3c9; --nf-td:#e5e9ec; --nf-box:#7f9db9;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px 'Segoe UI','Malgun Gothic',sans-serif;min-height:100dvh}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{margin:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* 앱 단추, 세그먼트, 아이콘 */
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--panel);color:var(--text);padding:8px 12px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-emph);transition:background .15s,border-color .15s;white-space:nowrap}
+.btn:hover{border-color:#bcc4d6;background:var(--hover-bg)}
+.btn.icon{padding:8px 10px}
+.ic{width:16px;height:16px;flex:none;vertical-align:-3px;pointer-events:none}
+.btn.icon .ic{width:17px;height:17px}
+.btn.sm{padding:4px 10px;font-size:var(--fs-body)}
+.btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:disabled:hover{border-color:var(--line-2);background:var(--panel)}
+.spacer{flex:1;min-width:0}
+.seg{display:flex;flex:0 1 auto;gap:2px;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--r-md);padding:2px}
+.seg-b{flex:1 1 auto;min-width:max-content;border:none;background:transparent;color:var(--text);font:inherit;font-size:var(--fs-meta);font-weight:400;line-height:1.3;padding:5px 11px;border-radius:calc(var(--r-md) - 3px);cursor:pointer;white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.seg-b:hover{background:var(--hover-bg)}
+.seg-b.active,.seg-b[aria-pressed=true]{background:var(--panel);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--ctl-border),0 1px 2px var(--seg-sh)}
+
+/* 앱 보고 화면(.at-ed): 머리, 몸통, 끌개, 왼쪽, 패널, 바닥 */
+.at-ed{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);position:relative;height:100%}
+.at-ed-head{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none;flex-wrap:nowrap}
+.at-ed-head h2{margin:0;font-size:var(--fs-h2)}
+.at-ed-nav{display:inline-flex;align-items:center;gap:6px}
+.at-ed-nav .btn.icon{padding:3px 10px}
+.at-ed-date{font-size:var(--fs-emph);font-weight:600;white-space:nowrap;text-align:center;min-width:228px}
+.at-ed-state{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap;min-width:3.5em}
+.at-ed-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 6px minmax(280px,min(var(--atpw,360px),60%))}
+.at-split{position:relative;cursor:col-resize;touch-action:none;outline:none;background:transparent}
+.at-split::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;margin-left:-.5px;background:var(--line)}
+.at-split:hover::before,.at-split.dragging::before,.at-split:focus-visible::before{background:var(--accent);width:2px;margin-left:-1px}
+.at-split + .at-panel{border-left:0}
+.at-left{display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-height:0;min-width:0}
+.at-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.at-lb{font-size:var(--fs-meta);color:var(--muted);font-weight:600}
+.at-ed select,.at-ed textarea,.at-ed input[type=date],.at-ed input[type=number],.at-ed input[type=search],.at-ed input[type=text]{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);background:var(--panel)}
+.at-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;scrollbar-gutter:stable;overflow-anchor:none}
+.at-blk{border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--panel);flex:none;transition:background-color .3s}
+.at-blk:focus-within{border-color:var(--accent)}
+.at-bh{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-height:34px;padding:0 5px 0 10px;border-bottom:1px solid var(--line);background:var(--dim-bg);border-radius:var(--r-md) var(--r-md) 0 0}
+.at-bh .at-dot{width:8px;height:8px}
+.at-bn{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at-bhr{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:var(--fs-meta);color:var(--muted);flex:none}
+.at-ed .at-bhn{width:62px;text-align:right;font-variant-numeric:tabular-nums;padding:2px 6px;font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);color:var(--text);background:var(--panel)}
+.at-ed .at-bhn::-webkit-inner-spin-button{margin-left:6px}
+.at-bx{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;font-size:var(--fs-meta);border-radius:var(--r-sm);padding:0}
+.at-bx:hover{color:var(--danger-text);background:var(--danger-soft)}
+.at-ed .at-bt{display:block;width:100%;min-height:52px;border:0;border-radius:0 0 var(--r-md) var(--r-md);background:transparent;resize:none;overflow:hidden;padding:8px 12px;font-size:var(--fs-body);line-height:1.65;white-space:pre-wrap;tab-size:4}
+.at-ed .at-bt:focus{outline:none}
+.at-ed .at-memo .at-bt{min-height:36px}
+.at-pin{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;border-radius:var(--r-sm);color:var(--muted);opacity:.35;cursor:pointer}
+.at-pin:hover,.at-pin:focus-visible{opacity:1}
+.at-pin.on{color:var(--accent);opacity:1}
+.at-pin svg{width:14px;height:14px}
+.at-add{position:relative;flex:none}
+.at-addb{width:100%;border-style:dashed}
+.at-addb.btn{justify-content:center}
+.at-menu{position:absolute;left:0;top:calc(100% + 4px);width:min(380px,100%);max-height:340px;display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-md);box-shadow:var(--shadow);padding:6px;z-index:6}
+.at-ed .at-menu input{width:100%}
+.at-mlist{overflow:auto;min-height:0;display:flex;flex-direction:column}
+.at-mi{display:flex;gap:8px;align-items:center;width:100%;border:0;background:none;color:var(--text);font:inherit;font-size:var(--fs-body);text-align:left;padding:5px 8px;border-radius:var(--r-sm);cursor:pointer}
+.at-mi:hover,.at-mi:focus-visible{background:var(--hover-bg)}
+.at-mi small{margin-left:auto;color:var(--faint-text)}
+.at-mi .cat-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at-mnew{border-top:1px solid var(--line);border-radius:0;padding-top:7px;color:var(--accent-2)}
+.aw-mi .aw-ck{flex:none;width:16px;height:16px;border:1px solid var(--line-2);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;color:transparent}
+.aw-mi[aria-checked="true"] .aw-ck{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent)}
+.aw-mall{display:flex;gap:12px;padding:0 4px}
+.aw-mfoot{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:6px}
+.aw-mfoot .at-mnew{border-top:0;padding-top:5px;flex:1}
+/* 앱 #atAddMenu: 스크롤 칸 안에서 잘리지 않게 화면 기준으로 둔다 */
+.at-fixed{position:fixed;left:auto;top:auto;width:300px;max-height:360px;z-index:30}
+.at-ptabs{margin:12px 14px 0;flex:none;align-self:flex-start}
+.at-stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted);flex:none;min-height:16px}
+.at-stat b{color:var(--text)}
+.at-saved{color:var(--ok)}
+.at-lnk{border:0;background:none;color:var(--accent-2);cursor:pointer;font:inherit;font-size:var(--fs-meta);padding:0;text-decoration:underline;text-underline-offset:2px}
+.at-lnk:disabled{color:var(--faint-text);cursor:default}
+.at-panel{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--dim-bg)}
+.at-panel-in{flex:1;min-height:0;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.at-card{border:1px solid var(--line);border-radius:var(--r-md);padding:7px 10px;background:var(--panel);min-width:0}
+.at-card-h{display:flex;align-items:center;gap:7px;font-weight:700;font-size:var(--fs-body);cursor:pointer;min-width:0}
+.at-card-h .at-cnm{min-width:0;overflow-wrap:anywhere}
+.at-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.at-none{font-size:var(--fs-meta);color:var(--faint-text);padding:4px 0}
+.at-panel-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;background:var(--panel);flex:none}
+.at-ed-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);flex:none;flex-wrap:wrap;background:var(--panel)}
+.at-ed-foot .btn{padding:5px 12px;font-size:var(--fs-body)}
+.at-msg{font-size:var(--fs-body);color:var(--muted);min-width:0}
+
+/* 앱 작성 보조 도구 줄 [수준][문단 모양][프리셋] */
+.wa-tools{display:inline-flex;align-items:stretch;gap:6px;flex:none}
+.at-ed .wa-lv{width:8.8em;font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);background:var(--panel);color:var(--text);padding:0 4px 0 8px;cursor:pointer}
+.at-ed .wa-lv:disabled{opacity:.6;cursor:default}
+.btn.sm.wa-b{font-weight:400;color:var(--text)}
+.btn.sm.wa-b[aria-expanded="true"]{border-color:var(--ctl-border);background:var(--hover-bg)}
+.at-ed .wa-lv:focus-visible,.btn.sm.wa-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* 앱 주간 편집(#awEd) 자유 입력 */
+.aw-meta{flex:none}
+.aw-subj{width:200px}
+.at-ed input[type=text].aw-subj{background:var(--dim-bg);color:var(--muted);cursor:default}
+.aw-wpick{position:relative;display:inline-block}
+.aw-wpick input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.aw-form{display:grid;grid-template-columns:96px minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r-md);flex:none}
+.aw-form > .aw-k:first-child{border-top-left-radius:var(--r-md)}
+.aw-form > .aw-k:nth-last-child(2){border-bottom-left-radius:var(--r-md)}
+.aw-k{background:var(--dim-bg);color:var(--muted);font-weight:600;font-size:var(--fs-meta);padding:10px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center}
+.aw-v{padding:8px 10px;border-bottom:1px solid var(--line);min-width:0;display:flex;flex-direction:column;gap:6px}
+.aw-form > :nth-last-child(-n+2){border-bottom:0}
+.aw-hours{display:flex;flex-direction:column;gap:4px;max-width:360px}
+.aw-hv{position:relative}
+.aw-hv .at-add{position:static}
+#awAddMenu{left:auto;right:10px;top:8px;width:300px;max-height:360px}
+.aw-hr{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 24px;align-items:center;gap:8px;min-width:0}
+.aw-hn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-body)}
+.at-ed .aw-hr .at-bhn{width:64px}
+.aw-hsum{color:var(--muted);font-size:var(--fs-meta)}
+.aw-hsum b{color:var(--text)}
+.at-ed .aw-free{display:block;width:100%;min-height:52px;resize:none;overflow:hidden;line-height:1.65;white-space:pre-wrap;tab-size:4}
+.at-ed .aw-free.aw-big{min-height:160px}
+.at-ed .aw-free:focus{outline:none;border-color:var(--accent)}
+.aw-pv{flex:1;min-height:0;overflow:auto;margin:10px 14px}
+
+/* 앱 주간 목록 */
+.aw-ltitle{font-size:var(--fs-title);padding:0 4px}
+.aw-cnt{font-size:var(--fs-meta);color:var(--muted)}
+.aw-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;margin-bottom:8px}
+.aw-filter select,.aw-filter input{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);background:var(--panel);height:32px}
+.aw-filter input:disabled{opacity:.6}
+.aw-filter input[type=search]{width:240px}
+.aw-listv{display:flex;flex-direction:column;min-height:0;padding:10px 12px 8px;height:100%}
+.listBar{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:32px}
+.metaLabel{font-size:var(--fs-meta);font-weight:600;color:var(--muted)}
+.aw-tblwrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+.aw-tbl{table-layout:fixed;width:100%;border-collapse:collapse;background:var(--panel);color:var(--text);font-size:var(--fs-body)}
+.aw-tbl th,.aw-tbl td{border:0;border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:middle}
+.aw-tbl th{background:var(--bg);font-weight:600}
+.aw-tbl tr:last-child td{border-bottom:0}
+.aw-tbl tr[data-open]{cursor:pointer}
+.aw-tbl tr[data-open]:hover{background:var(--hover-bg)}
+.listLink{border:0;background:none;color:inherit;text-align:left;font:inherit;padding:3px 0}
+.aw-badge{display:inline-block;border:1px solid var(--line-2);border-radius:var(--r-sm);padding:2px 5px;color:var(--muted);font-size:var(--fs-meta)}
+.aw-badge.done{color:var(--ok)}
+.listEmpty{padding:38px;text-align:center;color:var(--muted)}
+
+/* 인트라넷 미리보기 */
+.nf{background:var(--nf-paper);color:var(--nf-ink);border:1px solid var(--nf-edge);padding:6px;font:12px/1.45 Gulim,'굴림','Malgun Gothic',sans-serif;min-width:0}
+.nf-who{text-align:center;font-size:11px;margin:2px 0 6px;min-height:1em}
+.nf-t{width:100%;border-collapse:separate;border-spacing:1px;background:var(--nf-paper);table-layout:fixed}
+.nf-t th,.nf-t td{border:0}
+.nf-t th{width:64px;background:var(--nf-th);color:var(--nf-ink);font-weight:400;font-size:11px;text-align:center;vertical-align:middle;padding:4px 2px;white-space:normal}
+.nf-t td{background:var(--nf-td);padding:3px;white-space:normal}
+.nf-box{background:var(--nf-paper);border:1px solid var(--nf-box);min-height:44px;padding:3px 5px;white-space:pre-wrap;font:11px/1.5 GulimChe,'굴림체',Consolas,monospace;color:var(--nf-ink);word-break:break-all;overflow-wrap:anywhere}
+.nf-box.empty{min-height:30px}
+.nf-in{background:var(--nf-paper);color:var(--nf-ink);border:1px solid var(--nf-box);padding:1px 5px;display:inline-block;min-width:0;white-space:nowrap;font:11px/1.5 Gulim,'굴림',sans-serif}
+.nf-in.nf-subj{min-width:70%;white-space:normal}
+
+/* 시안 틀(1200x860 창) */
+.window{width:min(1200px,100%);height:860px;min-width:820px;margin:12px auto 0;display:block;border:1px solid var(--line);background:var(--panel)}
+
+/* 이 시안에서 더한 것(앱 부품을 조합만 한다) */
+/* 설정: [프리셋]과 같은 높이, 테, 둥글기, 호버의 정사각 아이콘 단추와 그 아래 오른쪽 맞춤 띄움 메뉴 */
+.gear-w{position:relative;display:inline-flex}
+.btn.sm.wa-b.gear{padding:4px;justify-content:center}
+.btn.sm.wa-b.gear .ic{width:17px;height:17px}
+.at-menu.gm{left:auto;right:0;top:calc(100% + 4px);width:auto;min-width:180px;gap:0;padding:4px;border-color:var(--line);border-radius:var(--r-md);box-shadow:0 4px 16px rgba(20,28,55,.12)}
+.gm-t{padding:5px 8px 3px;font-size:var(--fs-micro);font-weight:600;color:var(--faint-text)}
+.gm-ck{flex:none;width:14px;text-align:center;color:var(--accent-2);font-size:var(--fs-meta);visibility:hidden}
+.at-mi[aria-checked="true"] .gm-ck{visibility:visible}
+/* 과제별 블록: 머리(앱 .at-bh), 머리 글 한 줄, 세 칸. 지우기 ×는 칸 위에 포인터나 초점이 있을 때만 */
+.hd{flex:none;height:26px;border-bottom:1px solid var(--line);display:flex}
+.hd-b,.at-ed .hd .hd-i{flex:1;min-width:0;height:100%;border:0;border-radius:0;margin:0;padding:0 12px;background:transparent;font:inherit;font-size:var(--fs-meta);line-height:26px;color:var(--muted);text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd-b:hover{background:var(--hover-bg)}
+.at-ed .hd .hd-i{color:var(--text);background:var(--panel);box-shadow:inset 0 -2px 0 var(--accent)}
+.at-ed .hd .hd-i:focus,.at-ed .hd .hd-i:focus-visible{outline:none}
+.wf + .wf{border-top:1px solid var(--line)}
+.wf-h{display:flex;align-items:center;gap:6px;height:26px;padding:0 5px 0 12px}
+.wf-h .at-lb{flex:1}
+.at-ed .wf .at-bt{padding-top:2px}
+.fx{visibility:hidden}
+.wf:hover .fx,.wf:focus-within .fx{visibility:visible}
+.wb-clr{flex:none;margin:0 6px 0 2px}
+/* A 목록 + 편집 */
+.pa{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+.pa-host{min-height:0;min-width:0;display:flex;flex-direction:column}
+.pa-host>.at-blk{flex:1;min-height:0}
+.pa-list{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line-2);border-radius:var(--r-md);overflow:hidden;background:var(--panel)}
+.pa-rows{flex:1;min-height:0;overflow:auto;padding:4px;display:flex;flex-direction:column;gap:2px;scrollbar-gutter:stable}
+.pa-rows .at-add{margin-top:6px}
+.tl{flex:none}
+.tl[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-2)}
+.tl small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-meet{border-top:1px solid var(--line);border-radius:0;padding:9px 12px}
+.pa-ed{display:flex;flex-direction:column;min-height:0}
+.pa-ed .wfs{flex:1;min-height:0;display:grid;grid-template-rows:repeat(3,minmax(0,1fr))}
+.pa-ed.one .wfs{grid-template-rows:minmax(0,1fr)}
+.pa-ed .wf{display:flex;flex-direction:column;min-height:0}
+.at-ed .pa-ed .at-bt{flex:1;min-height:0;overflow:auto}
+/* 가져오기 */
+.im-row{flex-wrap:nowrap}
+.im-wk{display:inline-flex;align-items:center;gap:4px;flex:none}
+.im-wk .btn.icon{padding:3px 10px}
+.im-wkb{width:100px;justify-content:center;font-variant-numeric:tabular-nums}
+.im-wkb[aria-expanded="true"]{border-color:var(--ctl-border);background:var(--hover-bg)}
+.im-body{flex:1;min-height:0;overflow:auto;overflow-anchor:none}
+.im-body .at-card-h{cursor:default;margin-bottom:4px}
+.im-txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-meta);line-height:1.6}
+.wkm{width:220px}
+.im-foot .btn{padding:4px 10px}
+</style>
+</head>
+<body>
+
+<main class="window">
+  <section class="aw-listv" id="weeklyList" aria-labelledby="listTitle">
+    <div class="listBar">
+      <h1 id="listTitle" class="aw-ltitle">주간보고</h1><span class="aw-cnt" id="listCount"></span>
+      <span class="spacer"></span><button type="button" id="write" class="btn sm primary">작성</button>
+    </div>
+    <div class="aw-filter">
+      <select id="range" aria-label="기간"><option value="m3">최근 3개월</option><option value="year">올해</option><option value="all">전체</option></select>
+      <label for="search" class="metaLabel">찾기</label><input type="search" id="search">
+    </div>
+    <div class="aw-tblwrap">
+      <table class="aw-tbl">
+        <thead><tr><th scope="col" style="width:52px">번호</th><th scope="col">제목</th><th scope="col" style="width:160px">기간</th><th scope="col" style="width:100px">상태</th><th scope="col" style="width:125px">날짜</th></tr></thead>
+        <tbody id="listRows"></tbody>
+      </table>
+      <div class="listEmpty" id="listEmpty" hidden>없음</div>
+    </div>
+  </section>
+
+  <section class="at-ed" id="appEditor" aria-labelledby="editorTitle" hidden>
+    <header class="at-ed-head">
+      <button type="button" class="btn sm" id="back">← 근태 달력</button>
+      <h2 id="editorTitle">주간 보고</h2>
+      <span class="at-ed-nav">
+        <button type="button" class="btn icon sm" id="prev" title="지난주" aria-label="지난주">‹</button>
+        <span class="at-ed-date" id="week" aria-live="polite"></span>
+        <button type="button" class="btn icon sm" id="next" title="다음 주" aria-label="다음 주">›</button>
+      </span>
+      <span class="at-ed-state" id="state"></span>
+      <span class="spacer"></span>
+      <span class="wa-tools">
+        <select class="wa-lv" aria-label="수준" title="수준" disabled><option value="" hidden selected>수준</option><option value="0">본문</option><option value="1">1수준</option><option value="2">2수준</option><option value="3">3수준</option></select>
+        <button type="button" class="btn sm wa-b" aria-expanded="false">문단 모양</button>
+        <button type="button" class="btn sm wa-b" aria-expanded="false">프리셋</button>
+        <span class="gear-w">
+          <button type="button" class="btn sm wa-b gear" id="gear" title="설정" aria-label="설정" aria-haspopup="menu" aria-expanded="false" aria-controls="gearMenu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          <div class="at-menu gm" id="gearMenu" role="menu" aria-labelledby="gmT" hidden>
+            <div class="gm-t" id="gmT" role="presentation">입력 방식</div>
+            <button type="button" class="at-mi" role="menuitemradio" data-form="free" aria-checked="false" tabindex="-1"><span class="gm-ck" aria-hidden="true">✓</span>자유 입력</button>
+            <button type="button" class="at-mi" role="menuitemradio" data-form="project" aria-checked="false" tabindex="-1"><span class="gm-ck" aria-hidden="true">✓</span>과제별</button>
+          </div>
+        </span>
+      </span>
+    </header>
+
+    <div class="at-ed-body" id="body">
+      <!-- 자유 입력: 앱 #awBody 와 같은 구조 -->
+      <div class="at-left" id="freeLeft">
+        <div class="at-row aw-meta">
+          <span class="at-lb">기간</span>
+          <span class="aw-wpick"><button type="button" class="btn sm" id="awWeekBtn"></button><input type="date" id="awWeekPick" tabindex="-1" aria-hidden="true"></span>
+          <label class="at-lb" for="awSubj">제목</label><input type="text" id="awSubj" class="aw-subj" readonly tabindex="-1" autocomplete="off" spellcheck="false">
+          <span class="spacer"></span>
+          <button type="button" class="at-lnk" id="awReset">전체 초기화</button>
+        </div>
+        <div class="at-list" id="awScroll">
+          <div class="aw-form">
+            <div class="aw-k">진행사항</div>
+            <div class="aw-v"><textarea class="aw-free aw-big" id="awProg" spellcheck="false" aria-label="진행사항"></textarea></div>
+            <div class="aw-k">과제<br>투입시간</div>
+            <div class="aw-v aw-hv"><div class="aw-hours" id="awHours"></div>
+              <div class="at-add"><button type="button" class="btn at-addb" id="awAddBtn" aria-expanded="false" aria-controls="awAddMenu">+ 과제 추가</button>
+                <div class="at-menu" id="awAddMenu" role="dialog" aria-label="과제 추가" hidden>
+                  <input type="search" id="awAddQ" aria-label="과제 검색" autocomplete="off">
+                  <div class="aw-mall"><button type="button" class="at-lnk" id="awAddAll">전체 선택</button><button type="button" class="at-lnk" id="awAddNone">전체 해제</button></div>
+                  <div class="at-mlist" id="awAddList"></div>
+                  <div class="aw-mfoot"><button type="button" class="at-mi at-mnew" id="awAddNew">내 과제 열기</button><button type="button" class="btn sm" id="awAddDone">닫기</button></div>
+                </div></div>
+              <div class="aw-hsum" id="awHSum"></div></div>
+            <div class="aw-k">차주계획</div>
+            <div class="aw-v"><textarea class="aw-free aw-big" id="awPlan" spellcheck="false" aria-label="차주계획"></textarea></div>
+            <div class="aw-k">회의내용</div>
+            <div class="aw-v"><textarea class="aw-free" id="awMeet" spellcheck="false" rows="2" aria-label="회의내용"></textarea></div>
+          </div>
+        </div>
+        <div class="at-stat"><span id="awSent"></span><span class="at-saved" id="awSaved"></span></div>
+      </div>
+
+      <!-- 과제별: 목록 + 편집. 블록 부품은 일간 보고 블록(.at-blk) 그대로 -->
+      <div class="at-left" id="projLeft" hidden>
+        <div class="pa" id="paWrap">
+          <div class="pa-list">
+            <div class="pa-rows" id="paRows" aria-label="과제 목록"></div>
+            <button type="button" class="at-mi tl tl-meet" id="paMeet" aria-pressed="false"><span class="cat-nm">회의내용</span></button>
+          </div>
+          <div id="paEd" class="pa-host"></div>
+        </div>
+        <div class="at-stat"><span id="pSum"></span></div>
+      </div>
+
+      <div class="at-split" id="split" role="separator" aria-orientation="vertical" aria-label="패널 폭" tabindex="0"></div>
+
+      <aside class="at-panel" id="panel" aria-label="미리보기와 가져오기 패널">
+        <div class="seg at-ptabs" role="tablist" aria-label="오른쪽 패널">
+          <button type="button" class="seg-b" role="tab" data-ptab="pv" aria-selected="false">미리보기</button>
+          <button type="button" class="seg-b" role="tab" data-ptab="imp" aria-selected="false">가져오기</button>
+        </div>
+        <div class="aw-pv" id="pv" role="tabpanel" tabindex="0" aria-label="미리보기"></div>
+        <div class="at-panel-in" id="imp" role="tabpanel" aria-label="가져오기" hidden>
+          <div class="at-row im-row">
+            <div class="seg" role="group" aria-label="가져올 곳">
+              <button type="button" class="seg-b" data-src="daily" aria-pressed="false">일간 보고</button>
+              <button type="button" class="seg-b" data-src="weekly" aria-pressed="false">주간 보고</button>
+            </div>
+            <span class="im-wk">
+              <button type="button" class="btn icon sm" id="wkPrev" title="이전 주" aria-label="이전 주">‹</button>
+              <button type="button" class="btn sm im-wkb" id="wkBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="wkMenu"></button>
+              <button type="button" class="btn icon sm" id="wkNext" title="다음 주" aria-label="다음 주">›</button>
+            </span>
+          </div>
+          <div class="at-card im-body" id="imBody" tabindex="0" aria-label="가져올 글">
+            <div class="at-card-h" id="imHead"><i class="at-dot" id="imDot" aria-hidden="true"></i><span class="at-cnm" id="imName"></span></div>
+            <div class="im-txt" id="imText"></div>
+            <div class="at-none" id="imNone">없음</div>
+          </div>
+        </div>
+        <div class="at-panel-foot im-foot" id="impFoot" hidden>
+          <div class="at-row" role="group" aria-label="넣기">
+            <span class="at-lb">넣기</span>
+            <button type="button" class="btn sm" data-ins="prog">진행사항</button>
+            <button type="button" class="btn sm" data-ins="todo">미처리사항</button>
+            <button type="button" class="btn sm" data-ins="plan">차주계획</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="at-ed-foot">
+      <span id="appStatus" class="at-msg" role="status" aria-live="polite"></span><span class="spacer"></span>
+      <button type="button" class="btn" id="closeEditor">닫기</button>
+      <button type="button" class="btn primary" id="report">보고</button>
+    </footer>
+  </section>
+</main>
+
+<!-- 화면 기준 띄움 목록 둘(앱 #atAddMenu 처럼 fixed) -->
+<div class="at-ed" style="position:static;height:0;flex:none">
+  <div class="at-menu at-fixed" id="pAddMenu" role="dialog" aria-label="과제 추가" hidden>
+    <input type="search" id="pAddQ" aria-label="과제 검색" autocomplete="off">
+    <div class="aw-mall"><button type="button" class="at-lnk" id="pAddAll">전체 선택</button><button type="button" class="at-lnk" id="pAddNone">전체 해제</button></div>
+    <div class="at-mlist" id="pAddList"></div>
+    <div class="aw-mfoot"><button type="button" class="at-mi at-mnew" id="pAddNew">내 과제 열기</button><button type="button" class="btn sm" id="pAddDone">닫기</button></div>
+  </div>
+  <div class="at-menu at-fixed wkm" id="wkMenu" role="menu" aria-label="주 고르기" hidden><div class="at-mlist" id="wkList"></div></div>
+</div>
+
+<template id="nfTpl">
+  <div class="nf" id="nf">
+    <div class="nf-who">가상 작성자</div>
+    <table class="nf-t"><tbody>
+      <tr><th scope="row">기간</th><td><span class="nf-in" id="pvFrom"></span> ~ <span class="nf-in" id="pvTo"></span></td></tr>
+      <tr><th scope="row">제목</th><td><span class="nf-in nf-subj" id="pvSubject"></span></td></tr>
+      <tr><th scope="row">진행사항</th><td><div class="nf-box" id="pvProg"></div></td></tr>
+      <tr><th scope="row">과제<br>투입시간</th><td><div class="nf-box" id="pvHours"></div></td></tr>
+      <tr><th scope="row">미처리사항</th><td><div class="nf-box" id="pvTodo"></div></td></tr>
+      <tr><th scope="row">차주계획</th><td><div class="nf-box" id="pvPlan"></div></td></tr>
+      <tr><th scope="row">문제점 및<br>건의사항</th><td><div class="nf-box empty"></div></td></tr>
+      <tr><th scope="row">회의내용</th><td><div class="nf-box" id="pvMeet"></div></td></tr>
+    </tbody></table>
+  </div>
+</template>
+<script>
+const LONG = `***********************************************
+> 운용통제기 : 김가온/이나래/박다솜
+> 무장 시뮬레이터 : 김가온/최라온
+> 모의훈련화면 : 정마루
+> 모의훈련관리 : 한바다/오사랑
+> 전투운용화면 : 윤아라/강하늘/서누리/박다솜/정마루
+> 체계관리 : 한바다/오사랑
+> 저장고 감시 : 정마루
+***********************************************
+[가상 계측 플랫폼](~'28/03)
+◈ 과제관리
+- 진행사항 확인
+- 주간보고 검토
+◈ 구현
+- 운용통제기 (진행, 김가온/이나래/박다솜)
+; 표적 기동 모의(완료, 이나래)
+; 운용 통제 및 연동(진행, 이나래)
+; 자체 구현 검토 내용 반영(완료, 서누리/박다솜)
+; ICD 최신화 반영(이나래)
+; 송신 메시지 재검토(이나래)
+- 무장 시뮬레이터(김가온/최라온/이나래)
+; 화면 디자인 반영(진행, 김가온/윤아라)
+; 운용통제기 연동(진행, 이나래)
+; 신규 무장 모델 추가(진행, 최라온)
+; 모의 SW 구현(진행, 이나래)
+- 전투운용화면
+; UI 스레드 처리 코드 보완(진행, 윤아라)
+; 표시 방식 성능 개선 확인과 반영(진행, 윤아라/강하늘)
+; 전술 통제 화면(진행, 서누리)
+; 정적시험(진행, 윤아라/박다솜)
+=> 코드 메트릭 정리
+- 체계관리(한바다/오사랑)
+; DB 분석
+; 연동 확인(진행)
+; 요청사항 반영(진행)
+; 에이전트(Linux)(한바다)
+=> 기존 코드 라이브러리 참조로 보완 완료
+- 모의훈련화면(정마루)
+; 연동 확인(진행)
+; 요청사항 반영(진행)
+- 저장고 감시장치(정마루)
+; 요청사항 반영(DDS 연동)
+- 코드 최적화와 불필요 코드 정리(담당자)
+◈ 기타
+- 업무회의(협력사)
+; 11/20(금) 협력사 방문
+- 운용통제기 1차 구현 버전 제공(11/20)`;
+const catalog = [
+  {id:'a',name:'가상 계측 플랫폼',color:'#286d91'},
+  {id:'b',name:'가상 수집 서버',color:'#24755c'},
+  {id:'c',name:'가상 보고서 도구',color:'#8a652c'},
+  {id:'d',name:'가상 장비 연동',color:'#67508b'},
+  {id:'e',name:'가상 출력 서비스',color:'#5e7181'},
+  {id:'f',name:'가상 데이터 검사',color:'#5e7181'},
+  {id:'g',name:'가상 조회 화면',color:'#5e7181'},
+  {id:'h',name:'가상 변환 작업',color:'#5e7181'}
+];
+const byId = new Map(catalog.map(p => [p.id,p]));
+/* 가짜 일간 보고(주별 합본)와 시간. 칸 k = 이번 주에서 k주 전 */
+const DAILY = {
+  a:['- 운용통제기 연동 시험\n- 화면 디자인 1차 반영','- 표적 기동 모의 마무리\n- ICD 최신화 반영\n- 송신 메시지 재검토','- 신규 무장 모델 설계\n- 정적시험 준비\n; 가상 시험 절차서 초안','- 전술 통제 화면 초안\n- 체계관리 DB 분석','- 모의훈련화면 요청사항 정리\n- 저장고 감시장치 DDS 연동 검토','- 운용통제기 구조 검토\n- 코드 메트릭 정리','- 협력사 회의 준비'],
+  b:['- 수집 모듈 설계 검토','- 저장 형식 비교\n- 시험 데이터 준비','- 수집 주기 정리\n; 가상 장비 두 대','','- 요구사항 검토','- 착수 회의',''],
+  c:['- 표 양식 검토','- 출력 시험\n- 글꼴 정리','','- 서식 초안','','',''],
+  d:['- 장비 반입','','- 연동 시험 1차\n; 가상 채널 응답 확인','- 채널 설정 정리','','- 장비 사양 검토',''],
+  e:['- 출력 양식 수정','- 가상 출력 양식 점검','','','- 출력 경로 정리','',''],
+  f:['- 검증 기준 정리','','- 검사 항목 초안','','','',''],
+  g:['','','','','','',''],
+  h:['','','','','','','']
+};
+const HOURS = {a:[24,22,20,18,16,20,12],b:[8,10,6,0,8,4,0],c:[4,6,0,3,0,0,0],d:[3,0,5,4,0,2,0],e:[2,2,0,0,3,0,0],f:[1,0,2,0,0,0,0],g:[0,0,0,0,0,0,0],h:[0,0,0,0,0,0,0]};
+/* 가짜 주간 보고 차주계획. 칸 k = k주 전에 보낸 보고(1 = 지난주) */
+const PLANS = {
+  a:['',LONG,'- 표적 기동 모의 마무리\n- ICD 최신화 반영','- 신규 무장 모델 추가\n- 정적시험','- 전술 통제 화면 구현\n- 체계관리 연동 확인','- 요청사항 반영\n; 모의훈련화면'],
+  b:['','- 저장 형식 검토\n- 시험 데이터 준비\n; 가상 장비 두 대','- 저장 형식 비교','- 수집 주기 정리','','- 요구사항 검토'],
+  c:['','','- 출력 시험','','- 서식 초안',''],
+  d:['','- 연동 시험 1차\n; 가상 채널 응답 확인','','- 연동 시험 준비','- 채널 설정 정리',''],
+  e:['','- 가상 출력 양식 점검','- 출력 양식 정리','','','- 출력 경로 정리'],
+  f:['','','','- 검사 항목 초안','',''],
+  g:['','','','','',''],
+  h:['','','','','','']
+};
+const fields = {prog:'진행사항',todo:'미처리사항',plan:'차주계획'};
+const PIN_SVG = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9.8 1.5 14.5 6.2l-1.1 1.1-1-.3-2.6 2.6.2 2.9-1 1-2.6-2.6-3.3 3.3-.7-.7 3.3-3.3L3.1 7.6l1-1 2.9.2 2.6-2.6-.3-1z"/></svg>';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 미리보기 환경은 localStorage 를 막을 수 있다. 읽기 쓰기 모두 try/catch.
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key,value) { try { localStorage.setItem(key,value); } catch {} }
+};
+const KEY = 'weekly-ref-daily:';
+$('nfTpl').replaceWith($('nfTpl').content.cloneNode(true));
+$('pv').append($('nf'));
+
+/* ── 주 계산 ── */
+const weekBase = Date.UTC(2026,10,16);
+const dayMs = 86400000;
+const dayText = ms => new Date(ms).toISOString().slice(0,10);
+function weekDates(i) { return [dayText(weekBase + 7*i*dayMs),dayText(weekBase + (7*i+5)*dayMs)]; }
+function weekShort(i) { const [s,e] = weekDates(i); return s.slice(5).replace('-','/') + '~' + e.slice(5).replace('-','/'); }
+function weekTitle(i) {
+  const [start] = weekDates(i);
+  const date = new Date(start + 'T00:00:00Z');
+  const first = new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1));
+  const row = 1 + Math.floor((first.getUTCDay() + date.getUTCDate() - 1)/7);
+  const ord = ['','첫째','둘째','셋째','넷째','다섯째','여섯째'];
+  return (date.getUTCMonth()+1) + '월 ' + ord[row] + ' 주';
+}
+
+/* ── 가짜 원천 ── */
+const records = new Map([[0,'draft'],[-1,'done'],[-2,'done'],[-3,'done'],[-4,'done'],[-5,'done']]);
+const reportDates = new Map();
+const weeks = new Map();
+function dailyOf(i,id) { const k = -i; return k >= 0 && k < 7 ? DAILY[id][k] : ''; }
+function hoursOf(i,id) { const k = -i; return k >= 0 && k < 7 ? HOURS[id][k] : 0; }
+function fakePlan(i,id) { const k = -i; return records.get(i) === 'done' && k >= 1 && k < 6 ? PLANS[id][k] : ''; }
+function planOf(i,id) {
+  const w = weeks.get(i);
+  if(w) return w.tasks.get(id)?.plan || '';
+  return fakePlan(i,id);
+}
+function labelled(list) {
+  return list.filter(x => x.text.trim()).map(x => {
+    const label = '[' + x.name + ']';
+    const has = x.text.split('\n').some(line => line === label || line.startsWith(label + '('));
+    return has ? x.text : label + '\n' + x.text;
+  }).join('\n\n');
+}
+function dailyCombined(i) { return labelled(catalog.map(p => ({name:p.name,text:dailyOf(i,p.id)}))); }
+function planCombined(i) {
+  const w = weeks.get(i);
+  if(w) return form === 'free' ? w.free.plan.replace(/\s+$/,'') : labelled([...w.tasks.values()].map(t => ({name:t.project.name,text:t.plan})));
+  return labelled(catalog.map(p => ({name:p.name,text:fakePlan(i,p.id)})));
+}
+function dailyImport(i) {
+  return {
+    prog:dailyCombined(i),
+    hrs:catalog.filter(p => hoursOf(i,p.id) > 0).map(p => p.id),
+    hours:Object.fromEntries(catalog.map(p => [p.id,hoursOf(i,p.id)]))
+  };
+}
+
+/* ── 상태 ── */
+let offset = 0;
+let week;
+let form = store.get(KEY + 'form') === 'project' ? 'project' : 'free';
+let ptab = store.get(KEY + 'ptab') === 'imp' ? 'imp' : 'pv';
+let cur = null;           // 과제별 지금 과제(가져오기가 따른다)
+let aView = 'task';       // 가운데 칸: task | meet
+// 과제별 머리 글(app2 그대로): 과제마다 한 줄, 진행사항 [과제명] 위에 붙는다
+let heads = {a:'> 담당: 김가온 외 8명'};
+try { const saved = JSON.parse(store.get(KEY + 'heads')); if(saved && typeof saved === 'object') heads = {...heads,...saved}; } catch {}
+function saveHeads() { store.set(KEY + 'heads',JSON.stringify(heads)); }
+let impSrc = 'daily';
+let impWeek = 0;
+let impKey = '';
+const pins = new Set(['a']);
+
+function setText(id,value) { const el = $(id); if(el.textContent !== value) el.textContent = value; }
+function setValue(el,value) {
+  if(typeof el === 'string') el = $(el);
+  if(el.value !== String(value)) { const s = el.scrollTop; el.value = value; el.scrollTop = s; }
+}
+function joinText(a,b) { return a.trim() ? a.replace(/\n+$/,'') + '\n' + b : b; }
+
+/* ── 목록 화면 ── */
+function renderRecords() {
+  const range = $('range').value;
+  const query = $('search').value.trim().toLowerCase();
+  const from = {m3:'2026-08-20',year:'2026-01-01',all:''}[range];
+  const items = [...records.keys()].sort((a,b) => b-a).filter(i => {
+    const [start] = weekDates(i);
+    return (!from || start >= from) && (weekTitle(i) + ' ' + weekShort(i)).toLowerCase().includes(query);
+  });
+  $('listRows').replaceChildren(...items.map((i,j) => {
+    const row = document.createElement('tr');
+    const [start,end] = weekDates(i);
+    const state = records.get(i);
+    row.dataset.open = i;
+    const cells = [items.length - j,weekTitle(i),start.slice(5).replace('-','/') + ' ~ ' + end.slice(5).replace('-','/'),state === 'done' ? '완료' : '작성 중',state === 'done' ? (reportDates.get(i) || end) : ''];
+    cells.forEach((value,column) => {
+      const cell = row.insertCell();
+      if(column === 1) { const b = document.createElement('button'); b.type = 'button'; b.className = 'listLink'; b.textContent = value; cell.append(b); }
+      else if(column === 3) { const s = document.createElement('span'); s.className = 'aw-badge ' + state; s.textContent = value; cell.append(s); }
+      else cell.textContent = value;
+    });
+    row.onclick = () => enterEditor(i);
+    return row;
+  }));
+  setText('listCount',items.length + '건');
+  $('listEmpty').hidden = items.length !== 0;
+}
+function enterEditor(i) {
+  $('weeklyList').hidden = true;
+  $('appEditor').hidden = false;
+  openWeek(i);
+  $('back').focus({preventScroll:true});
+}
+function returnToList() {
+  closeMenus();
+  if(!records.has(offset)) records.set(offset,'draft');
+  $('appEditor').hidden = true;
+  $('weeklyList').hidden = false;
+  renderRecords();
+  ($('listRows').querySelector('[data-open="' + offset + '"] button') || $('write')).focus({preventScroll:true});
+}
+
+/* ── 주 열기 ── */
+function openWeek(i) {
+  offset = i;
+  if(!weeks.has(i)) {
+    const done = records.get(i) === 'done';
+    const prev = weeks.get(i - 1);
+    const projects = catalog.filter((p,j) => j < 6 || prev?.tasks.has(p.id));
+    //  처음 여는 주(과제별): 이번 주 일간 보고에서 진행사항과 시간만. 미처리사항, 차주계획은 비운다. 이미 보낸 주는 보낸 차주계획을 가진다
+    const tasks = new Map(projects.map(p => [p.id,{project:p,prog:dailyOf(i,p.id),todo:'',plan:done ? fakePlan(i,p.id) : '',hours:hoursOf(i,p.id)}]));
+    const d = dailyImport(i);
+    //  자유 입력은 app2 그대로: 일간 보고 합본과 지난주 차주계획
+    const plan = done ? labelled(catalog.map(p => ({name:p.name,text:fakePlan(i,p.id)}))) : planCombined(i - 1);
+    weeks.set(i,{tasks,meet:i === 0 ? '- 가상 주간 일정 공유' : '',free:{prog:d.prog,hrs:d.hrs,hours:d.hours,plan}});
+  }
+  week = weeks.get(i);
+  if(!week.tasks.has(cur)) cur = week.tasks.keys().next().value ?? null;
+  aView = 'task';
+  setText('week',weekTitle(i) + ' (' + weekShort(i) + ')');
+  setText('state',records.get(i) === 'done' ? '완료' : records.has(i) ? '작성 중' : '');
+  setText('appStatus','');
+  closeMenus();
+  impWeek = impDefault(impSrc);
+  applyForm();
+}
+function applyForm() {
+  for(const b of $('gearMenu').querySelectorAll('[data-form]')) b.setAttribute('aria-checked',String(b.dataset.form === form));
+  $('freeLeft').hidden = form !== 'free';
+  $('projLeft').hidden = form !== 'project';
+  document.querySelector('[data-ins="todo"]').hidden = form !== 'project';
+  if(form === 'free') renderFree();
+  else renderProject();
+  setPTab(ptab,false);
+  renderImport();
+  renderPreview();
+}
+
+/* ── 자유 입력(app2 그대로) ── */
+function grow(el,box) {
+  const top = box.scrollTop;
+  el.style.height = 'auto';
+  el.style.height = (el.scrollHeight + 2) + 'px';
+  box.scrollTop = top;
+}
+function renderFree() {
+  const [start,end] = weekDates(offset);
+  setText('awWeekBtn',start + ' ~ ' + end + ' ▾');
+  setValue('awWeekPick',start);
+  setValue('awSubj',weekTitle(offset));
+  setValue('awProg',week.free.prog);
+  setValue('awPlan',week.free.plan);
+  setValue('awMeet',week.meet);
+  for(const id of ['awProg','awPlan','awMeet']) grow($(id),$('awScroll'));
+  renderHours();
+  syncReset();
+}
+function renderHours() {
+  $('awHours').replaceChildren(...week.free.hrs.map(id => {
+    const p = byId.get(id);
+    const row = document.createElement('div');
+    row.className = 'aw-hr';
+    row.innerHTML = '<i class="at-dot" aria-hidden="true" style="background:' + p.color + '"></i><span class="aw-hn">' + esc(p.name) + '</span>'
+      + '<input type="number" min="0" max="168" step="0.5" class="at-bhn" data-id="' + id + '" aria-label="' + esc(p.name) + ' 투입시간">'
+      + '<button type="button" class="at-bx" data-remove="' + id + '" aria-label="' + esc(p.name) + ' 빼기">✕</button>';
+    row.querySelector('input').value = String(week.free.hours[id] || 0);
+    return row;
+  }));
+  renderHSum();
+}
+function renderHSum() {
+  const box = $('awHSum');
+  if(!week.free.hrs.length) { box.replaceChildren(); return; }
+  const total = week.free.hrs.reduce((sum,id) => sum + (week.free.hours[id] || 0),0);
+  const b = document.createElement('b');
+  b.textContent = String(Math.round(total*100)/100);
+  box.replaceChildren('합계 ',b,'시간');
+}
+function freeEmpty() { return !week.free.prog.trim() && !week.free.plan.trim() && !week.free.hrs.length && !week.meet.trim(); }
+function syncReset() { $('awReset').disabled = freeEmpty(); }
+function awAddMenu(open) {
+  $('awAddMenu').hidden = !open;
+  $('awAddBtn').setAttribute('aria-expanded',String(open));
+  if(open) { $('awAddQ').value = ''; renderAwAddList(); $('awAddQ').focus({preventScroll:true}); }
+}
+function checkRows(list,checked,q) {
+  return catalog.filter(p => p.name.toLowerCase().includes(q)).map(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'at-mi aw-mi';
+    b.setAttribute('role','menuitemcheckbox');
+    b.dataset.id = p.id;
+    b.setAttribute('aria-checked',String(checked(p.id)));
+    b.innerHTML = '<span class="aw-ck" aria-hidden="true">✓</span><i class="at-dot" style="background:' + p.color + '"></i><span class="cat-nm">' + esc(p.name) + '</span>';
+    return b;
+  });
+}
+function renderAwAddList() {
+  $('awAddList').replaceChildren(...checkRows(null,id => week.free.hrs.includes(id),$('awAddQ').value.trim().toLowerCase()));
+}
+function setHrs(list) {
+  for(const id of list) if(!week.free.hrs.includes(id)) week.free.hours[id] = hoursOf(offset,id);
+  week.free.hrs = catalog.map(p => p.id).filter(id => list.includes(id));
+  renderHours();
+  for(const b of $('awAddList').children) b.setAttribute('aria-checked',String(week.free.hrs.includes(b.dataset.id)));
+  syncReset();
+  renderPreview();
+}
+
+/* ── 과제별 ── */
+function blockHtml(t) {
+  const p = t.project, id = p.id, on = pins.has(id);
+  const field = key => '<div class="wf"><div class="wf-h"><span class="at-lb" id="lb-' + id + '-' + key + '">' + fields[key] + '</span>'
+    + '<button type="button" class="at-bx fx" data-clear="' + key + '" title="' + fields[key] + ' 지우기" aria-label="' + esc(p.name) + ' ' + fields[key] + ' 지우기">×</button></div>'
+    + '<textarea class="at-bt" data-f="' + key + '" spellcheck="false" rows="2" aria-labelledby="lb-' + id + '-' + key + '"></textarea></div>';
+  return '<div class="at-blk pa-ed" data-id="' + id + '">'
+    + '<div class="at-bh"><i class="at-dot" style="background:' + p.color + '" aria-hidden="true"></i><span class="at-bn">' + esc(p.name) + '</span>'
+    + '<span class="at-bhr"><button type="button" class="at-pin' + (on ? ' on' : '') + '" data-pin="' + id + '" aria-pressed="' + on + '" title="' + (on ? '고정 풀기' : '고정') + '" aria-label="' + esc(p.name) + ' 고정">' + PIN_SVG + '</button>'
+    + '<input type="number" min="0" max="168" step="0.5" class="at-bhn" data-h="' + id + '" inputmode="decimal" autocomplete="off" value="' + t.hours + '" aria-label="' + esc(p.name) + ' 시간">시간</span>'
+    + '<button type="button" class="at-bx" data-x="' + id + '" title="블록 지우기" aria-label="' + esc(p.name) + ' 블록 지우기">✕</button>'
+    + '<button type="button" class="at-lnk wb-clr" data-empty="' + id + '">비우기</button></div>'
+    + '<div class="hd"></div>'
+    + '<div class="wfs">' + field('prog') + field('todo') + field('plan') + '</div></div>';
+}
+function fillBlock(el,t) {
+  for(const ta of el.querySelectorAll('textarea[data-f]')) setValue(ta,t[ta.dataset.f]);
+}
+/* 머리 글 한 줄: 누르면 같은 자리 입력 칸, Enter 저장, Esc 취소 */
+function headButton(id) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'hd-b';
+  b.dataset.head = id;
+  b.title = '머리 글';
+  b.setAttribute('aria-label',esc(byId.get(id).name) + ' 머리 글');
+  b.textContent = heads[id] || '';
+  return b;
+}
+function renderHead(el,id) { el.querySelector('.hd').replaceChildren(headButton(id)); }
+function editHead(btn) {
+  const id = btn.dataset.head;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'hd-i';
+  input.value = heads[id] || '';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('aria-label',btn.getAttribute('aria-label'));
+  let done = false;
+  const finish = save => {
+    if(done) return;
+    done = true;
+    if(save) {
+      const value = input.value.replace(/\s+$/,'');
+      if(value) heads[id] = value; else delete heads[id];
+      saveHeads();
+      renderPreview();
+    }
+    const back = headButton(id);
+    const refocus = document.activeElement === input;
+    input.replaceWith(back);
+    if(refocus) back.focus({preventScroll:true});
+  };
+  input.onkeydown = event => {
+    if(event.isComposing) return;
+    if(event.key === 'Enter') { event.preventDefault(); finish(true); }
+    else if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); }
+  };
+  input.onblur = () => finish(true);
+  btn.replaceWith(input);
+  input.focus({preventScroll:true});
+  input.setSelectionRange(input.value.length,input.value.length);
+}
+function renderProject() {
+  $('paRows').replaceChildren(...[...week.tasks.values()].map(t => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'at-mi tl';
+    b.dataset.pick = t.project.id;
+    b.innerHTML = '<i class="at-dot" style="background:' + t.project.color + '" aria-hidden="true"></i><span class="cat-nm">' + esc(t.project.name) + '</span><small></small>';
+    return b;
+  }));
+  const add = document.createElement('div');
+  add.className = 'at-add';
+  add.innerHTML = '<button type="button" class="btn at-addb p-add" aria-expanded="false" aria-controls="pAddMenu">+ 과제 추가</button>';
+  $('paRows').append(add);
+  if(!cur) aView = 'meet';
+  renderAEditor();
+  renderRowsState();
+  renderSum();
+}
+function renderAEditor() {
+  if(aView === 'meet') {
+    $('paEd').innerHTML = '<div class="at-blk at-memo pa-ed one"><div class="at-bh"><span class="at-bn">회의내용</span></div>'
+      + '<div class="wfs"><div class="wf"><textarea class="at-bt" data-meet="1" spellcheck="false" aria-label="회의내용"></textarea></div></div></div>';
+    setValue($('paEd').querySelector('textarea'),week.meet);
+  } else {
+    const t = week.tasks.get(cur);
+    $('paEd').innerHTML = blockHtml(t);
+    fillBlock($('paEd').firstElementChild,t);
+    renderHead($('paEd').firstElementChild,cur);
+  }
+}
+function renderRowsState() {
+  for(const b of $('paRows').querySelectorAll('[data-pick]')) {
+    const t = week.tasks.get(b.dataset.pick);
+    setText2(b.querySelector('small'),t.hours + '시간');
+    b.setAttribute('aria-pressed',String(aView === 'task' && b.dataset.pick === cur));
+  }
+  $('paMeet').setAttribute('aria-pressed',String(aView === 'meet'));
+}
+function setText2(el,value) { if(el.textContent !== value) el.textContent = value; }
+function renderSum() {
+  const sum = [...week.tasks.values()].reduce((a,t) => a + t.hours,0);
+  const el = $('pSum');
+  const text = '합계 ' + (Math.round(sum*100)/100) + '시간';
+  if(el.textContent !== text) el.innerHTML = '합계 <b>' + (Math.round(sum*100)/100) + '</b>시간';
+}
+function choose(id) {
+  aView = 'task';
+  cur = id;
+  renderAEditor();
+  renderRowsState();
+  renderImport();
+}
+function sortTasks() { week.tasks = new Map(catalog.filter(p => week.tasks.has(p.id)).map(p => [p.id,week.tasks.get(p.id)])); }
+function setTasks(list) {
+  for(const id of list) if(!week.tasks.has(id)) {
+    const p = byId.get(id);
+    week.tasks.set(id,{project:p,prog:dailyOf(offset,id),todo:'',plan:'',hours:hoursOf(offset,id)});
+  }
+  for(const id of [...week.tasks.keys()]) if(!list.includes(id)) week.tasks.delete(id);
+  sortTasks();
+  if(!week.tasks.has(cur)) cur = week.tasks.keys().next().value ?? null;
+  renderProject();
+  renderPAddList();
+  renderImport();
+  renderPreview();
+}
+function removeTask(id) {
+  week.tasks.delete(id);
+  $('paRows').querySelector('[data-pick="' + id + '"]')?.remove();
+  if(cur === id) {
+    cur = week.tasks.keys().next().value ?? null;
+    if(!cur) aView = 'meet';
+    renderAEditor();
+    renderImport();
+  }
+  renderRowsState();
+  renderSum();
+  renderPreview();
+}
+function emptyTask(id) {
+  const t = week.tasks.get(id);
+  for(const key of Object.keys(fields)) t[key] = '';
+  for(const el of $('projLeft').querySelectorAll('.at-blk[data-id="' + id + '"]')) fillBlock(el,t);
+  renderPreview();
+}
+let pAddAnchor = null;
+function pAddMenu(anchor) {
+  const open = Boolean(anchor);
+  $('pAddMenu').hidden = !open;
+  for(const b of document.querySelectorAll('.p-add')) b.setAttribute('aria-expanded',String(open && b === anchor));
+  pAddAnchor = anchor;
+  if(open) {
+    $('pAddQ').value = '';
+    renderPAddList();
+    placeUnder($('pAddMenu'),anchor,false);
+    $('pAddQ').focus({preventScroll:true});
+  }
+}
+function renderPAddList() {
+  if($('pAddMenu').hidden) return;
+  $('pAddList').replaceChildren(...checkRows(null,id => week.tasks.has(id),$('pAddQ').value.trim().toLowerCase()));
+}
+function placeUnder(menu,anchor,right) {
+  const r = anchor.getBoundingClientRect();
+  menu.style.top = (r.bottom + 4) + 'px';
+  if(right) { menu.style.left = 'auto'; menu.style.right = (document.documentElement.clientWidth - r.right) + 'px'; }
+  else { menu.style.right = 'auto'; menu.style.left = Math.max(8,Math.min(r.left,document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px'; }
+  const h = menu.offsetHeight;
+  if(r.bottom + 4 + h > innerHeight - 8) menu.style.top = Math.max(8,r.top - 4 - h) + 'px';
+}
+
+/* ── 오른쪽 패널 ── */
+function setPTab(tab,remember) {
+  ptab = tab === 'imp' ? 'imp' : 'pv';
+  if(remember) store.set(KEY + 'ptab',ptab);
+  for(const b of document.querySelectorAll('#panel [data-ptab]')) {
+    const on = b.dataset.ptab === ptab;
+    b.classList.toggle('active',on);
+    b.setAttribute('aria-selected',String(on));
+  }
+  $('pv').hidden = ptab !== 'pv';
+  $('imp').hidden = ptab !== 'imp';
+  $('impFoot').hidden = ptab !== 'imp';
+}
+function impDefault(src) { return src === 'daily' ? offset : offset - 1; }
+function impContent() {
+  if(form === 'free') return {task:null,text:impSrc === 'daily' ? dailyCombined(impWeek) : planCombined(impWeek)};
+  const t = cur ? week.tasks.get(cur) : null;
+  if(!t) return {task:null,text:''};
+  return {task:t,text:(impSrc === 'daily' ? dailyOf(impWeek,cur) : planOf(impWeek,cur)).replace(/\s+$/,'')};
+}
+function renderImport() {
+  const {task,text} = impContent();
+  for(const b of document.querySelectorAll('#imp [data-src]')) b.setAttribute('aria-pressed',String(b.dataset.src === impSrc));
+  const def = impDefault(impSrc);
+  setText('wkBtn',weekShort(impWeek));
+  $('wkBtn').setAttribute('aria-label','가져올 주 ' + weekShort(impWeek));
+  $('wkNext').disabled = impWeek >= def;
+  $('wkPrev').disabled = impWeek <= def - 7;
+  $('imHead').hidden = !task;
+  if(task) { $('imDot').style.background = task.project.color; setText('imName',task.project.name); }
+  setText('imText',text);
+  $('imText').hidden = !text;
+  $('imNone').hidden = Boolean(text);
+  // 가운데가 회의내용이면 넣을 과제 칸이 보이지 않으므로 넣기를 막는다
+  const blocked = form === 'project' && aView === 'meet';
+  for(const b of document.querySelectorAll('[data-ins]')) b.disabled = !text || blocked;
+  const key = [form,impSrc,impWeek,form === 'project' ? cur : ''].join('|');
+  if(key !== impKey) { impKey = key; $('imBody').scrollTop = 0; }
+}
+function setSrc(src) {
+  if(src === impSrc) return;
+  impSrc = src;
+  impWeek = impDefault(src);
+  closeWk();
+  renderImport();
+}
+function stepWeek(d) {
+  const def = impDefault(impSrc);
+  impWeek = Math.max(def - 7,Math.min(def,impWeek + d));
+  closeWk();
+  renderImport();
+}
+function openWk() {
+  const def = impDefault(impSrc);
+  $('wkList').replaceChildren(...Array.from({length:8},(_,k) => {
+    const i = def - k;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'at-mi';
+    b.setAttribute('role','menuitemradio');
+    b.setAttribute('aria-checked',String(i === impWeek));
+    b.dataset.wk = i;
+    b.innerHTML = '<span class="gm-ck" aria-hidden="true">✓</span><span class="cat-nm">' + weekShort(i) + '</span><small>' + weekTitle(i) + '</small>';
+    return b;
+  }));
+  $('wkMenu').hidden = false;
+  $('wkBtn').setAttribute('aria-expanded','true');
+  placeUnder($('wkMenu'),$('wkBtn'),true);
+  ($('wkList').querySelector('[aria-checked="true"]') || $('wkList').firstElementChild).focus({preventScroll:true});
+}
+function closeWk() { $('wkMenu').hidden = true; $('wkBtn').setAttribute('aria-expanded','false'); }
+function insert(key) {
+  const {text} = impContent();
+  if(!text || (form === 'project' && aView !== 'task')) return;
+  if(form === 'free') {
+    week.free[key] = joinText(week.free[key],text);
+    const id = key === 'prog' ? 'awProg' : 'awPlan';
+    setValue(id,week.free[key]);
+    grow($(id),$('awScroll'));
+    syncReset();
+  } else {
+    const t = week.tasks.get(cur);
+    t[key] = joinText(t[key],text);
+    for(const ta of $('projLeft').querySelectorAll('.at-blk[data-id="' + cur + '"] textarea[data-f="' + key + '"]')) setValue(ta,t[key]);
+  }
+  setText('appStatus',fields[key] + '에 넣음');
+  renderPreview();
+}
+
+/* ── 미리보기: 바뀐 글만 고친다 ── */
+function hoursText(entries) {
+  if(!entries.length) return '';
+  return entries.map(e => '[' + e.name + '] : ' + e.hours).join('\n') + '\n-----\n합계 : ' + entries.reduce((s,e) => s + e.hours,0);
+}
+function renderPreview() {
+  const free = form === 'free';
+  const tasks = [...week.tasks.values()];
+  const [start,end] = weekDates(offset);
+  setText('pvFrom',start);
+  setText('pvTo',end);
+  setText('pvSubject',weekTitle(offset));
+  const entries = free
+    ? week.free.hrs.map(id => ({name:byId.get(id).name,hours:week.free.hours[id] || 0}))
+    : tasks.filter(t => t.hours > 0).map(t => ({name:t.project.name,hours:t.hours}));
+  const pt = key => labelled(tasks.map(t => ({name:t.project.name,text:t[key]})));
+  // 진행사항: 과제 머리 글을 [과제명] 위에 붙인다(app2 projectText)
+  const prog = () => tasks.map(t => {
+    const head = heads[t.project.id] || '';
+    if(!t.prog.trim() && !head) return '';
+    const label = '[' + t.project.name + ']';
+    const has = t.prog.split('\n').some(line => line === label || line.startsWith(label + '('));
+    return [head,has ? '' : label,t.prog].filter(Boolean).join('\n');
+  }).filter(Boolean).join('\n\n');
+  setText('pvHours',hoursText(entries));
+  setText('pvProg',free ? week.free.prog.replace(/\s+$/,'') : prog());
+  setText('pvTodo',free ? '' : pt('todo'));
+  setText('pvPlan',free ? week.free.plan.replace(/\s+$/,'') : pt('plan'));
+  setText('pvMeet',week.meet.replace(/\s+$/,''));
+  for(const id of ['pvProg','pvHours','pvTodo','pvPlan','pvMeet']) $(id).classList.toggle('empty',!$(id).textContent);
+}
+
+/* ── 설정(톱니) ── */
+function gearItems() { return [...$('gearMenu').querySelectorAll('[data-form]')]; }
+function gearMenu(open) {
+  $('gearMenu').hidden = !open;
+  $('gear').setAttribute('aria-expanded',String(open));
+  if(open) (gearItems().find(b => b.getAttribute('aria-checked') === 'true') || gearItems()[0]).focus({preventScroll:true});
+}
+// 바깥을 눌러 닫을 때: 눌린 곳이 초점을 받지 않으면 초점을 톱니로 돌려준다
+function closeGear() {
+  if($('gearMenu').hidden) return;
+  gearMenu(false);
+  setTimeout(() => { if(document.activeElement === document.body || !document.activeElement) $('gear').focus({preventScroll:true}); });
+}
+function closeMenus() { gearMenu(false); closeWk(); pAddMenu(null); awAddMenu(false); }
+function setForm(next) {
+  gearMenu(false);
+  if(next === form) return;
+  form = next;
+  store.set(KEY + 'form',form);
+  impWeek = impDefault(impSrc);
+  setText('appStatus','');
+  applyForm();
+}
+
+/* ── 패널 폭 끌개(앱 .at-split, --atpw) ── */
+const pw = Number(store.get(KEY + 'pw'));
+if(pw) $('body').style.setProperty('--atpw',pw + 'px');
+$('split').onpointerdown = event => {
+  const bar = $('split');
+  bar.setPointerCapture(event.pointerId);
+  bar.classList.add('dragging');
+  let width = 0;
+  const move = e => {
+    const box = $('body').getBoundingClientRect();
+    width = Math.round(Math.max(280,Math.min(box.width*0.6,box.right - e.clientX - 3)));
+    $('body').style.setProperty('--atpw',width + 'px');
+  };
+  const up = () => {
+    bar.classList.remove('dragging');
+    bar.removeEventListener('pointermove',move);
+    bar.removeEventListener('pointerup',up);
+    bar.removeEventListener('pointercancel',up);
+    if(width) store.set(KEY + 'pw',String(width));
+  };
+  bar.addEventListener('pointermove',move);
+  bar.addEventListener('pointerup',up);
+  bar.addEventListener('pointercancel',up);
+  event.preventDefault();
+};
+$('split').ondblclick = () => { $('body').style.removeProperty('--atpw'); store.set(KEY + 'pw',''); };
+
+/* ── 이벤트: 머리, 바닥 ── */
+$('gear').onclick = () => gearMenu($('gearMenu').hidden);
+// Enter, Space 는 keydown 에서 직접 처리한다(기본 동작에 맡기면 초점이 옮겨 간 메뉴 줄이 같은 키를 또 받는다)
+$('gear').onkeydown = event => {
+  if(event.isComposing) return;
+  if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); gearMenu($('gearMenu').hidden); }
+  else if((event.key === 'ArrowDown' || event.key === 'ArrowUp') && $('gearMenu').hidden) { event.preventDefault(); gearMenu(true); }
+};
+for(const b of gearItems()) b.onclick = () => { setForm(b.dataset.form); $('gear').focus({preventScroll:true}); };
+// 메뉴 안 빈 곳(구역 이름)을 눌러도 초점이 줄에 남게 한다
+$('gearMenu').onmousedown = event => { if(!event.target.closest('[data-form]')) event.preventDefault(); };
+$('gearMenu').onkeydown = event => {
+  const items = gearItems(), i = items.indexOf(document.activeElement);
+  let next = -1;
+  if(event.key === 'ArrowDown') next = (i + 1) % items.length;
+  else if(event.key === 'ArrowUp') next = (i - 1 + items.length) % items.length;
+  else if(event.key === 'Home') next = 0;
+  else if(event.key === 'End') next = items.length - 1;
+  else if(event.key === 'Tab') { gearMenu(false); return; }
+  else if((event.key === 'Enter' || event.key === ' ') && i >= 0) { event.preventDefault(); items[i].click(); return; }
+  if(next < 0) return;
+  event.preventDefault();
+  items[next].focus({preventScroll:true});
+};
+$('prev').onclick = () => openWeek(offset - 1);
+$('next').onclick = () => openWeek(offset + 1);
+$('write').onclick = () => enterEditor(0);
+$('back').onclick = returnToList;
+$('closeEditor').onclick = returnToList;
+$('report').onclick = () => {
+  records.set(offset,'done');
+  reportDates.set(offset,'2026-11-20');
+  setText('state','완료');
+  setText('appStatus','시안에 보고 기록됨');
+};
+$('range').onchange = renderRecords;
+$('search').oninput = renderRecords;
+
+/* 오른쪽 패널 */
+for(const b of document.querySelectorAll('#panel [data-ptab]')) b.onclick = () => setPTab(b.dataset.ptab,true);
+for(const b of document.querySelectorAll('#imp [data-src]')) b.onclick = () => setSrc(b.dataset.src);
+$('wkPrev').onclick = () => stepWeek(-1);
+$('wkNext').onclick = () => stepWeek(1);
+$('wkBtn').onclick = () => { if($('wkMenu').hidden) openWk(); else closeWk(); };
+$('wkList').onclick = event => {
+  const b = event.target.closest('[data-wk]');
+  if(!b) return;
+  impWeek = Number(b.dataset.wk);
+  closeWk();
+  renderImport();
+  $('wkBtn').focus({preventScroll:true});
+};
+for(const b of document.querySelectorAll('[data-ins]')) b.onclick = () => insert(b.dataset.ins);
+
+/* 자유 입력 */
+for(const [id,key] of [['awProg','prog'],['awPlan','plan']]) {
+  $(id).oninput = () => { week.free[key] = $(id).value; grow($(id),$('awScroll')); syncReset(); renderPreview(); };
+}
+$('awMeet').oninput = () => { week.meet = $('awMeet').value; grow($('awMeet'),$('awScroll')); syncReset(); renderPreview(); };
+$('awHours').addEventListener('input',event => {
+  const id = event.target.dataset.id;
+  if(!id) return;
+  week.free.hours[id] = Math.min(168,Math.max(0,event.target.valueAsNumber || 0));
+  renderHSum();
+  renderPreview();
+});
+$('awHours').addEventListener('change',event => {
+  const id = event.target.dataset.id;
+  if(!id) return;
+  const h = Math.round((week.free.hours[id] || 0)*2)/2;
+  week.free.hours[id] = h;
+  event.target.value = String(h);
+  renderHSum();
+  renderPreview();
+});
+$('awHours').addEventListener('click',event => {
+  const id = event.target.closest('[data-remove]')?.dataset.remove;
+  if(id) setHrs(week.free.hrs.filter(x => x !== id));
+});
+$('awAddBtn').onclick = () => awAddMenu($('awAddMenu').hidden);
+$('awAddDone').onclick = () => { awAddMenu(false); $('awAddBtn').focus({preventScroll:true}); };
+$('awAddNew').onclick = () => awAddMenu(false);
+$('awAddQ').oninput = renderAwAddList;
+$('awAddList').onclick = event => {
+  const id = event.target.closest('[data-id]')?.dataset.id;
+  if(id) setHrs(week.free.hrs.includes(id) ? week.free.hrs.filter(x => x !== id) : week.free.hrs.concat(id));
+};
+$('awAddAll').onclick = () => setHrs([...new Set(week.free.hrs.concat([...$('awAddList').children].map(b => b.dataset.id)))]);
+$('awAddNone').onclick = () => setHrs([]);
+$('awReset').onclick = () => {
+  if(freeEmpty()) return;
+  week.free.prog = ''; week.free.plan = ''; week.free.hrs = []; week.meet = '';
+  renderFree();
+  renderPreview();
+};
+$('awWeekBtn').onclick = () => { try { $('awWeekPick').showPicker(); } catch { $('awWeekPick').focus(); } };
+$('awWeekPick').onchange = () => {
+  if(!$('awWeekPick').value) { setValue('awWeekPick',weekDates(offset)[0]); return; }
+  const ms = Date.parse($('awWeekPick').value + 'T00:00:00Z');
+  openWeek(Math.floor((ms - weekBase)/(7*dayMs)));
+};
+
+/* 과제별 */
+const pl = $('projLeft');
+pl.addEventListener('input',event => {
+  const el = event.target;
+  if(el.dataset.meet) {
+    week.meet = el.value;
+    renderPreview();
+    return;
+  }
+  const id = el.closest('.at-blk[data-id]')?.dataset.id;
+  if(!id) return;
+  const t = week.tasks.get(id);
+  if(el.dataset.f) t[el.dataset.f] = el.value;
+  else if(el.dataset.h) {
+    t.hours = Math.min(168,Math.max(0,el.valueAsNumber || 0));
+    renderRowsState();
+    renderSum();
+  }
+  renderPreview();
+});
+pl.addEventListener('change',event => {
+  const el = event.target;
+  if(!el.dataset.h) return;
+  const t = week.tasks.get(el.dataset.h);
+  t.hours = Math.round(t.hours*2)/2;
+  el.value = String(t.hours);
+  renderRowsState();
+  renderSum();
+  renderPreview();
+});
+pl.addEventListener('wheel',event => {
+  if(event.target.dataset?.h && document.activeElement === event.target) event.preventDefault();
+},{passive:false});
+pl.addEventListener('click',event => {
+  const el = event.target.closest('button');
+  if(!el) return;
+  const blk = el.closest('.at-blk[data-id]');
+  if(el.dataset.pick) choose(el.dataset.pick);
+  else if(el.id === 'paMeet') { aView = 'meet'; renderAEditor(); renderRowsState(); renderImport(); }
+  else if(el.dataset.head) editHead(el);
+  else if(el.classList.contains('p-add')) pAddMenu($('pAddMenu').hidden || pAddAnchor !== el ? el : null);
+  else if(el.dataset.x) removeTask(el.dataset.x);
+  else if(el.dataset.empty) emptyTask(el.dataset.empty);
+  else if(el.dataset.pin) {
+    const id = el.dataset.pin, on = !pins.has(id);
+    if(on) pins.add(id); else pins.delete(id);
+    el.classList.toggle('on',on);
+    el.setAttribute('aria-pressed',String(on));
+    el.title = on ? '고정 풀기' : '고정';
+  } else if(el.dataset.clear && blk) {
+    const t = week.tasks.get(blk.dataset.id);
+    const ta = el.closest('.wf').querySelector('textarea');
+    t[el.dataset.clear] = '';
+    setValue(ta,'');
+    ta.focus({preventScroll:true});
+    renderPreview();
+  }
+});
+
+/* 과제 추가 목록(과제별) */
+$('pAddQ').oninput = renderPAddList;
+$('pAddList').onclick = event => {
+  const id = event.target.closest('[data-id]')?.dataset.id;
+  if(!id) return;
+  const list = [...week.tasks.keys()];
+  setTasks(week.tasks.has(id) ? list.filter(x => x !== id) : list.concat(id));
+  if(pAddAnchor && !pAddAnchor.isConnected) pAddAnchor = document.querySelector('#paRows .p-add');
+  if(pAddAnchor) { pAddAnchor.setAttribute('aria-expanded','true'); placeUnder($('pAddMenu'),pAddAnchor,false); }
+};
+$('pAddAll').onclick = () => setTasks(catalog.map(p => p.id).filter(id => week.tasks.has(id) || [...$('pAddList').children].some(b => b.dataset.id === id)));
+$('pAddNone').onclick = () => setTasks([]);
+$('pAddDone').onclick = () => { const a = pAddAnchor; pAddMenu(null); a?.focus({preventScroll:true}); };
+$('pAddNew').onclick = () => pAddMenu(null);
+
+/* 바깥 누르기, 스크롤, Esc */
+document.addEventListener('pointerdown',event => {
+  const t = event.target;
+  if(!$('gearMenu').hidden && !t.closest('.gear-w')) closeGear();
+  if(!$('wkMenu').hidden && !t.closest('#wkMenu') && !t.closest('#wkBtn')) closeWk();
+  if(!$('pAddMenu').hidden && !t.closest('#pAddMenu') && !t.closest('.p-add')) pAddMenu(null);
+  if(!$('awAddMenu').hidden && !t.closest('.aw-hv .at-add')) awAddMenu(false);
+});
+document.addEventListener('scroll',event => {
+  const t = event.target;
+  if(t.closest && (t.closest('#pAddMenu') || t.closest('#wkMenu'))) return;
+  if(!$('wkMenu').hidden) closeWk();
+  if(!$('pAddMenu').hidden && pAddAnchor) placeUnder($('pAddMenu'),pAddAnchor,false);
+},true);
+document.addEventListener('keydown',event => {
+  if(event.key !== 'Escape' || $('appEditor').hidden) return;
+  if(!$('gearMenu').hidden) { gearMenu(false); $('gear').focus({preventScroll:true}); return; }
+  if(event.target.classList?.contains('hd-i')) return;
+  if(!$('wkMenu').hidden) { closeWk(); $('wkBtn').focus({preventScroll:true}); return; }
+  if(!$('pAddMenu').hidden) { const a = pAddAnchor; pAddMenu(null); a?.focus({preventScroll:true}); return; }
+  if(!$('awAddMenu').hidden) { awAddMenu(false); $('awAddBtn').focus({preventScroll:true}); return; }
+  returnToList();
+});
+
+renderRecords();
+</script>
+</body>
+</html>

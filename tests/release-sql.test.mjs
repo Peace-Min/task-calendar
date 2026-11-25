@@ -26,7 +26,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, assert, readText } from './harness.mjs';
 import { mutate, exitCodeTable, exitCodesInTable, maskPs } from './ps-guard-lib.mjs';
-import { FakeDb, splitStatements, defShape, PROJECT_V16, PROJECT_V17, PROJECT_V19, VCS_V17, VCS_V18, PREF_COMMENT_V18, CODES_V18, CODES_V19, V19_FILL, WEEKLY_V19, WEEKLY_V20,
+import { FakeDb, splitStatements, defShape, PROJECT_V16, PROJECT_V17, PROJECT_V19, VCS_V17, VCS_V18, PREF_COMMENT_V18, CODES_V18, CODES_V19, V19_FILL, WEEKLY_V19, WEEKLY_V20, WEEKLY_V24,
   RH_V21, RH_V22, RH_OLD_TABLES, CLAUSE_GE0, CRH_COMMENT_V22, V22_FILL_DB, V22_FILL_LOCAL } from './release-sql-sim.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -250,7 +250,7 @@ const S = {
     project: Number(n) >= 19 ? PROJECT_V19() : Number(n) >= 17 ? PROJECT_V17() : PROJECT_V16(),
     vcs: Number(n) >= 18 ? VCS_V18() : VCS_V17(),
     codes: Number(n) >= 19 ? CODES_V19() : CODES_V18(),
-    weekly: Number(n) >= 20 ? WEEKLY_V20() : WEEKLY_V19(),
+    weekly: Number(n) >= 24 ? WEEKLY_V24() : Number(n) >= 20 ? WEEKLY_V20() : WEEKLY_V19(),
     rh: Number(n) >= 22 ? RH_V22() : RH_V21(),
   }),
 };
@@ -260,7 +260,7 @@ const finalMeta = (n) => ({ db_structure_version: String(n), db_updating: '0', a
 //  끝 상태(meta 와 표): 공용 회의실 목록 하나, cal_room 없음, 과제 캘린더 표 둘과 그림 표(정본과 같은 모양), project 에 개발 시작일 칸과 CHECK,
 //  일반 일정과 예외일만(커밋 기록, cal_entry_commit, 지울 칸과 CHECK 없음, cal_user_pref 표 설명은 18),
 //  과제에 순서 칸과 처음 순서(보이는 과제만), 코드표 표 설명은 19, 주간보고에 회의내용 칸(있던 행은 NULL), 주간 과제투입시간 표(빈 표, 정본 모양)
-const FINAL_DB = new FakeDb({}, { tables: { ...T.shared(), ...T.pc(), ...T.si(), ...VCS_ROWS18(), project: PROJ_ROWS19(), cal_report_weekly: [], [WH_TABLE]: [], [PX_TABLE]: [], [WT_TABLE]: [], [EM_TABLE]: [] }, defs: { ...PC_DEFS, ...PX_DEFS, ...SI_DEFS, ...WH_DEFS, ...WT_DEFS, ...EM_DEFS }, project: PROJECT_V19(), vcs: VCS_V18(), codes: CODES_V19(), weekly: WEEKLY_V20(), rh: RH_V22() }).state();
+const FINAL_DB = new FakeDb({}, { tables: { ...T.shared(), ...T.pc(), ...T.si(), ...VCS_ROWS18(), project: PROJ_ROWS19(), cal_report_weekly: [], [WH_TABLE]: [], [PX_TABLE]: [], [WT_TABLE]: [], [EM_TABLE]: [] }, defs: { ...PC_DEFS, ...PX_DEFS, ...SI_DEFS, ...WH_DEFS, ...WT_DEFS, ...EM_DEFS }, project: PROJECT_V19(), vcs: VCS_V18(), codes: CODES_V19(), weekly: WEEKLY_V24(), rh: RH_V22() }).state();
 const FINAL_TABLES = FINAL_DB['#tables'];
 const finalState = (n, extra = {}) => ({ ...finalMeta(n), ...extra, '#tables': FINAL_TABLES, '#project': FINAL_DB['#project'], '#vcs': FINAL_DB['#vcs'], '#codes': FINAL_DB['#codes'], '#weekly': FINAL_DB['#weekly'], '#rh': FINAL_DB['#rh'] });
 const sortObj = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -626,10 +626,11 @@ const checks = {
     const db = open(S.at(19));
     const r = db.run(sql);
     assert.ok(r.ok, `19 에서 20 으로 올리는 배포가 끝나지 않는다: ${JSON.stringify(r)}`);
-    assert.deepStrictEqual(db.weekly, WEEKLY_V20(), `cal_report_weekly 모양이 정본(v20, plan 뒤 meeting)과 다르다: ${JSON.stringify(db.weekly)}`);
+    //  끝까지 올리므로 v24 의 미처리사항 칸(meeting 뒤)도 생긴다
+    assert.deepStrictEqual(db.weekly, WEEKLY_V24(), `cal_report_weekly 모양이 정본(v20, plan 뒤 meeting, v24 meeting 뒤 notendwork)과 다르다: ${JSON.stringify(db.weekly)}`);
     assert.deepStrictEqual(db.tables.cal_report_weekly, [], `옛 주간보고 행이 지워지지 않았다: ${JSON.stringify(db.tables.cal_report_weekly)}`);
-    assert.deepStrictEqual(db.writes.filter((w) => w.k.startsWith('col:') || w.k.startsWith('table:')).map((w) => w.k), ['col:cal_report_weekly.meeting', `table:${WH_TABLE}`, 'table:cal_report_weekly', 'col:cal_project_event.recur_freq', `table:${PX_TABLE}`, `table:${WT_TABLE}`, ...V23_WRITES],
-      '19 에서 올리는데 회의내용 칸, 주간 시간 표, 옛 주간 기록 지우기, 반복 칸, 예외일 표, 보기만 목록 표(v21), 결과 칸과 참여자 표(v23) 말고 다른 표나 칸을 바꿨다(앞 조각이 건너뛰지 않았다)');
+    assert.deepStrictEqual(db.writes.filter((w) => w.k.startsWith('col:') || w.k.startsWith('table:')).map((w) => w.k), ['col:cal_report_weekly.meeting', `table:${WH_TABLE}`, 'table:cal_report_weekly', 'col:cal_project_event.recur_freq', `table:${PX_TABLE}`, `table:${WT_TABLE}`, ...V23_WRITES, ...V24_WRITES],
+      '19 에서 올리는데 회의내용 칸, 주간 시간 표, 옛 주간 기록 지우기, 반복 칸, 예외일 표, 보기만 목록 표(v21), 결과 칸과 참여자 표(v23), 미처리사항 칸(v24) 말고 다른 표나 칸을 바꿨다(앞 조각이 건너뛰지 않았다)');
     assert.ok(!/DELETE FROM cal_report_(daily|hours)\b/.test(V20_FRAG), 'v20 조각이 일간 기록을 지운다');
     assert.ok(!/DELETE FROM cal_report_daily\b/.test(sql), '배포 SQL 이 보낸 일간보고(cal_report_daily)를 지운다');
     //  다시 돌려도 바뀌는 것이 없다(조각은 건너뛰고 열기는 같은 값이라 0행)
@@ -697,7 +698,7 @@ const checks = {
     assert.deepStrictEqual(db.tables[WT_TABLE], [], '새 보기만 목록 표에 행이 있다(옮길 데이터가 없어야 한다)');
     //  20 에서 끝까지 올리면 v23 의 결과 칸 셋과 참여자 표도 생긴다(그 뒤 조각의 몫). v22 의 일간 줄 바꾸기는 rh: 로 따로 센다.
     assert.deepStrictEqual(db.writes.filter((w) => w.k.startsWith('table:') || w.k.startsWith('col:')).map((w) => w.k),
-      [`table:${WT_TABLE}`, ...V23_WRITES], '20 에서 올리는데 보기만 목록 표(와 v23 의 몫) 말고 다른 표나 칸을 바꿨다');
+      [`table:${WT_TABLE}`, ...V23_WRITES, ...V24_WRITES], '20 에서 올리는데 보기만 목록 표(와 v23, v24 의 몫) 말고 다른 표나 칸을 바꿨다');
     assert.strictEqual(db.meta().db_structure_version, String(APP), `20 에서 올렸는데 구조 번호가 ${APP} 이 아니다`);
     const n = db.writes.length, shape = db.state();
     assert.ok(db.run(sql).ok, '20 에서 올린 뒤 다시 돌리면 끝나야 한다');
@@ -734,6 +735,8 @@ const checks = {
 //  v20 검증이 잡아야 하는 과제 일정 반복 모양(같은 이름의 다른 칸이나 표가 이미 있음). 19 에서 출발한다.
 //  v23 이 더하는 것(표와 칸 쓰기 기록의 순서): 결과 칸 셋(memo 뒤), 참여자 표
 const V23_WRITES = ['col:cal_project_event.result', 'col:cal_project_event.result_by_name', 'col:cal_project_event.result_at', `table:${EM_TABLE}`];
+//  v24 가 더하는 것: 주간보고 미처리사항 칸(meeting 뒤)
+const V24_WRITES = ['col:cal_report_weekly.notendwork'];
 const pcEv19 = () => PC_DEFS16.cal_project_event;
 const withRecur = (type, nullable, pos) => {
   const d = pcEv19(), list = [...d.list], c = { name: 'recur_freq', type, nullable };
@@ -919,13 +922,14 @@ test('배포SQL③m3: 18 에서 20 까지 두 칸을 몰아 올리면 v19 다음
   assert.ok(iOrd >= 0 && iMeet > iOrd, `v20(회의내용 칸)이 v19(순서 채우기) 뒤에 돌지 않는다: ${iOrd}, ${iMeet}`);
   checks.faults(realSql(), () => S.at(18), APP, '18 에서');
 });
-test('배포SQL③m4: 흉내 실행기의 주간보고 모양(WEEKLY_V20)과 v20 조각의 칸이 정본 schema-calendar.sql 의 cal_report_weekly 와 같다', () => {
+test('배포SQL③m4: 흉내 실행기의 주간보고 모양(WEEKLY_V24 = V20 + 미처리사항)과 v20, v24 조각의 칸이 정본 schema-calendar.sql 의 cal_report_weekly 와 같다', () => {
   const i = CANON_CAL.indexOf('CREATE TABLE cal_report_weekly (');
   assert.ok(i >= 0, '정본에서 cal_report_weekly 를 찾지 못했다(판정 불가)');
   const body = CANON_CAL.slice(CANON_CAL.indexOf('(', i) + 1, CANON_CAL.indexOf(') ENGINE=', i));
   const cols = body.split('\n').map((l) => /^\s*([a-z_]+)\s+([A-Z]+(?: UNSIGNED)?(?:\(\d+\))?)\s+(NOT NULL|NULL)\b/.exec(l)).filter(Boolean)
     .map((m) => `${m[1]}:${m[2].toLowerCase()}${m[3] === 'NULL' ? '?' : ''}`);
-  assert.deepStrictEqual(cols, WEEKLY_V20().cols, `정본 cal_report_weekly 의 칸(이름, 형, NULL 허용, 순서)이 흉내 실행기 WEEKLY_V20 과 다르다: ${cols}`);
+  assert.deepStrictEqual(cols, WEEKLY_V24().cols, `정본 cal_report_weekly 의 칸(이름, 형, NULL 허용, 순서)이 흉내 실행기 WEEKLY_V24 와 다르다: ${cols}`);
+  assert.deepStrictEqual(WEEKLY_V24().cols.filter((c) => !c.startsWith('notendwork:')), WEEKLY_V20().cols, 'WEEKLY_V24 가 V20 에 미처리사항 칸 하나만 더한 것이 아니다');
   const frag = readText(join(FRAG_DIR, 'v20-weekly-meeting.sql'));
   assert.ok(frag.includes("'ALTER TABLE cal_report_weekly ADD COLUMN meeting MEDIUMTEXT NULL AFTER plan, ALGORITHM=INSTANT'"),
     'v20 조각이 meeting 을 정본과 같은 형, 같은 자리(AFTER plan, INSTANT)로 더하지 않는다');
@@ -1704,8 +1708,9 @@ checks.v23Added = (sql) => {
   assert.ok(db.hasTable(EM_TABLE), '22 에서 23 으로 올렸는데 참여자 표가 없다');
   assert.deepStrictEqual(db.defs[EM_TABLE], EM_DEFS[EM_TABLE], `참여자 표 모양이 정본과 다르다: ${JSON.stringify(db.defs[EM_TABLE])}`);
   assert.deepStrictEqual(db.tables[EM_TABLE], [], '새 참여자 표에 행이 있다(옮길 데이터가 없어야 한다. 메모의 참여자 글은 옮기지 않는다)');
-  assert.deepStrictEqual(db.writes.filter((w) => w.k.startsWith('table:') || w.k.startsWith('col:')).map((w) => w.k), V23_WRITES, '22 에서 올리는데 결과 칸 셋과 참여자 표 말고 다른 표나 칸을 바꿨다');
-  assert.strictEqual(db.meta().db_structure_version, '23', '22 에서 올렸는데 구조 번호가 23 이 아니다');
+  //  끝까지 올리므로 v24 의 미처리사항 칸(그 뒤 조각의 몫)도 생긴다
+  assert.deepStrictEqual(db.writes.filter((w) => w.k.startsWith('table:') || w.k.startsWith('col:')).map((w) => w.k), [...V23_WRITES, ...V24_WRITES], '22 에서 올리는데 결과 칸 셋과 참여자 표(와 v24 의 몫) 말고 다른 표나 칸을 바꿨다');
+  assert.strictEqual(db.meta().db_structure_version, String(APP), `22 에서 올렸는데 구조 번호가 ${APP} 이 아니다`);
   const n = db.writes.length, shape = db.state();
   assert.ok(db.run(sql).ok, '22 에서 올린 뒤 다시 돌리면 끝나야 한다');
   assert.strictEqual(db.writes.length, n, `다시 돌렸는데 ${db.writes.length - n}행을 바꿨다`);
@@ -1757,4 +1762,65 @@ test('배포SQL③s3: v23 조각에 GRANT 와 DELETE 가 없고, 바꾸는 문�
 test('변이R63: v23 의 결과 칸 검증을 끄면 ③s2 가 실패한다', () => {
   const bad = mutate(realSql(), 'SET @g := IF(NOT @go OR (@m_vr = 1 AND', 'SET @g := IF(1 OR (@m_vr = 1 AND');
   assert.throws(() => checks.v23Verify(bad, '검증 끔', V23_BAD_SHAPES[0][1]), /멈추지 않았다/);
+});
+
+// ══ v24 주간보고 미처리사항(docs/WEEKLY-BLOCKS.md W9, 2026-11-25) ═══════════════════════════════
+//  23 에서 올리면 cal_report_weekly 의 meeting 뒤에 notendwork MEDIUMTEXT NULL 이 생기고(있던 행은 NULL), 구조 번호가 24 가 되며
+//  다시 돌려도 바뀌는 것이 없다. 실패 주입 뒤 재실행은 ③g(한 칸 앞에서)와 ③e(13 에서)가 본다.
+const WEEKLY_ROW23 = () => [{ user_id: 1, period_start: '2026-11-16', meeting: '- 가상 회의' }, { user_id: 2, period_start: '2026-11-16', meeting: null }];
+checks.v24Added = (sql) => {
+  const init = S.at(23);
+  init.tables.cal_report_weekly = WEEKLY_ROW23();
+  const db = open(init);
+  assert.ok(!db.weekly.cols.some((c) => c.startsWith('notendwork:')), '출발 상태(23)의 주간보고 표에 미처리사항 칸이 이미 있다(판정 불가)');
+  const r = db.run(sql);
+  assert.ok(r.ok, `23 에서 24 로 올리는 배포가 끝나지 않는다: ${JSON.stringify(r)}`);
+  assert.deepStrictEqual(db.weekly, WEEKLY_V24(), `cal_report_weekly 모양이 정본(meeting 뒤 notendwork)과 다르다: ${JSON.stringify(db.weekly)}`);
+  assert.deepStrictEqual(db.tables.cal_report_weekly.map((w) => [w.user_id, w.period_start, w.meeting, w.notendwork]),
+    [[1, '2026-11-16', '- 가상 회의', null], [2, '2026-11-16', null, null]], '있던 주간보고 행이 그대로가 아니거나 미처리사항이 NULL 로 생기지 않았다');
+  assert.deepStrictEqual(db.writes.filter((w) => w.k.startsWith('table:') || w.k.startsWith('col:')).map((w) => w.k), V24_WRITES, '23 에서 올리는데 미처리사항 칸 말고 다른 표나 칸을 바꿨다');
+  assert.strictEqual(db.meta().db_structure_version, '24', '23 에서 올렸는데 구조 번호가 24 가 아니다');
+  const n = db.writes.length, shape = db.state();
+  assert.ok(db.run(sql).ok, '23 에서 올린 뒤 다시 돌리면 끝나야 한다');
+  assert.strictEqual(db.writes.length, n, `다시 돌렸는데 ${db.writes.length - n}행을 바꿨다`);
+  assert.ok(same(db.state(), shape), '다시 돌렸는데 표나 칸이 바뀌었다');
+};
+checks.v24Verify = (sql, label, mk) => {
+  const db = open(mk());
+  const r = db.run(sql);
+  assert.ok(!r.ok && /v24 조각 검증 실패/.test(r.stop || ''), `${label}: v24 검증에서 멈추지 않았다: ${JSON.stringify(r)}`);
+  assert.strictEqual(db.meta().db_updating, '1', `${label}: v24 검증에서 멈췄는데 닫힌 상태(db_updating 1)가 아니다`);
+  assert.strictEqual(db.meta().db_structure_version, '23', `${label}: v24 검증에서 멈췄는데 구조 번호가 올라갔다`);
+  assertNoHalfOpen(db, stateOf(mk()), null, `v24 검증 멈춤(${label})`);
+};
+const nwAt = (col, end) => () => { const x = S.at(23); if(end) x.weekly.cols.push(col); else x.weekly.cols.splice(x.weekly.cols.indexOf('meeting:mediumtext?') + 1, 0, col); return x; };
+const V24_BAD_SHAPES = [
+  ['미처리사항 칸 형이 다름(TEXT)', nwAt('notendwork:text?')],
+  ['미처리사항 칸이 NULL 을 막음', nwAt('notendwork:mediumtext')],
+  ['미처리사항 칸 자리가 다름(맨 끝)', nwAt('notendwork:mediumtext?', true)],
+];
+test('배포SQL③t: 23 에서 올리면 주간보고 미처리사항 칸(meeting 뒤, MEDIUMTEXT NULL)이 생기고 있던 행은 그대로(notendwork NULL)이며 구조 번호가 24 가 되고 다시 돌려도 그대로다', () => checks.v24Added(realSql()));
+test('배포SQL③t2: v24 검증이 맞지 않으면(같은 이름의 다른 모양 칸) 닫힌 채 멈추고 구조 번호를 올리지 않는다', () => {
+  for (const [label, mk] of V24_BAD_SHAPES) checks.v24Verify(realSql(), label, mk);
+});
+test('배포SQL③t3: v24 조각은 정본과 같은 형, 자리(AFTER meeting, INSTANT)로 더하고, GRANT 와 DELETE 가 없으며, 바꾸는 문장은 @go 일 때만, UPDATE 는 끝의 구조 번호 하나(키 칸 WHERE)다', () => {
+  const frag = readText(join(FRAG_DIR, 'v24-weekly-notendwork.sql'));
+  const code = frag.split('\n').filter((l) => !/^\s*--/.test(l)).join('\n');
+  assert.ok(/^-- @migration from=23 to=24\n/.test(frag), '첫 줄이 -- @migration from=23 to=24 가 아니다');
+  assert.ok(code.includes("'ALTER TABLE cal_report_weekly ADD COLUMN notendwork MEDIUMTEXT NULL AFTER meeting, ALGORITHM=INSTANT'"), 'v24 조각이 notendwork 를 정본과 같은 형, 같은 자리(AFTER meeting, INSTANT)로 더하지 않는다');
+  assert.ok(/AND COLUMN_TYPE = 'mediumtext' AND IS_NULLABLE = 'YES'/.test(code) && /a\.COLUMN_NAME = 'meeting' AND b\.COLUMN_NAME = 'notendwork'/.test(code), 'v24 검증이 칸의 형(mediumtext, NULL 허용)과 자리(meeting 바로 뒤)를 보지 않는다');
+  assert.ok(/SET @go := \(@m_cur <=> '23'\);/.test(code) && /SET @skip := \([^;]*>= 24\);/.test(code), '자기 확인(@go 23, @skip 24 이상)이 없다');
+  assert.ok(/SET @g := IF\(NOT @go OR @m_upd <=> '1',/.test(code), '바꿀 때 닫힌 상태(db_updating 1)를 요구하지 않는다');
+  assert.ok(!/\bGRANT\b/i.test(code), 'v24 조각이 GRANT 를 한다');
+  assert.ok(!/\bDELETE\b/i.test(code), 'v24 조각에 DELETE 가 있다');
+  assert.ok(!/\bUPDATE cal_report_weekly\b/i.test(code), 'v24 조각이 있던 주간보고 행을 고친다(칸만 더해야 한다)');
+  assert.strictEqual((code.match(/^UPDATE\b/gm) || []).length, 1, 'PREPARE 밖의 UPDATE 가 구조 번호 올리기 하나가 아니다');
+  assert.ok(code.includes("UPDATE cal_schema_meta SET v = '24', updated_at = UTC_TIMESTAMP(3)\n WHERE k = 'db_structure_version' AND v = '23';"), '끝의 구조 번호 올리기 줄이 정확한 모양(키 칸 WHERE)이 아니다');
+  for (const m of code.matchAll(/SET @s := IF\(([^,]+),/g)) assert.ok(/^@go\b/.test(m[1]), `바꾸는 문장이 @go 밖에서 돈다: ${m[1]}`);
+  for (const v of code.matchAll(/@(\w+)/g)) assert.ok(/^(go|skip|g|s|m_\w+)$/.test(v[1]), `조각 규칙 밖의 변수 @${v[1]}`);
+  assert.ok(!/@r_/.test(code) && !/lock_wait_timeout/i.test(code), '조각이 감싸개 몫(@r_, lock_wait_timeout)을 쓴다');
+});
+test('변이R64: v24 의 칸 검증을 끄면 ③t2 가 실패한다', () => {
+  const bad = mutate(realSql(), 'SET @g := IF(NOT @go OR (@m_nty = 1 AND @m_npos = 1),', 'SET @g := IF(1 OR (@m_nty = 1 AND @m_npos = 1),');
+  assert.throws(() => checks.v24Verify(bad, '검증 끔', V24_BAD_SHAPES[0][1]), /멈추지 않았다/);
 });

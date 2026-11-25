@@ -263,8 +263,16 @@ namespace TaskCalendarWidget
         //   기간, 제목, 작성일, 미처리사항, 문제점, HTML 체크는 건드리지 않는다. 채울 칸이 다 있을 때만 쓰고 1, 아니면 아무것도 안 쓰고 0.
         //   회의내용은 결정 13(2026-10-29)에서 더했다. 이 앱이 DB 에 남겨(구조 20) 완료한 주를 다시 열면 그 값으로 채우기 때문이다.
         //   resultwork 가 null 이면(보고서 창의 옛 주간 전송) 예전 세 칸 JS 그대로다(회의내용 칸을 읽지도 쓰지도 않는다).
-        internal static string WeekModifyFillJs(string endwork, string content, string planwork, string? resultwork = null) =>
-            resultwork == null
+        //   notendwork(미처리사항, 구조 24)가 null 이 아니면(과제별 입력) 미처리사항 칸도 있어야 하고 같이 채운다. null 이면 아래 두 JS 그대로다.
+        internal static string WeekModifyFillJs(string endwork, string content, string planwork, string? resultwork = null, string? notendwork = null) =>
+            notendwork != null
+            ? "(function(){try{var e=document.getElementsByName('endwork')[0],c=document.getElementsByName('content')[0],p=document.getElementsByName('planwork')[0],n=document.getElementsByName('notendwork')[0]"
+              + (resultwork != null ? ",r=document.getElementsByName('resultwork')[0];" : ";")
+              + "if(!e||!c||!p||!n" + (resultwork != null ? "||!r" : "") + ")return 0;"
+              + "e.value=" + J(endwork) + ";c.value=" + J(content) + ";p.value=" + J(planwork) + ";n.value=" + J(notendwork) + ";"
+              + (resultwork != null ? "r.value=" + J(resultwork) + ";" : "")
+              + "return 1;}catch(x){return 0;}})()"
+            : resultwork == null
             ? "(function(){try{var e=document.getElementsByName('endwork')[0],c=document.getElementsByName('content')[0],p=document.getElementsByName('planwork')[0];"
               + "if(!e||!c||!p)return 0;"
               + "e.value=" + J(endwork) + ";c.value=" + J(content) + ";p.value=" + J(planwork) + ";return 1;}catch(x){return 0;}})()"
@@ -275,7 +283,7 @@ namespace TaskCalendarWidget
         // [WEEKLY-UPSERT:JS] 채우기 전 네 칸의 원래 길이(글자 수)만 JSON 으로. 내용은 돌려주지 않는다(로그에 남기지 않으려고). 칸이 없으면 -1.
         //   문의가 왔을 때 무엇을 얼마나 바꿨는지 로그로 가늠하는 용도다.
         internal const string WeekModifyOrigLenJs = "(function(){try{function L(n){var e=document.getElementsByName(n)[0];return e?String(e.value==null?'':e.value).length:-1;}"
-          + "return JSON.stringify({endwork:L('endwork'),content:L('content'),planwork:L('planwork'),resultwork:L('resultwork')});}catch(e){return null;}})()";
+          + "return JSON.stringify({endwork:L('endwork'),content:L('content'),planwork:L('planwork'),resultwork:L('resultwork'),notendwork:L('notendwork')});}catch(e){return null;}})()";
 
         // [WEEKLY-UPSERT:JS] Bmodify 안전판. 수정 화면은 칸이 빈 <form name="form"> 밖에 형제로 있어, 원래 Bmodify(document.form.submit)는
         //   빈 폼을 보낼 수 있다(기존 글을 빈 값으로 덮는다). 새 글 화면의 Bwrite 대체처럼 동적 폼으로 바꿔 끼운다.

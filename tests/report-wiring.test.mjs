@@ -311,7 +311,7 @@ test('변이③b: 일간 저장을 기다리지 않거나 결과를 고정 성�
 });
 
 test('변이④: 주간 저장을 지우거나 되읽기 성공 통지 앞으로 옮기거나 실패 검사의 return 을 빼면 배선④ 가 실패한다', () => {
-  const call = '                    _host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson);';   // 회의내용(결정 13)까지
+  const call = '                    _host.SaveWeeklyReport(req.Sdate, req.Edate, req.Subject, req.Content, req.Endwork, req.Planwork, req.Resultwork, req.HoursJson, req.Notendwork);';   // 회의내용(결정 13), 미처리사항(구조 24)까지
   const msg = '                    NetcusResult(true, WeekSavedOkMsg(matches));';
   assert.ok(netcus.includes(call) && netcus.includes(msg), '주간 저장 호출이나 성공 통지를 찾지 못했다');
   const removed = mutate(call, '                    // 지워짐', netcus);

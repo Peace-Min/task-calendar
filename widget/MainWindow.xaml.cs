@@ -950,7 +950,9 @@ namespace TaskCalendarWidget
                             //  resultwork = 회의내용(결정 13). 칸이 없으면 null(보고서 창의 옛 전송): 인트라넷의 회의내용을 빈 값으로 덮지 않는다
                             doc.RootElement.TryGetProperty("resultwork", out var rw) && rw.ValueKind == JsonValueKind.String ? (rw.GetString() ?? "") : null,
                             //  hours = 과제투입시간 구조(결정 14). 배열일 때만 넘긴다(없으면 null: 그 주의 시간 줄을 건드리지 않는다)
-                            doc.RootElement.TryGetProperty("hours", out var whEl) && whEl.ValueKind == JsonValueKind.Array ? whEl.GetRawText() : null);   // 주간보고는 임시저장('n')까지 하고 되읽어 확인한다(제출은 사용자가 인트라넷에서, 2026-11-06)
+                            doc.RootElement.TryGetProperty("hours", out var whEl) && whEl.ValueKind == JsonValueKind.Array ? whEl.GetRawText() : null,
+                            //  notendwork = 미처리사항(구조 24, docs/WEEKLY-BLOCKS.md W11). 과제별 입력만 싣는다. 칸이 없으면 null(자유 입력): 인트라넷과 DB 의 미처리사항을 건드리지 않는다
+                            doc.RootElement.TryGetProperty("notendwork", out var nwEl) && nwEl.ValueKind == JsonValueKind.String ? (nwEl.GetString() ?? "") : null);   // 주간보고는 임시저장('n')까지 하고 되읽어 확인한다(제출은 사용자가 인트라넷에서, 2026-11-06)
                         break;
                     case "netcusWeekMerge":   // 주간보고 병합(Phase2) — 기간 일간보고 content를 '읽기만' 해서 reqId로 회신
                     {
@@ -2576,7 +2578,7 @@ namespace TaskCalendarWidget
             return ok;
         }
 
-        void INetcusHost.SaveWeeklyReport(string sdate, string edate, string subject, string content, string endwork, string planwork, string? meeting, string? hoursJson)
+        void INetcusHost.SaveWeeklyReport(string sdate, string edate, string subject, string content, string endwork, string planwork, string? meeting, string? hoursJson, string? notendwork)
         {
             string? loginId = CurrentLoginId();
             var hours = hoursJson == null ? null : ParseWeeklyHoursJson(hoursJson);
@@ -2590,7 +2592,7 @@ namespace TaskCalendarWidget
                     await SaveReportRecordWithRetryAsync("weekly", sdate, db,   // 실패 시 10·30·60초 재시도(OfflineHost.cs · S10)
                         async () =>
                         {
-                            bool ok = await db.SaveWeeklyAsync(loginId, sdate, edate, subject, content, endwork, planwork, meeting, hours);
+                            bool ok = await db.SaveWeeklyAsync(loginId, sdate, edate, subject, content, endwork, planwork, meeting, hours, notendwork);
                             //  기록이 커밋된 뒤에만 알린다(결정 13): 웹은 그 주 임시 저장을 지우고 목록 상태를 완료로 바꾼다.
                             //    폼 채우기 성공 회신만 보고 지우면, 기록이 끝내 실패했을 때 글이 어디에도 남지 않는다.
                             if (ok) ReportPush("window.__reportWeeklySaved && window.__reportWeeklySaved(" + JsonSerializer.Serialize(new { periodStart = sdate }) + ")");
