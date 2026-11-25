@@ -17,7 +17,7 @@
  *         실패 회신 흉내 = 공통 안내, 성공 회신 흉내 = 처음 상태(임시 저장은 남음), 저장 알림 흉내 = 임시 저장 지움
  *    W7   창 안 목록: [‹ 목록]이 창 안의 목록(reportWeeklyList)을 보이고 [일간][주간]은 없다. [작성]은 이번 주를 그 자리에서 연다
  *    W6b  과제별 입력(docs/WEEKLY-BLOCKS.md, 2026-11-25): 설정 톱니로 과제별로 바꾸기(기억), 과제 추가와 세 칸, 미리보기의 미처리사항,
- *         가져오기 폼(출처, 기본 주, 고른 과제, 회의내용 때 꺼짐), 보내기 흉내 payload 의 notendwork(&nbsp;), 다시 열기와 나누기(awBlkFromSaved),
+ *         가져오기(W7: 기본 지난주, 없음과 꺼진 [← 전체 가져오기], 캐시에 흉내 기록을 넣고 눌러 과제마다 칸 끝에 붙기, 되돌림), 보내기 흉내 payload 의 notendwork(&nbsp;), 다시 열기와 나누기(awBlkFromSaved),
  *         자유 입력으로 돌아오면 자유 입력 글 그대로
  *    W8   닫기: 고친 글이 있어도 __winCloseRequest() = close(묻지 않는다), [닫기]면 창이 숨겨지고(0.25.1, 대상은 남는다) 키는 남는다
  *    정리 근태 창 닫기(숨김)와 숨겨 둔 창의 기록기 걷기, 두 창의 2099 주간 임시 저장 키 삭제, 탭과 [일간][주간] 기억, 입력 방식 기억 되돌리기, 잔재 0 확인
@@ -423,7 +423,7 @@ async function main() {
   ok('W6 저장 알림 흉내 = 보낸 모양 그대로인 임시 저장을 지웠다, 작성한 시각', (await storedIn(M, KEY)) === null && /^작성한 시각 /.test(await A.ev(`document.getElementById('awSent').textContent`)));
 
   /* ── W6b 과제별 입력(docs/WEEKLY-BLOCKS.md) ── */
-  head('W6b 과제별: 설정 톱니로 바꾸기, 과제 추가와 세 칸, 가져오기 폼, 보내기 흉내의 notendwork, 다시 열기와 나누기, 자유 입력으로 돌아오기');
+  head('W6b 과제별: 설정 톱니로 바꾸기, 과제 추가와 세 칸, 전체 가져오기, 보내기 흉내의 notendwork, 다시 열기와 나누기, 자유 입력으로 돌아오기');
   const free6b = await curWeek();
   const g6 = await A.J(`(function(){ const g = document.getElementById('awGear'); g.click(); const open = !document.getElementById('awGearMenu').classList.contains('hidden');
     const items = [].map.call(document.querySelectorAll('#awGearMenu [data-awform]'), function(b){ return b.textContent.replace('✓', '') + ':' + b.getAttribute('aria-checked'); });
@@ -455,15 +455,36 @@ async function main() {
     const box = function(k){ const e = document.querySelector('#awNf .nf-box[data-nf="' + k + '"]'); return e ? e.textContent : null; };
     return { todo: box('미처리사항'), prog: box('진행사항'), rows: [].map.call(document.querySelectorAll('#awPaRows [data-awpick]'), function(b){ return b.dataset.awpick + '|' + b.getAttribute('aria-pressed'); }) }; })()`);
   ok('W6b 고른 과제의 세 칸을 쓰면 미리보기 미처리사항, 진행사항이 그 과제 머리로 채워진다', r6b.todo === `[${P[0]}]\n  - 루프 미처리` && r6b.prog.includes(`[${P[0]}]\n- 루프 과제별 진행`), JSON.stringify(r6b));
-  //  가져오기 폼: 2099 라 글이 없다. 주간 보고 기본 주 = 지난주(11/30~12/5), 고른 과제 머리, 없음과 꺼진 넣기, 회의내용 때 꺼짐
-  await A.ev(`(function(){ awPTabSet('imp', false); document.querySelector('#awImp [data-awsrc="weekly"]').click(); return 1; })()`);
-  await A.waitFor(`AWE.im.cache.has('weekly:${WL}') && AWE.im.cache.get('weekly:${WL}') !== null`, 10000);
-  const i6 = await A.J(`({ wk: document.getElementById('awImWk').textContent, name: document.getElementById('awImName').textContent, none: !document.getElementById('awImNone').classList.contains('hidden'),
-    off: [].every.call(document.querySelectorAll('#awImpFoot [data-awins]'), function(b){ return b.disabled; }), todo: !document.querySelector('#awImpFoot [data-awins="todo"]').hidden })`);
-  ok('W6b 가져오기 폼: 주간 보고 기본 주는 지난주, 고른 과제 머리, 글이 없으면 없음과 꺼진 넣기(미처리사항 단추 포함)', i6.wk === '11/30~12/5' && i6.name === P[0] && i6.none && i6.off && i6.todo, JSON.stringify(i6));
-  ok('W6b 가져오기 폼이 고른 주(지난주)를 읽었다(읽기만)', (await A.J('__awLoopW.log')).some((x) => x.req === 'reportWeeklyList' && x.from === WL && x.to === WL && x.ok));
-  ok('W6b 회의내용을 고르면 넣기가 꺼진다', await A.ev(`(function(){ document.getElementById('awPaMeet').click(); const off = [].every.call(document.querySelectorAll('#awImpFoot [data-awins]'), function(b){ return b.disabled; });
-    document.querySelector('#awPaRows [data-awpick="' + CSS.escape(${JSON.stringify(P[0])}) + '"]').click(); awPTabSet('pv', false); return off; })()`));
+  //  가져오기(W7): 2099 라 지난주 기록이 없다. 기본 주 = 지난주(11/30~12/5), 없음과 꺼진 [← 전체 가져오기]. 단추는 ‹ › 와 그것 하나
+  await A.ev(`(function(){ awPTabSet('imp', false); return 1; })()`);
+  await A.waitFor(`AWE.im.cache.has('${WL}') && AWE.im.cache.get('${WL}') !== null`, 10000);
+  const i6 = await A.J(`({ wk: document.getElementById('awImWk').textContent, none: !document.getElementById('awImNone').classList.contains('hidden'),
+    nf: !document.getElementById('awImNf').classList.contains('hidden'), off: document.getElementById('awImAll').disabled,
+    btns: [].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; }),
+    gone: !document.querySelector('[data-awsrc], [data-awins], #awImpFoot, #awImWkMenu') })`);
+  ok('W6b 가져오기: 기본 주는 지난주, 보고가 없으면 없음과 꺼진 [← 전체 가져오기], 단추는 ‹ › 와 하나뿐(출처, 칸별 넣기, 주 목록 없음)', i6.wk === '11/30~12/5' && i6.none && !i6.nf && i6.off && same(i6.btns, ['‹', '›', '← 전체 가져오기']) && i6.gone, JSON.stringify(i6));
+  ok('W6b 가져오기가 고른 주(지난주)를 읽었다(읽기만)', (await A.J('__awLoopW.log')).some((x) => x.req === 'reportWeeklyList' && x.from === WL && x.to === WL && x.ok));
+  //  누르기: DB 에 쓰지 않으려고 지난주 캐시에 흉내 기록을 넣고 실제 단추를 누른다. 과제마다 칸 끝, 공통 글은 맨 앞 과제, 회의내용, 시간 그대로. 끝에 되돌린다
+  const im6 = await A.J(`(function(){
+    const P0 = ${JSON.stringify(P[0])}, snap = awBlkCopy(AWE.blk), meet = AWE.meet, cur = AWE.cur;
+    const hrs = function(){ return AWE.blk.tasks.map(function(t){ return t.name + ':' + t.hours; }).join('|'); }, h0 = hrs();
+    AWE.im.cache.set(${JSON.stringify(WL)}, { ok: true, row: awRowNorm({ periodStart: ${JSON.stringify(WL)}, subject: '', content: '', hours: [],
+      endwork: '루프 머리 없는 글\\n[' + P0 + ']\\n- 루프 가져온 진행', notendwork: '[' + P0 + ']\\n- 루프 가져온 미처리', plan: '[' + P0 + ']\\n- 루프 가져온 계획', meeting: '- 루프 가져온 회의' }) });
+    AWE.im.html = ''; awImRender();
+    const shown = !document.getElementById('awImNf').classList.contains('hidden'), on = !document.getElementById('awImAll').disabled;
+    const box = (document.querySelector('#awImNf .nf-box[data-nf="미처리사항"]') || {}).textContent;
+    document.getElementById('awImAll').click();
+    const t = AWE.blk.tasks.find(function(x){ return x.name === P0; }) || {};
+    const r = { shown: shown, on: on, box: box, prog: t.prog, todo: t.todo, plan: t.plan, first: AWE.blk.tasks[0].prog, meet: AWE.meet, sameHours: hrs() === h0,
+      msg: document.getElementById('awMsg').textContent, ed: (document.querySelector('#awPaEd textarea[data-awf="todo"]') || {}).value, cur: AWE.cur };
+    AWE.blk = snap; AWE.meet = meet; AWE.cur = cur; AWE.im.cache.delete(${JSON.stringify(WL)}); AWE.im.html = '';
+    awRender(); awOnEdit(); awMsg(''); awPTabSet('pv', false);
+    r.back = (AWE.blk.tasks.find(function(x){ return x.name === P0; }) || {}).todo;
+    return r; })()`);
+  ok('W6b 전체 가져오기: 그 주 보고를 폼으로 보이고 단추가 켜진다', im6.shown && im6.on && im6.box === `[${P[0]}]\n- 루프 가져온 미처리`, JSON.stringify(im6));
+  ok('W6b 전체 가져오기: 과제의 세 칸 끝에 붙고 공통 글은 맨 앞 과제, 회의내용은 공통 칸, 시간 그대로, 바닥 한 줄', String(im6.prog).endsWith('\n- 루프 가져온 진행') && im6.todo === '  - 루프 미처리\n- 루프 가져온 미처리'
+    && im6.plan === '- 루프 과제별 계획\n- 루프 가져온 계획' && String(im6.first).includes('루프 머리 없는 글') && String(im6.meet).endsWith('- 루프 가져온 회의') && im6.sameHours && im6.msg === '11/30~12/5 보고 넣음', JSON.stringify(im6));
+  ok('W6b 전체 가져오기 시험을 되돌렸다(보내기 시험은 넣기 전 글로)', im6.back === '  - 루프 미처리', JSON.stringify(im6.back));
   //  보내기 흉내(가로채기): notendwork 를 함께 싣는다
   if (!(await interceptOkA())) throw new Error('전송 가로채기가 제자리에 없다. 실제 전송 위험이라 누르지 않는다');
   const n6b = await A.ev('__awLoopW.cap.length');
