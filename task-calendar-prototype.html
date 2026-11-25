@@ -19952,7 +19952,7 @@ function qaBindForm(){
   const ed = $('#qaEndDate'), lb = $('#qaMemoLb'), ta = $('#qaMemo'), sd = $('#qaDate');
   const syncNote = () => { const todo = qaType === 'todo', period = todo && !!(ed && ed.value) && !!(sd && sd.value) && ed.value > sd.value;
     if(lb) lb.textContent = !todo ? '메모' : (period ? '시작일 설명 (나머지는 추가 후 날짜별로)' : '설명');
-    if(ta) ta.placeholder = !todo ? '상세 내용, 진행 상황, 참고 사항' : (period ? '시작일에 적힙니다. 다른 날짜의 설명은 추가 후 각 날짜에서 (선택)' : '서술형으로 자유롭게 (선택)'); };
+    if(ta) ta.placeholder = ''; };   // 안내 글은 두지 않는다(내가 쓴 글처럼 읽힌다, 2026-11-19 사용자). 기간 할 일의 뜻은 라벨이 말한다
   qaSyncNote = syncNote;
   if(ed){ ed.addEventListener('input', () => { syncNote(); qaSyncRange(); }); ed.addEventListener('change', () => { syncNote(); qaSyncRange(); }); }
   if(sd){

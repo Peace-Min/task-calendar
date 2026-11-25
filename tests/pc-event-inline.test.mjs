@@ -195,6 +195,8 @@ const W0 = {
       assert.ok(!/placeholder=/.test(m[0]), `#${id} 에 안내 글(placeholder)이 있다`);
     }
     assert.ok(!/메모 없음/.test(app), '"메모 없음" 글이 남아 있다');
+    //  2026-11-25: 마크업만 보면 놓친다. 창을 열 때 스크립트(syncNote)가 #qaMemo 에 안내 글을 다시 넣고 있었다
+    assert.ok(!/\.placeholder\s*=\s*!todo/.test(app) && !/상세 내용, 진행 상황, 참고 사항/.test(app), '스크립트가 #qaMemo 에 안내 글을 다시 넣는다');
     const det = extractFunction(app, 'pcDeTextSec') + extractFunction(app, 'pcDePeopleSec');
     assert.ok(!/placeholder/.test(det), '상세 창 칸에 안내 글이 있다');
     assert.ok(/<textarea id="pcfResult" rows="2" maxlength="2000"><\/textarea>/.test(app), '수정 창에 결과 칸(2,000자)이 없다');
