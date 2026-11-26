@@ -31,7 +31,10 @@ function checkStatic(src) {
   assert.ok(!/id="asLeft"|id="asBand"|data-atsplit="s"|as-split/.test(view), '왼쪽 패널, 끌개, 문서 설정 띠가 남았다(v2 결정 1, 3)');
   //  결정 14: 윗줄에 날짜 상자, 결과 형태, 주 단추, [서식]이 없다
   const top = /<div class="as-top" id="asTop">[\s\S]*?\n      <\/div>/.exec(view);
-  assert.ok(top && !/<input|id="asOut"|id="rptmSave"|id="btnRptCopy"|id="asFmtBtn"/.test(top[0]) && top[0].includes('id="asActBtn"'), '윗줄이 불러오기만(실적 글자 단추, 출처, 읽어 오기)이 아니다');
+  //  F13(2026-11-26): 실적 글자 단추는 상단바 이동 줄의 기간 자리(#navPer)로 옮겼다(예전 기대: 윗줄에 asActBtn)
+  assert.ok(top && !/<input|id="asOut"|id="rptmSave"|id="btnRptCopy"|id="asFmtBtn"|id="asActBtn"/.test(top[0]) && top[0].includes('id="asLoad"'), '윗줄이 불러오기만(출처, 읽어 오기)이 아니다');
+  const navPer = src.slice(src.indexOf('<span class="nav-per" id="navPer">'), src.indexOf('<div class="seg seg-auto at-kind" id="atKindTop"'));
+  assert.ok(navPer.length > 0 && navPer.includes('id="asActBtn" data-aspk="act"') && src.indexOf('<div class="nav">') < src.indexOf('id="navPer"'), '실적 글자 단추가 상단바 기간 자리에 없다');
   //  결정 15, 16, 19: 둘째 줄, 계획 기본값 단추, 이름 줄이 없다. 머리 줄에 보고서 양식 이름(2026-11-10 사용자 추가 요청)
   assert.ok(!/id="asDocBar"|id="rptmPlanDef"|id="rptmName"/.test(src) && !/rptmPlanDef|rptmName/.test(rptMCode(src)), '둘째 줄, 계획 기본값 단추, 이름 줄이 남았다');
   assert.ok(/<span class="rptm-lb">보고서 양식<\/span>\s*<div class="seg seg-auto" id="rptmTpl"/.test(view), '양식 세그 앞에 보고서 양식 이름이 없다');
@@ -39,7 +42,8 @@ function checkStatic(src) {
   const tpl = /<div class="seg seg-auto" id="rptmTpl"[\s\S]*?<\/div>/.exec(view);
   assert.ok(tpl && [...tpl[0].matchAll(/data-tpl="(\w+)"/g)].map((m) => m[1]).join() === 'sw,hw' && /class="seg-b active" data-tpl="sw"/.test(tpl[0]), '양식 세그가 [SW | HW](처음 SW)가 아니다');
   //  결정 16: 띄움 칸 하나, role=dialog 아님(× 없는 내림 칸)
-  assert.ok(/<div class="as-pop hidden" id="asPop">/.test(view) && (view.match(/data-aspk="/g) || []).length === 3, '띄움 칸 하나를 세 단추(실적, 작성, 계획)가 쓰지 않는다(서식은 v6 결정 22 로 없앴다)');
+  //  F13: 띄움 칸은 월간 화면 밖(근태 탭 화면 바로 아래)이고, 상단바 기간 자리의 두 단추(실적, 주간 목록 기간)도 같은 칸을 연다
+  assert.ok(/<div class="as-pop hidden" id="asPop">/.test(src) && (view.match(/data-aspk="/g) || []).length === 2 && (navPer.match(/data-aspk="/g) || []).length === 2 && (src.match(/ data-aspk="\w+"/g) || []).length === 4, '띄움 칸 하나를 네 단추(실적, 작성, 계획, 주간 기간)가 쓰지 않는다(서식은 v6 결정 22 로 없앴다)');
   //  v6 결정 22: 과제별 글 탭, [서식], 복사, 글꼴, 글 미리 보기가 없다
   assert.ok(!/id="(asOut|asFmtBtn|asFmt|btnRptCopy|rptFontRow|rptFontFamily|rptFontSize|asText|rptOut)"|data-aso=|data-pk="fmt"/.test(view), '과제별 글 탭, 서식, 복사, 글꼴이 남았다(v6 결정 22)');
   //  v6 결정 23: 머리 줄 순서 = 보고서 양식, 주간보고 제목 넣기, 작성, 계획, DOCX 저장
@@ -216,9 +220,11 @@ if (!JSDOM) {
     try {
       const pop = M.$('#asPop');
       const openK = () => (M.shown('#asPop') ? [...pop.querySelectorAll('[data-pk]')].filter((e) => !e.classList.contains('hidden')).map((e) => e.dataset.pk) : []);
-      const exp = () => [...M.d.querySelectorAll('#atSum [data-aspk]')].filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.dataset.aspk);
+      const exp = () => [...M.d.querySelectorAll('[data-aspk]')].filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.dataset.aspk);
       assert.deepStrictEqual(openK(), [], '처음부터 열려 있다');
-      assert.ok(pop.closest('#atSum') && pop.parentElement !== M.d.body && pop.getAttribute('role') !== 'dialog', '띄움 칸이 취합 화면 밖에 있거나 role=dialog 다');
+      //  F13(2026-11-26): 칸은 근태 탭 화면(#atView) 바로 아래(월간 화면 밖, 주간 목록도 같이 쓴다), 실적 단추는 상단바 이동 줄의 기간 자리
+      assert.ok(pop.parentElement === M.$('#atView') && !pop.closest('#atSum') && pop.getAttribute('role') !== 'dialog', '띄움 칸이 근태 탭 화면 바로 아래가 아니거나 role=dialog 다');
+      assert.ok(M.$('#asActBtn').closest('.nav') && M.shown('#asActBtn') && !M.shown('#awPerBtn') && M.d.body.classList.contains('at-nodate'), '월간인데 실적 단추가 상단바에 보이지 않거나 주간 기간 단추가 보인다');
       for (const [btn, k, ids] of [['#asActBtn', 'act', ['rptFrom', 'rptTo']], ['#asDateBtn', 'date', ['rptmDate']], ['#asPlanBtn', 'plan', ['rptmPFrom', 'rptmPTo']]]) {
         M.$(btn).click();
         assert.deepStrictEqual([openK(), exp()], [[k], [k]], btn + ' 가 자기 칸 하나를 열지 않는다');

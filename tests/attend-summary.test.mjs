@@ -43,9 +43,11 @@ function checkStatic(src) {
   //  윗줄(결정 14) = 실적 글자 단추, 출처, 읽어 오기, 읽은 결과. 날짜 상자, 결과 형태, 주 단추, [서식]은 없다
   const top = /<div class="as-top" id="asTop">[\s\S]*?\n      <\/div>/.exec(view);
   assert.ok(top, '윗줄(#asTop)이 없다');
-  assert.deepStrictEqual([...top[0].matchAll(/ id="(\w+)"/g)].map((m) => m[1]), ['asTop', 'asActBtn', 'asActTxt', 'rptSrcSeg', 'asLoad', 'rptmSrcMsg'], '윗줄이 실적 글자 단추, 출처, 읽어 오기, 읽은 결과가 아니다');
+  //  F13(2026-11-26): 실적 글자 단추는 상단바 이동 줄의 기간 자리(#navPer)로 옮겼다. 예전 기대: 윗줄 맨 앞 asActBtn, asActTxt
+  assert.deepStrictEqual([...top[0].matchAll(/ id="(\w+)"/g)].map((m) => m[1]), ['asTop', 'rptSrcSeg', 'asLoad', 'rptmSrcMsg'], '윗줄이 출처, 읽어 오기, 읽은 결과가 아니다');
   assert.ok(!/<input/.test(top[0]), '윗줄에 날짜 상자가 있다(결정 16)');
-  assert.ok(/<button type="button" class="as-dt" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적<\/span><b id="asActTxt"><\/b><span class="car">▾<\/span><\/button>/.test(top[0]), '실적이 글자 단추(짧은 이름, 값, ▾)가 아니다');
+  const navPer = /<span class="nav-per" id="navPer">[\s\S]*?<\/span>\n/.exec(src.slice(src.indexOf('<div class="nav">')));
+  assert.ok(navPer && /<button type="button" class="as-dt hidden" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적<\/span><b id="asActTxt"><\/b><span class="car">▾<\/span><\/button>/.test(navPer[0]), '실적이 상단바 기간 자리의 글자 단추(짧은 이름, 값, ▾)가 아니다');
   assert.ok(/<button type="button" class="btn primary" id="asLoad">/.test(view), '읽기 전 읽어 오기가 강조 단추가 아니다(결정 18)');
   //  결과 칸(결정 15, v6 결정 22, 23): 머리 줄(보고서 양식 [SW|HW], 주간보고 제목 넣기, 작성, 계획, 오른쪽 끝 DOCX 저장, 폴더 열기)과 문서 미리 보기만.
   //  예전 기대(v4): 맨 위 탭(과제별 글 | 월간 보고 문서), 머리 줄의 [서식], 오른쪽 끝 복사, 글 미리 보기(#asText). v6 결정 22 로 없앴다.
@@ -65,8 +67,10 @@ function checkStatic(src) {
   const pop = view.slice(view.indexOf('<div class="as-pop hidden" id="asPop">'), view.indexOf('<div class="at-ed hidden" id="atEd"'));
   assert.ok(pop.length > 100 && !/role="dialog"/.test(pop.slice(0, pop.indexOf('>'))), '띄움 칸이 없거나 role=dialog 다');
   //  2026-11-10 시안 A: 같은 칸의 넷째 모드가 그림 칸 메뉴(img)다(새 팝업을 만들지 않는다)
-  assert.deepStrictEqual([...pop.matchAll(/data-pk="(\w+)"/g)].map((m) => m[1]), ['act', 'date', 'plan', 'img'], '띄움 칸 안이 실적, 작성, 계획, 그림 메뉴가 아니다');
-  assert.deepStrictEqual([...pop.matchAll(/<input type="date" id="(\w+)"/g)].map((m) => m[1]), ['rptFrom', 'rptTo', 'rptmDate', 'rptmPFrom', 'rptmPTo'], '날짜 칸이 띄움 칸에 없다');
+  //  F13(2026-11-26): 다섯째 칸이 주간 목록 기간(awp)이다(같은 부품). 띄움 칸은 월간 화면(#atSum) 밖(근태 탭 화면 바로 아래)이라 주간 목록에서도 보인다
+  assert.deepStrictEqual([...pop.matchAll(/data-pk="(\w+)"/g)].map((m) => m[1]), ['act', 'date', 'plan', 'img', 'awp'], '띄움 칸 안이 실적, 작성, 계획, 그림 메뉴, 주간 기간이 아니다');
+  assert.deepStrictEqual([...pop.matchAll(/<input type="date" id="(\w+)"/g)].map((m) => m[1]), ['rptFrom', 'rptTo', 'rptmDate', 'rptmPFrom', 'rptmPTo', 'awpFrom', 'awpTo'], '날짜 칸이 띄움 칸에 없다');
+  assert.ok(/\n {4}<\/div>\n {4}<!-- 글자 단추 \+ 띄움 칸[^\n]*\n(?: {9}[^\n]*\n)*? {4}<div class="as-pop hidden" id="asPop">/.test(view), '띄움 칸이 월간 화면(#atSum) 밖에 있지 않다(주간 목록에서 안 보인다)');
   //  두 칸(결정 21): 왼쪽 상자(과제, 기타, 미식별)와 결과 칸
   const main = view.slice(view.indexOf('<div class="as-main" id="asRight">'), view.indexOf('<div class="as-pop hidden"'));
   assert.ok(main.indexOf('id="asBoxes"') >= 0 && main.indexOf('id="asBoxes"') < main.indexOf('id="asOutCard"') && main.indexOf('id="rptmPick"') < main.indexOf('id="rptmEtc"') && main.indexOf('id="rptmEtc"') < main.indexOf('id="rptmUnid"') && main.indexOf('id="rptmPv"') > main.indexOf('id="asOutCard"'), '상자(과제, 기타, 미식별)와 결과 칸(미리 보기) 순서가 아니다');
@@ -115,6 +119,8 @@ test('(M) 변이: 지운 것을 되살리면 정적 계약이 잡는다', () => 
     ['읽기 전 저장을 강조', (s) => mutate(s, '<button type="button" class="btn" id="rptmSave" disabled>', '<button type="button" class="btn primary" id="rptmSave" disabled>')],
     ['계획 기본값 단추 되살림', (s) => mutate(s, '<input type="date" id="rptmPTo" aria-label="계획 기간 종료일">', '<input type="date" id="rptmPTo" aria-label="계획 기간 종료일"><button type="button" class="btn" id="rptmPlanDef">↺</button>')],
     ['보고서 양식 이름 빠짐', (s) => mutate(s, '<span class="rptm-lb">보고서 양식</span>\n', '')],
+    ['실적 단추를 윗줄로 되돌림', (s) => mutate(mutate(s, '<button type="button" class="as-dt hidden" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적</span><b id="asActTxt"></b><span class="car">▾</span></button>\n', ''), '      <div class="as-top" id="asTop">\n', '      <div class="as-top" id="asTop">\n        <button type="button" class="as-dt" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적</span><b id="asActTxt"></b><span class="car">▾</span></button>\n')],
+    ['띄움 칸을 월간 화면 안으로', (s) => s.replace(/\n    <\/div>\n(    <!-- 글자 단추 \+ 띄움 칸[\s\S]*?\n    <\/div>\n)(    <div class="at-ed hidden")/, (m, a, b) => '\n' + a.replace(/\n {4}<div class="as-pop/, '\n  <div class="as-pop') + '    </div>\n' + b)],
     ['띄움 칸을 dialog 로', (s) => mutate(s, '<div class="as-pop hidden" id="asPop">', '<div class="as-pop hidden" id="asPop" role="dialog">')],
     ['끌개 되살림', (s) => mutate(s, '<div class="as-main" id="asRight">', '<div class="at-split as-split" data-atsplit="s"></div><div class="as-main" id="asRight">')],
     ['왼쪽 패널 되살림', (s) => mutate(s, '<div class="as-main" id="asRight">', '<div class="as-left" id="asLeft"></div><div class="as-main" id="asRight">')],
@@ -357,7 +363,8 @@ if (!JSDOM) {
     //  최근 3개월: 약 13주
     const n3 = X.d.querySelectorAll('#awRows .aw-row').length;
     assert.ok(n3 >= 12 && n3 <= 15, '최근 3개월 줄 수: ' + n3);
-    const sel = X.$('#awfKind'); sel.value = 'all'; sel.dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick(100);
+    //  F13(2026-11-26): 기간은 상단바 기간 단추(#awPerBtn)가 여는 띄움 칸(#asPop 의 awp 칸). 예전 기대: 선택 상자 #awfKind 와 날짜 칸 #awfFrom, #awfTo
+    X.$('#awPerBtn').click(); X.$('#asPop [data-awp="all"]').click(); await tick(100);
     assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 20, '한 쪽 20건');
     assert.ok(X.$('#awPager'), '쪽 이동이 없다');
     assert.strictEqual(X.$('#awCnt').textContent, '25건');
@@ -371,8 +378,9 @@ if (!JSDOM) {
     assert.strictEqual(X.$('#awCnt').textContent, '0건');
     //  직접 지정: 호스트 상한(400일)을 넘는 범위는 나눠 읽는다
     q.value = ''; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
-    sel.value = 'custom'; sel.dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick(50);
-    X.$('#awfFrom').value = X.ev(`addDays('${today}', -900)`); X.$('#awfFrom').dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick(100);
+    X.$('#awPerBtn').click(); await tick(50);
+    X.$('#awpFrom').value = X.ev(`addDays('${today}', -900)`); X.$('#awpFrom').dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick(100);
+    assert.strictEqual(X.ev('AWF.kind'), 'custom', '날짜 칸을 바꿨는데 직접 지정이 아니다');
     const calls = X.ev("__calls.filter(c => c[0] === 'reportWeeklyList').slice(-3).map(c => c[1])");
     assert.ok(calls.length >= 3 && calls.every((c) => (new Date(c.to) - new Date(c.from)) / 86400000 <= 400), '400일 안으로 나눠 읽지 않았다');
     X.w.close();

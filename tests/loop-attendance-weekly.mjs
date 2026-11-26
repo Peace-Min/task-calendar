@@ -540,7 +540,7 @@ async function main() {
     awRender(); awOnEdit(); awMsg(''); awPTabSet('pv', false);
     r.back = { src: AWE.im.src, mon: AWE.im.mon, mem: localStorage.getItem('tc_awImSrc:' + awWho()), task: (AWE.blk.tasks.find(function(x){ return x.name === P0; }) || {}).prog };
     return r; })()`);
-  ok('W6d 일간 보고 폼: 제목 <주 제목> 일간 보고 n일, 메모 맨 앞과 과제 글(같은 줄은 한 번), 시간 합계, 단추 켜짐', d6.subj === d6.want && d6.prog === `루프 메모\n[${P[0]}]\n- 루프 일간 줄` && d6.hours === `[${P[0]}] : 5\n-----\n합계 : 5` && d6.on, JSON.stringify(d6));
+  ok('W6d 일간 보고 폼: 제목 <주 제목> 일간 보고 n일, 메모 맨 앞과 과제 글(같은 줄은 한 번), 시간 합계, 단추 켜짐', d6.subj === d6.want && d6.prog === `루프 메모\n\n[${P[0]}]\n- 루프 일간 줄` && d6.hours === `[${P[0]}] : 5\n-----\n합계 : 5` && d6.on, JSON.stringify(d6));
   ok('W6d 일간 보고 넣기(과제별): 과제 진행사항 끝에 붙고 메모는 맨 앞 과제, 시간과 회의내용 그대로, 바닥 한 줄', String(d6.task).endsWith('\n- 루프 일간 줄') && String(d6.first).includes('루프 메모') && d6.sameHours && d6.meet && d6.msg === '11/30~12/5 일간 보고 넣음', JSON.stringify(d6));
   ok('W6d 일간 보고 시험을 되돌렸다(주간 보고, 지난주, 넣기 전 글)', d6.back.src === 'weekly' && d6.back.mon === WL && d6.back.mem === 'weekly' && !String(d6.back.task).includes('루프 일간 줄'), JSON.stringify(d6.back));
   //  보내기 흉내(가로채기): notendwork 를 함께 싣는다

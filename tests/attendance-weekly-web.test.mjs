@@ -533,8 +533,9 @@ if (!JSDOM) {
       const calls = X.evJSON('__calls');
       //  처음은 최근 3개월(보고 대상 기간이 겹치는 주를 찾으려고 시작 쪽을 한 주 더 읽는다). 이 시험의 고정 날짜(2026-10)는 시간이 가면 3개월 밖이 되므로 직접 지정으로 바꿔 읽는다.
       assert.deepStrictEqual(calls[0], ['reportWeeklyList', { from: X.ev(`addDays(awfM3(todayYmd()), -7)`), to: X.ev('todayYmd()') }], '처음 목록 기간이 최근 3개월이 아니다');
-      input(X, '#awfKind', 'custom');
-      for (const [id, v] of [['#awfFrom', '2026-10-01'], ['#awfTo', '2026-12-31']]) { X.$(id).value = v; X.$(id).dispatchEvent(new X.w.Event('change', { bubbles: true })); }
+      //  F13(2026-11-26): 기간은 상단바 기간 단추(#awPerBtn)가 여는 띄움 칸의 직접 날짜 칸(예전 기대: 선택 상자 #awfKind 직접 지정과 #awfFrom, #awfTo)
+      X.$('#awPerBtn').click();
+      for (const [id, v] of [['#awpFrom', '2026-10-01'], ['#awpTo', '2026-12-31']]) { X.$(id).value = v; X.$(id).dispatchEvent(new X.w.Event('change', { bubbles: true })); }
       await tick();
       assert.deepStrictEqual(X.evJSON('__calls').filter((c) => c[0] === 'reportWeeklyList').pop(), ['reportWeeklyList', { from: '2026-09-24', to: '2026-12-31' }], '직접 지정한 기간으로 읽지 않았다');
       const rows = X.evJSON("[].map.call(document.querySelectorAll('#awList .aw-row'), function(r){ return [].map.call(r.querySelectorAll('[role=cell]'), function(c){ return c.textContent; }); })");

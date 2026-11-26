@@ -43,7 +43,8 @@ const DATE_IDS = ['rptmDate', 'rptmPFrom', 'rptmPTo'];
 //  취합 화면 공용 윗줄(기간, 출처)과 띄움 칸의 실적 칸은 월간 전용이 아니라서 뺀다(서식 칸은 v6 결정 22 로 없앴다). 머리 줄의 주간보고 제목 넣기 체크(v6 결정 23)는 든다.
 const paneHtml = (src) => {
   const a = src.indexOf('<div class="as-main" id="asRight">'), b = src.indexOf('id="rptmSheet"></div>', a);
-  const c = src.indexOf('<span class="as-pk hidden" data-pk="date">', b), d = src.indexOf('<div class="at-ed hidden" id="atEd"', c);
+  //  띄움 칸의 끝은 주간 목록 기간 칸(F13, 2026-11-26, 같은 공용 칸의 월간 밖 칸)까지. 예전 끝: #atEd 앞
+  const c = src.indexOf('<span class="as-pk hidden" data-pk="date">', b), d = src.indexOf('<div class="as-pk as-menu as-awp hidden" data-pk="awp">', c);
   assert.ok(a > 0 && b > a && c > b && d > c, '월간 문서 영역(#asRight, 띄움 칸 날짜) 마크업을 찾지 못했다');
   return src.slice(a, b) + src.slice(c, d);
 };
@@ -1082,7 +1083,9 @@ if (!JSDOM) {
       //  예전(2026-11-03) 기대: 왼쪽 칸 #asLeft, 끌개 [data-atsplit="s"], 오른쪽 띠 #asBand. 시안 v2 결정 1 로 없앴다
       assert.ok(!$id(W, 'asLeft') && !$id(W, 'asBand') && !W.doc.querySelector('#atSum .at-split, #atSum [data-atsplit]'), '왼쪽 패널, 끌개, 문서 설정 띠가 남았다');
       const top = $id(W, 'asTop'), head = $id(W, 'asHead'), main = $id(W, 'asRight'), pop = $id(W, 'asPop');
-      for (const id of ['asActBtn', 'rptSrcSeg', 'asLoad', 'rptmSrcMsg']) assert.ok(top.contains($id(W, id)), '윗줄에 없다: ' + id);
+      for (const id of ['rptSrcSeg', 'asLoad', 'rptmSrcMsg']) assert.ok(top.contains($id(W, id)), '윗줄에 없다: ' + id);
+      //  F13(2026-11-26): 실적 글자 단추는 상단바 이동 줄의 기간 자리(#navPer)로 옮겼다(예전 기대: 윗줄)
+      assert.ok(!top.contains($id(W, 'asActBtn')) && $id(W, 'navPer').contains($id(W, 'asActBtn')), '실적 단추가 상단바 기간 자리에 없다');
       for (const id of ['rptmSave', 'rptmOpenDir']) assert.ok(!top.contains($id(W, id)) && $id(W, 'asOutCard').contains($id(W, id)), '윗줄에서 빼 결과 칸에 두어야 한다: ' + id);
       //  머리 줄 순서(v6 결정 23): 보고서 양식, 주간보고 제목 넣기, 작성, 계획, DOCX 저장. 탭(#asOut), [서식], 복사, 글꼴은 없다(결정 22)
       const order = ['rptmTpl', 'rptmWeekHead', 'asDateBtn', 'asPlanBtn', 'rptmSave'].map((id) => $id(W, id));
