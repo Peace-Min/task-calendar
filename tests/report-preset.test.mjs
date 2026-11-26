@@ -34,8 +34,8 @@ test('(S) [프리셋] 단추는 waToolsHtml 한 벌로 일간, 주간 머리 줄
 test('(S) 근태 창 허용 목록은 그대로이고 작성 보조가 body 에 다는 띄움 창은 #waPop 하나다', () => {
   const m = /html\[data-attendwin\] body > ((?::not\(#[\w-]+\))+)\s*\{\s*display:\s*none !important/.exec(app);
   assert.ok(m, '근태 창 허용 목록 규칙을 찾지 못했다');
-  //  #asPop: 주간 목록 기간 띄움 칸(F13, 2026-11-26)이 근태 창에서도 body 바로 아래에 뜬다
-  assert.strictEqual(m[1], ':not(#atEd):not(#awEd):not(#awList):not(#asPop):not(#confirmModal):not(#toastWrap):not(#vgGate):not(#waPop)', '근태 창 허용 목록이 바뀌었다');
+  //  F13 에 더한 #asPop 은 F14(2026-11-26)에 뺐다(주간 목록 보기 팝업은 #awList 안의 보기 묶음에 달린다)
+  assert.strictEqual(m[1], ':not(#atEd):not(#awEd):not(#awList):not(#confirmModal):not(#toastWrap):not(#vgGate):not(#waPop)', '근태 창 허용 목록이 바뀌었다');
   const ws = app.slice(app.indexOf("const WA_KEY_PREFIX = 'tc_attOutline:';"), app.indexOf('/* ===== 작성 보조 끝 ===== */'));
   assert.strictEqual((ws.match(/document\.body\.appendChild/g) || []).length, 1, '작성 보조가 body 에 띄움 창을 하나 넘게 단다');
   assert.ok(fnBody('wpPopHtml').includes("popHeadHtml('프리셋')"), '프리셋 모드에 공용 머리줄(× 포함)이 없다');

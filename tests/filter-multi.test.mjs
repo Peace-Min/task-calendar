@@ -50,7 +50,9 @@ test('정적②: 필터 묶음은 날짜 줄 안(월간 주간 단추 바로 뒤
 });
 
 test('정적③: 보기 단추는 aria-haspopup="dialog", 과제 목록은 aria-multiselectable, 한글 조합 중 키는 건너뛴다', () => {
-  const rf = extractFunction(app, 'renderFilterbar');
+  //  F14(2026-11-26): 단추 마크업은 공용 부품(fbBtnEnsure, 근태 주간 목록 보기와 같이 쓴다)
+  assert.ok(extractFunction(app, 'renderFilterbar').includes("fbBtnEnsure(bar, 'fbBtn')"), '개인 보기 단추가 공용 단추 부품을 쓰지 않는다');
+  const rf = extractFunction(app, 'fbBtnEnsure');
   assert.ok(/class="fb-btn"[^`]*aria-haspopup="dialog"/.test(rf), '보기 단추에 aria-haspopup="dialog" 가 없다');
   //  2026-11-05(docs/PC-WATCH-2.md §4): 목록 부분은 공용 고르기 목록(fbListMarkup)이다. 보기 팝업은 그 함수로 과제 목록을 그린다(관심 과제 [참여자]와 같은 함수)
   const op = extractFunction(app, 'filterPopOpen');

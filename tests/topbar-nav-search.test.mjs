@@ -5,8 +5,9 @@
 //     ① 상단바 이동 줄(.nav)은 하나이고 과제 탭에서도 보인다. 과제 탭 숨김 규칙에 .topbar .nav, #btnSearch, ⋯ 접기의 검색과 보고서 자리가 없다.
 //        개인 보기 단추(#filterbar)는 자리를 남기고 감춘다(visibility). 다른 사람 일정(#btnPeerPick)은 탭과 무관한 기능이라 과제 탭에서도 보인다.
 //        근태 탭(2026-11-26): 같은 이동 줄이 보이고 [월간 | 주간] 자리에 [일간 | 주간 | 월간](#atKindTop), 날짜 이동이 없는 화면은 이동 단추와 제목을 자리를 남기고 감춘다.
-//        F13(2026-11-26): 그 숨은 자리 위에 그 화면의 기간 단추(#navPer: 월간 실적 #asActBtn, 주간 목록 기간 #awPerBtn). 흐름 밖(absolute)이라 보기 단추 자리와 줄 높이가 그대로다.
-//        주간 목록의 선택 상자와 날짜 칸 둘(#awfKind, #awfFrom, #awfTo)은 없고 기간은 공용 띄움 칸(#asPop 의 awp 칸)이다.
+//        F13(2026-11-26): 그 숨은 자리 위에 그 화면의 단추(#navPer: 월간 실적 #asActBtn). 흐름 밖(absolute)이라 보기 단추 자리와 줄 높이가 그대로다.
+//        F14(2026-11-26): 주간 목록은 그 자리에 개인 보기와 같은 ⚲ 보기 단추(#awFb, fbBtnEnsure)와 팝업(목록에 보일 것, fbPopAt). #asPop 의 awp 칸은 없다.
+//        F15(2026-11-26): 근태 탭에서도 검색(#btnSearch, ⋯ 의 검색)이 보이고 검색 창은 근태 모드(atsOpen, 호스트 기존 읽기 둘을 나눠 읽기)다.
 //     ② 과제 화면 안에는 이동 줄(.pc-bar2, data-act prev, next, today, view)이 없다. 머리 줄 하나에 메모 첫 줄, 확인 시각, 새로고침, 최근 변경, 일정 등록 순서.
 //     ③ 디스패치는 한 곳이다: 단추와 단축키는 navPrev, navNext, navToday, navSetView, navKey 를 거치고, 그 함수들이 탭을 보고 가른다.
 //     ④ 호스트 명령 projectCalendarSearch: 명령 목록(호스트, 웹, 메인 창 스위치)에 있고, 따로 뜬 창 허용 목록(열람, 관리, 근태)에는 없다.
@@ -17,6 +18,8 @@
 //     ① 과제 탭: 같은 상단바 DOM, 단추와 키가 과제 달력으로, 제목과 눌림은 지금 탭 상태, 탭을 오가도 섞이지 않는다, 연월 바로 이동.
 //     ② 검색 과제 모드: 제목, 탭 줄 숨김, 고르기 칸(기본값과 목록), 요청(projectUids, q), 결과 그리기(묶음, 강조, 반복 회차, 상한),
 //        옛 회신 버림, 실패 안내, 결과 누름 이동과 상세 창, 브라우저, 목록 못 읽음, 과제 0개 안내, 개인 모드로 되돌림.
+//     ③ 주간 목록 보기(F14): 들어올 때마다 전체, 팝업 구성, 고르기와 직접 날짜로 거르고 단추 글자, 처음대로, Esc, 바깥, 화면 바꾸면 닫힘.
+//     ④ 근태 보고 검색(F15): 일간 메모, 줄, 옛 글과 주간 칸에서 찾기, 최근 것부터, 누르면 그 보고, 브라우저는 결과 없음.
 //   (M) 변이: 위 검사가 실제로 무는지 원본을 고쳐 본다.
 import { test, skip, assert, loadAppSource, extractFunction, readText, extractCsMember, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
@@ -49,8 +52,9 @@ const S = {
     assert.ok(/body\.pc-on #filterbar\.fb-grp\{visibility:hidden\}/.test(css), '과제 탭에서 개인 보기 단추를 자리를 남기고 감추지 않는다');
     assert.ok(!/body\.pc-on (?:#btnPeerPick|\.mm-fold-pk)\b/.test(css), '과제 탭에서 다른 사람 일정(단추나 ⋯ 접기 항목)을 숨긴다(탭과 무관한 기능이라 두 탭 상단바가 같아야 한다)');
     assert.ok(!/body\.pc-on #(?:filterbar|btnPeerPick)[^{]*\{[^}]*display:none/.test(css), '과제 탭에서 #filterbar 나 #btnPeerPick 을 display:none 으로 뺀다(두 탭의 상단바 자리가 달라진다)');
-    //  근태 탭(2026-11-26 사용자): 상단바 이동 줄을 같이 쓴다. 검색과 다른 사람 일정은 지금처럼 숨긴다
-    assert.ok(/body\.at-on #btnSearch,body\.at-on #btnPeerPick,\nbody\.at-on \.mm-fold-rp,body\.at-on \.mm-fold-pk,body\.at-on #btnSearchFold\{display:none !important\}/.test(css), '근태 탭 상단바 숨김 규칙(검색, 다른 사람 일정)이 바뀌었다');
+    //  근태 탭(2026-11-26 사용자): 상단바 이동 줄을 같이 쓴다. 다른 사람 일정은 지금처럼 숨기고 검색은 보인다(F15, 근태 보고 검색)
+    assert.ok(/body\.at-on #btnPeerPick,\nbody\.at-on \.mm-fold-rp,body\.at-on \.mm-fold-pk\{display:none !important\}/.test(css), '근태 탭 상단바 숨김 규칙(다른 사람 일정)이 바뀌었다');
+    assert.ok(!/body\.at-on #btnSearch(?:Fold)?\b/.test(css), '근태 탭에서 검색(단추나 ⋯ 접기 항목)을 숨긴다(F15)');
     assert.ok(!/body\.at-on \.topbar \.nav\b/.test(css), '근태 탭에서 상단바 이동 줄(.topbar .nav)을 숨긴다');
     assert.ok(/body\.at-on #calViewSeg,body:not\(\.at-on\) #atKindTop,body:not\(\.at-on\) #atMonSum\{display:none !important\}/.test(css), '근태 탭에서 [월간 | 주간] 대신 [일간 | 주간 | 월간]을 보이는 규칙이 없다');
     assert.ok(/body\.at-on #filterbar\.fb-grp\{visibility:hidden\}/.test(css), '근태 탭에서 개인 보기 단추를 자리를 남기고 감추지 않는다');
@@ -63,15 +67,23 @@ const S = {
     const nav = src.slice(src.indexOf('<div class="nav">'), src.indexOf('id="filterbar"'));
     const pos = ['id="btnTitle"', 'id="navPer"', 'id="atKindTop"'].map((k) => nav.indexOf(k));
     assert.ok(pos.every((x, i) => x > 0 && (!i || x > pos[i - 1])), '기간 단추 자리가 상단바 이동 줄의 제목 뒤, 보기 단추 앞에 없다');
-    const per = nav.slice(nav.indexOf('id="navPer"'), nav.indexOf('</span>\n', nav.indexOf('id="awPerBtn"')));
-    for (const [id, k, lb] of [['asActBtn', 'act', '실적'], ['awPerBtn', 'awp', '기간']]) {
-      assert.ok(new RegExp('<button type="button" class="as-dt hidden" id="' + id + '" data-aspk="' + k + '" aria-expanded="false" aria-controls="asPop"><span class="k">' + lb + '</span>').test(per), '#' + id + ' 가 기간 자리의 공용 글자 단추(.as-dt, 띄움 칸 #asPop)가 아니다');
-    }
+    const per = nav.slice(nav.indexOf('id="navPer"'), nav.indexOf('id="atKindTop"'));
+    assert.ok(/<button type="button" class="as-dt hidden" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적<\/span>/.test(per), '#asActBtn 가 기간 자리의 공용 글자 단추(.as-dt, 띄움 칸 #asPop)가 아니다');
+    //  F14: 주간 목록은 개인 보기와 같은 ⚲ 보기 단추(묶음 #awFb 안에 fbBtnEnsure 가 만든다)와 팝업(공용 머리, 자리, 바깥 닫기, 가장자리 키)
+    assert.ok(per.includes('<span class="fb-grp hidden" id="awFb"></span>'), '주간 목록 보기 묶음(#awFb, .fb-grp)이 기간 자리에 없다');
+    assert.ok(!/awPerBtn|awPerTxt|data-pk="awp"|data-awp=|awpFrom|awpTo|as-awp|awPerSync|awPerPick/.test(src), 'F13 의 주간 기간 글자 단추나 #asPop 의 awp 칸이 남았다');
     assert.ok(!/id="(awfKind|awfFrom|awfTo|awFilter)"|<select id="awfKind"/.test(src), '주간 목록의 선택 상자나 날짜 칸이 남았다');
-    assert.ok(/<div class="as-pk as-menu as-awp hidden" data-pk="awp">[\s\S]*?data-awp="m3"[\s\S]*?최근 3개월[\s\S]*?data-awp="year"[\s\S]*?올해[\s\S]*?data-awp="all"[\s\S]*?전체[\s\S]*?id="awpFrom"[\s\S]*?id="awpTo"/.test(src), '주간 기간 칸이 빠른 고르기 셋(최근 3개월, 올해, 전체)과 직접 날짜 칸 둘이 아니다');
+    assert.ok(extractFunction(src, 'renderFilterbar').includes("fbBtnEnsure(bar, 'fbBtn')") && extractFunction(src, 'awFbSync').includes("fbBtnEnsure(g, 'awFbBtn')"), '개인 보기와 주간 목록 보기가 같은 단추 부품(fbBtnEnsure)을 쓰지 않는다');
+    const op = extractFunction(src, 'awFbOpen');
+    assert.ok(/pop\.className = 'fb-pop aw-fbpop'/.test(op) && op.includes("popHeadHtml('목록에 보일 것', '<button type=\"button\" class=\"fb-lk\" data-act=\"reset\">처음대로</button>', 'vp-head')") && op.includes('fbPopAt(pop, btn, null)'), '주간 목록 보기 팝업이 개인 보기 팝업 부품(.fb-pop, 머리, 처음대로, fbPopAt)이 아니다');
+    assert.ok(extractFunction(src, 'filterPopPlace').includes('fbPopAt(pop, btn, g)'), '개인 보기 팝업이 공용 자리 함수(fbPopAt)를 쓰지 않는다');
+    const fbb = extractFunction(src, 'awFbBind');
+    assert.ok(fbb.includes('fbPopOutsideBind(AWFB, awFbBtn, awFbClose)') && fbb.includes('fbPopEdgeKey(AWFB, ev, awFbClose)') && extractFunction(src, 'bindFilterbar').includes('fbPopOutsideBind(FB,'), '주간 목록 보기가 개인 보기와 같은 바깥 닫기와 가장자리 키를 쓰지 않는다');
+    assert.ok(/const AWF = \{ kind: 'all',/.test(src) && /function awfReset\(\)\{ AWF\.kind = 'all';/.test(src), '주간 목록 보기의 처음이 전체가 아니다');
+    assert.ok(!/localStorage[^\n]*AWF|AWF[^\n]*localStorage/.test(src), '주간 목록 보기를 기억한다');
     assert.ok(/document\.body\.classList\.toggle\('at-nodate', at && !atNavDate\(\)\);\n  navPerSync\(\);/.test(extractFunction(src, 'navSync')), 'navSync 가 기간 단추 자리를 맞추지 않는다');
     const nps = extractFunction(src, 'navPerSync');
-    assert.ok(/ATT\.screen === 'month'/.test(nps) && /ATT\.kind === 'sum'/.test(nps) && /ATT\.kind === 'week'/.test(nps) && /asPopSync\(\)/.test(nps), '기간 단추가 지금 화면(월간, 주간 목록, 보고 화면에서는 숨김)을 따르지 않거나 숨은 단추의 칸을 닫지 않는다');
+    assert.ok(/ATT\.screen === 'month'/.test(nps) && /ATT\.kind === 'sum'/.test(nps) && /ATT\.kind === 'week'/.test(nps) && /asPopSync\(\)/.test(nps) && /awFbClose\(false\)/.test(nps), '기간 단추가 지금 화면(월간, 주간 목록, 보고 화면에서는 숨김)을 따르지 않거나 숨은 단추의 칸을 닫지 않는다');
   },
   oneNav(src = app) {
     const head = src.slice(src.indexOf('<header class="topbar">'), src.indexOf('</header>'));
@@ -110,6 +122,14 @@ const S = {
     assert.ok(/atNavMove\(-1\)/.test(f('atKeyNav')) && /atNavMove\(0\)/.test(f('atKeyNav')), '근태 단축키가 이동 단추와 같은 길(atNavMove)을 거치지 않는다');
     assert.ok(!/data-atact|at-range|<div class="nav">/.test(f('atRenderMonth')), '근태 달력 안에 옛 이동 줄(이전, 오늘, 다음, 제목)이 남았다');
     assert.ok(!/atKindSeg|id="asBar"/.test(src), '근태 화면 안의 [일간 | 주간 | 월간] 줄(atKindSeg, #asBar)이 남았다');
+  },
+  attSearch(src = app, mw = mainCs) {
+    assert.ok(/^  if\(atOn\(\)\)\{ atsOpen\(\); return; \}/m.test(extractFunction(src, 'openSearch')), '근태 탭의 검색이 근태 모드(atsOpen)로 열리지 않는다');
+    const ld = extractFunction(src, 'atsLoad');
+    assert.ok(ld.includes("rptChunkRead('reportDailyList', { detail: true }, atRowNorm, ''") && ld.includes("rptChunkRead('reportWeeklyList', null, awRowNorm, ''"), '근태 보고 검색이 기존 읽기 둘(일간 detail, 주간)을 전체 기간으로 나눠 읽지 않는다');
+    assert.ok(extractFunction(src, 'awRowsFetch').includes("rptChunkRead('reportWeeklyList'"), '주간 목록과 검색이 같은 나눠 읽기(rptChunkRead)를 쓰지 않는다');
+    assert.ok(!/reportSearch|attendSearch/.test(src + mw), '근태 보고 검색에 새 호스트 명령이 생겼다(기존 읽기만 쓴다)');
+    assert.ok(/at \? '보고 검색 \(일간 보고, 주간 보고\)'/.test(extractFunction(src, 'navSync')), '근태 탭 검색 단추 title 이 근태 보고 검색이 아니다');
   },
   hostCommand(cs = pcdb, mw = mainCs, src = app) {
     const code = stripCsComments(cs), mcode = stripCsComments(mw);
@@ -182,6 +202,7 @@ test('이동S①: 과제 탭에서 이동 줄과 검색을 숨기지 않고, 개
 test('이동S②: 상단바 이동 줄은 하나(복제 없음), 과제 화면 안 이동 줄 없음, 머리 줄 하나에 메모 첫 줄부터 일정 등록까지', () => S.oneNav());
 test('이동S④(F13): 근태 주간, 월간의 기간 단추는 숨은 이동 단추 자리 위(흐름 밖)에 겹쳐 서고, 주간 목록에는 선택 상자와 날짜 칸이 없다', () => S.perSlot());
 test('이동S③: 단추, 단축키, 연월 바로 이동, 제목과 눌림이 공통 함수 한 곳에서 탭을 보고 가른다', () => S.dispatch());
+test('검색S⑨(F15): 근태 탭 검색은 근태 모드로 열고 호스트 기존 읽기 둘을 나눠 읽는다(새 명령 없음)', () => S.attSearch());
 test('검색S④: projectCalendarSearch 는 호스트, 웹, 메인 창 스위치에 있고 따로 뜬 창 허용 목록에는 없다', () => S.hostCommand());
 test('검색S⑤: 찾기 SQL 은 SELECT 만, 지운 일정 제외, IN 과 말과 상한은 매개변수, 세 칸 ESCAPE, 판정 뒤에 오고 쓰지 않는다', () => S.hostSql());
 test('검색S⑥: LIKE 이스케이프 순서와 찾을 말 검사(제어 문자, 100 글자, 웹과 같은 상한)', () => S.likeAndText());
@@ -191,6 +212,9 @@ test('변이S: 숨김 규칙을 되살리거나 이동 단추를 화면 안에 �
   throwsBy(() => S.css(mutate(app, 'body.pc-on #filterbar.fb-grp{visibility:hidden}', 'body.pc-on #filterbar.fb-grp{display:none}')), /자리를 남기고|display:none/);
   throwsBy(() => S.oneNav(mutate(app, "    + '<label class=\"check\"><input type=\"checkbox\" data-act=\"memoLine\"", "    + '<button type=\"button\" class=\"btn\" data-act=\"prev\">이전</button>' + '<label class=\"check\"><input type=\"checkbox\" data-act=\"memoLine\"")), /이동 줄/);
   throwsBy(() => S.perSlot(mutate(app, '.nav-per{position:absolute;left:0;top:0;height:100%;', '.nav-per{position:static;left:0;top:0;height:100%;')), /흐름 밖/);
+  throwsBy(() => S.perSlot(mutate(app, "const AWF = { kind: 'all',", "const AWF = { kind: 'm3',")), /처음이 전체/);
+  throwsBy(() => S.attSearch(mutate(app, "  if(atOn()){ atsOpen(); return; }   // 근태 탭: 일간, 주간 보고 검색(F15)\n", '')), /근태 모드/);
+  throwsBy(() => S.css(mutate(app, 'body.at-on #btnPeerPick,\nbody.at-on .mm-fold-rp', 'body.at-on #btnSearch,body.at-on #btnPeerPick,\nbody.at-on .mm-fold-rp')), /근태 탭/);
   throwsBy(() => S.perSlot(mutate(app, '  navPerSync();   // 그 자리 위의 기간 단추', '  //')), /navSync/);
   throwsBy(() => S.perSlot(mutate(app, "  if(act) act.classList.toggle('hidden', !(at && ATT.kind === 'sum'));", "  if(act) act.classList.toggle('hidden', !navAtOn());")), /지금 화면/);
   throwsBy(() => S.dispatch(mutate(app, "$('#btnNext').addEventListener('click', navNext);", "$('#btnNext').addEventListener('click', () => stepCal(1));")), /btnNext/);
@@ -250,10 +274,10 @@ if (!JSDOM) {
     location: '', memo: '', rowVersion: 1, deleted: false, createdBy: '(예시) 홍길동', updatedBy: '(예시) 홍길동', createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-02T00:00:00.000Z',
     recurFreq: null, recurExcept: [] }, o);
 
-  async function boot({ host = true } = {}) {
+  async function boot({ host = true, src = app } = {}) {
     const clock = fakeClock();
     const posts = [];
-    const dom = new JSDOM(app, {
+    const dom = new JSDOM(src, {
       runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/', virtualConsole: quietConsole(),
       beforeParse(win) {
         if (host) win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posts.push(o || {}); }, addEventListener() {}, removeEventListener() {} } };
@@ -314,10 +338,11 @@ if (!JSDOM) {
     assert.ok(idx.every((x, i) => x >= 0 && (i === 0 || x > idx[i - 1])), '머리 줄 순서가 다르다: ' + ids.join(','));
     assert.notStrictEqual(W.w.getComputedStyle(W.el('btnSearch')).display, 'none', '과제 탭에서 검색 단추가 숨었다');
     assert.strictEqual(W.el('btnSearch').title, '과제 일정 검색 (제목, 장소, 메모)');
-    //  근태 탭(2026-11-26): 같은 이동 줄이 보이고, 검색은 지금처럼 숨긴다
+    //  근태 탭(2026-11-26): 같은 이동 줄이 보이고, 검색도 보인다(F15, 근태 보고 검색)
     await W.click('#pcTabAttend');
     assert.notStrictEqual(W.w.getComputedStyle(nav0).display, 'none', '근태 탭에서 상단바 이동 줄이 숨었다');
-    assert.strictEqual(W.w.getComputedStyle(W.el('btnSearch')).display, 'none', '근태 탭에서 검색이 보인다');
+    assert.notStrictEqual(W.w.getComputedStyle(W.el('btnSearch')).display, 'none', '근태 탭에서 검색이 숨었다');
+    assert.strictEqual(W.el('btnSearch').title, '보고 검색 (일간 보고, 주간 보고)');
   }));
 
   //  2026-11-26 사용자: 근태 탭도 개인, 과제 탭처럼 맨 위 이동 줄에 ‹ [오늘] › 제목과 보기 단추([일간 | 주간 | 월간])
@@ -385,77 +410,99 @@ if (!JSDOM) {
     assert.ok(W.doc.body.classList.contains('at-nodate') && kinds(W).join() === '일간,주간*,월간', '주간으로 들어왔는데 상단바가 주간 상태가 아니다');
   }));
 
-  //  F13(2026-11-26): 근태 주간, 월간은 숨은 이동 단추 자리에 그 화면의 기간 단추. 주간 목록 기간은 공용 띄움 칸(빠른 고르기 셋, 직접 날짜 칸 둘)
+  //  F13(2026-11-26): 근태 월간은 숨은 이동 단추 자리에 실적 단추(공용 띄움 칸 #asPop).
+  //  F14(2026-11-26): 주간 목록은 그 자리에 개인 보기와 같은 ⚲ 보기 단추와 팝업(목록에 보일 것). 들어올 때마다 전체, 기억하지 않는다
   const md = (v) => (+v.slice(5, 7)) + '/' + (+v.slice(8, 10));
   const shownCls = (W, id) => !W.el(id).classList.contains('hidden');
   const popK = (W) => (W.el('asPop').classList.contains('hidden') ? [] : W.qa('#asPop [data-pk]').filter((e) => !e.classList.contains('hidden')).map((e) => e.dataset.pk));
-  const checked = (W) => W.qa('#asPop [data-awp]').filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.dataset.awp);
   const lastList = (W) => { const c = W.cmds('reportWeeklyList'); const x = c[c.length - 1]; return x ? [x.from, x.to] : null; };
   const change = async (W, id, v) => { const e = W.el(id); e.value = v; e.dispatchEvent(new W.w.Event('change', { bubbles: true })); await settle(); };
-  test('이동R⑤(F13): 주간 목록 기간 단추(글자, 빠른 고르기와 닫힘, 직접 지정, 다시 읽기, Esc, 바깥), 월간 실적 단추는 상단바에서 연다, 보기 단추 자리는 그대로', () => withBoot({}, async (W) => {
+  const fbPv = (W) => W.q('#awFb .fb-btn .pv').textContent;
+  const fbOn = (W) => W.qa('#awFbPop [data-awk]').filter((b) => b.classList.contains('active') && b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.awk);
+  const keyOn = async (W, el, k) => { el.dispatchEvent(new W.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); await settle(); };
+  //  주간 목록 보기 흐름(변이 시험이 고친 원본으로도 돌린다)
+  async function weekFilterFlow(W) {
     W.ev("try{ localStorage.removeItem('tc_attKind'); }catch(_){}");
     await W.click('#pcTabAttend');
     const per = W.el('navPer');
     assert.ok(per.parentNode === W.q('header.topbar .nav') && W.w.getComputedStyle(per).position === 'absolute', '기간 자리가 상단바 이동 줄 안의 흐름 밖 칸이 아니다');
-    assert.ok(!shownCls(W, 'asActBtn') && !shownCls(W, 'awPerBtn'), '일간인데 기간 단추가 보인다');
-    //  보기 단추 앞 형제(이동 단추와 제목)는 어느 화면에서나 display 그대로(자리 유지), 기간 단추는 흐름 밖이라 자리를 차지하지 않는다
+    assert.ok(!shownCls(W, 'asActBtn') && !shownCls(W, 'awFb'), '일간인데 기간 자리 단추가 보인다');
+    //  보기 단추 앞 형제(이동 단추와 제목)는 어느 화면에서나 display 그대로(자리 유지), 기간 자리 단추는 흐름 밖이라 자리를 차지하지 않는다
     const flow = () => [...W.q('header.topbar .nav').children].filter((e) => W.w.getComputedStyle(e).position !== 'absolute' && W.w.getComputedStyle(e).display !== 'none').map((e) => e.id);
     const flowDay = flow();
-    //  주간 목록
+    //  주간 목록: ⚲ 보기 전체(강조 없음), 전체 기간으로 읽는다
     await W.click('#atKindTop [data-atkind="week"]');
     assert.deepStrictEqual(flow(), flowDay, '주간으로 바꾸니 이동 줄의 흐름 안 칸이 바뀌었다(보기 단추가 움직인다)');
-    assert.ok(shownCls(W, 'awPerBtn') && !shownCls(W, 'asActBtn') && per.contains(W.el('awPerBtn')), '주간 목록인데 기간 단추가 상단바에 없다');
+    assert.ok(shownCls(W, 'awFb') && !shownCls(W, 'asActBtn') && per.contains(W.el('awFbBtn')), '주간 목록인데 보기 단추가 상단바 기간 자리에 없다');
+    const btn = W.el('awFbBtn');
+    assert.ok(btn.classList.contains('fb-btn') && btn.getAttribute('aria-haspopup') === 'dialog' && btn.querySelector('svg.fb-caret'), '주간 목록 보기 단추가 개인 보기와 같은 단추(.fb-btn)가 아니다');
+    assert.deepStrictEqual([btn.querySelector('.pl').textContent, fbPv(W), btn.classList.contains('filtered'), W.ev('AWF.kind')], ['⚲ 보기', '전체', false, 'all'], '처음 보기가 전체가 아니다');
     assert.ok(!W.q('#awList select, #awList input[type="date"]') && W.q('#awList .at-bar #awfQ') && W.q('#awList .at-bar [data-awact="new"]'), '목록 줄이 찾기와 작성만이 아니다(선택 상자나 날짜 칸이 남았다)');
+    assert.strictEqual(W.q('#asPop [data-pk="awp"]'), null, '#asPop 에 주간 기간 칸이 남았다');
     const t0 = today();
-    assert.strictEqual(W.el('awPerBtn').textContent, '기간' + md(W.ev('awfM3(todayYmd())')) + ' ~ ' + md(t0) + '▾', '처음 기간 글자가 최근 3개월이 아니다');
+    assert.strictEqual(lastList(W)[1], W.ev('addDays(calReportPeriod(todayYmd()).mon, 7)'), '전체로 읽지 않았다');
+    //  열기: 단추 아래 팝업(목록에 보일 것, 처음대로 꺼짐, ×), 기간 칸 [전체 | 최근 3개월 | 올해] 에 전체가 눌림, 직접 날짜 칸 둘은 빈칸
+    await W.click('#awFbBtn');
+    const pop = W.el('awFbPop');
+    assert.ok(pop && W.el('awFb').contains(pop) && pop.classList.contains('fb-pop') && btn.getAttribute('aria-expanded') === 'true', '보기 팝업이 열리지 않았다');
+    assert.deepStrictEqual([pop.querySelector('.pop-head b').textContent, pop.querySelector('[data-act="reset"]').disabled, !!pop.querySelector('[data-popx]'), pop.querySelector('.vp-h').textContent],
+      ['목록에 보일 것', true, true, '기간'], '팝업 머리(목록에 보일 것, 처음대로, ×)와 기간 칸이 아니다');
+    assert.deepStrictEqual(W.qa('#awFbPop [data-awk]').map((b) => b.textContent), ['전체', '최근 3개월', '올해'], '기간 고르기가 [전체 | 최근 3개월 | 올해] 가 아니다');
+    assert.deepStrictEqual([fbOn(W), W.el('awFbFrom').value, W.el('awFbTo').value, W.doc.activeElement === W.q('#awFbPop [data-awk="all"]')], [['all'], '', '', true], '열 때 고른 칸, 빈 날짜 칸, 포커스가 다르다');
+    assert.strictEqual(pop.style.position || W.w.getComputedStyle(pop).position, 'fixed', '보기 팝업이 화면 기준 자리가 아니다');
+    //  최근 3개월: 바로 거르고 팝업은 열린 채, 단추 글자와 강조, 날짜 칸은 그 기간, 다시 읽음
     const n0 = W.cmds('reportWeeklyList').length;
-    //  열기: 단추 아래 awp 칸 하나, 고른 줄 ✓(최근 3개월)에 포커스, 날짜 칸은 지금 기간
-    await W.click('#awPerBtn');
-    assert.deepStrictEqual([popK(W), checked(W), W.el('awPerBtn').getAttribute('aria-expanded')], [['awp'], ['m3'], 'true'], '기간 칸이 열리지 않았거나 고른 줄이 최근 3개월이 아니다');
-    assert.strictEqual(W.doc.activeElement, W.q('#asPop [data-awp="m3"]'), '열 때 고른 줄로 포커스가 가지 않았다');
-    assert.deepStrictEqual([W.el('awpFrom').value, W.el('awpTo').value], [W.ev('awfM3(todayYmd())'), t0], '직접 날짜 칸이 지금 기간이 아니다');
-    //  키보드: 아래 화살표로 다음 줄
-    W.doc.activeElement.dispatchEvent(new W.w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })); await settle();
-    assert.strictEqual(W.doc.activeElement, W.q('#asPop [data-awp="year"]'), '아래 화살표가 다음 줄로 가지 않았다');
-    //  올해: 바로 적용하고 닫힘, 포커스는 단추, 다시 읽음
-    await W.click('#asPop [data-awp="year"]');
-    const y = t0.slice(0, 4);
-    assert.deepStrictEqual([popK(W), W.ev('AWF.kind'), W.el('awPerTxt').textContent, W.doc.activeElement === W.el('awPerBtn')], [[], 'year', '1/1 ~ 12/31', true], '올해를 골랐는데 닫히지 않았거나 글자, 포커스가 다르다');
-    assert.ok(W.cmds('reportWeeklyList').length > n0 && lastList(W)[1] === y + '-12-31', '올해를 골랐는데 다시 읽지 않았다');
-    //  전체: 글자 기간 전체
-    await W.click('#awPerBtn'); await W.click('#asPop [data-awp="all"]');
-    assert.deepStrictEqual([W.ev('AWF.kind'), W.el('awPerBtn').textContent], ['all', '기간전체▾'], '전체 글자가 기간 전체가 아니다');
-    //  직접: 날짜 칸을 바꾸면 바로 적용(직접 지정, ✓ 없음), 칸은 열린 채
-    await W.click('#awPerBtn');
-    assert.deepStrictEqual(checked(W), ['all']);
-    await change(W, 'awpFrom', '2026-03-02'); await change(W, 'awpTo', '2026-04-30');
-    assert.deepStrictEqual([W.ev('AWF.kind'), checked(W), popK(W), W.el('awPerTxt').textContent], ['custom', [], ['awp'], '3/2 ~ 4/30'], '직접 날짜가 바로 직접 지정으로 적용되지 않았다');
-    assert.deepStrictEqual(lastList(W), ['2026-02-23', '2026-04-30'], '직접 지정한 기간으로 다시 읽지 않았다');
-    //  Esc: 칸만 닫고 단추로 포커스(근태 목록은 그대로)
-    W.el('awpTo').focus();
-    await W.key('Escape');
-    assert.deepStrictEqual([popK(W), W.doc.activeElement === W.el('awPerBtn'), W.ev('ATT.kind'), W.el('awPerBtn').getAttribute('aria-expanded')], [[], true, 'week', 'false'], 'Esc 가 칸을 닫고 단추로 돌아가지 않았다');
-    //  다시 열면 직접 지정이라 첫 날짜 칸으로. 바깥 누르기면 닫힘
-    await W.click('#awPerBtn');
-    assert.strictEqual(W.doc.activeElement, W.el('awpFrom'), '직접 지정 상태로 열었는데 날짜 칸으로 가지 않았다');
-    W.el('awList').dispatchEvent(new W.w.MouseEvent('mousedown', { bubbles: true })); await settle();
-    assert.deepStrictEqual(popK(W), [], '바깥을 눌러도 닫히지 않았다');
-    //  열어 둔 채 월간으로: 주간 칸은 닫히고 실적 단추가 그 자리에
-    await W.click('#awPerBtn');
+    await W.click('#awFbPop [data-awk="m3"]');
+    const m3 = W.ev('awfM3(todayYmd())');
+    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W), btn.classList.contains('filtered'), fbOn(W), !!W.el('awFbPop'), W.el('awFbFrom').value, W.el('awFbTo').value],
+      ['m3', '최근 3개월', true, ['m3'], true, m3, t0], '최근 3개월을 고른 뒤 상태가 다르다');
+    assert.ok(W.cmds('reportWeeklyList').length > n0 && lastList(W)[1] === t0, '최근 3개월로 다시 읽지 않았다');
+    await W.click('#awFbPop [data-awk="year"]');
+    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W), lastList(W)[1]], ['year', '올해', t0.slice(0, 4) + '-12-31'], '올해를 골랐는데 글자나 읽기가 다르다');
+    //  직접: 날짜 칸을 바꾸면 바로 직접(고른 칸 없음), 단추는 M/D~M/D
+    await change(W, 'awFbFrom', '2026-03-02'); await change(W, 'awFbTo', '2026-04-30');
+    assert.deepStrictEqual([W.ev('AWF.kind'), fbOn(W), fbPv(W), !!W.el('awFbPop')], ['custom', [], '3/2~4/30', true], '직접 날짜가 바로 직접으로 걸러지지 않았다');
+    assert.deepStrictEqual(lastList(W), ['2026-02-23', '2026-04-30'], '직접 고른 기간으로 다시 읽지 않았다');
+    //  처음대로: 전체, 강조 없음, 처음대로 꺼짐
+    await W.click('#awFbPop [data-act="reset"]');
+    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W), btn.classList.contains('filtered'), W.el('awFbPop').querySelector('[data-act="reset"]').disabled, fbOn(W)], ['all', '전체', false, true, ['all']], '처음대로가 전체로 돌리지 않았다');
+    //  Esc: 팝업만 닫고 단추로(근태 목록은 그대로)
+    await keyOn(W, W.el('awFbTo'), 'Escape');
+    assert.deepStrictEqual([!!W.el('awFbPop'), W.doc.activeElement === btn, W.ev('ATT.kind'), btn.getAttribute('aria-expanded')], [false, true, 'week', 'false'], 'Esc 가 팝업을 닫고 단추로 돌아가지 않았다');
+    //  단추에서 아래 화살표로 연다, 바깥을 누르면 닫힌다
+    await keyOn(W, btn, 'ArrowDown');
+    assert.ok(W.el('awFbPop'), '아래 화살표로 열리지 않았다');
+    W.el('awList').dispatchEvent(new W.w.Event('pointerdown', { bubbles: true })); await settle();
+    assert.strictEqual(W.el('awFbPop'), null, '바깥을 눌러도 닫히지 않았다');
+    //  최근 3개월을 고른 채 월간으로: 팝업은 닫히고 실적 단추가 그 자리에
+    await W.click('#awFbBtn'); await W.click('#awFbPop [data-awk="m3"]');
     await W.click('#atKindTop [data-atkind="sum"]');
-    assert.deepStrictEqual(popK(W), [], '화면을 바꿨는데 주간 기간 칸이 남았다');
+    assert.strictEqual(W.el('awFbPop'), null, '화면을 바꿨는데 보기 팝업이 남았다');
     assert.deepStrictEqual(flow(), flowDay, '월간으로 바꾸니 이동 줄의 흐름 안 칸이 바뀌었다');
-    assert.ok(shownCls(W, 'asActBtn') && !shownCls(W, 'awPerBtn') && per.contains(W.el('asActBtn')) && !W.el('atSum').contains(W.el('asActBtn')), '월간인데 실적 단추가 상단바 기간 자리에 없다');
+    assert.ok(shownCls(W, 'asActBtn') && !shownCls(W, 'awFb') && per.contains(W.el('asActBtn')) && !W.el('atSum').contains(W.el('asActBtn')), '월간인데 실적 단추가 상단바 기간 자리에 없다');
     await W.click('#asActBtn');
     assert.ok(popK(W).join() === 'act' && W.q('#asPop [data-pk="act"]').contains(W.el('rptFrom')) && W.el('asActBtn').getAttribute('aria-expanded') === 'true', '실적 단추가 실적 칸을 열지 않는다');
     await W.click('#asActBtn');
     assert.deepStrictEqual(popK(W), [], '실적 단추를 다시 눌러도 닫히지 않았다');
-    //  일간으로 돌아오면 둘 다 숨고, 개인 탭에서는 자리째 숨는다
-    await W.click('#atKindTop [data-atkind="day"]');
-    assert.ok(!shownCls(W, 'asActBtn') && !shownCls(W, 'awPerBtn'), '일간인데 기간 단추가 남았다');
+    //  주간 목록에 다시 들어오면 전체부터(기억하지 않는다)
+    await W.click('#atKindTop [data-atkind="week"]');
+    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W)], ['all', '전체'], '주간 목록에 다시 들어왔는데 보기가 전체가 아니다');
+    //  탭을 옮겼다 와도 전체부터
+    await W.click('#awFbBtn'); await W.click('#awFbPop [data-awk="year"]');
     await W.click('#pcTabPersonal');
     assert.strictEqual(W.w.getComputedStyle(per).display, 'none', '개인 탭에서 기간 자리가 보인다');
-  }));
+    assert.strictEqual(W.el('awFbPop'), null, '탭을 바꿨는데 보기 팝업이 남았다');
+    await W.click('#pcTabAttend');
+    assert.deepStrictEqual([W.ev('ATT.kind'), W.ev('AWF.kind'), fbPv(W)], ['week', 'all', '전체'], '근태 탭에 다시 들어왔는데 주간 목록 보기가 전체가 아니다');
+    //  일간으로 돌아오면 둘 다 숨는다
+    await W.click('#atKindTop [data-atkind="day"]');
+    assert.ok(!shownCls(W, 'asActBtn') && !shownCls(W, 'awFb'), '일간인데 기간 자리 단추가 남았다');
+  }
+  test('이동R⑤(F13, F14): 주간 목록 보기(⚲ 보기 단추, 목록에 보일 것 팝업, 들어올 때마다 전체, 고르기와 직접 날짜로 거름, 처음대로, Esc, 바깥), 월간 실적 단추는 상단바에서 연다, 보기 단추 자리는 그대로', () => withBoot({}, weekFilterFlow));
+  test('변이R⑤(F14): 주간 목록에 다시 들어올 때 전체로 돌리지 않으면 보기 흐름 시험이 잡는다', async () => {
+    const bad = mutate(app, "  if(k === 'week' && ATT.kind !== 'week') awfReset();   // 주간 목록에 새로 들어온다: 보기는 전체부터(F14)\n", '');
+    await assert.rejects(withBoot({ src: bad }, weekFilterFlow), /다시 들어왔는데 보기가 전체가 아니다/);
+  });
 
   test('이동R②: 단추는 지금 탭의 달력으로, 제목과 눌림은 지금 탭 상태, 탭을 오가도 섞이지 않는다', () => withBoot({}, async (W) => {
     const view0 = W.ev('JSON.stringify(view)');
@@ -737,5 +784,88 @@ if (!JSDOM) {
     assert.strictEqual(W.el('sSummary').textContent, '과제 일정 검색은 서버에 연결된 위젯에서만 됩니다.');
     await W.type('회의'); W.clock.advance(300); await settle();
     assert.strictEqual(W.posts.filter((p) => p.cmd === 'projectCalendarSearch').length, 0);
+  }));
+
+  //  근태 보고 검색(F15): 근태 탭에서 [검색]. 이 앱으로 보낸 일간 보고(메모, 과제별 줄, 옛 보고는 보낸 글)와 주간 보고에서 찾는다(지어낸 글)
+  const ATS_DAILY = [
+    { date: '2026-11-02', status: 'normal', overtime: 0, content: '보낸 글', sentAt: '2026-11-02T09:00:00Z', memo: '오전 회로 설계 검토\n오후 회의', lines: [{ catUid: null, name: '(예시) 장비 개발', hours: 2, body: '시험 지그 정리' }] },
+    { date: '2026-11-10', status: 'normal', overtime: 0, content: '보낸 글', sentAt: '2026-11-10T09:00:00Z', memo: '정리', lines: [{ catUid: null, name: '(예시) 설계 과제', hours: 3, body: '도면 확인' }] },
+    { date: '2025-03-04', status: 'normal', overtime: 0, content: '(예시) 장비 개발 설계 문서 정리', sentAt: '2025-03-04T09:00:00Z', memo: null, lines: [] },
+    { date: '2026-11-03', status: 'normal', overtime: 0, content: '보낸 글', sentAt: '', memo: '관계없는 글', lines: [] },
+  ];
+  const ATS_WEEKLY = [
+    { periodStart: '2026-11-09', periodEnd: '2026-11-14', subject: '11월 둘째주 주간보고', content: '', endwork: '1. 시제품\n  - 외형 설계 마무리', plan: '', meeting: '', composedAt: '2026-11-14T09:00:00Z', notendwork: null, hours: [{ name: '(예시) 장비 개발', hours: 8 }] },
+    { periodStart: '2026-10-26', periodEnd: '2026-10-31', subject: '10월 다섯째주 주간보고', content: '', endwork: '없음', plan: '', meeting: '', composedAt: '', notendwork: null, hours: [{ name: '(예시) 플랫폼 개선', hours: 4 }] },
+  ];
+  //  나눠 읽기에 답한다: 첫 요청에 rows, 뒤 요청은 빈 회신(두 번 비면 멈춘다)
+  async function atsReplyAll(W, cmd, rows) {
+    for (let i = 0; i < 6; i++) {
+      const p = W.posts.find((x) => x.cmd === cmd && x.reqId && !x.__done);
+      if (!p) return;
+      await W.replyTo(p, { ok: true, rows: i === 0 ? rows : [] });
+    }
+  }
+  const atsRows = (W) => W.qa('#sResults .s-row').map((r) => [r.dataset.atsk, r.dataset.goto, r.querySelector('.s-badge').textContent]);
+  async function atSearchFlow(W) {
+    await W.click('#pcTabAttend');
+    { const m = W.posts.find((x) => x.cmd === 'reportDailyList' && x.reqId && !x.__done); if (m) await W.replyTo(m, { ok: true, rows: [] }); }   // 근태 달력의 그 달 읽기
+    assert.notStrictEqual(W.w.getComputedStyle(W.el('btnSearch')).display, 'none', '근태 탭에서 검색 단추가 숨었다');
+    await W.click('#btnSearch');
+    assert.ok(!W.el('searchModal').classList.contains('hidden'), '근태 탭의 검색이 창을 열지 않았다');
+    assert.deepStrictEqual([W.el('sTitle').textContent, W.el('sTabs').classList.contains('hidden'), W.el('sProjSelect').classList.contains('hidden'), W.el('sInput').placeholder],
+      ['보고 검색', true, true, '찾을 말을 입력하세요 (일간 보고, 주간 보고)'], '근태 모드 모양이 아니다');
+    const d0 = W.cmds('reportDailyList').filter((p) => !p.__done), w0 = W.cmds('reportWeeklyList').filter((p) => !p.__done);
+    assert.ok(d0.length === 1 && d0[0].detail === true && d0[0].to === W.ev('addDays(todayYmd(), 7)') && w0.length === 1, '연 때 일간(detail)과 주간 기록을 읽지 않았다');
+    await W.type('설계'); W.clock.advance(200); await settle();
+    assert.strictEqual(W.el('sSummary').textContent, '보고 기록을 읽는 중입니다.', '읽는 중 안내가 아니다');
+    await atsReplyAll(W, 'reportDailyList', ATS_DAILY);
+    await atsReplyAll(W, 'reportWeeklyList', ATS_WEEKLY);
+    //  최근 것부터: 11/10 일간(줄의 과제명), 11/9 주간(진행사항), 11/2 일간(메모 줄), 2025-03-04 일간(옛 보고의 보낸 글)
+    assert.deepStrictEqual(atsRows(W), [['day', '2026-11-10', '일간'], ['week', '2026-11-09', '주간'], ['day', '2026-11-02', '일간'], ['day', '2025-03-04', '일간']], '결과가 최근 것부터 맞은 보고만이 아니다');
+    const memo = W.qa('#sResults .s-row .s-memo').map((m) => m.innerHTML);
+    assert.ok(memo[1].startsWith('진행사항: ') && memo[1].includes('외형 <mark>설계</mark> 마무리') && !memo[1].includes('시제품'), '주간 결과가 맞은 칸 이름과 맞은 한 줄(강조)이 아니다: ' + memo[1]);
+    assert.ok(memo[2].includes('오전 회로 <mark>설계</mark> 검토') && !memo[2].includes('오후'), '일간 메모 결과가 맞은 한 줄이 아니다: ' + memo[2]);
+    assert.ok(memo[0].includes('(예시) <mark>설계</mark> 과제') && memo[3].includes('<mark>설계</mark> 문서'), '줄의 과제명이나 옛 보고 글에서 찾지 못했다');
+    assert.ok(W.q('#sResults .s-row .s-title').textContent.startsWith(W.ev("fmtDateK('2026-11-10')")) && W.qa('#sResults .s-row .s-title')[1].textContent.startsWith('11월 둘째주 주간보고, '), '날짜나 주 표시가 다르다');
+    assert.ok(/보고 4건/.test(W.el('sSummary').textContent) && /일간 3, 주간 1/.test(W.el('sSummary').textContent), W.el('sSummary').textContent);
+    //  과제투입시간 과제명, 대소문자 무시와 없는 말
+    await W.type('플랫폼'); W.clock.advance(200); await settle();
+    assert.deepStrictEqual(atsRows(W), [['week', '2026-10-26', '주간']], '과제투입시간 과제명에서 찾지 못했다');
+    await W.type('없는말'); W.clock.advance(200); await settle();
+    assert.ok(/일치하는 보고가 없습니다/.test(W.el('sSummary').textContent) && !W.q('#sResults .s-row'), '없는 말인데 결과가 있다');
+    const wide = () => W.cmds('reportDailyList').filter((p) => p.from !== p.to).length, reads = wide();
+    //  일간 결과를 누르면 창을 닫고 그날 일간 보고(근태 달력과 같은 atOpen)
+    await W.type('설계'); W.clock.advance(200); await settle();
+    await W.click('#sResults .s-row[data-goto="2026-11-10"]');
+    assert.ok(W.el('searchModal').classList.contains('hidden'), '결과를 눌렀는데 검색 창이 남았다');
+    { const p = W.posts.find((x) => x.cmd === 'reportDailyList' && x.reqId && !x.__done && x.from === '2026-11-10'); if (p) await W.replyTo(p, { ok: true, rows: [ATS_DAILY[1]] }); }
+    assert.strictEqual(wide(), reads, '누르는 사이 다시 모두 읽었다(연 때 읽은 것을 거른다)');
+    const ao = W.last('attendOpen');
+    assert.ok(ao && ao.payload.date === '2026-11-10' && ao.payload.kind !== 'week', '그날 일간 보고를 열지 않았다');
+    //  주간 결과를 누르면 그 주 주간 보고 편집(awOpen)
+    await W.click('#btnSearch');
+    await atsReplyAll(W, 'reportDailyList', ATS_DAILY);
+    await atsReplyAll(W, 'reportWeeklyList', ATS_WEEKLY);
+    assert.strictEqual(W.el('sInput').value, '설계', '근태 모드 검색어를 잊었다');
+    await W.click('#sResults .s-row[data-atsk="week"]');
+    assert.ok(W.el('searchModal').classList.contains('hidden'));
+    const wq = W.posts.find((x) => x.cmd === 'reportWeeklyList' && x.reqId && !x.__done && x.from === '2026-11-09' && x.to === '2026-11-09');
+    if (wq) await W.replyTo(wq, { ok: true, rows: [ATS_WEEKLY[0]] });
+    const aw = W.last('attendOpen');
+    assert.ok(aw && aw.payload.kind === 'week' && aw.payload.mon === '2026-11-09', '그 주 주간 보고 편집을 열지 않았다');
+  }
+  test('검색R⑨(F15): 근태 탭 검색은 일간 메모, 줄, 옛 보고 글과 주간 칸에서 찾아 최근 것부터, 맞은 한 줄 강조, 누르면 그 보고를 연다', () => withBoot({}, atSearchFlow));
+  test('변이R⑨(F15): 결과를 오래된 것부터 늘어놓으면 근태 검색 시험이 잡는다', async () => {
+    const bad = mutate(app, "  return out.sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 :", "  return out.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 :");
+    await assert.rejects(withBoot({ src: bad }, atSearchFlow), /최근 것부터/);
+  });
+  test('검색R⑩(F15): 브라우저(호스트 없음) 근태 탭 검색은 결과 없음, 읽지 않는다', () => withBoot({ host: false }, async (W) => {
+    await W.click('#pcTabAttend');
+    await W.click('#btnSearch');
+    assert.strictEqual(W.el('sTitle').textContent, '보고 검색');
+    await W.type('설계'); W.clock.advance(200); await settle();
+    assert.strictEqual(W.el('sSummary').textContent, '보고 검색은 서버에 연결된 위젯에서만 됩니다.');
+    assert.ok(!W.q('#sResults .s-row') && W.q('#sResults .s-empty'), '브라우저인데 결과 줄이 있다');
+    assert.strictEqual(W.posts.length, 0, '브라우저인데 호스트에 물었다');
   }));
 }

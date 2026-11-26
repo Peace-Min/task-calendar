@@ -366,7 +366,7 @@ async function main() {
   const got4 = await A.waitFor(`localStorage.getItem(${JSON.stringify(KEY)}) !== null`, 2500, 100);
   const s4 = await storedIn(M, KEY);
   ok('W4 키가 생겼고 값 = {v:3, form free, prog, plan, hrs, hours, meet}', got4 && !!s4 && s4.v === 3 && s4.form === 'free' && s4.prog === LIST.prog && s4.plan === LIST.plan && same(s4.hrs, [P[0], P[1]]) && s4.meet === MEET, JSON.stringify(s4));
-  //  목록에는 기간 고르기가 있다(기본 최근 3개월). 2099 주는 그 밖이라 [직접 지정]으로 2099년 12월을 고른 뒤 보고 원래 기간으로 되돌린다
+  //  목록에는 기간 고르기가 있다(기본 전체, F14). 2099 주는 전체 읽기(다음 주까지) 밖이라 [직접 지정]으로 2099년 12월을 고른 뒤 보고 원래 기간으로 되돌린다
   const awf4 = await M.J('Object.assign({}, AWF)');
   await M.ev(`(function(){ AWF.kind = 'custom'; AWF.from = '2099-12-01'; AWF.to = '2099-12-31'; AWF.q = ''; AWF.page = 1; awListRender(); return 1; })()`);
   const b4 = await M.J(`(function(){ const r = document.querySelector('#awList .aw-row[data-awmon="${W}"] .aw-badge'); return r ? { t: r.textContent, draft: r.classList.contains('draft') } : null; })()`);

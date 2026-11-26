@@ -43,8 +43,8 @@ const DATE_IDS = ['rptmDate', 'rptmPFrom', 'rptmPTo'];
 //  취합 화면 공용 윗줄(기간, 출처)과 띄움 칸의 실적 칸은 월간 전용이 아니라서 뺀다(서식 칸은 v6 결정 22 로 없앴다). 머리 줄의 주간보고 제목 넣기 체크(v6 결정 23)는 든다.
 const paneHtml = (src) => {
   const a = src.indexOf('<div class="as-main" id="asRight">'), b = src.indexOf('id="rptmSheet"></div>', a);
-  //  띄움 칸의 끝은 주간 목록 기간 칸(F13, 2026-11-26, 같은 공용 칸의 월간 밖 칸)까지. 예전 끝: #atEd 앞
-  const c = src.indexOf('<span class="as-pk hidden" data-pk="date">', b), d = src.indexOf('<div class="as-pk as-menu as-awp hidden" data-pk="awp">', c);
+  //  띄움 칸의 끝은 #atEd 앞(F13 의 주간 목록 기간 칸 awp 는 F14 에 지웠다)
+  const c = src.indexOf('<span class="as-pk hidden" data-pk="date">', b), d = src.indexOf('<div class="at-ed hidden" id="atEd"', c);
   assert.ok(a > 0 && b > a && c > b && d > c, '월간 문서 영역(#asRight, 띄움 칸 날짜) 마크업을 찾지 못했다');
   return src.slice(a, b) + src.slice(c, d);
 };

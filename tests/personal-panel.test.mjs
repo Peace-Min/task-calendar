@@ -69,7 +69,7 @@ function checkStatic(src) {
   assert.ok(!/\.disabled\s*=/.test(extractFunction(live, 'filterSyncPop').replace(/\[data-act="reset"\][\s\S]*/, '')), '보기 팝업 기록 종류에 막는 칸(disabled)이 남았다');
   assert.ok(!/\.fb-pop \.vp-(opt|ck)/.test(css), '없앤 보기 옵션의 CSS 가 남았다');
   for (const gone of ['fb-rest', 'fitFilterChips', 'fbFreeWidth', 'fb-tok', 'fb-more', 'data-rm=']) assert.ok(!live.includes(gone), `고른 과제 칩의 흔적 ${gone} 이 남았다`);
-  assert.ok(/id="fbBtn"[^`]*>[^`]*⚲ 보기/.test(extractFunction(live, 'renderFilterbar')), '단추 이름이 ⚲ 보기 가 아니다');
+  assert.ok(extractFunction(live, 'renderFilterbar').includes("fbBtnEnsure(bar, 'fbBtn')") && /id="\$\{id\}"[^`]*>[^`]*⚲ 보기/.test(extractFunction(live, 'fbBtnEnsure')), '단추 이름이 ⚲ 보기 가 아니다');
   //  같은 보기를 따르는 자리
   assert.ok(extractFunction(live, 'passFilter').includes('if(!viewKinds.ev) return false;'), '일정 끔이 passFilter 에 없다');
   assert.ok(extractFunction(live, 'pmMonthItems').includes('viewTodoPass(t)'), '월간 칸과 주간 줄의 할 일이 보기를 따르지 않는다');

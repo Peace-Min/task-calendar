@@ -67,9 +67,9 @@ function checkStatic(src) {
   const pop = view.slice(view.indexOf('<div class="as-pop hidden" id="asPop">'), view.indexOf('<div class="at-ed hidden" id="atEd"'));
   assert.ok(pop.length > 100 && !/role="dialog"/.test(pop.slice(0, pop.indexOf('>'))), '띄움 칸이 없거나 role=dialog 다');
   //  2026-11-10 시안 A: 같은 칸의 넷째 모드가 그림 칸 메뉴(img)다(새 팝업을 만들지 않는다)
-  //  F13(2026-11-26): 다섯째 칸이 주간 목록 기간(awp)이다(같은 부품). 띄움 칸은 월간 화면(#atSum) 밖(근태 탭 화면 바로 아래)이라 주간 목록에서도 보인다
-  assert.deepStrictEqual([...pop.matchAll(/data-pk="(\w+)"/g)].map((m) => m[1]), ['act', 'date', 'plan', 'img', 'awp'], '띄움 칸 안이 실적, 작성, 계획, 그림 메뉴, 주간 기간이 아니다');
-  assert.deepStrictEqual([...pop.matchAll(/<input type="date" id="(\w+)"/g)].map((m) => m[1]), ['rptFrom', 'rptTo', 'rptmDate', 'rptmPFrom', 'rptmPTo', 'awpFrom', 'awpTo'], '날짜 칸이 띄움 칸에 없다');
+  //  F13 에서 더한 주간 목록 기간 칸(awp)은 F14(2026-11-26)에 ⚲ 보기 팝업(awFbOpen)으로 바꿔 지웠다. 띄움 칸은 월간 화면(#atSum) 밖(근태 탭 화면 바로 아래, 실적 단추가 상단바에 있다)
+  assert.deepStrictEqual([...pop.matchAll(/data-pk="(\w+)"/g)].map((m) => m[1]), ['act', 'date', 'plan', 'img'], '띄움 칸 안이 실적, 작성, 계획, 그림 메뉴가 아니다');
+  assert.deepStrictEqual([...pop.matchAll(/<input type="date" id="(\w+)"/g)].map((m) => m[1]), ['rptFrom', 'rptTo', 'rptmDate', 'rptmPFrom', 'rptmPTo'], '날짜 칸이 띄움 칸에 없다');
   assert.ok(/\n {4}<\/div>\n {4}<!-- 글자 단추 \+ 띄움 칸[^\n]*\n(?: {9}[^\n]*\n)*? {4}<div class="as-pop hidden" id="asPop">/.test(view), '띄움 칸이 월간 화면(#atSum) 밖에 있지 않다(주간 목록에서 안 보인다)');
   //  두 칸(결정 21): 왼쪽 상자(과제, 기타, 미식별)와 결과 칸
   const main = view.slice(view.indexOf('<div class="as-main" id="asRight">'), view.indexOf('<div class="as-pop hidden"'));
@@ -93,7 +93,7 @@ function checkStatic(src) {
   assert.ok(readApp.includes('awRowsFetch(') && !readApp.includes("'reportWeeklyList'") && !/netcus/.test(readApp), '캘린더 기록 읽기가 근태 주간 목록과 같은 함수(awRowsFetch)가 아니다(두 벌)');
   assert.ok(fnText(src, 'awListLoad').includes('awRowsFetch(') && !fnText(src, 'awListLoad').includes("'reportWeeklyList'"), '주간 목록이 awRowsFetch 를 쓰지 않는다(두 벌)');
   assert.strictEqual((src.match(/hostRequest\('reportWeeklyList'/g) || []).filter(Boolean).length >= 1, true);
-  assert.ok(fnText(src, 'awRowsFetch').includes("hostRequest('reportWeeklyList'"), 'awRowsFetch 가 reportWeeklyList 를 읽지 않는다');
+  assert.ok(fnText(src, 'awRowsFetch').includes("rptChunkRead('reportWeeklyList'") && fnText(src, 'rptChunkRead').includes('hostRequest(cmd,'), 'awRowsFetch 가 공용 나눠 읽기로 reportWeeklyList 를 읽지 않는다');
 }
 test('(S) 취합 화면 정적 계약', () => checkStatic(app));
 test('(S) 취합 화면 문구에 금지 기호가 없다', () => {
@@ -307,7 +307,7 @@ if (!JSDOM) {
       ['일정 모으기', (t) => mutate(t, "  const f = await awRowsFetch({ from, to }, null);", "  collectReportData(from, to, { event: true, todo: true });\n  const f = await awRowsFetch({ from, to }, null);")],
       ['회사 사이트 명령', (t) => mutate(t, "  const f = await awRowsFetch({ from, to }, null);", "  hostRequest('netcusWeeklyRangeRead', { from, to }, 1000);\n  const f = await awRowsFetch({ from, to }, null);")],
       ['겹침 판정 빼기', (t) => mutate(t, 'r.periodEnd >= from && r.periodStart <= to', 'true')],
-      ['한 주 더 읽기 빼기', (t) => mutate(t, "const floor = R.from ? addDays(R.from, -7) : '2020-01-01';", "const floor = R.from ? R.from : '2020-01-01';")],
+      ['한 주 더 읽기 빼기', (t) => mutate(t, "awRowNorm, R.from ? addDays(R.from, -7) : '', R.to, stale);", "awRowNorm, R.from ? R.from : '', R.to, stale);")],
       ['hours 무시', (t) => mutate(t, "content: hrs.length ? hrs.map(h => '[' + h.name + '] : ' + h.hours).join('\\n') : r.content,", 'content: r.content,')],
       ['출처 열쇠 섞기', (t) => mutate(t, "function ncMergeKey(from, to, src){ return (src === 'cal' ? 'cal' : 'week') + '|' + from + '|' + to; }", "function ncMergeKey(from, to, src){ return from + '|' + to; }")],
     ];
@@ -317,7 +317,7 @@ if (!JSDOM) {
       assert.ok(caught, '변이가 잡히지 않았다: ' + name);
     }
     //  나눠 읽기 빼기: 한 번에 다 읽으면 호스트 상한을 넘는다(세 번이어야 한다)
-    const X = boot(mutate(app, "    if(from <= floor) break;\n    empty = got.length", "    break;\n    empty = got.length"), true);
+    const X = boot(mutate(app, "    if(from <= lo0) break;\n    empty = got.length", "    break;\n    empty = got.length"), true);
     await tick(200); await openSum(X); stubDb(X, []);
     const today = X.ev('todayYmd()');
     await loadCal(X, X.ev(`addDays('${today}', -900)`), today);
@@ -360,11 +360,13 @@ if (!JSDOM) {
     X.ev("pcSetTab('attend'); atKindSet('week');"); await tick();
     stub(X, '{ reportWeeklyList: function(p){ return { ok:true, rows: ' + JSON.stringify(rows) + '.filter(function(r){ return r.periodStart >= p.from && r.periodStart <= p.to; }) }; } }');
     X.ev('awListLoad()'); await tick(80);
+    //  F14(2026-11-26): 처음은 전체. 기간은 상단바 ⚲ 보기 단추(#awFbBtn)가 여는 팝업(#awFbPop). 예전 기대: F13 의 #awPerBtn 과 #asPop 의 awp 칸, 그 전의 선택 상자 #awfKind
+    assert.strictEqual(X.ev('AWF.kind'), 'all', '주간 목록 처음 보기가 전체가 아니다');
     //  최근 3개월: 약 13주
+    X.$('#awFbBtn').click(); X.$('#awFbPop [data-awk="m3"]').click(); await tick(100);
     const n3 = X.d.querySelectorAll('#awRows .aw-row').length;
     assert.ok(n3 >= 12 && n3 <= 15, '최근 3개월 줄 수: ' + n3);
-    //  F13(2026-11-26): 기간은 상단바 기간 단추(#awPerBtn)가 여는 띄움 칸(#asPop 의 awp 칸). 예전 기대: 선택 상자 #awfKind 와 날짜 칸 #awfFrom, #awfTo
-    X.$('#awPerBtn').click(); X.$('#asPop [data-awp="all"]').click(); await tick(100);
+    X.$('#awFbPop [data-awk="all"]').click(); await tick(100);
     assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 20, '한 쪽 20건');
     assert.ok(X.$('#awPager'), '쪽 이동이 없다');
     assert.strictEqual(X.$('#awCnt').textContent, '25건');
@@ -378,8 +380,8 @@ if (!JSDOM) {
     assert.strictEqual(X.$('#awCnt').textContent, '0건');
     //  직접 지정: 호스트 상한(400일)을 넘는 범위는 나눠 읽는다
     q.value = ''; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
-    X.$('#awPerBtn').click(); await tick(50);
-    X.$('#awpFrom').value = X.ev(`addDays('${today}', -900)`); X.$('#awpFrom').dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick(100);
+    if(!X.$('#awFbPop')){ X.$('#awFbBtn').click(); await tick(50); }
+    X.$('#awFbFrom').value = X.ev(`addDays('${today}', -900)`); X.$('#awFbFrom').dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick(100);
     assert.strictEqual(X.ev('AWF.kind'), 'custom', '날짜 칸을 바꿨는데 직접 지정이 아니다');
     const calls = X.ev("__calls.filter(c => c[0] === 'reportWeeklyList').slice(-3).map(c => c[1])");
     assert.ok(calls.length >= 3 && calls.every((c) => (new Date(c.to) - new Date(c.from)) / 86400000 <= 400), '400일 안으로 나눠 읽지 않았다');
