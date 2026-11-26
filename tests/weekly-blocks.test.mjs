@@ -132,6 +132,32 @@ if (!JSDOM) {
   const nfBox = (X, k) => X.$(`#awNf .nf-box[data-nf="${k}"]`).textContent;
   //  과제별로 바꾸기(설정 메뉴를 실제로 누른다)
   const toBlk = (X) => { X.$('#awGear').click(); X.$('#awGearMenu [data-awform="blk"]').click(); };
+  //  보임 = 자기와 조상 어디에도 .hidden 이 없다
+  const visible = (X, sel) => { let e = X.$(sel); if (!e) return false; for (; e; e = e.parentElement) if (e.classList && e.classList.contains('hidden')) return false; return true; };
+  //  편집 머리 한 줄(docs/FEEDBACK-1126.md F8, W12): 기간 단추와 제목은 두 입력 방식 모두 머리에 보이고, [전체 초기화]는 과제별에서만 숨는다.
+  //  과제별에서도 달 걸친 주(11/30~12/5)를 고른 달 달력 기준으로 제목을 정한다
+  function headCheck(X) {
+    const H = X.$('#awEd .at-ed-head');
+    assert.ok(!X.$('.aw-meta'), '아래 기간, 제목 줄(.aw-meta)이 남아 있다');
+    for (const id of ['awWeekBtn', 'awWCal', 'awSubj', 'awReset']) assert.ok(H.contains(X.$('#' + id)), '#' + id + ' 이 편집 머리에 있지 않다');
+    assert.ok(visible(X, '#awWeekBtn') && visible(X, '#awSubj') && visible(X, '#awReset'), '자유 입력 머리에 기간, 제목, 전체 초기화가 보이지 않는다');
+    toBlk(X);
+    assert.strictEqual(X.ev('AWE.form'), 'blk');
+    assert.ok(visible(X, '#awWeekBtn') && visible(X, '#awSubj') && visible(X, '#awPrev') && visible(X, '#awNext'), '과제별에서 기간 단추나 제목이 숨었다');
+    assert.ok(!visible(X, '#awReset'), '과제별에서 전체 초기화가 보인다');
+    X.$('#awWeekBtn').click();
+    assert.ok(visible(X, '#awWCal'), '과제별에서 주 고르기 달력이 열리지 않는다');
+    assert.strictEqual(X.$('#awWCal .aw-cmh b').textContent, '2026년 11월');
+    X.$('#awWCal tr[data-awpick="2026-11-30"]').click();
+    assert.deepStrictEqual([X.ev('AWE.mon'), X.ev('AWE.subj'), X.$('#awSubj').value], ['2026-11-30', '11월 다섯째주', '11월 다섯째주'], '11월 달력에서 고른 걸친 주가 11월 다섯째주가 아니다');
+    X.$('#awWeekBtn').click(); X.$('#awWCal [data-awcm="1"]').click();
+    assert.strictEqual(X.$('#awWCal .aw-cmh b').textContent, '2026년 12월');
+    X.$('#awWCal tr[data-awpick="2026-11-30"]').click();
+    assert.deepStrictEqual([X.ev('AWE.mon'), X.$('#awSubj').value, X.$('#awTitle').textContent], ['2026-11-30', '12월 첫째주', '12월 첫째주 (11/30~12/5)'], '12월 달력에서 고른 걸친 주가 12월 첫째주가 아니다');
+    assert.strictEqual(X.$('#awWeekBtn').textContent, '2026-11-30 ~ 2026-12-05 ▾');
+    X.$('#awGear').click(); X.$('#awGearMenu [data-awform="free"]').click();
+    assert.ok(visible(X, '#awReset') && visible(X, '#awWeekBtn'), '자유 입력으로 돌아와도 전체 초기화가 숨어 있다');
+  }
   const addTask = (X, name) => { if (X.$('#awAddMenu').classList.contains('hidden')) X.$('#awPa [data-awadd="blk"]').click(); X.$(`#awAddList [data-awaddname="${name}"]`).click(); };
 
   // ── (U) 순수 ────────────────────────────────────────────────────────
@@ -210,7 +236,7 @@ if (!JSDOM) {
       assert.ok(shown(X, '#awGearMenu') && g.getAttribute('aria-expanded') === 'true');
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awGearMenu [data-awform]'), function(b){ return b.getAttribute('aria-checked'); })"), ['true', 'false']);
       assert.strictEqual(X.doc.activeElement, X.$('#awGearMenu [data-awform="free"]'), '열면 지금 방식 줄에 초점이 가지 않는다');
-      mdown(X, X.$('#awTitle'));
+      mdown(X, X.$('#awHead'));
       assert.ok(!shown(X, '#awGearMenu') && g.getAttribute('aria-expanded') === 'false', '바깥을 눌러도 닫히지 않는다');
       //  키보드: Enter 로 열기, ↓, Enter 로 고르기
       g.focus(); key(X, g, 'Enter');
@@ -222,7 +248,7 @@ if (!JSDOM) {
       assert.strictEqual(X.ev('AWE.form'), 'blk');
       assert.strictEqual(X.ev("localStorage.getItem('tc_awForm:me')"), 'blk', '계정별로 기억하지 않았다');
       assert.strictEqual(X.doc.activeElement, g, '고른 뒤 초점이 톱니로 돌아오지 않는다');
-      assert.ok(!shown(X, '#awScroll') && !shown(X, '#awEd .aw-meta') && shown(X, '#awPa') && shown(X, '#awPSum'), '과제별 화면으로 바뀌지 않았다');
+      assert.ok(!shown(X, '#awScroll') && !shown(X, '#awReset') && shown(X, '#awPa') && shown(X, '#awPSum'), '과제별 화면으로 바뀌지 않았다');
       assert.ok(X.$('#awImAll') && !X.$('[data-awins]'), '과제별에도 가져오기는 [← 전체 가져오기] 하나다');
       //  탭 자리는 그대로(W6)
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; })"), ['미리보기', '가져오기']);
@@ -230,6 +256,14 @@ if (!JSDOM) {
       g.click(); assert.ok(shown(X, '#awGearMenu'));
       X.doc.dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       assert.ok(!shown(X, '#awGearMenu') && X.ev("ATT.screen") === 'wedit', 'Esc 가 메뉴만 닫지 않는다');
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
+  });
+  test('(B) 머리 한 줄(F8, W12): 기간 단추, 주 고르기 달력, 제목이 머리에 있고 과제별에도 보인다. [전체 초기화]만 과제별에서 숨고, 과제별에서도 걸친 주는 고른 달 기준 제목', () => {
+    const X = bootBrowser();
+    try {
+      openWeekB(X, '2026-11-23');
+      headCheck(X);
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
@@ -545,6 +579,11 @@ if (!JSDOM) {
   });
 
   // ── (M) 변이 ─────────────────────────────────────────────────────────
+  test('변이 B6: 과제별에서 [전체 초기화]를 숨기지 않으면 머리 한 줄 검사가 잡는다', () => {
+    const bad = mutate(app, "  tog('#awReset', !blk); ", '  ');
+    const X = bootBrowser(bad);
+    try { openWeekB(X, '2026-11-23'); assert.throws(() => headCheck(X), /전체 초기화가 보인다/, '변이가 잡히지 않았다'); } finally { X.close(); }
+  });
   test('변이 B1: 자유 입력에도 미처리사항을 실으면(조건 빼기) 자유 입력 조립 검사가 잡는다', () => {
     const bad = mutate(app, "    return { content: awHoursText(b.names, b.hours), endwork: b.endwork, notendwork: b.notendwork, planwork: b.planwork, resultwork: atBodyNorm(s.meet) };\n  }\n  return { content: awHoursText(s.hrs, s.hours), endwork: atBodyNorm(s.prog), planwork: atBodyNorm(s.plan), resultwork: atBodyNorm(s.meet) };",
       "    return { content: awHoursText(b.names, b.hours), endwork: b.endwork, notendwork: b.notendwork, planwork: b.planwork, resultwork: atBodyNorm(s.meet) };\n  }\n  return { content: awHoursText(s.hrs, s.hours), endwork: atBodyNorm(s.prog), notendwork: '', planwork: atBodyNorm(s.plan), resultwork: atBodyNorm(s.meet) };");

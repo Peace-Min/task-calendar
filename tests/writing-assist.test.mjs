@@ -27,8 +27,9 @@ test('(S) wa-core 구역이 하나 있고 DOM 을 쓰지 않는다, 도구 자�
   const dh = app.slice(app.indexOf('<div class="at-ed hidden" id="atEd"'), app.indexOf('<div class="at-ed-body" id="atEdBody">'));
   assert.ok(/<span class="spacer"><\/span>\s*<!--[^>]*-->\s*<span class="wa-tools" data-watools="d"><\/span>\s*(<!--[^>]*-->\s*)?<\/div>\s*$/.test(dh), '일간 도구가 머리 줄 오른쪽 끝에 없다');
   const wh = app.slice(app.indexOf('<div class="at-ed aw-ed hidden" id="awEd"'), app.indexOf('<div class="at-ed-body" id="awBody">'));
-  //  주간은 도구 줄 바로 뒤에 입력 방식 설정 톱니(docs/WEEKLY-BLOCKS.md W2)가 하나 더 있고 그것이 끝이다
-  assert.ok(/<span class="spacer"><\/span>\s*<span class="wa-tools" data-watools="w"><\/span>\s*<!--[^>]*-->\s*<span class="aw-gear-w">[\s\S]*<\/span>\s*<\/div>\s*$/.test(wh), '주간 도구가 머리 줄 오른쪽 끝(설정 톱니 앞)에 없다');
+  //  주간은 도구 줄 바로 뒤에 입력 방식 설정 톱니(docs/WEEKLY-BLOCKS.md W2)가 하나 더 있고 그것이 끝이다.
+  //  spacer 와 도구 사이에는 전체 초기화(#awReset) 하나만 온다(F8, 머리 한 줄)
+  assert.ok(/<span class="spacer"><\/span>\s*<button type="button" class="at-lnk" id="awReset"[^>]*>[^<]*<\/button>\s*<span class="wa-tools" data-watools="w"><\/span>\s*<!--[^>]*-->\s*<span class="aw-gear-w">[\s\S]*<\/span>\s*<\/div>\s*$/.test(wh), '주간 도구가 머리 줄 오른쪽 끝(설정 톱니 앞)에 없다');
   assert.strictEqual((app.match(/class="wa-tools"/g) || []).length, 2, '도구 자리가 두 곳이 아니다');
   assert.ok(app.includes("const WA_KEY_PREFIX = 'tc_attOutline:';"), '저장 키가 다르다');
 });

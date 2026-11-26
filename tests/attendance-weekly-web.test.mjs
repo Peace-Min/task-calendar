@@ -263,13 +263,19 @@ if (!JSDOM) {
       assert.ok(X.$('#awTitle').textContent.startsWith(X.ev(`calWeekTitle('${mon}')`)), '제목이 월요일이 든 달 기준이 아니다');
       //  편집 화면: 표 네 줄과 단추들
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awEd .aw-k'), function(k){ return k.textContent; })"), ['진행사항', '과제투입시간', '차주계획', '회의내용']);
-      //  머리: [‹ 목록](앱의 ‹ 아이콘) | 주간 보고 ‹ 제목 (기간) › (오른쪽 끝에 작성 보조 [수준][문단 모양], docs/WRITING-ASSIST.md, 그 옆 설정 톱니 docs/WEEKLY-BLOCKS.md W2), [전체 초기화]는 기간, 제목 줄 끝
+      //  머리 한 줄(docs/FEEDBACK-1126.md F8, docs/WEEKLY-BLOCKS.md W12): [‹ 목록](앱의 ‹ 아이콘) | 주간 보고 ‹ [기간 ▾] › 제목 [읽기 전용] … [전체 초기화] [수준][문단 모양][프리셋][⚙]
       assert.strictEqual(X.$('#awBack').textContent, '목록');
       assert.ok(X.$('#awBack svg.ic') && X.$('#awBack').classList.contains('btn') && X.$('#awBack').classList.contains('sm'), '목록 단추에 ‹ 아이콘이 없다');
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelector('#awEd .at-ed-head').children, function(e){ return e.id || e.className; })"), ['awBack', 'aw-sep', 'awHead', 'at-ed-nav', 'spacer', 'wa-tools', 'aw-gear-w']);
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelector('#awEd .at-ed-head').children, function(e){ return e.id || e.className; })"), ['awBack', 'aw-sep', 'awHead', 'at-ed-nav', 'at-lb', 'awSubj', 'spacer', 'awReset', 'wa-tools', 'aw-gear-w']);
       assert.strictEqual(X.$('#awHead').textContent, '주간 보고');
-      assert.ok(X.$('#awTitle').classList.contains('at-ed-date') && X.$('#awTitle').parentElement.classList.contains('at-ed-nav'), '제목 (기간) 이 ‹ › 사이(at-ed-nav)에 있지 않다');
-      assert.strictEqual(X.$('#awReset').parentElement, X.$('#awEd .aw-meta'), '[전체 초기화]가 기간, 제목 줄에 있지 않다');
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelector('#awEd .at-ed-nav').children, function(e){ return e.id || e.className; })"), ['awTitle', 'awPrev', 'aw-wpick', 'awNext'], '기간 단추가 ‹ › 사이에 있지 않다');
+      assert.ok(X.$('#awEd .at-ed-head .aw-wpick #awWeekBtn') && X.$('#awEd .at-ed-head .aw-wpick #awWCal') && X.$('#awEd .at-ed-head #awSubj'), '기간 단추, 주 고르기 달력, 제목 칸이 머리에 있지 않다');
+      assert.ok(!X.$('#awEd .aw-meta') && !X.$('.aw-meta'), '아래 기간, 제목 줄(.aw-meta)이 남아 있다');
+      assert.strictEqual(X.$('#awEd .at-ed-head label[for="awSubj"]').textContent, '제목');
+      //  보이는 제목 (기간) 글은 없앴고, 같은 글은 눈에 안 보이는 #awTitle 로 남아 화면 이름(aria-labelledby)이 된다
+      assert.ok(X.$('#awTitle').classList.contains('sr-only') && !X.$('#awTitle').classList.contains('at-ed-date'), '#awTitle 이 눈에 보이는 글로 남았다');
+      assert.strictEqual(X.$('#awEd').getAttribute('aria-labelledby'), 'awHead awTitle');
+      assert.ok(X.$('#awTitle').textContent === X.ev('awTitleText()') && X.$('#awTitle').textContent.endsWith(')'), '화면 이름 글(제목 (기간))이 비었다');
       //  화면에 보이는 것을 되풀이하는 안내 글이 없다
       assert.ok(!X.$('#awSubjHow') && !X.$('#awStat') && !X.$('#awPvStat') && !X.$('#awPvFoot'), '제목 기준, 개수, 미리보기 줄 수 안내가 남아 있다');
       assert.strictEqual(X.$('#awMeet').placeholder, '', '회의내용 (자유롭게) 안내가 남아 있다');

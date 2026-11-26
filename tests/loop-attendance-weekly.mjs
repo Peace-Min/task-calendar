@@ -323,11 +323,11 @@ async function main() {
   const v2 = await A.J(`({ view: ATW.view, title: document.title, head: document.getElementById('awTitle').textContent, h2: document.getElementById('awHead').textContent, subj: document.getElementById('awSubj').value,
     msg: document.getElementById('awMsg').textContent, msgCls: document.getElementById('awMsg').className, form: AWE.form, oldImp: !!document.getElementById('awImpMsg') || !!document.getElementById('awImpDaily'), dirty: awDirty(),
     back: document.getElementById('awBack').textContent, backIc: !!document.querySelector('#awBack svg.ic'), seg: !!document.querySelector('#awEd [data-atkind]'),
-    resetInMeta: document.getElementById('awReset').parentElement === document.querySelector('#awEd .aw-meta'), how: !!document.getElementById('awSubjHow') || !!document.getElementById('awStat') || !!document.getElementById('awPvStat') })`);
+    resetInHead: document.getElementById('awReset').parentElement === document.querySelector('#awEd .at-ed-head') && !!document.querySelector('#awEd .at-ed-head #awWeekBtn') && !!document.querySelector('#awEd .at-ed-head #awSubj') && !document.querySelector('#awEd .aw-meta'), how: !!document.getElementById('awSubjHow') || !!document.getElementById('awStat') || !!document.getElementById('awPvStat') })`);
   ok('W2 주간 편집만 보인다(일간 보고 화면과 목록은 숨김)', (await shown(A, 'awEd')) && !(await shown(A, 'atEd')) && !(await shown(A, 'awList')) && v2.view === 'wedit');
   //  05380e1(11/02) 부터 머리의 기간은 회사 보고 기간 월~토다(payload sdate~edate 와 같다)
   ok('W2 제목 = 월요일이 든 달 기준(12월 둘째주), 머리에 기간(월~토), 문서 제목', v2.subj === '12월 둘째주' && v2.head === '12월 둘째주 (12/7~12/12)' && v2.title === '주간보고 12월 둘째주 (12/7~12/12)', JSON.stringify(v2));
-  ok('W2 머리 = [‹ 목록](아이콘) | 주간 보고 ‹ 제목 (기간) ›, [전체 초기화]는 기간, 제목 줄 끝', v2.back === '목록' && v2.backIc && v2.h2 === '주간 보고' && v2.resetInMeta, JSON.stringify({ back: v2.back, h2: v2.h2 }));
+  ok('W2 머리 한 줄 = [‹ 목록](아이콘) | 주간 보고 ‹ [기간 ▾] › 제목, [전체 초기화]도 같은 줄(아래 기간 줄 없음, F8)', v2.back === '목록' && v2.backIc && v2.h2 === '주간 보고' && v2.resetInHead, JSON.stringify({ back: v2.back, h2: v2.h2 }));
   ok('W2 보이는 것을 되풀이하는 안내 글이 없다(제목 기준, 개수, 미리보기 줄 수)', !v2.how);
   ok('W2 처음 여는 주의 가져오기 결과: 바닥은 한 문장(흐린 색), 자유 입력, 옛 가져오기 단추와 패널 안내 없음, 고친 것 없음', v2.msg === '이번 주 일간 보고가 없습니다.' && v2.msgCls === 'at-msg' && v2.form === 'free' && !v2.oldImp && !v2.dirty, JSON.stringify({ msg: v2.msg, form: v2.form }));
 
