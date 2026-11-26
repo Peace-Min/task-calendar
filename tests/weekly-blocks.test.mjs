@@ -9,7 +9,7 @@
 //       (이름 찾기, 모르는 머리와 머리 앞 글은 공통 글, [과제명](…) 줄은 남김, 머리 글 빼기, - 는 빈 글), 글에서 과제별 상태 만들기(공통 글은
 //       맨 앞 과제 칸 앞), 처음 여는 주(일간 진행사항과 시간만, 고정 과제 빈 블록), 임시 저장 v3 와 v1/v2 읽기, 자유 입력 조립이 그대로.
 //   (B) jsdom 브라우저: 설정 팝오버(마우스, 키보드 ↓ Enter Esc, 바깥 누르기), 고르면 바로 적용과 기억, 과제별 화면(목록, 과제 추가, 블록 머리,
-//       머리 글 Enter 저장과 Esc 취소, 비우기, 칸 ×, ✕, 회의내용), 미리보기의 미처리사항, 자유 입력으로 돌아오면 글 그대로, 임시 저장 v3.
+//       머리 글 Enter 저장과 Esc 취소, 칸 ×(늘 보임), ✕, 회의내용), 미리보기의 미처리사항, 자유 입력으로 돌아오면 글 그대로, 임시 저장 v3.
 //   (A) jsdom 근태 창: 처음 여는 주의 과제별 자동 채움(W8), 가져오기(기본 지난주, ‹ › 8주 안, 없음과 꺼짐, 자유 입력은 진행사항, 차주계획,
 //       회의내용만 칸 끝에, 과제별은 [과제명]으로 나눠 과제마다, 없는 과제는 블록 더하기, 공통 글은 맨 앞 과제, 시간 그대로), 보내기의 notendwork(과제별만), 완료한 주를 과제별로 다시 열기(나누기, 공통 글), DB 저장 알림의 미처리사항.
 //   (M) 변이: 자유 입력에도 미처리사항을 실으면, 빈 진행 - 를 빼면, 공통 글을 버리면(다시 열기, 가져오기), 자유 입력 가져오기가 미처리사항을 넣으면 같은 검사가 잡는다.
@@ -233,7 +233,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
-  test('(B) 과제별 화면: 과제 추가(체크 목록), 목록 줄의 시간과 고르기, 블록 머리(핀, 시간, ✕, 비우기), 세 칸과 미리보기(미처리사항), 회의내용, 자유 입력은 그대로', () => {
+  test('(B) 과제별 화면: 과제 추가(체크 목록), 목록 줄의 시간과 고르기, 블록 머리(핀, 시간, ✕, 비우기 없음), 칸 × 늘 보임, 세 칸과 미리보기(미처리사항), 회의내용, 자유 입력은 그대로', () => {
     const X = bootBrowser();
     try {
       openWeekB(X);
@@ -250,7 +250,11 @@ if (!JSDOM) {
       X.$('#awPaRows [data-awpick="베타"]').click();
       assert.deepStrictEqual(rowsText(X), [['알파', '0시간', 'false'], ['베타', '0시간', 'true']]);
       assert.strictEqual(X.$('#awPaEd .at-bh .at-bn').textContent, '베타');
-      assert.ok(X.$('#awPaEd .at-bh button.at-pin[data-pin="c-b"]') && X.$('#awPaEd .at-bh [data-awbx]') && X.$('#awPaEd .at-bh [data-awempty]'), '블록 머리에 핀, ✕, 비우기가 없다');
+      assert.ok(X.$('#awPaEd .at-bh button.at-pin[data-pin="c-b"]') && X.$('#awPaEd .at-bh [data-awbx]'), '블록 머리에 핀, ✕ 가 없다');
+      //  11/26: 비우기 단추는 없앴고(머리가 지저분), 칸 × 는 마우스를 올리지 않아도 늘 보인다
+      assert.ok(!X.$('#awPaEd [data-awempty]') && !X.$('#awPaEd .aw-bclr'), '비우기 단추가 남았다');
+      assert.ok(!/.aw-fxs*{[^}]*visibilitys*:s*hidden/.test(X.w.document.documentElement.innerHTML), '칸 × 를 숨기는 규칙이 남았다');
+      assert.strictEqual(X.$('#awPaEd [data-awclr]').hidden, false);
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awPaEd .aw-wf-h .at-lb'), function(e){ return e.textContent; })"), ['진행사항', '미처리사항', '차주계획']);
       input(X, '#awPaEd input[data-awbh]', '6.5');
       X.$('#awPaEd input[data-awbh]').dispatchEvent(new X.w.FocusEvent('focusout', { bubbles: true }));
@@ -262,11 +266,12 @@ if (!JSDOM) {
       X.ev('awPvRender()');
       assert.strictEqual(nfBox(X, '미처리사항'), '[베타]\n- 장비 반납 미정', '미리보기 미처리사항 칸이 비었다');
       assert.strictEqual(nfBox(X, '진행사항'), '[알파]\n- 자유 글\n\n[베타]\n- 회신');
-      //  칸 × 는 그 칸만, 비우기는 세 칸(시간은 그대로)
+      //  칸 × 는 그 칸만(시간은 그대로)
       X.$('#awPaEd [data-awclr="plan"]').click();
       assert.deepStrictEqual(X.evJSON("[AWE.blk.tasks[1].plan, AWE.blk.tasks[1].todo]"), ['', '- 장비 반납 미정']);
-      X.$('#awPaEd [data-awempty]').click();
-      assert.deepStrictEqual(X.evJSON("AWE.blk.tasks[1]"), { catUid: 'c-b', name: '베타', prog: '', todo: '', plan: '', hours: 6.5 }, '비우기가 세 칸만 비우지 않았다');
+      X.$('#awPaEd [data-awclr="todo"]').click();
+      X.$('#awPaEd [data-awclr="prog"]').click();
+      assert.deepStrictEqual(X.evJSON("AWE.blk.tasks[1]"), { catUid: 'c-b', name: '베타', prog: '', todo: '', plan: '', hours: 6.5 }, '칸 × 가 그 칸만 비우지 않았다');
       assert.ok(!X.$('#confirmModal') || X.$('#confirmModal').classList.contains('hidden'), '확인 창이 떴다');
       //  회의내용: 공통 한 칸(자유 입력과 같은 값)
       X.$('#awPaMeet').click();

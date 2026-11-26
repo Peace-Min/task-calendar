@@ -3205,9 +3205,6 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
 .aw-wf-h .at-lb{flex:1}
 .at-ed .aw-pa-ed .at-bt{flex:1;min-height:0;overflow:auto;padding-top:2px}
 .at-ed .aw-pa-ed.one .at-bt{padding-top:8px}
-.aw-fx{visibility:hidden}
-.aw-wf:hover .aw-fx,.aw-wf:focus-within .aw-fx{visibility:visible}
-.aw-bclr{flex:none;margin:0 6px 0 2px}
 .aw-hd{flex:none;height:26px;border-bottom:1px solid var(--line);display:flex}
 .aw-hd-b,.at-ed .aw-hd .aw-hd-i{flex:1;min-width:0;height:100%;border:0;border-radius:0;margin:0;padding:0 12px;background:transparent;font:inherit;font-size:var(--fs-meta);line-height:26px;color:var(--muted);text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aw-hd-b:hover{background:var(--hover-bg)}
@@ -24051,8 +24048,7 @@ function awBlkEdRender(){
       + '<textarea class="at-bt" data-awf="' + k + '" spellcheck="false" rows="2" aria-labelledby="awLb-' + k + '"></textarea></div>';
     ed.innerHTML = '<div class="at-blk aw-pa-ed" data-awtask="' + nm + '"><div class="at-bh"><i class="at-dot" style="background:' + awProjColor(t.name) + '" aria-hidden="true"></i><span class="at-bn" title="' + nm + '">' + nm + '</span>'
       + '<span class="at-bhr">' + atPinHtml(x, pins) + '<input type="number" min="0" max="' + AW_HOURS_MAX + '" step="0.5" class="at-bhn" data-awbh="1" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(t.hours)) + '" aria-label="' + nm + ' 시간">시간</span>'
-      + '<button type="button" class="at-bx" data-awbx="1" title="블록 지우기" aria-label="' + nm + ' 블록 지우기">✕</button>'
-      + '<button type="button" class="at-lnk aw-bclr" data-awempty="1">비우기</button></div>'
+      + '<button type="button" class="at-bx" data-awbx="1" title="블록 지우기" aria-label="' + nm + ' 블록 지우기">✕</button></div>'
       + '<div class="aw-hd">' + awHeadBtnHtml(t) + '</div>'
       + '<div class="aw-wfs">' + AW_BLK_FIELDS.map(field).join('') + '</div></div>';
     ed.querySelectorAll('textarea[data-awf]').forEach(a => { a.value = t[a.dataset.awf]; });
@@ -24081,14 +24077,6 @@ function awBlkRemove(){
   if(AWE.add === 'blk') awAddRender();
   const b = nx ? document.querySelector('#awPaRows [data-awpick].aw-tl[aria-pressed="true"]') : document.querySelector('#awPa [data-awadd="blk"]');
   if(b) try{ b.focus({ preventScroll: true }); }catch(_){}
-}
-//  [비우기](W5): 고른 과제의 세 칸만 비운다(시간과 머리 글은 그대로). 묻지 않고 되돌리기도 없다.
-function awBlkEmpty(){
-  const t = awBlkTask(AWE.cur); if(!t || AWE.sending || AWE.busy) return;
-  for(const k of AW_BLK_FIELDS) t[k] = '';
-  document.querySelectorAll('#awPaEd textarea[data-awf]').forEach(a => { a.value = ''; });
-  awOnEdit();
-  if(AWE.add === 'blk') awAddRender();
 }
 //  칸의 × : 그 칸만 비우고 그 칸에 초점
 function awBlkClear(k){
@@ -24581,7 +24569,6 @@ function awInit(){
       if((b = c('#awPaMeet')) && !b.disabled){ awBlkPick(''); return; }
       if((b = c('[data-awhead]')) && !b.disabled){ awHeadEdit(b); return; }
       if((b = c('[data-awbx]')) && !b.disabled){ awBlkRemove(); return; }
-      if((b = c('[data-awempty]')) && !b.disabled){ awBlkEmpty(); return; }
       if((b = c('[data-awclr]')) && !b.disabled){ awBlkClear(b.dataset.awclr); return; }
       //  가져오기 폼(W7)
       if((b = c('#awImPrev')) && !b.disabled){ awImStep(-1); return; }
