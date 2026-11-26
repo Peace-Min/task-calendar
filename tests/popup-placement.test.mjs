@@ -31,6 +31,10 @@ test('(S) 다시 붙이던 호출이 없다: 일간, 주간 체크 목록은 열
   assert.ok(fn('atAddOpen').includes('atAddPlace()') && fn('awAddOpen').includes('awAddPlace()'), '열 때 자리를 재지 않는다');
   assert.ok(/window\.addEventListener\('resize', \(\) => \{ if\(atEdShown\(\)\) atGrowAll\(\); if\(atAddShown\(\)\) atAddPlace\(\); \}\);/.test(app), '창 크기가 바뀔 때 일간 체크 목록 자리를 다시 잡지 않는다');
   assert.ok(!/@media \(max-width:820px\)\{ \.aw-hv \.at-add\{position:relative\}/.test(app), '좁은 창 자유 입력 체크 목록이 단추 아래에 흘러 붙는다(시간 줄이 늘면 밀린다)');
+  //  주 고르기 공용 부품(F10): 자리는 열 때(awWpToggle)와 창 크기에만, 그리기와 달 옮기기는 자리를 재지 않는다. 가져오기 달력은 스크롤 상자 밖으로(position:fixed)
+  assert.ok(!fn('awWpRender').includes('awWpPlace') && !fn('awWpMove').includes('awWpPlace') && fn('awWpToggle').includes('awWpPlace(W)'), '주 고르기 달력이 열 때만 자리를 재지 않는다');
+  assert.ok(app.includes("awAddPlace(); awWpPlace(awWp('imp')); }"), '창 크기가 바뀔 때 가져오기 달력 자리를 다시 잡지 않는다');
+  assert.ok(/\.aw-wcal\.aw-wcal-fx\{position:fixed;/.test(app) && app.includes('<div class="aw-wcal aw-wcal-fx hidden" id="awImCal"'), '가져오기 달력이 화면 기준(.aw-wcal-fx)이 아니다(패널 스크롤 상자에 잘린다)');
 });
 test('(S) 사람 고르기, 참여자 고르기, 시각, 장소, 보기 팝업도 다시 붙이지 않는다', () => {
   const r = fn('pkRender');
@@ -152,6 +156,41 @@ if (!JSDOM) {
   test('변이 P2: awBlkRender 에 다시 붙이기를 되살리면 과제별 시험이 잡는다', () => {
     const bad = mutate(app, '  awBlkSumRender();   // [+ 과제 추가] 체크 목록은 다시 붙이지 않는다', '  awBlkSumRender(); awAddPlace();   //');
     assert.throws(() => blkCheck(bad), /다시 붙였다/);
+  });
+  // ── A2 가져오기 주 고르기 #awImCal(F10, 맨 위와 공용 부품, 화면 기준) ──
+  const imCalCheck = (src) => {
+    const X = boot(src);
+    try {
+      X.view(1200, 760);
+      openWeek(X);
+      X.$('#awPanel [data-awtab="imp"]').click();
+      X.rect('awImWkBtn', 1000, 120, 118, 28);   // 오른쪽 패널의 기간 단추(창 오른쪽 가까이)
+      X.$('#awImWkBtn').click();
+      const c = X.$('#awImCal');
+      assert.ok(X.shown('#awImCal') && c.classList.contains('aw-wcal-fx'), '가져오기 달력이 화면 기준으로 열리지 않았다(판정 불가)');
+      const p0 = posOf(c);
+      //  폭 300 이 창 오른쪽(1200 - 8)을 넘어 오른쪽 끝을 창 안으로 당긴다(892), 단추 아래 4px
+      assert.strictEqual(p0, '892px|152px|auto|600px||false', '열 때 자리(단추 아래, 오른쪽 끝을 창 안으로)가 아니다: ' + p0);
+      X.rect('awImWkBtn', 900, 300, 118, 28);   // 패널이 스크롤돼 단추가 움직였다
+      X.$('#awImCal [data-awcm="-1"]').click(); X.$('#awImCal [data-awcm="-1"]').click();
+      X.ev('awImRender(); awRender()');
+      assert.strictEqual(posOf(c), p0, '달을 옮기거나 다시 그릴 때 가져오기 달력을 다시 붙였다');
+      X.view(1000, 760); X.resize();
+      assert.strictEqual(c.style.left + '|' + c.style.top, '692px|332px', '창 크기가 바뀌었는데 가져오기 달력 자리를 다시 잡지 않았다');
+      //  아래가 모자라면 위로 연다
+      X.$('#awImCal [data-popx]').click();
+      X.rect('awImWkBtn', 600, 600, 118, 28);
+      X.$('#awImWkBtn').click();
+      assert.strictEqual([c.style.top, c.style.bottom].join('|'), 'auto|164px', '아래가 모자라는데 위로 열지 않았다');
+      //  맨 위 달력은 지금처럼 단추 아래 CSS 자리(인라인 자리 없음)
+      X.$('#awWeekBtn').click();
+      assert.ok(X.shown('#awWCal') && !X.shown('#awImCal') && X.$('#awWCal').style.top === '' && !X.$('#awWCal').classList.contains('aw-wcal-fx'), '맨 위 달력 자리가 바뀌었다');
+    } finally { X.close(); }
+  };
+  test('(B) 가져오기 주 고르기 달력: 열 때 화면 기준 자리(창 오른쪽 끝 안, 모자라면 위), 달 옮기기와 다시 그리기에 그대로, 창 크기가 바뀌면 다시 잡는다', () => imCalCheck(app));
+  test('변이 P3: awWpRender 에 다시 붙이기를 넣으면 가져오기 달력 시험이 잡는다', () => {
+    const bad = mutate(app, "    + rows + '</tbody></table>';\n}", "    + rows + '</tbody></table>';\n  awWpPlace(W);\n}");
+    assert.throws(() => imCalCheck(bad), /다시 붙였다/);
   });
   test('(B) 주간 자유 입력 체크 목록, 820px 이하: 화면 기준으로 열 때 자리를 정하고 시간 줄이 늘어도 그대로, 넓어지면 칸 오른쪽 위로 돌아간다', () => {
     const X = boot();

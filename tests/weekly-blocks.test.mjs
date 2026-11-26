@@ -10,7 +10,7 @@
 //       맨 앞 과제 칸 앞), 처음 여는 주(일간 진행사항과 시간만, 고정 과제 빈 블록), 임시 저장 v3 와 v1/v2 읽기, 자유 입력 조립이 그대로.
 //   (B) jsdom 브라우저: 설정 팝오버(마우스, 키보드 ↓ Enter Esc, 바깥 누르기), 고르면 바로 적용과 기억, 과제별 화면(목록, 과제 추가, 블록 머리,
 //       머리 글 Enter 저장과 Esc 취소, 칸 ×(늘 보임), ✕, 회의내용), 미리보기의 미처리사항, 자유 입력으로 돌아오면 글 그대로, 임시 저장 v3.
-//   (A) jsdom 근태 창: 처음 여는 주의 과제별 자동 채움(W8), 가져오기(기본 지난주, ‹ › 8주 안, 없음과 꺼짐, 자유 입력은 진행사항, 차주계획,
+//   (A) jsdom 근태 창: 처음 여는 주의 과제별 자동 채움(W8), 가져오기(기본 지난주, ‹ › 와 맨 위와 같은 주 고르기 달력(F10)은 편집 중인 주보다 앞선 주 전부, 달력은 한 번에 하나, 없음과 꺼짐, 자유 입력은 진행사항, 차주계획,
 //       회의내용만 칸 끝에, 과제별은 [과제명]으로 나눠 과제마다, 없는 과제는 블록 더하기, 공통 글은 맨 앞 과제, 시간 그대로), 보내기의 notendwork(과제별만), 완료한 주를 과제별로 다시 열기(나누기, 공통 글), DB 저장 알림의 미처리사항.
 //   (M) 변이: 자유 입력에도 미처리사항을 실으면, 빈 진행 - 를 빼면, 공통 글을 버리면(다시 열기, 가져오기), 자유 입력 가져오기가 미처리사항을 넣으면 같은 검사가 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. 과제, 사람 이름은 가짜다.
@@ -42,8 +42,13 @@ test('(S) 설정 톱니는 [프리셋] 옆(작성 보조 도구 줄 바로 뒤)�
 test('(S) 가져오기(W7): 주 칸(‹ 가운데 ›), 그 주 보고 폼(읽기만), 바닥 [← 전체 가져오기] 하나. 출처 세그, 칸별 넣기, 주 목록 팝업, 옛 단추와 안내 글이 없다', () => {
   const p0 = app.indexOf('<div class="at-panel-in hidden" id="awImp"'), p1 = app.indexOf('</aside>', p0);
   const imp = app.slice(p0, p1);
-  assert.ok(/id="awImPrev"[\s\S]*<span class="aw-im-wkb" id="awImWk"><\/span>[\s\S]*id="awImNext"/.test(imp), '주 칸이 ‹ 가운데 › 순서가 아니다');
-  assert.ok(app.includes('.aw-im-wkb{width:100px;'), '주 칸 폭이 고정이 아니다(주를 바꾸면 출렁인다)');
+  assert.ok(/id="awImPrev"[\s\S]*<span class="aw-wpick" data-wp="imp"><button type="button" class="btn sm" id="awImWkBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awImCal"[^>]*><span id="awImWk"><\/span> ▾<\/button>\s*<div class="aw-wcal aw-wcal-fx hidden" id="awImCal" role="dialog" aria-label="주 고르기"><\/div><\/span>[\s\S]*id="awImNext"/.test(imp),
+    '주 칸이 ‹ [기간 ▾] › 가 아니다(맨 위와 같은 기간 단추와 주 고르기 달력, F10)');
+  assert.ok(app.includes('.aw-im-wk #awImWkBtn{min-width:118px;'), '주 칸 폭이 고정이 아니다(주를 바꾸면 출렁인다)');
+  //  공용 부품(F10): 달력 그리기는 한 곳(awWpRender)뿐이고 맨 위와 가져오기가 같이 쓴다
+  assert.strictEqual(app.split('<table class="cal-pk">').length - 1, 1, '주 고르기 달력 그리기가 두 곳 이상이다');
+  assert.ok(/function awCalRender\(\)\{ awWpRender\(awWp\('head'\)\); \}/.test(app) && /key: 'imp', st: AWE\.im\.cal, btn: 'awImWkBtn', box: 'awImCal'/.test(app), '맨 위와 가져오기가 같은 주 고르기 부품을 쓰지 않는다');
+  assert.ok(!/addDays\(def, -49\)/.test(app), '가져오기의 7주 전 하한이 남아 있다');
   assert.ok(imp.includes('<div class="nf hidden" id="awImNf"></div>'), '그 주 보고를 미리보기와 같은 폼(.nf)으로 그릴 자리가 없다');
   assert.ok(/<div class="at-none" id="awImNone">없음<\/div>/.test(imp), '보고가 없을 때 없음 한 줄이 아니다');
   assert.deepStrictEqual([...imp.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]), ['‹', '›', '← 전체 가져오기'], '가져오기의 단추가 ‹ › 와 전체 가져오기 하나가 아니다');
@@ -134,7 +139,7 @@ if (!JSDOM) {
   const toBlk = (X) => { X.$('#awGear').click(); X.$('#awGearMenu [data-awform="blk"]').click(); };
   //  보임 = 자기와 조상 어디에도 .hidden 이 없다
   const visible = (X, sel) => { let e = X.$(sel); if (!e) return false; for (; e; e = e.parentElement) if (e.classList && e.classList.contains('hidden')) return false; return true; };
-  //  편집 머리 한 줄(docs/FEEDBACK-1126.md F8, W12): 기간 단추와 제목은 두 입력 방식 모두 머리에 보이고, [전체 초기화]는 과제별에서만 숨는다.
+  //  편집 머리 한 줄(docs/FEEDBACK-1126.md F8, W12): 기간 단추, 제목, [전체 초기화]는 두 입력 방식 모두 머리에 보인다(과제별 [전체 초기화]는 F9, 2026-11-26).
   //  과제별에서도 달 걸친 주(11/30~12/5)를 고른 달 달력 기준으로 제목을 정한다
   function headCheck(X) {
     const H = X.$('#awEd .at-ed-head');
@@ -144,7 +149,7 @@ if (!JSDOM) {
     toBlk(X);
     assert.strictEqual(X.ev('AWE.form'), 'blk');
     assert.ok(visible(X, '#awWeekBtn') && visible(X, '#awSubj') && visible(X, '#awPrev') && visible(X, '#awNext'), '과제별에서 기간 단추나 제목이 숨었다');
-    assert.ok(!visible(X, '#awReset'), '과제별에서 전체 초기화가 보인다');
+    assert.ok(visible(X, '#awReset'), '과제별에서 전체 초기화가 숨었다');
     X.$('#awWeekBtn').click();
     assert.ok(visible(X, '#awWCal'), '과제별에서 주 고르기 달력이 열리지 않는다');
     assert.strictEqual(X.$('#awWCal .aw-cmh b').textContent, '2026년 11월');
@@ -157,6 +162,20 @@ if (!JSDOM) {
     assert.strictEqual(X.$('#awWeekBtn').textContent, '2026-11-30 ~ 2026-12-05 ▾');
     X.$('#awGear').click(); X.$('#awGearMenu [data-awform="free"]').click();
     assert.ok(visible(X, '#awReset') && visible(X, '#awWeekBtn'), '자유 입력으로 돌아와도 전체 초기화가 숨어 있다');
+  }
+  //  과제별 [전체 초기화](F9): 과제 블록(시간 포함)을 모두 빼고 회의내용을 비운다. 자유 입력 글과 머리 글은 그대로, 비면 단추가 꺼진다
+  function blkResetCheck(X) {
+    X.ev("AWE.prog = '자유 글 보존'");
+    toBlk(X);
+    addTask(X, '알파'); addTask(X, '베타'); X.$('#awAddDone').click();
+    X.ev("AWE.blk.tasks[0].prog = '- 글'; AWE.blk.tasks[0].hours = 3; AWE.meet = '- 회의'; awOnEdit()");
+    const b = X.$('#awReset');
+    assert.ok(b && !b.disabled, '과제별에서 전체 초기화가 꺼져 있다');
+    b.click();
+    assert.deepStrictEqual([X.ev('AWE.blk.tasks.length'), X.ev('AWE.meet'), X.ev('AWE.prog')], [0, '', '자유 글 보존'], '과제별 전체 초기화가 블록과 회의내용만 비우지 않았다');
+    assert.strictEqual(X.$('#awPaRows [data-awpick]'), null, '목록에 과제 줄이 남았다');
+    assert.ok(X.$('#awReset').disabled, '빈 뒤에도 전체 초기화가 켜져 있다');
+    assert.ok(!X.$('#confirmModal') || X.$('#confirmModal').classList.contains('hidden'), '확인 창이 떴다');
   }
   const addTask = (X, name) => { if (X.$('#awAddMenu').classList.contains('hidden')) X.$('#awPa [data-awadd="blk"]').click(); X.$(`#awAddList [data-awaddname="${name}"]`).click(); };
 
@@ -248,7 +267,7 @@ if (!JSDOM) {
       assert.strictEqual(X.ev('AWE.form'), 'blk');
       assert.strictEqual(X.ev("localStorage.getItem('tc_awForm:me')"), 'blk', '계정별로 기억하지 않았다');
       assert.strictEqual(X.doc.activeElement, g, '고른 뒤 초점이 톱니로 돌아오지 않는다');
-      assert.ok(!shown(X, '#awScroll') && !shown(X, '#awReset') && shown(X, '#awPa') && shown(X, '#awPSum'), '과제별 화면으로 바뀌지 않았다');
+      assert.ok(!shown(X, '#awScroll') && shown(X, '#awReset') && shown(X, '#awPa') && shown(X, '#awPSum'), '과제별 화면으로 바뀌지 않았다');
       assert.ok(X.$('#awImAll') && !X.$('[data-awins]'), '과제별에도 가져오기는 [← 전체 가져오기] 하나다');
       //  탭 자리는 그대로(W6)
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; })"), ['미리보기', '가져오기']);
@@ -259,7 +278,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
-  test('(B) 머리 한 줄(F8, W12): 기간 단추, 주 고르기 달력, 제목이 머리에 있고 과제별에도 보인다. [전체 초기화]만 과제별에서 숨고, 과제별에서도 걸친 주는 고른 달 기준 제목', () => {
+  test('(B) 머리 한 줄(F8, W12): 기간 단추, 주 고르기 달력, 제목이 머리에 있고 과제별에도 보인다. [전체 초기화]도 두 방식 모두 보이고, 과제별에서도 걸친 주는 고른 달 기준 제목', () => {
     const X = bootBrowser();
     try {
       openWeekB(X, '2026-11-23');
@@ -422,7 +441,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
   });
-  test('(A) 가져오기 탭(W7): 기본 지난주, 그 주 보고를 미리보기와 같은 폼으로(읽기만), ‹ › 는 기본 주에서 7주 전까지(끝에서 꺼짐), 보고 없는 주는 없음과 꺼진 단추, 처리 중 꺼짐', async () => {
+  test('(A) 가져오기 탭(W7): 기본 지난주, 그 주 보고를 미리보기와 같은 폼으로(읽기만), ‹ 는 끝없이 앞으로, › 는 기본 주에서 꺼짐, 보고 없는 주는 없음과 꺼진 단추, 처리 중 꺼짐', async () => {
     const A = bootAttend(app, 'blk', REPIM);
     try {
       await openA(A);
@@ -452,19 +471,19 @@ if (!JSDOM) {
       const before = A.evJSON('awCur()');
       A.ev('awImAll()');
       assert.deepStrictEqual(A.evJSON('awCur()'), before, '보고 없는 주인데 무언가 넣었다');
-      //  7주 전(8/31)까지. 끝에서 ‹ 가 꺼지고 더 가지 않는다
+      //  앞으로는 끝이 없다(F10, 옛 7주 하한 없음)
       for (let i = 0; i < 6; i++) { A.$('#awImPrev').click(); await tick(5); }
       assert.strictEqual(A.$('#awImWk').textContent, '8/31~9/5');
-      assert.strictEqual(A.$('#awImPrev').disabled, true, '7주 전에서 더 앞으로 갈 수 있다');
-      A.ev('awImStep(-1)');
-      assert.strictEqual(A.ev('AWE.im.mon'), '2026-08-31');
-      A.ev('awImStep(9)');
+      assert.strictEqual(A.$('#awImPrev').disabled, false, '7주 전에서 더 앞으로 갈 수 없다');
+      A.$('#awImPrev').click(); await tick(5);
+      assert.strictEqual(A.ev('AWE.im.mon'), '2026-08-24');
+      A.ev('awImStep(99)');
       assert.strictEqual(A.ev('AWE.im.mon'), LASTMON, '기본 주 뒤로 갔다');
       await tick(20);
       assert.strictEqual(A.$('#awImAll').disabled, false);
       //  처리 중에는 꺼진다
       A.ev('awSetBusy(true)');
-      assert.ok(A.$('#awImAll').disabled && A.$('#awImPrev').disabled, '처리 중에 가져오기가 켜져 있다');
+      assert.ok(A.$('#awImAll').disabled && A.$('#awImPrev').disabled && A.$('#awImWkBtn').disabled, '처리 중에 가져오기가 켜져 있다');
       A.ev('awSetBusy(false)');
       assert.strictEqual(A.$('#awImAll').disabled, false, '처리가 끝났는데 꺼져 있다');
       assert.deepStrictEqual(A.errors, []);
@@ -535,6 +554,76 @@ if (!JSDOM) {
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
+  //  가져오기 주 고르기(F10): 맨 위와 같은 달력, 편집 중인 주(10/26)와 뒤는 꺼짐, 제목 고르기 없음, 10주 전을 골라 읽고 보인다. 한 번에 달력 하나, Esc 와 바깥 누르기로 닫힘
+  async function imPickCheck(A) {
+    await openA(A);
+    A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
+    const btn = A.$('#awImWkBtn'), doc = A.w.document;
+    assert.strictEqual(btn.textContent, '10/19~10/24 ▾', '가져오기 기간 단추 글이 아니다');
+    btn.click();
+    assert.ok(shown(A, '#awImCal') && btn.getAttribute('aria-expanded') === 'true', '가져오기 주 고르기 달력이 열리지 않는다');
+    assert.strictEqual(A.$('#awImCal .aw-cmh b').textContent, '2026년 10월');
+    const rows = () => A.evJSON("[].map.call(document.querySelectorAll('#awImCal .cal-pk tbody tr'), function(r){ return [r.dataset.awpick || '', r.classList.contains('sel'), r.classList.contains('aw-cx'), r.hasAttribute('data-awttl')]; })");
+    assert.deepStrictEqual(rows(), [['2026-09-28', false, false, false], ['2026-10-05', false, false, false], ['2026-10-12', false, false, false], ['2026-10-19', true, false, false], ['', false, true, false]],
+      '10월 달력: 편집 중인 주(10/26)가 꺼지지 않았거나 지난주가 골라져 있지 않다(제목 고르기도 없다)');
+    assert.ok(A.$('#awImCal td[data-pd="2026-10-27"]').classList.contains('off'), '편집 중인 주의 날짜가 꺼지지 않았다');
+    A.$('#awImCal td[data-pd="2026-10-27"]').click();
+    assert.ok(shown(A, '#awImCal') && A.ev('AWE.im.mon') === '2026-10-19', '편집 중인 주를 눌렀는데 골라졌다');
+    A.$('#awImCal [data-awcm="1"]').click();
+    assert.strictEqual(A.$('#awImCal tr[data-awpick]'), null, '11월(편집 중인 주 뒤)에 고를 수 있는 주가 있다');
+    //  10주 전(8/17)
+    A.$('#awImCal [data-awcm="-1"]').click(); A.$('#awImCal [data-awcm="-1"]').click(); A.$('#awImCal [data-awcm="-1"]').click();
+    assert.strictEqual(A.$('#awImCal .aw-cmh b').textContent, '2026년 8월');
+    A.$('#awImCal td[data-pd="2026-08-18"]').click(); await tick(40);
+    assert.ok(!shown(A, '#awImCal') && btn.getAttribute('aria-expanded') === 'false', '고른 뒤 달력이 닫히지 않았다');
+    assert.strictEqual(A.ev('AWE.im.mon'), '2026-08-17');
+    assert.strictEqual(A.$('#awImWk').textContent, '8/17~8/22');
+    assert.strictEqual(A.ev('AWE.mon'), MON, '가져오기 달력이 편집 중인 주를 바꿨다');
+    assert.ok(A.evJSON('__calls').some((c) => c[0] === 'reportWeeklyList' && c[1].from === '2026-08-17'), '고른 주를 읽지 않았다');
+    assert.ok(shown(A, '#awImNone'), '기록 없는 주인데 없음이 아니다');
+    assert.strictEqual(A.$('#awImPrev').disabled, false); assert.strictEqual(A.$('#awImNext').disabled, false);
+    //  다시 열면 고른 주의 달, 고른 줄
+    btn.click();
+    assert.strictEqual(A.$('#awImCal .aw-cmh b').textContent, '2026년 8월');
+    assert.ok(A.$('#awImCal tr[data-awpick="2026-08-17"]').classList.contains('sel'));
+    //  한 번에 하나: 맨 위 달력을 열면 가져오기 달력이 닫히고, 반대도 같다
+    A.$('#awWeekBtn').click();
+    assert.ok(shown(A, '#awWCal') && !shown(A, '#awImCal'), '맨 위 달력을 열었는데 가져오기 달력이 열려 있다');
+    btn.click();
+    assert.ok(shown(A, '#awImCal') && !shown(A, '#awWCal'), '가져오기 달력을 열었는데 맨 위 달력이 열려 있다');
+    //  Esc 는 달력만 닫고 초점은 가져오기 단추로
+    A.$('#awImCal tr.aw-cw').dispatchEvent(new A.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.ok(!shown(A, '#awImCal') && shown(A, '#awEd'), 'Esc 가 가져오기 달력만 닫지 않았다');
+    assert.strictEqual(doc.activeElement, btn, 'Esc 뒤 초점이 가져오기 기간 단추가 아니다');
+    //  Enter 로 고르기, 바깥 누르기로 닫기, × 로 닫기
+    btn.click();
+    A.$('#awImCal tr[data-awpick="2026-08-10"]').dispatchEvent(new A.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tick(20);
+    assert.strictEqual(A.ev('AWE.im.mon'), '2026-08-10', 'Enter 로 고르지 못했다');
+    btn.click();
+    A.$('#awImNone').dispatchEvent(new A.w.MouseEvent('mousedown', { bubbles: true }));
+    assert.ok(!shown(A, '#awImCal'), '바깥을 눌러도 가져오기 달력이 닫히지 않았다');
+    btn.click(); A.$('#awImCal [data-popx]').click();
+    assert.ok(!shown(A, '#awImCal') && doc.activeElement === btn, '× 로 닫히지 않았거나 초점이 단추로 돌아오지 않았다');
+    //  탭을 미리보기로 바꾸면 닫힌다
+    btn.click(); A.$('#awPanel [data-awtab="pv"]').click();
+    assert.ok(!shown(A, '#awImCal') && !A.ev('AWE.im.cal.open'), '미리보기로 바꿨는데 가져오기 달력이 열려 있다');
+    //  처리 중에는 열리지 않는다
+    A.$('#awPanel [data-awtab="imp"]').click(); A.ev('awSetBusy(true)'); A.ev("awWpToggle(awWp('imp'), true)");
+    assert.ok(!shown(A, '#awImCal'), '처리 중에 가져오기 달력이 열렸다');
+    A.ev('awSetBusy(false)');
+    //  awImPick 은 편집 중인 주와 뒤를 받지 않는다
+    A.ev(`awImPick('${MON}')`); A.ev("awImPick('2026-11-02')");
+    assert.strictEqual(A.ev('AWE.im.mon'), '2026-08-10', '편집 중인 주나 뒤를 골랐다');
+  }
+  test('(A) 가져오기 주 고르기(F10): 맨 위와 같은 달력, 편집 중인 주와 뒤는 꺼짐, 10주 전을 골라 읽고 보인다, 달력은 한 번에 하나, Esc, 바깥, ×, 처리 중', async () => {
+    const A = bootAttend(app, 'blk', REPIM);
+    try { await imPickCheck(A); assert.deepStrictEqual(A.errors, []); } finally { A.close(); }
+  });
+  test('변이 B7: 가져오기 달력이 편집 중인 주를 받으면 가져오기 주 고르기 검사가 잡는다', async () => {
+    const bad = mutate(app, "ok: mon => !!AWE.mon && mon < AWE.mon,", "ok: mon => !!AWE.mon && mon <= AWE.mon,");
+    const A = bootAttend(bad, 'blk', REPIM);
+    try { await assert.rejects(() => imPickCheck(A), /편집 중인 주\(10\/26\)가 꺼지지 않았/, '변이가 잡히지 않았다'); } finally { A.close(); }
+  });
   test('(A) 보내기(W11): 과제별은 notendwork(미처리사항, 줄 앞 공백 &nbsp;)를 함께 보내고 진행사항에 머리 글, 시간 구조는 들어간 과제. DB 알림은 미처리사항을 남긴다', async () => {
     const A = bootAttend(app, 'blk');
     try {
@@ -579,10 +668,14 @@ if (!JSDOM) {
   });
 
   // ── (M) 변이 ─────────────────────────────────────────────────────────
-  test('변이 B6: 과제별에서 [전체 초기화]를 숨기지 않으면 머리 한 줄 검사가 잡는다', () => {
-    const bad = mutate(app, "  tog('#awReset', !blk); ", '  ');
+  test('(B) 과제별 [전체 초기화](F9): 블록(시간 포함)과 회의내용만 비우고 자유 입력 글은 그대로, 비면 꺼짐', () => {
+    const X = bootBrowser();
+    try { openWeekB(X, '2026-11-23'); blkResetCheck(X); assert.deepStrictEqual(X.errors, []); } finally { X.close(); }
+  });
+  test('변이 B6: 과제별 [전체 초기화]가 블록을 빼지 않으면 과제별 초기화 검사가 잡는다', () => {
+    const bad = mutate(app, "if(AWE.blk) AWE.blk.tasks = []; ", '');
     const X = bootBrowser(bad);
-    try { openWeekB(X, '2026-11-23'); assert.throws(() => headCheck(X), /전체 초기화가 보인다/, '변이가 잡히지 않았다'); } finally { X.close(); }
+    try { openWeekB(X, '2026-11-23'); assert.throws(() => blkResetCheck(X), /블록과 회의내용만 비우지 않았다/, '변이가 잡히지 않았다'); } finally { X.close(); }
   });
   test('변이 B1: 자유 입력에도 미처리사항을 실으면(조건 빼기) 자유 입력 조립 검사가 잡는다', () => {
     const bad = mutate(app, "    return { content: awHoursText(b.names, b.hours), endwork: b.endwork, notendwork: b.notendwork, planwork: b.planwork, resultwork: atBodyNorm(s.meet) };\n  }\n  return { content: awHoursText(s.hrs, s.hours), endwork: atBodyNorm(s.prog), planwork: atBodyNorm(s.plan), resultwork: atBodyNorm(s.meet) };",

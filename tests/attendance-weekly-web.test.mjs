@@ -284,8 +284,8 @@ if (!JSDOM) {
       assert.deepStrictEqual([X.$('#awClose').textContent, X.$('#awSend').textContent], ['닫기', '보고']);
       assert.ok(!X.$('#awEd [id*="Copy"], #awEd [data-copy]'), '복사 단추가 있다');
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; })"), ['미리보기', '가져오기']);
-      //  가져오기(W7): 주 칸과 바닥 [← 전체 가져오기] 하나. 출처 세그, 칸별 넣기 단추, 옛 단추 두 개는 없다
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; })"), ['‹', '›', '← 전체 가져오기']);
+      //  가져오기(W7): 주 칸 ‹ [기간 ▾] ›(맨 위와 같은 주 고르기, F10)와 바닥 [← 전체 가져오기] 하나. 출처 세그, 칸별 넣기 단추, 옛 단추 두 개는 없다
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; })"), ['‹', '11/16~11/21 ▾', '›', '← 전체 가져오기']);
       assert.ok(!X.$('[data-awsrc]') && !X.$('[data-awins]') && !X.$('#awImpFoot'), '출처 세그나 칸별 넣기 단추가 남아 있다');
       assert.ok(!X.$('#awImpDaily') && !X.$('#awImpPlan') && !X.$('#awImp .aw-ibtn'), '옛 가져오기 단추가 남아 있다');
       //  목록의 행을 누르면 그 주(임시 저장으로 안내 없이)
@@ -689,7 +689,7 @@ if (!JSDOM) {
       assert.strictEqual(s.content, '[알파] : 10\n[베타] : 4\n[휴가] : 2\n-----\n합계 : 16');
       assert.strictEqual(s.planwork, '[베타]\n' + NB.repeat(2) + '- 다음 일');
       assert.strictEqual(s.resultwork, NB.repeat(2) + '- 주간회의');
-      for (const sel of ['#awSend', '#awClose', '#awBack', '#awPrev', '#awWeekBtn', '#awMeet', '#awSubj', '#awReset', '#awImPrev', '#awImAll', '#awGear'])
+      for (const sel of ['#awSend', '#awClose', '#awBack', '#awPrev', '#awWeekBtn', '#awMeet', '#awSubj', '#awReset', '#awImPrev', '#awImWkBtn', '#awImAll', '#awGear'])
         assert.strictEqual(A.$(sel).disabled, true, sel + ' 가 처리 중에 잠기지 않았다');
       assert.strictEqual(A.$('#awSend').textContent, '보고하는 중…');
       assert.ok(A.ev(`localStorage.getItem('${KEYA}')`), '보내기 직전에 임시 저장을 쓰지 않았다');

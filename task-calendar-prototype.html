@@ -3073,6 +3073,8 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
 .aw-ed input[type=text].aw-subj{background:var(--dim-bg);color:var(--muted);cursor:default}   /* 읽기 전용: 제목은 주 고르기로만 정해진다 */
 .aw-wpick{position:relative;display:inline-block}
 .aw-wcal{position:absolute;left:0;top:calc(100% + 4px);z-index:7;width:300px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-md);box-shadow:var(--shadow);padding:8px}
+.aw-wcal.aw-wcal-fx{position:fixed;left:auto;top:auto;z-index:30;overflow:auto}   /* 가져오기 칸은 스크롤 상자 안이라 화면 기준(awWpPlace, 열 때 한 번) */
+.cal-pk tr.aw-cx td.inp .num{color:var(--faint-text)}   /* 고를 수 없는 주(가져오기의 이번 주와 뒤) */
 .aw-cmh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:var(--fs-body)}
 /* 주 고르기: 개인 달력과 같은 일요일 시작 격자(칸 클래스 calCellCls, 날짜 .num). 한 줄이 한 주, 그 줄의 월~토(.inp)가 회사 보고 기간이다.
    보고 있는 달의 월~토만 누른다(일요일, 앞뒤 달 날짜는 .off). */
@@ -3182,7 +3184,7 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
 .aw-im-row{flex-wrap:nowrap}
 .aw-im-wk{display:inline-flex;align-items:center;gap:4px;flex:none}
 .aw-im-wk .btn.icon{padding:3px 10px}
-.aw-im-wkb{width:100px;display:inline-flex;justify-content:center;font-size:var(--fs-meta);font-variant-numeric:tabular-nums}
+.aw-im-wk #awImWkBtn{min-width:118px;justify-content:center;font-variant-numeric:tabular-nums}   /* 맨 위 기간 단추와 같은 모양, 주가 바뀌어도 ‹ › 자리가 그대로 */
 .aw-im-body{flex:1;min-height:0;overflow:auto;overflow-anchor:none}
 #awImFoot{flex-direction:row;justify-content:flex-end}
 /* 입력 방식 설정(W2): [프리셋]과 같은 높이, 테, 둥글기의 정사각 아이콘 단추와 그 아래 오른쪽 맞춤 띄움 메뉴(Gmail 빠른 설정 식) */
@@ -3645,7 +3647,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <span class="at-ed-nav">
           <span class="sr-only" id="awTitle" aria-live="polite"></span>
           <button type="button" class="btn icon sm" id="awPrev" title="지난주" aria-label="지난주">‹</button>
-          <span class="aw-wpick"><button type="button" class="btn sm" id="awWeekBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awWCal" title="달력에서 주를 고릅니다(일요일 시작 줄, 기간은 월~토)"></button>
+          <span class="aw-wpick" data-wp="head"><button type="button" class="btn sm" id="awWeekBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awWCal" title="달력에서 주를 고릅니다(일요일 시작 줄, 기간은 월~토)"></button>
             <div class="aw-wcal hidden" id="awWCal" role="dialog" aria-label="주 고르기"></div></span>
           <button type="button" class="btn icon sm" id="awNext" title="다음 주" aria-label="다음 주">›</button>
         </span>
@@ -3699,12 +3701,13 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
             <button type="button" class="seg-b" role="tab" data-awtab="imp" aria-selected="false">가져오기</button>
           </div>
           <div class="aw-pv" id="awPv" role="tabpanel" tabindex="0" aria-label="인트라넷 주간보고 폼에 들어갈 모양(읽기만)"><div class="nf" id="awNf"></div></div>
-          <!-- 가져오기(docs/WEEKLY-BLOCKS.md W7): 주 칸, 그 주 저장된 주간 보고(미리보기와 같은 폼, 읽기만), 바닥 [← 전체 가져오기]. awImRender 가 채운다 -->
+          <!-- 가져오기(docs/WEEKLY-BLOCKS.md W7): 주 칸(맨 위와 같은 기간 단추와 주 고르기 달력, awWp('imp')), 그 주 저장된 주간 보고(미리보기와 같은 폼, 읽기만), 바닥 [← 전체 가져오기]. awImRender 가 채운다 -->
           <div class="at-panel-in hidden" id="awImp" role="tabpanel">
             <div class="at-row aw-im-row">
               <span class="aw-im-wk">
                 <button type="button" class="btn icon sm" id="awImPrev" title="이전 주" aria-label="이전 주">‹</button>
-                <span class="aw-im-wkb" id="awImWk"></span>
+                <span class="aw-wpick" data-wp="imp"><button type="button" class="btn sm" id="awImWkBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awImCal" title="달력에서 가져올 주를 고릅니다"><span id="awImWk"></span> ▾</button>
+                  <div class="aw-wcal aw-wcal-fx hidden" id="awImCal" role="dialog" aria-label="주 고르기"></div></span>
                 <button type="button" class="btn icon sm" id="awImNext" title="다음 주" aria-label="다음 주">›</button>
               </span>
             </div>
@@ -22989,7 +22992,8 @@ const AWE = { p: null, mon: '', base: null, subj: '', picked: '', prog: '', plan
   cal: { open: false, y: 0, m: 0 }, add: '', daily: { mon: '', rows: null }, nav: false, showErr: false,
   //  과제별 입력(docs/WEEKLY-BLOCKS.md): form = 'free' | 'blk', blk = 과제별 상태(없으면 null), cur = 고른 과제 이름, view = 가운데 칸('task' 과제 | 'meet' 회의내용).
   //  im = 가져오기(W7): mon 고른 주(월요일), cache 읽은 주간 보고(월요일 → null 읽는 중 | { ok, row }), key 마지막으로 그린 주(스크롤 처음으로), html 마지막으로 그린 폼.
-  form: 'free', blk: null, cur: '', view: 'task', im: { mon: '', cache: new Map(), key: '', html: '' } };
+  //    cal = 가져오기 주 고르기 달력(맨 위 cal 과 같은 모양, awWp('imp')).
+  form: 'free', blk: null, cur: '', view: 'task', im: { mon: '', cache: new Map(), key: '', html: '', cal: { open: false, y: 0, m: 0 } } };
 //  근태 창의 화면('day' 일간 보고 | 'wlist' 주간 목록 | 'wedit' 주간 편집)과 받은 신원, 과제 목록(주간 목록에서 다른 주를 열 때 쓴다).
 const ATW = { view: 'day', ctx: { me: null, projects: [] } };
 const __awDraftMem = new Map();            // 저장소가 막혔을 때만 쓰는 메모리본(일간 __attDraftMem 과 같다)
@@ -23619,7 +23623,7 @@ function awEdOpen(raw, opt){
   if(AWE.p) awDraftFlushNow();
   awDraftPrune();
   const names = p.projects.map(x => x.name);
-  AWE.p = p; AWE.mon = p.mon; AWE.gen++; AWE.showErr = false; AWE.cal.open = false; AWE.nav = false;
+  AWE.p = p; AWE.mon = p.mon; AWE.gen++; AWE.showErr = false; AWE.cal.open = false; AWE.im.cal.open = false; AWE.nav = false;
   awAddOpen(''); awGearOpen(false);
   clearTimeout(AWE.timer); AWE.timer = null;
   AWE.base = p.saved ? awFromSaved(p.saved, names, p.mon, picked) : awEmpty(p.mon, picked);
@@ -23770,7 +23774,7 @@ function awMsg(t, kind){ const m = $('#awMsg'); if(!m) return; m.textContent = t
 function awSetBusy(on){
   AWE.busy = !!on;
   const ed = $('#awEd'); if(!ed) return;
-  if(on){ awAddOpen(''); awGearOpen(false); AWE.cal.open = false; awCalRender(); }
+  if(on){ awAddOpen(''); awGearOpen(false); AW_WP_KEYS.forEach(k => awWpToggle(awWp(k), false)); }
   ed.querySelectorAll('input, select, textarea, button').forEach(e => { e.disabled = !!on; });
   const b = $('#awSend'); if(b) b.textContent = AWE.sending ? '보고하는 중…' : '보고';
   ed.classList.toggle('busy', !!on);
@@ -23778,45 +23782,78 @@ function awSetBusy(on){
   waRefresh();   // 작성 보조 도구
 }
 
-/* ── 주 고르기 달력(§13.2): 일요일 시작 달력, 보고 있는 달의 월~토 날짜를 누르면 그 줄이 그 주. 제목 = 그 달 달력의 몇째 줄(calWeekTitle) ──
-   일요일 칸과 앞뒤 달 날짜는 흐리고 누를 수 없다. 걸친 주는 사용자가 달을 골라 정한다(7월 27~31 = 7월 다섯째주, 8월 1일 = 8월 첫째주). */
-function awCalToggle(on){
-  if(on && (!AWE.p || AWE.sending || AWE.busy)) return;
-  AWE.cal.open = !!on;
-  if(on){ const d = parseYmd(AWE.mon); AWE.cal.y = d.getFullYear(); AWE.cal.m = d.getMonth(); }
-  awCalRender();
-  if(on){ const r = document.querySelector('#awWCal tr.aw-cw.sel') || document.querySelector('#awWCal tr.aw-cw'); if(r) try{ r.focus({ preventScroll: true }); }catch(_){} }
+/* ── 주 고르기 공용 부품(§13.2, F10): 기간 단추 + 주 고르기 달력 팝업. 맨 위 기간(head)과 가져오기 주 칸(imp)이 같이 쓴다 ──
+   일요일 시작 달력, 보고 있는 달의 월~토 날짜를 누르면 그 줄이 그 주. 일요일 칸과 앞뒤 달 날짜는 흐리고 누를 수 없다.
+   awWp(k) = { key, st(열림과 보는 달 { open, y, m }), btn, box(id), cur() 고른 월요일, ok(mon) 고를 수 있는 주인가(null = 다),
+     ttl 줄이 그 달 달력의 제목을 고르는가(걸친 주는 사용자가 달을 골라 정한다, 7월 27~31 = 7월 다섯째주, 8월 1일 = 8월 첫째주),
+     fixed 화면 기준 자리(열 때 한 번, awWpPlace), off() 열 수 없는 때, pick(mon, ttl) 고른 뒤 }.
+   한 번에 하나만 열린다. 단추와 달력은 .aw-wpick[data-wp="키"] 안에 있다. */
+function awWp(k){
+  const off = () => !AWE.p || AWE.sending || AWE.busy;
+  if(k === 'imp') return { key: 'imp', st: AWE.im.cal, btn: 'awImWkBtn', box: 'awImCal', cur: () => AWE.im.mon || awImDefault(), ok: mon => !!AWE.mon && mon < AWE.mon,
+    ttl: false, fixed: true, off, pick: awImPick };
+  return { key: 'head', st: AWE.cal, btn: 'awWeekBtn', box: 'awWCal', cur: () => AWE.mon, ok: null, ttl: true, fixed: false, off, pick: awCalPick };
 }
-function awCalMove(d){ let m = AWE.cal.m + d, y = AWE.cal.y; if(m < 0){ m = 11; y--; } if(m > 11){ m = 0; y++; } AWE.cal.y = y; AWE.cal.m = m; awCalRender(); }
-function awCalRender(){
-  const box = $('#awWCal'), btn = $('#awWeekBtn'); if(!box) return;
-  box.classList.toggle('hidden', !AWE.cal.open);
-  if(btn) btn.setAttribute('aria-expanded', String(!!AWE.cal.open));
-  if(!AWE.cal.open){ box.innerHTML = ''; return; }
-  const { y, m } = AWE.cal, G = calMonthGrid(y, m), today = todayYmd();
+const AW_WP_KEYS = ['head', 'imp'];
+function awWpOf(el){ const w = el && el.closest && el.closest('.aw-wpick[data-wp]'); return w ? awWp(w.dataset.wp) : null; }
+function awWpOpen(){ for(const k of AW_WP_KEYS){ const W = awWp(k); if(W.st.open) return W; } return null; }
+function awWpToggle(W, on){
+  if(on && W.off()) return;
+  if(on) for(const k of AW_WP_KEYS) if(k !== W.key && awWp(k).st.open) awWpToggle(awWp(k), false);   // 한 번에 하나만
+  W.st.open = !!on;
+  if(on){ const d = parseYmd(W.cur()); W.st.y = d.getFullYear(); W.st.m = d.getMonth(); }
+  awWpRender(W);
+  if(on){
+    awWpPlace(W);
+    const box = document.getElementById(W.box), r = box && (box.querySelector('tr.aw-cw.sel') || box.querySelector('tr.aw-cw'));
+    if(r) try{ r.focus({ preventScroll: true }); }catch(_){}
+  }
+}
+//  닫고 초점을 연 단추로(Esc, ×)
+function awWpClose(W){ awWpToggle(W, false); const b = document.getElementById(W.btn); if(b) try{ b.focus(); }catch(_){} }
+function awWpMove(W, d){ let m = W.st.m + d, y = W.st.y; if(m < 0){ m = 11; y--; } if(m > 11){ m = 0; y++; } W.st.y = y; W.st.m = m; awWpRender(W); }
+function awWpRender(W){
+  const box = document.getElementById(W.box), btn = document.getElementById(W.btn); if(!box) return;
+  box.classList.toggle('hidden', !W.st.open);
+  if(btn) btn.setAttribute('aria-expanded', String(!!W.st.open));
+  if(!W.st.open){ box.innerHTML = ''; ['left', 'top', 'bottom', 'maxHeight'].forEach(k => { box.style[k] = ''; }); return; }
+  const { y, m } = W.st, G = calMonthGrid(y, m), today = todayYmd(), cur = W.cur();
   let rows = '';
   for(let r = 0; r < G.weeks; r++){
-    const sun = addDays(G.from, r * 7), per = calReportPeriod(sun), ttl = calWeekTitle(sun, y, m);
+    const sun = addDays(G.from, r * 7), per = calReportPeriod(sun), ttl = calWeekTitle(sun, y, m), can = !W.ok || W.ok(per.mon);
     let tds = '', any = false;
     for(let i = 0; i < 7; i++){
       const ds = addDays(sun, i), hol = holidayOn(ds), inPer = ds >= per.mon && ds <= per.sat;
       const ok = inPer && parseYmd(ds).getMonth() === m;   // 보고 있는 달의 월~토만 누른다
-      if(ok) any = true;
-      tds += '<td class="' + calCellCls(ds, 'cal-pkc', { m, today }) + (inPer ? ' inp' : '') + (ok ? '' : ' off') + '" data-pd="' + ds + '"' + (hol ? ' title="' + esc(hol) + '"' : '') + '>'
+      if(ok && can) any = true;
+      tds += '<td class="' + calCellCls(ds, 'cal-pkc', { m, today }) + (inPer ? ' inp' : '') + (ok && can ? '' : ' off') + '" data-pd="' + ds + '"' + (hol ? ' title="' + esc(hol) + '"' : '') + '>'
         + '<span class="' + calNumCls(ds) + '">' + Number(ds.slice(8)) + '</span></td>';
     }
     const lab = '<td class="aw-clab">' + esc(CAL_ORD[r] + '주') + '</td>';
-    rows += any ? '<tr class="aw-cw' + (per.mon === AWE.mon ? ' sel' : '') + '" data-awpick="' + per.mon + '" data-awttl="' + esc(ttl) + '" tabindex="0" aria-label="' + esc(ttl) + ', ' + awPeriodLabel(per.mon) + '">' + lab + tds + '</tr>'
-      : '<tr>' + lab + tds + '</tr>';
+    rows += any ? '<tr class="aw-cw' + (per.mon === cur ? ' sel' : '') + '" data-awpick="' + per.mon + '"' + (W.ttl ? ' data-awttl="' + esc(ttl) + '"' : '') + ' tabindex="0" aria-label="' + (W.ttl ? esc(ttl) + ', ' : '') + awPeriodLabel(per.mon) + '">' + lab + tds + '</tr>'
+      : '<tr' + (can ? '' : ' class="aw-cx"') + '>' + lab + tds + '</tr>';
   }
   box.innerHTML = popHeadHtml('주 고르기', '') + '<div class="aw-cmh"><button type="button" class="btn icon sm" data-awcm="-1" aria-label="이전 달" title="이전 달">‹</button><b>' + y + '년 ' + (m + 1) + '월</b>'
     + '<button type="button" class="btn icon sm" data-awcm="1" aria-label="다음 달" title="다음 달">›</button></div>'
     + '<table class="cal-pk"><thead><tr><th></th>' + CAL_DOW.map((w, i) => '<th class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</th>').join('') + '</tr></thead><tbody>'
     + rows + '</tbody></table>';
 }
-//  달력에서 주를 골랐다. 같은 주면 제목만 그 달 기준으로 바꾸고(같은 주를 다시 고르는 것은 그 달 기준으로 하겠다는 뜻이다), 다른 주면 그 주를 연다(쓰던 글은 먼저 임시 저장).
+//  화면 기준 자리(docs/POPUP-PLACEMENT.md): 열 때와 창 크기가 바뀔 때만 정한다. 가져오기 칸은 스크롤 상자(.at-panel-in) 안이라 그 밖으로 띄운다.
+//    단추 왼쪽 끝에 맞추되 창 오른쪽을 넘으면 오른쪽 끝을 창 안으로 당긴다. 아래 자리가 모자라고 위가 더 넓으면 위로 연다.
+function awWpPlace(W){
+  if(!W.fixed || !W.st.open) return;
+  const box = document.getElementById(W.box), b = document.getElementById(W.btn); if(!box || !b) return;
+  const r = b.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight || 600, vw = window.innerWidth || document.documentElement.clientWidth || 800;
+  const bw = box.offsetWidth || 300, H = box.offsetHeight || 300, below = vh - r.bottom - 12, above = r.top - 12;
+  box.style.left = Math.max(8, Math.min(r.left, vw - bw - 8)) + 'px';
+  if(below >= H || below >= above){ box.style.bottom = 'auto'; box.style.top = (r.bottom + 4) + 'px'; box.style.maxHeight = Math.max(160, below) + 'px'; }
+  else { box.style.top = 'auto'; box.style.bottom = (vh - r.top + 4) + 'px'; box.style.maxHeight = Math.max(160, above) + 'px'; }
+}
+//  맨 위 기간 단추(head)의 이름들. 다른 곳(그리기, 처리 중, 시험)이 부른다.
+function awCalToggle(on){ awWpToggle(awWp('head'), on); }
+function awCalRender(){ awWpRender(awWp('head')); }
+//  맨 위 달력에서 주를 골랐다. 같은 주면 제목만 그 달 기준으로 바꾸고(같은 주를 다시 고르는 것은 그 달 기준으로 하겠다는 뜻이다), 다른 주면 그 주를 연다(쓰던 글은 먼저 임시 저장).
 function awCalPick(mon, ttl){
-  AWE.cal.open = false; awCalRender();
   if(!awIsMon(mon) || !ttl) return;
   if(mon === AWE.mon){
     AWE.subj = ttl; AWE.picked = ttl;
@@ -23824,6 +23861,19 @@ function awCalPick(mon, ttl){
     return;
   }
   awGoWeek(mon, { picked: ttl });
+}
+//  가져오기 달력에서 주를 골랐다(편집 중인 주보다 앞선 주만). 그 주를 보인다(읽지 않은 주는 awImRender 가 읽는다).
+function awImPick(mon){
+  if(!awIsMon(mon) || !(mon < AWE.mon)) return;
+  AWE.im.mon = mon;
+  awImRender();
+}
+//  고르기: 달력을 닫고 초점을 단추로 돌린 뒤 그 부품의 pick
+function awWpPick(W, mon, ttl){
+  if(!W) return;
+  awWpToggle(W, false);
+  const b = document.getElementById(W.btn); if(b) try{ b.focus({ preventScroll: true }); }catch(_){}
+  W.pick(mon, ttl);
 }
 //  다른 주로(‹ ›, 달력). 근태 창과 브라우저는 그 자리에서 연다. 위젯은 그 주의 기록을 먼저 읽는다(완료한 주는 기록으로 연다).
 async function awGoWeek(mon, opt){
@@ -24003,7 +24053,8 @@ function awBlkEnsure(){
 function awFormRender(){
   const blk = AWE.form === 'blk';
   const tog = (sel, show) => { const e = $(sel); if(e) e.classList.toggle('hidden', !show); };
-  tog('#awReset', !blk); tog('#awScroll', !blk); tog('#awPa', blk); tog('#awPSum', blk);
+  tog('#awScroll', !blk);
+  const rs = $('#awReset'); if(rs) rs.title = blk ? '과제 블록(시간 포함)을 모두 빼고 회의내용을 비웁니다(기간과 제목은 그대로)' : '진행사항, 과제투입시간, 차주계획, 회의내용을 모두 비웁니다(기간과 제목은 그대로)'; tog('#awPa', blk); tog('#awPSum', blk);
   awGearPaint();
 }
 //  구조가 바뀔 때(열기, 과제 넣고 빼기, 고르기)만 통째로 그린다. 글과 시간 입력은 모델과 목록 줄의 시간, 합계만 고친다.
@@ -24186,7 +24237,7 @@ function awHeadEdit(btn){
 }
 
 /* ── 가져오기(W7, 두 입력 방식 공용): 그 주 주간 보고 전체 가져오기 ──
- *  주 칸 ‹ M/D~M/D ›: 기본 지난주(편집하는 주 - 7), ‹ › 로 기본 주에서 7주 전까지. 그 주에 저장된 주간 보고를 미리보기와 같은 폼으로 읽기만 보인다.
+ *  주 칸 ‹ [M/D~M/D ▾] ›: 기본 지난주(편집하는 주 - 7). 가운데 단추는 맨 위와 같은 주 고르기 달력(awWp('imp')), 고를 수 있는 주는 편집하는 주보다 앞선 주 전부(‹ › 도 같다). 그 주에 저장된 주간 보고를 미리보기와 같은 폼으로 읽기만 보인다.
  *  [← 전체 가져오기]: 진행사항, 미처리사항, 차주계획, 회의내용을 이름이 같은 칸 끝에 붙인다(줄 바꿈으로 잇는다). 시간은 건드리지 않는다.
  *    과제별은 [과제명] 머리 줄로 나눠 과제마다(목록에 없는 과제는 블록을 더한다), 못 찾은 글(공통 글)은 맨 앞 과제의 그 칸 끝에.
  *    자유 입력은 미처리사항 칸이 없어 미처리사항은 넣지 않는다. 거르기, 되돌리기, 확인, 넣은 뒤 끄기는 없다.
@@ -24220,9 +24271,10 @@ function awImRender(){
   if(!im.mon) im.mon = def;
   const wk = $('#awImWk'); if(wk){ const l = awImWkLabel(im.mon); if(wk.textContent !== l) wk.textContent = l; }
   const off = AWE.sending || AWE.busy;
-  const pv = $('#awImPrev'), nx = $('#awImNext');
-  if(pv) pv.disabled = off || im.mon <= addDays(def, -49);
+  const pv = $('#awImPrev'), nx = $('#awImNext'), wb = $('#awImWkBtn');
+  if(pv) pv.disabled = off;
   if(nx) nx.disabled = off || im.mon >= def;
+  if(wb) wb.disabled = off;
   //  읽지 않은 주는 가져오기 탭이 보일 때만 읽는다(처음 열 때 쓸데없이 읽지 않게)
   if(AWE.ptab === 'imp' && awImData(im.mon) === undefined) awImLoad(im.mon);
   const x = awImData(im.mon), row = x && x.ok ? x.row : null, wait = x === undefined || x === null;
@@ -24240,11 +24292,11 @@ function awImRender(){
   const all = $('#awImAll'); if(all) all.disabled = off || !row;
   if(im.mon !== im.key){ im.key = im.mon; const bd = $('#awImBody'); if(bd) bd.scrollTop = 0; }
 }
-//  ‹ › 한 주씩(기본 주에서 7주 전까지)
+//  ‹ › 한 주씩(앞으로는 끝이 없고, 뒤로는 기본 주까지)
 function awImStep(dw){
-  const def = awImDefault(), lo = addDays(def, -49);
+  const def = awImDefault();
   let m = addDays(AWE.im.mon || def, 7 * dw);
-  if(m > def) m = def; if(m < lo) m = lo;
+  if(m > def) m = def;
   AWE.im.mon = m;
   awImRender();
 }
@@ -24293,6 +24345,7 @@ function awImAll(){
 function awPTabLoad(){ try{ const v = localStorage.getItem(AW_PTAB_KEY); return (v === 'pv' || v === 'imp') ? v : ''; }catch(_){ return ''; } }
 function awPTabSet(tab, remember){
   AWE.ptab = tab === 'imp' ? 'imp' : 'pv';
+  if(AWE.ptab !== 'imp' && AWE.im.cal.open) awWpToggle(awWp('imp'), false);
   if(remember){ try{ localStorage.setItem(AW_PTAB_KEY, AWE.ptab); }catch(_){} }
   const pv = AWE.ptab === 'pv';
   document.querySelectorAll('#awPanel [data-awtab]').forEach(b => { const on = b.dataset.awtab === AWE.ptab; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
@@ -24321,11 +24374,17 @@ function awNfHtml(mon, subj, c){
 }
 
 /* ── [전체 초기화]: 진행사항, 과제투입시간, 차주계획, 회의내용을 비운다(기간과 제목은 그대로). 묻지 않는다(일간 12.8 과 같다) ── */
-function awIsEmpty(){ return !String(AWE.prog).trim() && !String(AWE.plan).trim() && !AWE.hrs.length && !String(AWE.meet).trim(); }
+//  비었는지는 지금 입력 방식으로 본다. 과제별은 과제 블록이 하나도 없고 회의내용이 빈 때(F9).
+function awIsEmpty(){
+  if(AWE.form === 'blk') return !(AWE.blk && AWE.blk.tasks.length) && !String(AWE.meet).trim();
+  return !String(AWE.prog).trim() && !String(AWE.plan).trim() && !AWE.hrs.length && !String(AWE.meet).trim();
+}
 function awResetSync(){ const b = $('#awReset'); if(b) b.disabled = !AWE.p || AWE.sending || AWE.busy || awIsEmpty(); }
 function awReset(){
   if(!AWE.p || AWE.sending || AWE.busy || awIsEmpty()) return;
-  AWE.prog = ''; AWE.plan = ''; AWE.hrs = []; AWE.hours = {}; AWE.meet = ''; AWE.showErr = false;
+  //  과제별(F9): 과제 블록(시간 포함)을 모두 빼고 회의내용을 비운다. 머리 글(이 PC 기억)은 그대로. 자유 입력 쪽 글은 건드리지 않는다.
+  if(AWE.form === 'blk'){ if(AWE.blk) AWE.blk.tasks = []; AWE.cur = ''; AWE.view = 'meet'; AWE.meet = ''; AWE.showErr = false; }
+  else { AWE.prog = ''; AWE.plan = ''; AWE.hrs = []; AWE.hours = {}; AWE.meet = ''; AWE.showErr = false; }
   awAddOpen('');
   awRender(); awOnEdit(); awMsg('');
 }
@@ -24470,7 +24529,7 @@ function awEscape(){
   if(!awShown()) return false;
   if(awGearShown()){ awGearOpen(false); const g = $('#awGear'); if(g) try{ g.focus({ preventScroll: true }); }catch(_){} return true; }
   { const ae = document.activeElement; if(ae && ae.classList && ae.classList.contains('aw-hd-i')) return true; }   // 머리 글 칸은 제 Esc(취소)가 먼저다
-  if(AWE.cal.open){ awCalToggle(false); const b = $('#awWeekBtn'); if(b) try{ b.focus(); }catch(_){} return true; }
+  { const W = awWpOpen(); if(W){ awWpClose(W); return true; } }
   if(AWE.add){ const k = AWE.add; awAddOpen(''); const b = document.querySelector('#awEd [data-awadd="' + k + '"]'); if(b) try{ b.focus(); }catch(_){} return true; }
   if(ATTENDWIN && ATW.view === 'wlist'){ if(atWinCloseCheck() === 'close') atWinCloseNow(); return true; }
   awRequestClose();
@@ -24486,7 +24545,7 @@ function awCloseEditor(){
   clearTimeout(AWE.timer); AWE.timer = null;
   AWE.p = null; AWE.mon = ''; AWE.base = null; AWE.prog = ''; AWE.plan = ''; AWE.hrs = []; AWE.hours = {}; AWE.meet = ''; AWE.gen++;
   AWE.blk = null; AWE.cur = ''; AWE.view = 'task'; AWE.im.cache = new Map(); AWE.im.html = '';
-  AWE.cal.open = false; awAddOpen(''); awGearOpen(false);
+  AWE.cal.open = false; AWE.im.cal.open = false; awAddOpen(''); awGearOpen(false);
   waReset();   // 작성 보조
 }
 //  근태 창의 화면 바꾸기(일간 보고, 주간 목록, 주간 편집). 한 창에 하나만 보인다.
@@ -24552,7 +24611,7 @@ function awInit(){
       if(t.closest && t.closest('#awGearMenu')){ awMenuKey(ev, awGearItems(), () => awGearOpen(false)); return; }
       if(t.id === 'awAddQ' && ev.key === 'Enter'){ ev.preventDefault(); const it = document.querySelector('#awAddList [data-awaddname]'); if(it) awAddPick(it.dataset.awaddname); return; }
       const r = t.closest && t.closest('tr[data-awpick]');
-      if(r && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); awCalPick(r.dataset.awpick, r.dataset.awttl); }
+      if(r && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); awWpPick(awWpOf(r), r.dataset.awpick, r.dataset.awttl); }
     });
     ed.addEventListener('click', ev => {
       const T = ev.target, c = s => T.closest && T.closest(s);
@@ -24563,9 +24622,10 @@ function awInit(){
       if(c('#awAddAll')){ awAddAll(true); return; }
       if(c('#awAddNone')){ awAddAll(false); return; }
       if(c('#awAddDone')){ awAddOpen(''); const a = document.querySelector('#awEd [data-awadd="hours"]'); if(a) try{ a.focus({ preventScroll: true }); }catch(_){} return; }
-      if(c('#awWCal [data-popx]')){ awCalToggle(false); const w = $('#awWeekBtn'); if(w) try{ w.focus(); }catch(_){} return; }   // 닫기 ×
-      if((b = c('[data-awcm]'))){ awCalMove(Number(b.dataset.awcm)); return; }
-      if((b = c('tr[data-awpick]'))){ if(!c('td.off')) awCalPick(b.dataset.awpick, b.dataset.awttl); return; }
+      //  주 고르기 달력(맨 위, 가져오기 공용)
+      if((b = c('.aw-wcal [data-popx]'))){ const W = awWpOf(b); if(W) awWpClose(W); return; }   // 닫기 ×
+      if((b = c('[data-awcm]'))){ const W = awWpOf(b); if(W) awWpMove(W, Number(b.dataset.awcm)); return; }
+      if((b = c('tr[data-awpick]'))){ if(!c('td.off')) awWpPick(awWpOf(b), b.dataset.awpick, b.dataset.awttl); return; }
       if((b = c('[data-awtab]')) && !b.disabled){ awPTabSet(b.dataset.awtab, true); return; }
       //  입력 방식 설정(W2)
       if((b = c('#awGear')) && !b.disabled){ awGearOpen(!awGearShown()); return; }
@@ -24580,6 +24640,7 @@ function awInit(){
       //  가져오기 폼(W7)
       if((b = c('#awImPrev')) && !b.disabled){ awImStep(-1); return; }
       if((b = c('#awImNext')) && !b.disabled){ awImStep(1); return; }
+      if((b = c('#awImWkBtn')) && !b.disabled){ const W = awWp('imp'); awWpToggle(W, !W.st.open); return; }
       if((b = c('#awImAll')) && !b.disabled){ awImAll(); return; }
     });
     //  설정 메뉴 안 빈 곳(구역 이름)을 눌러도 초점이 줄에 남게 한다
@@ -24597,7 +24658,7 @@ function awInit(){
     //  달력, 과제 추가 메뉴, 설정 메뉴는 바깥을 누르면 닫는다
     document.addEventListener('mousedown', ev => {
       const c = s => ev.target.closest && ev.target.closest(s);
-      if(AWE.cal.open && !c('.aw-wpick')) awCalToggle(false);
+      { const W = awWpOpen(); if(W && !c('.aw-wpick[data-wp="' + W.key + '"]')) awWpToggle(W, false); }
       if(AWE.add && !c('#awAddMenu') && !c('[data-awadd]')) awAddOpen('');
       if(awGearShown() && !c('.aw-gear-w')){
         awGearOpen(false);
@@ -24605,7 +24666,7 @@ function awInit(){
         setTimeout(() => { const ae = document.activeElement; if(!ae || ae === document.body){ const g = $('#awGear'); if(g && awShown()) try{ g.focus({ preventScroll: true }); }catch(_){} } }, 0);
       }
     });
-    window.addEventListener('resize', () => { if(awShown()){ document.querySelectorAll('#awEd textarea.aw-free').forEach(atGrow); awAddPlace(); } });
+    window.addEventListener('resize', () => { if(awShown()){ document.querySelectorAll('#awEd textarea.aw-free').forEach(atGrow); awAddPlace(); awWpPlace(awWp('imp')); } });
   }
   const list = document.getElementById('awList');
   if(list){

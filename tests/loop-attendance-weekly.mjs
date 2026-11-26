@@ -465,8 +465,23 @@ async function main() {
     nf: !document.getElementById('awImNf').classList.contains('hidden'), off: document.getElementById('awImAll').disabled,
     btns: [].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; }),
     gone: !document.querySelector('[data-awsrc], [data-awins], #awImpFoot, #awImWkMenu') })`);
-  ok('W6b 가져오기: 기본 주는 지난주, 보고가 없으면 없음과 꺼진 [← 전체 가져오기], 단추는 ‹ › 와 하나뿐(출처, 칸별 넣기, 주 목록 없음)', i6.wk === '11/30~12/5' && i6.none && !i6.nf && i6.off && same(i6.btns, ['‹', '›', '← 전체 가져오기']) && i6.gone, JSON.stringify(i6));
+  ok('W6b 가져오기: 기본 주는 지난주, 보고가 없으면 없음과 꺼진 [← 전체 가져오기], 단추는 ‹ [기간 ▾] › 와 하나뿐(출처, 칸별 넣기, 주 목록 없음)', i6.wk === '11/30~12/5' && i6.none && !i6.nf && i6.off && same(i6.btns, ['‹', '11/30~12/5 ▾', '›', '← 전체 가져오기']) && i6.gone, JSON.stringify(i6));
   ok('W6b 가져오기가 고른 주(지난주)를 읽었다(읽기만)', (await A.J('__awLoopW.log')).some((x) => x.req === 'reportWeeklyList' && x.from === WL && x.to === WL && x.ok));
+  //  가져오기 주 고르기(F10): 맨 위와 같은 달력. 12월 달력에서 편집 중인 주(12/7)와 뒤는 꺼짐, 9월로 가서 10주 전(9/28)을 고르면 그 주를 읽는다. 끝에 지난주로 되돌린다
+  await click(A, 'awImWkBtn');
+  const c6 = await A.J(`(function(){ const q = function(s){ return document.querySelector(s); };
+    const open = !q('#awImCal').classList.contains('hidden'), head = !!q('#awWCal') && q('#awWCal').classList.contains('hidden');
+    q('#awImCal [data-awcm="1"]').click();
+    const dec = [].map.call(document.querySelectorAll('#awImCal .cal-pk tbody tr'), function(r){ return (r.dataset.awpick || '-') + (r.classList.contains('aw-cx') ? 'x' : ''); });
+    q('#awImCal [data-awcm="-1"]').click(); q('#awImCal [data-awcm="-1"]').click(); q('#awImCal [data-awcm="-1"]').click();
+    const m = q('#awImCal .aw-cmh b').textContent;
+    q('#awImCal td[data-pd="2099-09-29"]').click();
+    return { open: open, head: head, dec: dec, m: m, mon: AWE.im.mon, edit: AWE.mon, closed: q('#awImCal').classList.contains('hidden'), wk: q('#awImWk').textContent }; })()`);
+  ok('W6c 가져오기 주 고르기: 열리고(맨 위 달력은 닫힘), 12월 달력에서 11/30 만 고를 수 있고 12/7 과 뒤는 꺼짐', c6.open && c6.head && c6.dec[0] === '2099-11-30' && c6.dec.slice(1).every((x) => x === '-x'), JSON.stringify(c6));
+  ok('W6c 가져오기 주 고르기: 10주 전(9/28)을 고르면 닫히고 그 주가 보이며 편집 중인 주는 그대로', c6.m === '2099년 9월' && c6.mon === '2099-09-28' && c6.edit === W && c6.closed && c6.wk === '9/28~10/3', JSON.stringify(c6));
+  await A.waitFor(`AWE.im.cache.has('2099-09-28') && AWE.im.cache.get('2099-09-28') !== null`, 10000);
+  ok('W6c 가져오기가 고른 주(10주 전)를 읽었다(읽기만)', (await A.J('__awLoopW.log')).some((x) => x.req === 'reportWeeklyList' && x.from === '2099-09-28' && x.to === '2099-09-28' && x.ok));
+  await A.ev(`(function(){ AWE.im.mon = ${JSON.stringify(WL)}; awImRender(); return 1; })()`);
   //  누르기: DB 에 쓰지 않으려고 지난주 캐시에 흉내 기록을 넣고 실제 단추를 누른다. 과제마다 칸 끝, 공통 글은 맨 앞 과제, 회의내용, 시간 그대로. 끝에 되돌린다
   const im6 = await A.J(`(function(){
     const P0 = ${JSON.stringify(P[0])}, snap = awBlkCopy(AWE.blk), meet = AWE.meet, cur = AWE.cur;

@@ -147,7 +147,7 @@ const statics = {
       atRenderMonth: ['calCellCls(', 'calNumCls(', 'CAL_DOW'],
       rptMPlanDefault: ['calViewWeek('],
       calRowRange: ['calRowWeek('],
-      awCalRender: ['calMonthGrid(', 'calReportPeriod(', 'calWeekTitle(', 'calCellCls(', 'calNumCls(', 'CAL_DOW', 'CAL_ORD'],
+      awWpRender: ['calMonthGrid(', 'calReportPeriod(', 'calWeekTitle(', 'calCellCls(', 'calNumCls(', 'CAL_DOW', 'CAL_ORD'],
       awPeriodLabel: ['calReportPeriod('],
       awIsMon: ['calDow('],
     };
@@ -169,7 +169,7 @@ const statics = {
     assert.ok(/\.aw-ed input\[type=text\]\.aw-subj\{[^}]*var\(--dim-bg\)/.test(src), '제목 칸이 읽기 전용 모양(--dim-bg)이 아니다');
   },
   pickerBlocksOutOfRange(src) {
-    const body = fnText(src, 'awCalRender');
+    const body = fnText(src, 'awWpRender');
     assert.ok(/const ok = inPer && parseYmd\(ds\)\.getMonth\(\) === m;/.test(body), '주 고르기가 보고 있는 달의 월~토만 누르게 하지 않는다');
     const click = src.slice(src.indexOf("(b = c('tr[data-awpick]'))"), src.indexOf("(b = c('[data-awtab]')"));
     assert.ok(click.includes("c('td.off')"), '막힌 칸(td.off)을 눌러도 줄이 골라진다');
@@ -210,7 +210,7 @@ test('(M) 화면별 칸 규칙을 하나 되살리면 칸 CSS 검사가 잡는�
   assert.throws(() => statics.calCssOnce(mutate(app, '.cal-pk tr.aw-cw.sel td.inp.cal-c{', '.cal-pk tr.aw-cw.sel td.inp{')), /틴트를 이기지/);
 });
 test('(S) 새 문구와 주석에 엠 대시, en 대시, 낫표, 띄어 쓴 가운데 점이 없다', () => {
-  const part = extractCalCommon(app) + '\n' + fnText(app, 'awCalRender');
+  const part = extractCalCommon(app) + '\n' + fnText(app, 'awWpRender') + '\n' + fnText(app, 'awWp') + '\n' + fnText(app, 'awWpPlace');
   assert.ok(!/[—–「」]/.test(part), '금지 기호가 있다');
   assert.ok(!/(^|\s)·|·(\s|$)/m.test(part), '띄어 쓴 가운데 점이 있다');
 });
@@ -239,7 +239,7 @@ test('(M) 제목 칸 readonly 를 빼거나 제목 입력 처리기를 되살리
 });
 test('(M) 일요일 칸 막기를 빼면 정적 검사가 잡는다', () => {
   assert.throws(() => statics.pickerBlocksOutOfRange(mutate(app, 'const ok = inPer && parseYmd(ds).getMonth() === m;', 'const ok = parseYmd(ds).getMonth() === m;')), /월~토/);
-  assert.throws(() => statics.pickerBlocksOutOfRange(mutate(app, "if(!c('td.off')) awCalPick(", 'awCalPick(')), /td\.off/);
+  assert.throws(() => statics.pickerBlocksOutOfRange(mutate(app, "if(!c('td.off')) awWpPick(", 'awWpPick(')), /td\.off/);
 });
 
 // ══ (B) jsdom 주 고르기 ═══════════════════════════════════════════════
@@ -376,7 +376,7 @@ if (!JSDOM) {
     } finally { X.close(); }
   });
   test('(M) 클릭 처리에서 막힌 칸 검사를 빼면 일요일을 눌러 주가 바뀐다', () => {
-    const bad = mutate(app, "if(!c('td.off')) awCalPick(", 'awCalPick(');
+    const bad = mutate(app, "if(!c('td.off')) awWpPick(", 'awWpPick(');
     const X = bootPicker(bad, '2026-11-02', 2026, 10);
     try {
       td(X, '2026-11-15').click();
