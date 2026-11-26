@@ -519,8 +519,12 @@ if (!JSDOM) {
       await openA(A);
       const tasks = () => A.evJSON('AWE.blk.tasks.map(function(t){ return [t.name, t.prog, t.todo, t.plan, t.hours]; })');
       assert.deepStrictEqual(tasks(), [['알파', '- 연동 환경 구축\n\n- 요구사항 구현', '', '', 10], ['베타', '- 회신', '', '', 4], ['감마', '', '', '', 0], ['휴가', '', '', '', 2]]);
+      //  회의내용 화면에서 가져와도 맨 앞 과제를 고른다(F11)
+      A.ev("awBlkPick('')");
+      assert.strictEqual(A.ev('AWE.view'), 'meet');
       A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
       A.$('#awImAll').click();
+      assert.deepStrictEqual([A.ev('AWE.view'), A.ev('AWE.cur'), A.$('#awPaEd .at-bh .at-bn') && A.$('#awPaEd .at-bh .at-bn').textContent], ['task', '알파', '알파'], '가져온 뒤 맨 앞 과제를 고르지 않았다');
       assert.deepStrictEqual(tasks(), [
         //  알파: 진행사항 끝에 지난 일(머리 글은 빠짐), 미처리사항은 공통 글(머리 앞) 다음 알파 글, 차주계획은 공통 글([모름]) 다음 알파 계획
         ['알파', '- 연동 환경 구축\n\n- 요구사항 구현\n  - 지난 일', '공통 미처리\n- 못 한 일', '[모름]\n- 무엇\n- 알파 계획', 10],

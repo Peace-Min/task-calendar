@@ -24322,7 +24322,8 @@ function awImAllBlk(g, row){
     if(c){ if(first) first[k] = awJoinText(first[k], c); else lost = true; }
     for(const [n, txt] of sp[k].parts){ const t = awBlkTask(n); if(txt && t) t[k] = awJoinText(t[k], txt); }
   }
-  if(!awBlkTask(AWE.cur) && AWE.blk.tasks.length){ AWE.cur = AWE.blk.tasks[0].name; if(AWE.view !== 'meet') AWE.view = 'task'; }
+  //  가져온 뒤에는 맨 앞 과제를 고른다(회의내용 화면에 머물지 않는다, 2026-11-26 F11)
+  if(AWE.blk.tasks.length){ AWE.cur = AWE.blk.tasks[0].name; AWE.view = 'task'; }
   return lost;
 }
 function awImAll(){
