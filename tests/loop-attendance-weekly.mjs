@@ -297,8 +297,10 @@ async function main() {
   await M.ev(`(function(){ if (ATT.screen === 'edit' || ATT.screen === 'wedit') { ATT.screen = 'month'; } ATT.kind = 'day'; pcSetTab('attend', { force: true }); return 1; })()`);
   const m1 = await markM();
   //  9e4be87 부터 머리 단추는 [일간][주간][월간] 셋이다(월간 = 취합 화면, 기억하지 않는다)
-  ok('W1 근태 달력 머리에 [일간][주간][월간]', same(await M.J(`[].map.call(document.querySelectorAll('#atMonth [data-atkind]'), function(b){ return b.textContent; })`), ['일간', '주간', '월간']));
-  await M.ev(`(function(){ document.querySelector('#atMonth [data-atkind="week"]').click(); return 1; })()`);
+  //  2026-11-26 부터 [일간][주간][월간]은 상단바 이동 줄(#atKindTop, 개인의 [월간 | 주간] 자리)에 있다. 근태 화면 안의 둘째 줄은 없다
+  ok('W1 상단바에 [일간][주간][월간](근태 화면 안에는 없음)', same(await M.J(`[].map.call(document.querySelectorAll('#atKindTop [data-atkind]'), function(b){ return b.textContent; })`), ['일간', '주간', '월간'])
+    && (await M.ev(`!!document.getElementById('atKindTop').offsetParent && !document.querySelector('#atMonth [data-atkind], #atMonth .at-bar')`)));
+  await M.ev(`(function(){ document.querySelector('#atKindTop [data-atkind="week"]').click(); return 1; })()`);
   const got1 = await M.waitFor(`!AWL.loading && !!AWL.from`, 15000);
   ok('W1 주간 목록이 보이고 달력은 숨김', (await shown(M, 'awList')) && !(await shown(M, 'atMonth')));
   ok('W1 [주간]을 기억한다(tc_attKind)', (await M.ev(`localStorage.getItem('tc_attKind')`)) === 'week');

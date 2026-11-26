@@ -161,7 +161,7 @@ body.host .brand{display:none}   /* hostbar가 앱 이름 보유 — 중복 제�
 .brand .sub{font-size:var(--fs-micro);color:var(--muted)}
 .nav{display:flex;align-items:center;gap:6px;position:relative}
 header.topbar .nav{flex-wrap:wrap;row-gap:6px}   /* 자리가 모자라면 보기 묶음이 다음 줄로 내려간다(좁은 폭용 배치 따로 없음) */
-#calViewSeg .seg-b{padding:4px 9px}
+#calViewSeg .seg-b,#atKindTop .seg-b{padding:4px 9px}
 .title-btn{
   border:none;background:transparent;font-size:var(--fs-display);font-weight:700;color:var(--text);line-height:1.15;
   padding:5px 10px;border-radius:var(--r-sm);cursor:pointer;letter-spacing:-.01em;   /* 최소 폭은 fitTitleMinWidth 가 12개월 글자 폭을 재서 정한다 */
@@ -814,7 +814,7 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .dt-row{display:grid;grid-template-columns:var(--dt-cols);column-gap:var(--dt-gap,24px);align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .dt-row.dt-full{display:block}
 .dt-row[hidden]{display:none!important}   /* 줄에 display 를 주므로 hidden 이 지지 않게 */
-.dt-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta)}
+.dt-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta);padding-block:3px;margin-block:-3px}   /* 잘림 경계만 위아래 3px 넓힌다(뱃지 테두리, 글자 아래가 잘리지 않게). 음수 여백이 같은 만큼 상쇄해 줄 높이는 그대로(FEEDBACK-1126 F6) */
 .dt-end{text-align:right}
 .dt-c.ca-act,.dt-c.rl-c-to{overflow:visible}   /* 단추 칸은 자르지 않는다(키보드 포커스 테두리가 칸 밖 4px 로 나간다) */
 .dt-sep{padding-left:8px}   /* 동작 단추 열처럼 성격이 다른 열 앞 간격 */
@@ -1450,12 +1450,6 @@ mark{background:var(--mark-bg);color:var(--mark-ink);border-radius:2px;padding:0
 /* 강조 항목(핵심 기능) — 좌측 액센트 바 + accent-soft 박스로 눈에 띄게 */
 .patch-list li.key{list-style:none;margin:8px 0 8px -20px;padding:9px 12px 9px 13px;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:8px;line-height:1.62}
 .pv-key{display:inline-block;font-size:var(--fs-meta);font-weight:800;color:var(--on-accent);background:var(--accent-fill);border-radius:5px;padding:0 7px;margin-right:7px;vertical-align:1px;letter-spacing:.5px}
-
-/* ---------- import modal ---------- */
-.imp-box{
-  border:1px solid var(--line);border-radius:var(--r-md);padding:12px 16px;font-size:var(--fs-body);
-  line-height:1.8;background:#f9fafc;
-}
 
 /* ---------- toast ---------- */
 /* 토스트 스택 — 카드별 독립 타이머·Undo, 최대 3개 세로 누적(newest=하단). error는 별도 assertive 영역(상단) */
@@ -2225,8 +2219,12 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
   .topbar .spacer{display:none}
   .nav{flex:1 1 100%;gap:6px;min-width:0}
   .title-btn{min-width:0;font-size:var(--fs-head);padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* 좁은 폭에서 display(22px) -> head(18px) 한 단계만 강등 */
-  #calViewSeg{margin-left:auto;flex:none}
-  #calViewSeg .seg-b{padding:4px 7px;min-height:32px}
+  #calViewSeg,#atKindTop{margin-left:auto;flex:none}
+  #calViewSeg .seg-b,#atKindTop .seg-b{padding:4px 7px;min-height:32px}
+  /* 근태의 단추 셋이 개인 단추 둘(84px)과 같은 폭 안에 들어가게 한 글자(일, 주, 월)로 줄인다. 두 글자 셋은 380px 에서 다음 줄로 내려가
+     탭을 바꿀 때 상단바가 8px 출렁였다(2026-11-26 실측). 읽는 이름(접근성)은 단추 글 그대로(일간, 주간, 월간) */
+  #atKindTop .seg-b{padding:4px 6px;font-size:0}
+  #atKindTop .seg-b::before{content:attr(data-s) / "";font-size:var(--fs-meta)}
   .actions{flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-start;gap:8px;min-width:0}
   .actions > .btn{flex:0 0 auto;padding:5px 9px}
   /* 터치 위젯: 아이콘 버튼 히트영역 40px + 간격 8px(인접 오탭 방지). 아이콘 시각 크기는 .ic가 유지 */
@@ -2319,7 +2317,7 @@ html.dark{
   --wknd-sun-bg:#2f2838; --wknd-sat-bg:#252c41;   /* = --sun/--sat 9% + --panel(#1a2031) — .num.sun 5.74:1 · .num.sat 5.72:1 */
 }
 /* 남은 건 라이트 전용 '틴트' surface 둘뿐 — 나머지는 베이스가 var(--panel)이라 리맵만으로 따라온다(열거 목록 삭제) */
-html.dark .btn:hover,html.dark .menu button:hover,html.dark .cell:hover,html.dark .x:hover,html.dark .s-row:hover,html.dark .imp-box{ background:var(--fill) }
+html.dark .btn:hover,html.dark .menu button:hover,html.dark .cell:hover,html.dark .x:hover,html.dark .s-row:hover{ background:var(--fill) }
 html.dark .sk-line,html.dark .sk-cell{ background:var(--border-hover) }
 html.dark .btn:hover,html.dark .nd-toggle:hover{ border-color:var(--border-hover) }
 html.dark .chip{ background:var(--fill) }
@@ -2699,7 +2697,7 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
 /* 참여자 고르기 창: 참여자 명단 창(#pcMembersModal, .pcm-*)과 같은 목록에 줄 앞 체크와 [전체 선택] [전체 해제]만 더한다.
    칸 바로 아래에 위로 덮어 연다(아래를 밀지 않는다). 창 본문이 스크롤되므로 창(.modal)에 붙여 자리를 잰다(pcPkPlace) */
 .pcd-pop{position:absolute;z-index:30;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:var(--shadow);display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px}
-.pcd-pop .pcm-box{flex:none;max-height:300px}
+.pcd-pop .pcm-box{flex:none;height:300px}   /* 높이 고정: 읽는 중과 읽은 뒤의 크기가 같아 열 때 정한 위아래가 뒤집히지 않는다(docs/POPUP-PLACEMENT.md) */
 .pcd-acts{display:flex;align-items:center;gap:2px;margin:0 -6px}
 .pcd-acts .lk{border:0;background:transparent;color:var(--accent-2);cursor:pointer;height:24px;padding:0 6px;border-radius:4px;font:inherit;font-size:var(--fs-body)}
 .pcd-acts .lk:hover{background:var(--hover-bg)}
@@ -2724,6 +2722,23 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
 .pcf-memo-lb{display:flex;justify-content:space-between;align-items:baseline}
 .modal .pcf-f label{margin:0 !important;font-weight:400 !important;font-size:inherit !important;color:inherit !important}   /* 장소, 메모 칸의 안쪽 라벨(.modal label 의 위 여백 16px 을 끈다) */
 .pcf-count{font-variant-numeric:tabular-nums}
+/* 등록, 수정 창의 참여자 칸(2026-11-26): 다른 입력 칸과 같은 테두리, 모서리, 바탕의 한 줄 상자(36px). 칩은 상세 창과 같은 칩과 +n(가로 스크롤 없음),
+   오른쪽 끝에 사람 더하기 단추. 상자, 단추, Enter, Space 가 고르기 창을 연다. 과제를 고르기 전에는 흐린 입력 칸(disabled)과 같은 모양 */
+.pcf-ppl{display:flex;align-items:center;min-width:0;border:1px solid var(--ctl-border);border-radius:var(--r-sm);background:var(--panel);overflow:hidden;cursor:pointer}
+/* 높이는 다른 입력 칸(.modal input[type=text])과 같은 규칙으로 정한다: 글자 크기 --fs-emph 의 기본 줄 높이 + 위아래 안쪽 여백 8px + 테두리.
+   보이지 않는 받침(::before)이 그 줄 높이와 여백을 지고, 칩 줄과 단추는 늘어나 채운다(FEEDBACK-1126, 36px 고정이라 입력 칸보다 1px 낮았다) */
+.pcf-ppl::before{content:'\200b';flex:none;width:0;overflow:hidden;font-size:var(--fs-emph);line-height:normal;padding:8px 0}
+.pcf-ppl .pcd-ppl{flex:1;min-width:0;width:auto;height:auto;align-self:stretch;margin:0;padding:0 2px 0 8px;border:0;border-radius:0;background:none;box-shadow:none}
+.pcf-ppl .pcd-ppl.can:hover,.pcf-ppl .pcd-ppl.open{background:none;box-shadow:none}
+.pcf-ppl .pcd-ppl.off{opacity:1}
+.pcf-ppl .pcd-ppl:focus-visible{outline:0}
+.pcf-ppl:focus-within{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+.pcf-ppl.open{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.pcf-ppl.off{background:var(--dim-bg);cursor:not-allowed}
+.pcf-ppl-ib{flex:none;width:32px;align-self:stretch;padding:0;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:inherit}
+.pcf-ppl:not(.off):hover .pcf-ppl-ib{color:var(--text)}
+.pcf-ppl-ib:disabled{opacity:.5}
+.pcf-ppl-ib .ic{width:16px;height:16px}
 .pcf-err{color:var(--danger-text);font-size:var(--fs-meta);margin-top:10px;line-height:1.5}
 .pcf-err:empty{display:none}
 .pcf-share{font-size:var(--fs-micro);color:var(--muted);margin-right:auto;line-height:1.4}
@@ -2803,16 +2818,20 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
    ★ 보고 화면(#atEd)은 하나다. 브라우저에서는 근태 탭 안에서 달력과 자리를 바꾸고, 위젯의 근태 창(html[data-attendwin])에서는
      창 전체를 채운다. 색은 모두 토큰이라 다크 테마도 그대로 따른다. */
 body.at-on main > .cal,body.at-on main > .splitter,body.at-on #dayPanel,body.at-on #bootSkeleton,
-body.at-on .topbar .nav,body.at-on #btnSearch,body.at-on #btnPeerPick,
+body.at-on #btnSearch,body.at-on #btnPeerPick,
 body.at-on .mm-fold-rp,body.at-on .mm-fold-pk,body.at-on #btnSearchFold{display:none !important}
 body:not(.at-on) #atView{display:none !important}
+/* 근태 탭도 상단바 이동 줄(.nav)을 같이 쓴다(2026-11-26 사용자). 개인의 [월간 | 주간] 자리에 [일간 | 주간 | 월간](#atKindTop)이 서고,
+   개인 보기 단추는 과제 탭처럼 자리를 남기고 감춘다. 주간 목록, 월간, 보고 화면에는 날짜 이동이 없어 이동 단추와 제목을 자리를 남기고 감춘다(body.at-nodate, 보기 단추가 움직이지 않게).
+   이 달 보고 수와 초과 합계(#atMonSum)는 탭 줄 오른쪽 끝(일간 달력일 때만) */
+body.at-on #calViewSeg,body:not(.at-on) #atKindTop,body:not(.at-on) #atMonSum{display:none !important}
+body.at-on #filterbar.fb-grp{visibility:hidden}
+body.at-nodate #btnPrev,body.at-nodate #btnToday,body.at-nodate #btnNext,body.at-nodate #btnTitle{visibility:hidden}
+#pcTabs .at-sum{margin-left:auto;align-self:center;flex-wrap:nowrap;white-space:nowrap;min-width:0;overflow:hidden;padding-left:12px}
+@media (max-width:440px){ #pcTabs .at-sum{gap:8px;padding-left:6px} #pcTabs .at-sum b{font-size:inherit} #pcTabs .at-sum-l{display:none} }   /* 위젯 실폭: 탭 셋 옆에 두 칸이 들어가게(앞말은 title 이 말한다) */
 .at-view{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 .at-month{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px 8px}
 .at-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;margin-bottom:8px}
-/* 일간의 < 오늘 > 은 [일간 주간 월간] 칸과 같은 32px. 보통 단추(35~37px)면 일간 윗줄만 5px 높아져 탭을 바꿀 때 출렁인다(2026-11-11 사용자) */
-.at-bar .nav .btn{height:32px;min-height:32px;padding-top:0;padding-bottom:0}
-.at-bar .nav .btn.icon{width:32px;min-width:32px}
-.at-range{font-size:var(--fs-title);font-weight:700;padding:0 4px;white-space:nowrap}
 .at-sum{display:flex;gap:14px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted)}
 .at-sum b{color:var(--text);font-size:var(--fs-body)}
 .at-note{flex:none;margin:0 0 8px;padding:7px 10px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--dim-bg);color:var(--muted);font-size:var(--fs-meta)}
@@ -3082,7 +3101,7 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
 .aw-mall{display:flex;gap:12px;padding:0 4px}
 .aw-mfoot{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:6px}
 .aw-mfoot .at-mnew{border-top:0;padding-top:5px;flex:1}
-@media (max-width:820px){ .aw-hv .at-add{position:relative} #awAddMenu{left:0;right:auto;top:calc(100% + 4px)} }
+/* 좁은 창(820px 이하)의 자유 입력 체크 목록은 화면 기준(.aw-fixed)으로 열 때 자리를 정한다(awAddPlace). 단추 아래에 흘러 붙으면 시간 줄이 늘 때 같이 밀렸다 */
 .aw-hr{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 24px;align-items:center;gap:8px;min-width:0}
 .aw-hn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .at-ed .aw-hr .at-bhn{width:64px}
@@ -3194,7 +3213,7 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
 .aw-hd-b:hover{background:var(--hover-bg)}
 .at-ed .aw-hd .aw-hd-i{color:var(--text);background:var(--panel);box-shadow:inset 0 -2px 0 var(--accent)}
 .at-ed .aw-hd .aw-hd-i:focus,.at-ed .aw-hd .aw-hd-i:focus-visible{outline:none}
-/* 과제별의 [+ 과제 추가] 체크 목록: 과제 목록이 스크롤되는 칸 안이라 화면 기준(fixed)으로 둔다(일간 #atAddMenu 와 같다). 자리는 awAddPlace */
+/* 과제별의 [+ 과제 추가] 체크 목록(그리고 820px 이하의 자유 입력): 화면 기준(fixed)으로 둔다(일간 #atAddMenu 와 같다). 자리는 awAddPlace 가 열 때 한 번 정한다 */
 #awAddMenu.aw-fixed{position:fixed;left:auto;right:auto;top:auto;width:300px;max-height:360px;z-index:30}
 @media (max-width:760px){ .aw-pa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)} .aw-pa-list{max-height:160px} }
 /* 미리보기: 인트라넷 주간보고 폼 모양 그대로(테마와 상관없이 흰 바탕, 회색 항목칸, 파란 테두리 칸, 굴림체).
@@ -3341,6 +3360,12 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <button class="btn icon" id="btnNext" title="다음 달 (→)" aria-label="다음 달">▶</button>
     <button class="title-btn" id="btnTitle" title="연·월 바로 이동" aria-label="연·월 바로 이동"></button>
     <input type="month" id="jumpMonth" class="jump hidden" aria-label="연·월 선택">
+    <!-- 근태 탭의 보기 단추(2026-11-26): 개인, 과제 탭의 [월간 | 주간] 자리에 대신 선다(한 탭에 하나만 보인다) -->
+    <div class="seg seg-auto at-kind" id="atKindTop" role="group" aria-label="일간 보고, 주간보고, 월간">
+      <button type="button" class="seg-b" data-atkind="day" data-s="일" aria-pressed="false">일간</button>
+      <button type="button" class="seg-b" data-atkind="week" data-s="주" aria-pressed="false">주간</button>
+      <button type="button" class="seg-b" data-atkind="sum" data-s="월" aria-pressed="false">월간</button>
+    </div>
     <div class="seg seg-auto" id="calViewSeg" role="group" aria-label="보기 방식">
       <button type="button" class="seg-b active" id="btnCalViewMonth" data-calview="month" aria-pressed="true">월간</button>
       <button type="button" class="seg-b" id="btnCalViewWeek" data-calview="week" aria-pressed="false">주간</button>
@@ -3406,8 +3431,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <!-- '회의실 관리'(#btnRooms)는 2026-10-21 에 없앴다. 회의실은 회사 공용 목록이고 관리자만 ⚙ 관리 › 일정 › 회의실에서 고친다(SHARED-ROOMS). -->
         <hr>
         <!-- XML 내보내기와 과제 데이터 내보내기는 2026-11 에 없앴다(보안상 내보내기 최소화, docs/FEEDBACK-1118-EXPORT.md). 데이터는 서버 DB 에 있다.
-             가져오기는 이전 버전 기록을 들여오는 길이라 남긴다. -->
-        <button id="btnImport">XML 가져오기… (이전 기록)</button>
+             XML 가져오기(이전 기록)도 2026-11-26 에 없앴다(docs/FEEDBACK-1126.md F4). -->
         <button id="btnClear" class="danger">전체 데이터 초기화</button>
         <hr>
         <div class="help-row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>날짜 더블클릭: 일정, 할 일 추가</div>
@@ -3424,6 +3448,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   <button type="button" class="pc-tab on" role="tab" id="pcTabPersonal" aria-selected="true" aria-controls="filterbar" data-pctab="personal">개인</button>
   <button type="button" class="pc-tab" role="tab" id="pcTabProject" aria-selected="false" aria-controls="pcView" tabindex="-1" data-pctab="project">과제</button>
   <button type="button" class="pc-tab" role="tab" id="pcTabAttend" aria-selected="false" aria-controls="atView" tabindex="-1" data-pctab="attend">근태</button>
+  <span class="at-sum hidden" id="atMonSum" title="이 앱으로 보낸 보고만 셉니다. 회사 사이트에서 직접 쓴 보고는 여기 없습니다."></span>
 </div>
 
 <main>
@@ -3471,7 +3496,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
          2026-11-10 시안 v4(docs/MONTHLY-UX-V2.md 결정 14~21, dist/proto/monthly-ux-v4.html): 윗줄은 불러오기만, 문서 값은 결과 칸 머리 줄. v6(결정 22~25, dist/proto/monthly-ux-v6.html): 결과는 월간 보고 문서 하나다.
          날짜 상자는 화면에 두지 않고 글자 단추가 띄움 칸(#asPop) 하나를 같이 쓴다. atSumEnter 가 채운다. -->
     <div class="as-view hidden" id="atSum" role="region" aria-label="월간">
-      <div class="at-bar" id="asBar"></div>
       <!-- 윗줄(시안 v4 결정 14): 데이터 불러오기만. 실적 기간은 글자 단추(누르면 띄움 칸 #asPop 에 날짜 칸), 출처, 읽어 오기, 읽은 결과 -->
       <div class="as-top" id="asTop">
         <button type="button" class="as-dt" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적</span><b id="asActTxt"></b><span class="car">▾</span></button>
@@ -4298,7 +4322,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <li><b>기본 과제 휴가, 기타</b>: 늘 있는 과제입니다(회사 주간보고에 늘 들어가는 항목). 이름을 바꾸거나 지울 수는 없고 색상과 순서는 바꿀 수 있습니다. 과제를 고르지 않은 새 기록은 <b>기타</b>로 들어갑니다</li>
           <li><b>과제 삭제</b>: 과제를 지우면 그 과제의 일정, 할 일도 <b>함께 지워집니다</b>. 남기려면 먼저 그 과제 줄 ⋯ 메뉴의 <b>다른 과제와 합치기</b>로 옮기세요. 이미 보낸 보고는 그대로 남습니다</li>
           <li><b>창 모드</b>: 트레이를 켜면 일반 창(작업표시줄·Alt+Tab), 끄면 바탕화면 위젯. 창 <b>가장자리를 드래그</b>해 크기 조절, 제목줄 오른쪽의 창 버튼으로 최소화와 최대화, '맨 앞에 띄우기'(크기는 그대로 다른 창 위에) 지원</li>
-          <li>데이터는 <b>서버에 자동 저장</b>됩니다. 이전 버전 기록을 옮길 때는 ⋯ 메뉴의 <b>XML 가져오기</b></li>
+          <li>데이터는 <b>서버에 자동 저장</b>됩니다</li>
         </ul>
       </section>
       <section class="help-sec">
@@ -4759,11 +4783,9 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       </section>
 
       <section class="guide-sec" id="g-data">
-        <h3>12. 데이터와 이전 기록</h3>
+        <h3>12. 데이터</h3>
         <ul>
           <li>모든 변경은 <b>회사 서버에 자동 저장</b>됩니다(별도 저장 버튼 없음). 다른 PC에서 로그인해도 같은 기록이 보입니다.</li>
-          <li>⋯ 더보기의 <b>XML 가져오기</b>는 이전 버전(XML 저장 시절)의 기록이나 그 사본을 들여옵니다.</li>
-          <li>가져오기는 <b>교체</b>입니다(현재 데이터를 모두 지우고 파일 내용으로 대체). 교체 전에 파일 내용과 현재 데이터 개수를 보여 주고 한 번 더 묻습니다.</li>
           <li><b>전체 데이터 초기화</b>는 서버에 저장된 내 기록까지 모두 지웁니다. 바로 뜨는 <b>실행 취소</b> 말고는 되돌릴 수 없습니다.</li>
         </ul>
       </section>
@@ -5164,44 +5186,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
 
 <!-- 업데이트 배너 [변경내역]과 그 창(#updNotesModal)은 0.28.0 에서 뺐다(F1, 늘 "정보 없음"이었다). 바뀐 내용은 업데이트 뒤 도움말 > 변경사항(#patchModal) -->
 
-<!-- ===== 가져오기 확인 모달 ===== -->
-<div class="overlay hidden" id="importModal">
-  <div class="modal">
-    <div class="modal-head"><h2>XML 가져오기</h2><button class="x" data-close>×</button></div>
-    <div class="modal-body">
-      <div class="imp-box" id="importInfo"></div>
-      <p style="font-size:var(--fs-body);color:var(--muted);margin-top:11px;line-height:1.7">
-        <b>교체</b>: 현재 데이터를 모두 지우고 파일 내용으로 대체합니다.
-      </p>
-    </div>
-    <div class="modal-foot">
-      <span class="spacer"></span>
-      <button class="btn" data-close>취소</button>
-      <button class="btn danger" id="btnImpReplace">교체</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===== 이전 버전 기록 감지 ===== 빈 캘린더 + 이 PC 에 옛 XML 이 있을 때 묻는다(maybeAskLegacyImport).
-     ★ 「가져오기」는 읽어서 **바로 교체**한다(2026-10-01 사용자 결정 — 두 번째 미리보기 없음 · legacyPromptImport).
-       빈 캘린더에서만 뜨므로 교체가 지우는 것은 없다. 누른 순간 비어 있지 않으면 위 「XML 가져오기」 미리보기(교체)로 간다.
-       「나중에」·×·Esc 는 그냥 닫는다(다음 실행 때 다시 묻는다). -->
-<div class="overlay hidden" id="legacyModal">
-  <div class="modal" style="width:min(420px,100%)">
-    <div class="modal-head"><h2>이전 버전 기록을 찾았습니다</h2><button class="x" data-close aria-label="닫기">×</button></div>
-    <div class="modal-body">
-      <div class="imp-box" id="legacyInfo"></div>
-      <p style="font-size:var(--fs-body);color:var(--muted);margin-top:11px;line-height:1.7">이 PC에 이전 버전(XML 저장)에서 쓰던 기록 파일이 있습니다. '가져오기'를 누르면 이 파일의 기록으로 캘린더를 채우고, 원본 파일은 이름 끝에 '.migrated-날짜'가 붙어 그대로 보관됩니다.</p>
-    </div>
-    <div class="modal-foot">
-      <button class="btn sm" id="btnLegacyNever" type="button" style="border-color:transparent;background:transparent;color:var(--muted)">다시 묻지 않기</button>
-      <span class="spacer"></span>
-      <button class="btn" data-close>나중에</button>
-      <button class="btn primary" id="btnLegacyImport" type="button">가져오기</button>
-    </div>
-  </div>
-</div>
-
 <!-- ===== 사용 영상(docs/GUIDE-VIDEOS.md) =====
      묻는 창: 로그인하고 첫 화면을 그린 뒤, 계정마다 실행 한 번(gvOnBootApplied). [보기] 는 보기 창을 열고 판을 기록,
        [다시 묻지 않기] 는 판을 기록만, [나중에](×, Esc, 배경 포함) 는 기록하지 않는다(다음 실행 때 다시 묻는다).
@@ -5277,8 +5261,8 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <div class="pcf-f pcf-full"><span class="pcf-memo-lb"><label for="pcfResult">결과</label><span class="pcf-count" id="pcfResCount">0 / 2,000자</span></span>
           <textarea id="pcfResult" rows="2" maxlength="2000"></textarea>
         </div>
-        <div class="pcf-f pcf-full pcf-ppl-f"><span id="pcfPplLb">참여자</span>
-          <div class="pcd-ppl" id="pcfPpl" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pcfPplLb"></div>
+        <div class="pcf-f pcf-full pcf-ppl-f"><span class="pcf-memo-lb"><span id="pcfPplLb">참여자</span><span class="pcf-count" id="pcfPplN"></span></span>
+          <div class="pcf-ppl" id="pcfPplBox"><div class="pcd-ppl" id="pcfPpl" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pcfPplLb"></div><button type="button" class="pcf-ppl-ib" id="pcfPplBtn" tabindex="-1" aria-label="참여자 고르기" title="참여자 고르기" aria-haspopup="dialog"></button></div>
           <input type="hidden" id="pcfPplIds" value="">
         </div>
       </div>
@@ -5379,7 +5363,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
      ★ 닫는 길이 없다(×, ESC, 배경 클릭 없음). 상태가 'ok' 로 돌아오면 저절로 닫힌다.
      ★ 제목줄은 덮지 않는다(#vgGate 의 top). 창 닫기는 제목줄의 ✕ 가 그대로 한다. -->
 <div class="hidden" id="vgGate"></div>
-<input type="file" id="importFile" accept=".xml,application/xml,text/xml" hidden>
 
 <script>
 'use strict';
@@ -5979,8 +5962,8 @@ function setAttendance(date, status, overtime){
 //      무효 근태 코드를 정규화해 '미기록→정근' 사고가 되살아났다.
 //    · 같은 판단의 선례가 둘 더 있다 — 감사 트리거 폐기(설계 §7.5)와 조회 캐시 제거(ADR-18).
 //
-//  대신 무엇을 하나: **명시적 「XML 가져오기」**. 사용자가 파일을 고르고 교체를 누른다.
-//  2026-10-07 병합 제거(XML-MERGE-REMOVAL). 가져오기는 교체 하나라 병합기도 함께 지웠다.
+//  대신 무엇을 했나: **명시적 XML 가져오기**(사용자가 파일을 고르고 교체를 누른다). 2026-10-07 병합 제거(XML-MERGE-REMOVAL).
+//  그 가져오기도 2026-11-26 에 지웠다(XML 내보내기를 지운 뒤라 옮길 통로가 필요 없다, docs/FEEDBACK-1126.md F4).
 
 //  ★★ 열람 창은 **빈 상태로 시작한다.** load() 는 localStorage 의 taskCalendar.v1 을 읽는데,
 //    그건 XML 시절의 **내** 캘린더다. 열람 프레임은 같은 origin 이라 그 키를 그대로 본다.
@@ -6211,7 +6194,6 @@ function save(){
 /* ---------- 옛 Git 흔적 버리기(Git, SVN 기능 삭제 2026-10-26, docs/GIT-SVN-REMOVAL.md) ----------
    커밋 기록(source 'git')은 일반 기록으로 바꾸지 않고 통째로 버린다. 다른 기록에 붙은 커밋 목록, 과제의 저장소 경로,
    작성자와 커밋 본문 설정도 읽지 않는다. 옛 localStorage(load), 옛 DB 스냅숏(buildStateFrom)이 여기를 지나고,
-   옛 XML(fromXML)은 같은 판정(isLegacyGitEntry)으로 그 기록을 읽지 않는다.
    ★ 함수 선언이라 끌어올려진다. 맨 위의 `let state = ... buildStateFrom(...)` 이 이보다 먼저 돈다(상수를 두지 않는 이유). */
 function isLegacyGitEntry(e){ return !!e && e.source === 'git'; }
 function dropLegacyGit(s){
@@ -6247,9 +6229,8 @@ function dropLegacyReportPrefs(s){
  *    __applyXml(호스트 XML 주입) · __dataSource(출처 갈래) · isDbMode() 를 함께 걷어냈다.
  *    "지금 어느 경로로 도는가" 가 두 배였던 것이 하나로 줄었다.
  *
- *  ★ toXML()/fromXML() 은 **남아 있다.** 저장 경로가 아니다. fromXML 은 XML 가져오기다(사용자가 파일을 고르고
- *    누르는 조작, 옛 data.xml 을 DB 로 들여오는 이관 경로). toXML 은 왕복 검증(xmlRoundTrip)과 시험이 쓴다.
- *    XML 내보내기 메뉴는 2026-11 에 없앴다(docs/FEEDBACK-1118-EXPORT.md).
+ *  ★ toXML()/fromXML() 도 이제 없다. XML 내보내기 메뉴는 2026-11 에(docs/FEEDBACK-1118-EXPORT.md),
+ *    XML 가져오기와 이전 기록 감지는 2026-11-26 에(docs/FEEDBACK-1126.md F4) 지웠다. 앱에 XML 경로가 남아 있지 않다.
  *
  *  갈래는 이제 HOST 하나뿐이다: 위젯이면 DB, 브라우저면 localStorage. */
 //  ★ HOST 조건이 필수다 — 브라우저에는 호스트도 DB 도 없다. 빼면 브라우저의 localStorage
@@ -6275,7 +6256,7 @@ function bootDefaultsFlush(){
 
 /* ---------- DB 읽기 경로(1c) ----------
  *  호스트가 CalendarDb 로 만든 계약 G 모양의 state 를 그대로 주입한다.
- *  ★ fromXML 을 거치지 않는다 — DB 는 XML 이 아니고, 굳이 XML 로 만들었다 되돌리면
+ *  ★ XML 을 거치지 않는다(fromXML 은 2026-11-26 에 지웠다), DB 는 XML 이 아니고, 굳이 XML 로 만들었다 되돌리면
  *    그 변환에서만 나는 결함이 생긴다(계약 G 가 존재하는 이유다).
  *  ★ XML 경로의 이관 절차(migrateDbSubscriptions)는 **부르지 않는다** —
  *    둘 다 구버전 XML/localStorage 를 정리하는 1회성이고, 내부에서 save() 를 부른다.
@@ -6344,11 +6325,8 @@ window.__applyState = function(json, meta){
     renderAll();
     pushReminders();
     //  ★ 출처 배지는 **내 창의 것**이다. 열람 창에서는 배너가 이미 "읽기 전용" 이라고 말한다.
-    //    빈 캘린더 안내(XML 가져오기 띠)는 2026-10-27 에 없앴다(사용자: 처음 쓰는 사람에게도 늘 떠서 원하지 않음).
-    //    옛 기록이 있는 PC 는 아래 이전 기록 감지가 한 번 묻고, 그 밖에는 ⋯ 메뉴의 XML 가져오기를 쓴다.
+    //    빈 캘린더 안내(XML 가져오기 띠)는 2026-10-27 에, 이전 버전 기록 감지와 XML 가져오기는 2026-11-26 에 없앴다(F4).
     if(!PEER) renderDataSourceBadge(meta);
-    //  ★ 이전 버전 기록 감지 — 빈 캘린더 + 이 PC 에 옛 XML 이 있으면 **묻는다**(페이지당 한 번 · 여기서는 읽지도 옮기지도 않는다).
-    if(!PEER) maybeAskLegacyImport();
     //  ★ 부팅이 **성공했다** — 빨간 상자와 자동 재시도 타이머를 함께 걷는다.
     //    안 걷으면 재시도로 살아난 화면 위에 "읽지 못했습니다" 가 그대로 남아, 사용자는
     //    지금 보고 있는 데이터를 믿지 못한다(그리고 타이머는 계속 서버를 두드린다).
@@ -6558,15 +6536,6 @@ window.__applyStateError = function(msg, opt){
   if(fresh) toast('DB 읽기 실패. 화면 상단 안내를 확인하세요', 'error');
 };
 
-//  빈 캘린더 판정. 이전 버전 기록 감지(maybeAskLegacyImport)와 가져오기 직전 확인이 쓴다.
-//  (빈 캘린더 안내도 이 정의를 썼는데 2026-10-27 에 안내를 없앴다.)
-//  ★ 기본 과제(휴가, 기타)는 늘 있으므로 과제 수로는 빈 캘린더를 가를 수 없다(DEFAULT-TASKS §4.1).
-//    **기본 과제만** 있고 일정, 할 일이 하나도 없으면 비어 있다. 그래야 첫 실행의 '이전 버전 기록' 물음이 뜬다.
-//    다른 과제가 하나라도 있으면(사용자가 만든 것) 비어 있지 않다.
-function calendarIsEmpty(){
-  const cats = (state.categories || []).filter(c => !isDefaultTask(c));
-  return !cats.length && !(state.entries || []).length && !(state.todos || []).length;
-}
 //  상단 안내 상자(DB 경고 배지·부팅 실패 상자 #dsError·충돌 안내 #dbConflict)의 자리 — **앱 제목줄 아래**(2026-09-30).
 //  ★ 예전에는 `.wrap` 의 맨 앞에 넣었는데 이 앱에는 `.wrap` 이 없다 — 그래서 body 맨 앞,
 //    즉 위젯 제목줄(#hostbar)·상단바보다 **위**에 떴다(스크린샷 확인). 제목줄 위의 상자는 창의 일부가 아니라
@@ -6581,7 +6550,7 @@ function insertBelowTitleBar(el){
 }
 
 
-//  부팅이 준 meta(schemaVersion·expectedSchema·schemaMismatch·gate·rev·userId). 배지와 이전 기록 감지가 읽는다.
+//  부팅이 준 meta(schemaVersion·expectedSchema·schemaMismatch·gate·rev·userId). 배지와 계정별 기억(보기, 초안)이 읽는다.
 let __bootMeta = null;
 
 // 출처 배지 — **문제가 있을 때만** 뜬다(2026-09-30 사용자 결정).
@@ -6610,102 +6579,7 @@ function renderDataSourceBadge(meta){
     (m.rev != null ? ', rev ' + m.rev : '');
 }
 
-/* ---------- 이전 버전 기록 감지 (2026-09-30 사용자 결정 · 설계 §3b 부기) ----------
- *  빈 캘린더인데 이 PC 의 데이터 폴더에 옛 버전(XML 저장)의 기록 파일이 있으면 「가져올까요?」를 묻는다.
- *  ★ 묻는 단계(maybeAskLegacyImport·showLegacyPrompt)는 아무것도 읽어 들이거나 저장하지 않는다 — 「가져오기」를
- *    눌러야 호스트가 파일을 읽는다(readLegacyXml). 그래서 2026-09-01 의 「자동이관 폐기, 명시적 가져오기」와 부딪치지 않는다.
- *  ★ 「가져오기」 = **바로 교체**(2026-10-01 사용자 결정) — 두 번째 미리보기(교체 확인)를 띄우지 않는다.
- *    이 창은 빈 캘린더에서만 뜨므로 교체가 지우는 것이 없다. 누른 순간 다시 보고(calendarIsEmpty), 그새 무언가를
- *    적었으면 말없이 지우지 않고 늘 쓰던 미리보기(showImportPreview)로 넘겨 사용자가 확인하게 한다.
- *    2026-10-07 병합 제거(XML-MERGE-REMOVAL). 그 미리보기도 이제 교체만 한다.
- *  ★ 조건: 빈 캘린더(calendarIsEmpty) · 위젯(HOST) · 내 창(!PEER) ·
- *    스키마 불일치 아님(__bootMeta.schemaMismatch 를 **조용히** 본다 — 부팅 때 토스트를 띄우지 않는다).
- *    버전 관문이 막은 동안에는 이 물음까지 오지 않는다(부팅 조회가 관문에 막히고 차단 카드가 뜬다). 「가져오기」 를 누를 때는
- *    guardEdit() 이 관문 상태(vgBlocked)까지 본다.
- *  ★ 페이지당 한 번 — 재시도·[새로고침] 으로 주입이 다시 와도 두 번 묻지 않는다.
- *  ★ 「다시 묻지 않기」는 **그 파일**(이름|수정시각)에만 건다 — 다른 파일이거나 그 뒤에 고쳐졌으면 다시 묻는다.
- *    저장소가 막힌 환경(시크릿·정책)에서도 동작해야 하므로 읽기·쓰기를 모두 try 로 감싼다.
- *  ★ 「나중에」·×·Esc 는 그냥 닫는다(다음 실행 때 다시 묻는다). 그 사이에는 ⋯ 메뉴의 XML 가져오기가 같은 문으로 이어진다
- *    (빈 캘린더 안내 띠는 2026-10-27 에 없앴다). */
-let __legacyPromptTried = false;   // 페이지당 한 번
-let __legacyProbe = null;          // 지금 떠 있는 물음의 대상 {name,size,mtime}
-function legacyPromptKey(){
-  const m = __bootMeta || {};
-  const who = (m.userId != null && String(m.userId) !== '') ? String(m.userId)
-            : ((currentUser && currentUser.loginId) ? String(currentUser.loginId) : 'me');
-  return 'tc.legacyPrompt.dismissed.' + who;
-}
-function legacyPromptSig(p){ return String((p && p.name) || '') + '|' + String((p && p.mtime) || ''); }
-function legacyPromptDismissed(p){
-  try{ return localStorage.getItem(legacyPromptKey()) === legacyPromptSig(p); }catch(_){ return false; }
-}
-function legacyTimeText(iso){
-  const d = new Date(String(iso || ''));
-  if(!isFinite(d.getTime())) return '-';
-  const z = n => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
-}
-function legacySizeText(n){
-  const b = Number(n);
-  if(!isFinite(b) || b < 0) return '-';
-  return Math.max(1, Math.round(b / 1024)).toLocaleString('ko-KR') + ' KB';
-}
-async function maybeAskLegacyImport(){
-  if(__legacyPromptTried) return;
-  __legacyPromptTried = true;
-  //  ★ 스키마 불일치는 **조용히** 본다 — 부팅 때 아무도 누르지 않았는데 토스트가 뜨면 안 된다(막힌 상태는 차단 카드가 말한다).
-  //    사용자가 누르는 「가져오기」 쪽은 guardEdit() 이 막는다(legacyPromptImport).
-  if(!(calendarIsEmpty() && HOST && !PEER && !(__bootMeta && __bootMeta.schemaMismatch))) return;
-  let p = null;
-  try{ p = await hostRequest('legacyXmlProbe', {}, 10000); }catch(_){ p = null; }
-  if(!p || !p.ok || !p.found || !p.name) return;
-  if(legacyPromptDismissed(p)) return;
-  if(!calendarIsEmpty()) return;   // 묻는 사이 무언가를 적었다 — 빈 캘린더일 때만 묻는다
-  showLegacyPrompt(p);
-}
-function showLegacyPrompt(p){
-  __legacyProbe = p;
-  const info = $('#legacyInfo');
-  if(info) info.innerHTML =
-    `${ICON.file} <b>${esc(p.name)}</b><br>` +
-    `마지막 저장 시각: <b>${esc(legacyTimeText(p.mtime))}</b>, 크기: <b>${esc(legacySizeText(p.size))}</b>`;
-  openModal('#legacyModal');
-}
-//  「가져오기」 — 읽어서 **바로 교체**한다(2026-10-01 사용자 결정). 두 번째 미리보기(#importModal)는 띄우지 않는다.
-//  ★ 교체 = applyImport() → saveFull → replaceAllState 한 트랜잭션(실패하면 아무것도 바뀌지 않는다).
-//    성공 뒤 호스트가 원본을 .migrated-<날짜> 로 개명한다(readLegacyXml 이 _lastImportPath 를 세웠다).
-//  ★ 누른 **순간** 빈 캘린더인지 다시 본다 — 물음이 떠 있는 사이 무언가를 적었으면 말없이 지우지 않고
-//    늘 쓰던 미리보기(교체 확인)로 넘긴다. 2026-10-07 병합 제거(XML-MERGE-REMOVAL), 가져오기는 어디서나 교체 하나다.
-//  ★ 성공 토스트는 저장이 **들어간 뒤** 한 번 — applyImport 의 「데이터를 교체했습니다」는 끈다(quiet).
-//    저장이 실패하면 dbSave 의 실패 처리(토스트·미저장 막대)가 그대로 말한다 — 여기서 하나 더 띄우지 않는다.
-function legacyPromptImport(){
-  const p = __legacyProbe;
-  closeModal('#legacyModal');
-  if(!p || guardEdit()) return;                    // 버전 관문이 막았으면 guardEdit 이 막는다(editLocked 가 vgBlocked 를 본다)
-  hostRequest('readLegacyXml', { name: p.name }, 60000).then(async res => {
-    if(!res || !res.ok){
-      toast('파일을 열지 못했습니다' + ((res && res.error) ? ': ' + res.error : ''), 'error');
-      return;
-    }
-    const name = res.name || p.name, text = String(res.text || '');
-    let data;
-    try{ data = fromXML(text); }catch(err){ toast('가져오기 실패: ' + err.message, 'error'); return; }
-    await awaitSaveIdle();   // 저장 왕복 중이면 끝난 뒤에 교체한다(아니면 교체가 차분 저장으로 밀린다, awaitSaveIdle 머리말)
-    if(!calendarIsEmpty()){ showImportPreview(name, text); return; }   // 그새 무언가를 적었다 — 지우지 않고 고르게 한다
-    pendingImport = data;                                              // showImportPreview 와 같은 자리(fromXML 결과 그대로)
-    const saved = applyImport({ quiet: true });
-    if(!saved) return;                                                 // 관문(guardEdit)에 막혔다 — 사유는 관문이 알렸다
-    const nc = state.categories.length, ne = state.entries.length, nt = (state.todos || []).length;
-    saved.then(ok => { if(ok) toast(`이전 기록을 가져왔습니다. 과제 ${nc}개, 기록 ${ne}개, 할 일 ${nt}개`); });
-  });
-}
-//  「다시 묻지 않기」 — 이 파일(이름|수정시각)에 대해서만. 저장이 막혀도 창은 닫힌다(다음 실행 때 다시 물을 뿐이다).
-function legacyPromptNever(){
-  const p = __legacyProbe;
-  closeModal('#legacyModal');
-  if(!p) return;
-  try{ localStorage.setItem(legacyPromptKey(), legacyPromptSig(p)); }catch(_){}
-}
+/* ---------- 이전 버전 기록 감지: 2026-11-26 에 지웠다(F4, XML 가져오기와 함께). ---------- */
 
 /* ---------- DB 저장(2단계) ----------
  *  호스트가 상태 전체를 받아 **차이만** 쓴다(CalendarWriteDb). 여기서는 두 가지만 책임진다:
@@ -6715,12 +6589,12 @@ function legacyPromptNever(){
  *       사용자가 새로고침해서 남의 변경을 본 뒤 다시 편집하는 것이 유일하게 맞는 경로다. */
 let __dbSaving = false, __dbDirty = false, __dbSaveP = null;
 //  진행 중인 저장 왕복이 끝날 때까지 기다린다(정정 이력 2차). dbSave 는 저장을 직렬화해서, 저장 중에 온 전량 교체(saveFull)는
-//  dirty 로만 세워 두었다가 다음 **통상(차분)** 저장으로 보낸다. 교체가 꼭 교체로 나가야 하는 곳(이전 기록 가져오기: 원본 개명과
-//  성공 토스트가 교체 회신에 달려 있다)이 앞에서 기다린다. 끝없이 기다리지 않는다(이어지는 저장 몇 번까지).
+//  dirty 로만 세워 두었다가 다음 **통상(차분)** 저장으로 보낸다. 저장 결과를 꼭 봐야 하는 곳이 앞에서 기다린다.
+//  끝없이 기다리지 않는다(이어지는 저장 몇 번까지).
 async function awaitSaveIdle(){
   for(let i = 0; i < 5 && __dbSaving && __dbSaveP; i++){ try{ await __dbSaveP; }catch(_){} }
 }
-//  replaceAll=true 는 「XML 가져오기」·「전체 초기화」 전용 — 이 사용자의 캘린더를 통째로 바꾼다.
+//  replaceAll=true 는 전체 초기화(와 그 실행 취소) 전용, 이 사용자의 캘린더를 통째로 바꾼다(XML 가져오기는 2026-11-26 에 지웠다).
 //  ★ 차분 저장으로도 같은 결과가 나오지만(state 에 없는 uid 는 지워지므로) 일부러 명령을 나눈다:
 //    되돌릴 수 없는 조작이 '평범한 저장'과 같은 문으로 들어오면 호출부를 눈으로 셀 수 없다.
 //    호스트 로그에도 '(전량 교체)'로 남아 사후에 무엇이 일어났는지 읽을 수 있다.
@@ -6744,10 +6618,6 @@ function dbSave(opt){
       //    사용자에게는 그냥 성공이다. 기록만 남긴다.
       if(res.resolvedConflict){ try{ console.info('저장: 앞 저장이 이미 반영돼 있었다(가짜 충돌 해소)'); }catch(_){} }
       pushReminders();                       // 파일 경로가 save() 끝에 하던 것과 같은 자리
-      //  P1-8 — 호스트가 가져오기 원본을 개명했으면 그 사실을 알린다. 말없이 이름이 바뀌면
-      //    다음에 그 파일을 찾는 사람이 "없어졌다" 로 읽는다.
-      if(res.renamedTo) toast('원본 파일은 ' + res.renamedTo + ' 로 이름을 바꿔 두었습니다(다시 가져오지 않도록)', 'success');
-      else if(res.renameError) toast('가져오기는 끝났지만 원본 파일 이름을 바꾸지 못했습니다: ' + res.renameError, 'error');
       //  ★ 재시도는 **통상 저장**이다 — 전량 교체를 두 번 돌리지 않는다(이미 반영됐고, 그 뒤의
       //    편집은 차분으로 충분하다). replaceAll 을 물려줘도 결과는 같지만 낭비이고, 무엇보다
       //    '전량 교체가 몇 번 일어났는가'가 로그에서 흐려진다.
@@ -8728,7 +8598,7 @@ function pkRender(){
   pkSyncTabs(pop, view === 'search');
   pop.classList.toggle('pk-wide', wide);
   pop.dataset.view = view === 'org' ? (wide ? 'org-wide' : 'org-narrow') : view;
-  pkPlace();
+  pkSize();   // 폭만(조직도 두 칸이면 넓게). 자리(왼쪽, 위, 높이)는 열 때 정한 그대로다(docs/POPUP-PLACEMENT.md)
   if(view === 'org'){
     pkRenderOrg(body, wide);
     const t = pop.querySelector('.pk-tree'), l = pop.querySelector('.pk-olist');
@@ -8891,35 +8761,44 @@ function pkEnsure(){
   //  창 폭이 바뀌면 자리를 다시 잰다 — 조직도 두 칸 ↔ 한 칸 경계(PK_ORG_MIN_W)를 넘었으면 본문도 다시 그린다(G6).
   window.addEventListener('resize', () => {
     if(!__pk) return;
-    if(pop.classList.contains('pk-wide') !== pkWantWide()) pkRender(); else pkPlace();
+    if(pop.classList.contains('pk-wide') !== pkWantWide()) pkRender();
+    pkPlace();
   });
   document.body.appendChild(pop);
   return pop;
 }
 //  자리 — 툴바: 입구 버튼 아래 · 오른쪽 끝 맞춤(position:fixed · 화면 안으로 당긴다). 열람 창: 제목 줄 아래 · ▾ 버튼 왼쪽 끝 맞춤.
+//  ★ 열 때(pkOpen)와 창 크기가 바뀔 때만 부른다(docs/POPUP-PLACEMENT.md). 다시 그릴 때(사람 목록이 오거나 조직도 탭으로 넓어질 때)는
+//    pkSize 가 폭만 바꾼다. 왼쪽 끝은 열 때 자리에 그대로 두고 오른쪽으로 넓힌다(화면 끝에 닿을 때만 왼쪽으로 당긴다).
+//    예전에는 다시 그릴 때마다 오른쪽 끝 맞춤으로 다시 붙여 조직도 탭을 누르면 왼쪽 끝이 튀었다(FEEDBACK-1126 F5).
 function pkPlace(){
   const pop = document.getElementById('peerPicker'); if(!pop || !__pk) return;
   const vw = window.innerWidth || document.documentElement.clientWidth || 0, vh = window.innerHeight || 0;
-  //  G4·G7 — 조직도 두 칸(.pk-wide)이면 PK_ORG_W 까지 넓힌다. 그래도 쓸 수 있는 폭(화면 · 열람 창 머리 − 16) 안으로 당긴다.
-  const want = pop.classList.contains('pk-wide') ? PK_ORG_W : 360;
+  const w0 = 360;   // 열 때의 기준 폭(사람 탭). 넓은 조직도는 이 왼쪽 끝에서 오른쪽으로 넓어진다
   if(__pk.mode === 'modal'){
     const head = pop.parentElement, sw = document.getElementById('pvSwitch');
     const hw = head ? head.clientWidth : 0;
-    const pw = hw ? Math.min(want, Math.max(200, hw - 16)) : 360;
-    pop.style.width = pw + 'px';
-    const left = Math.max(8, Math.min(sw ? sw.offsetLeft : 8, (hw || pw + 16) - pw - 8));
-    pop.style.left = Math.round(left) + 'px'; pop.style.top = '';
+    __pk.pl = { left: sw ? sw.offsetLeft : 8, top: '', lim: hw || (w0 + 16) };
+    pop.style.top = '';
     pop.style.maxHeight = Math.max(220, Math.min(560, vh - 120)) + 'px';
-    return;
+  } else {
+    const a = __pk.opener;
+    const r = (a && a.getBoundingClientRect) ? a.getBoundingClientRect() : { right:0, bottom:0 };
+    const top = Math.round(r.bottom + 6);
+    __pk.pl = { left: r.right - Math.min(w0, Math.max(200, vw - 16)), top, lim: vw };
+    pop.style.top = top + 'px';
+    pop.style.maxHeight = Math.max(200, vh - top - 8) + 'px';
   }
-  const a = __pk.opener;
-  const r = (a && a.getBoundingClientRect) ? a.getBoundingClientRect() : { right:0, bottom:0 };
-  const pw = Math.min(want, Math.max(200, vw - 16));
+  pkSize();
+}
+//  폭, G4·G7: 조직도 두 칸(.pk-wide)이면 PK_ORG_W 까지 넓힌다. 그래도 쓸 수 있는 폭(화면, 열람 창 머리 − 16) 안으로 당긴다.
+//    왼쪽 끝은 열 때 정한 자리(__pk.pl.left)다. 넓어져 오른쪽 경계를 넘을 때만 왼쪽으로 당긴다.
+function pkSize(){
+  const pop = document.getElementById('peerPicker'); if(!pop || !__pk || !__pk.pl) return;
+  const want = pop.classList.contains('pk-wide') ? PK_ORG_W : 360, lim = __pk.pl.lim;
+  const pw = __pk.mode === 'modal' ? (lim ? Math.min(want, Math.max(200, lim - 16)) : 360) : Math.min(want, Math.max(200, lim - 16));
   pop.style.width = pw + 'px';
-  const left = Math.max(8, Math.min(r.right - pw, vw - pw - 8));
-  const top = Math.round(r.bottom + 6);
-  pop.style.left = Math.round(left) + 'px'; pop.style.top = top + 'px';
-  pop.style.maxHeight = Math.max(200, vh - top - 8) + 'px';
+  pop.style.left = Math.round(Math.max(8, Math.min(__pk.pl.left, lim - pw - 8))) + 'px';
 }
 //  열기 — mode 'top'(툴바 · 접기 메뉴) | 'modal'(열람 창 「▾ 사람 바꾸기」). 같은 입구를 다시 누르면 닫힌다(토글).
 function pkOpen(mode, opener){
@@ -10816,7 +10695,7 @@ const catIsSubscribed = id => state.categories.some(c => c.id === id);
 // 카탈로그 항목(또는 부분 객체)을 단일 목록에 편입. 이미 있으면 메타만 최신화하고 그대로 반환(멱등).
 // ★ 편입분이 갖는 메타는 name·color뿐이다(2026-07-24) — 편입분은 '캐시'가 아니라 '카테고리 목록'이고,
 //   라벨을 그리는 데 필요한 최소값만 있으면 된다. 상세 메타(발주처·구분·상태·기간·사업명…)는 온라인 dbCatalog만 갖는다.
-//   s = 대상 state(기본 = 지금 state). 가져오기 정리(importNormalizeCats)가 만들고 있는 state 에 편입할 때 넘긴다.
+//   s = 대상 state(기본 = 지금 state). 만들고 있는 state 에 편입할 때 넘긴다(예전 가져오기 정리가 썼다).
 function subscribeDbCat(src, s){
   if(!src || !src.id) return null;
   s = s || state;
@@ -11188,264 +11067,7 @@ function moveCategory(id, delta){
   return true;
 }
 
-/* ---------- XML 직렬화 / 역직렬화 ---------- */
-//  toXML 은 XML 내보내기 메뉴가 쓰던 것이다. 메뉴는 2026-11 에 없앴고(docs/FEEDBACK-1118-EXPORT.md) 지금은 xmlRoundTrip 검증과 시험이 쓴다.
-function toXML(){
-  const doc = document.implementation.createDocument(null, 'taskCalendar', null);
-  const root = doc.documentElement;
-  root.setAttribute('version', '1');
-  root.setAttribute('generator', 'TaskCalendar-Prototype');
-  root.setAttribute('exportedAt', nowIso());
-
-  const cats = doc.createElement('categories');
-  for(const c of state.categories){
-    const el = doc.createElement('category');
-    el.setAttribute('id', c.id);
-    el.setAttribute('color', c.color);
-    el.setAttribute('createdAt', c.createdAt || '');
-    // 공식 과제(DB 유래) — 출처와 '라벨을 그리는 데 필요한 최소값'만 영속한다(name·color는 위 공통 경로가 이미 기록).
-    // ★ 상세 메타(발주처·구분·상태·기간·사업명·계약명·통상명칭)는 기록하지 않는다(2026-07-24) — 그건 DB 캐시이고,
-    //   서버 설계문서 §7·장애정책이 로컬 DB 캐싱을 배제한다. 옛 파일에 남아 있어도 읽지 않으므로 무해하다.
-    // 개인 과제엔 아무 속성도 추가 안 함(하위호환·byte 동일).
-    if(isOfficialCat(c)){
-      el.setAttribute('source', 'db');
-      if(c.dbGone) el.setAttribute('dbGone', '1');
-    }
-    const n = doc.createElement('name'); n.textContent = c.name; el.appendChild(n);
-    const ds = doc.createElement('description'); ds.textContent = c.desc || ''; el.appendChild(ds);
-    cats.appendChild(el);
-  }
-  root.appendChild(cats);
-
-  const ents = doc.createElement('entries');
-  for(const e of state.entries){
-    const el = doc.createElement('entry');
-    el.setAttribute('id', e.id);
-    el.setAttribute('date', e.date);
-    if(e.categoryId) el.setAttribute('categoryId', e.categoryId);
-    // 기간/반복은 있을 때만 직렬화(꺼지면 단일일과 동일하게 round-trip)
-    if(e.endDate && e.endDate > e.date) el.setAttribute('endDate', e.endDate);
-    if(e.recur && e.recur.freq){
-      const r = doc.createElement('recur');
-      r.setAttribute('freq', e.recur.freq);
-      if((e.recur.interval||1) > 1) r.setAttribute('interval', String(e.recur.interval));
-      if(e.recur.until) r.setAttribute('until', e.recur.until);
-      if(e.recur.count) r.setAttribute('count', String(e.recur.count));
-      for(const ex of (e.recurExcept||[])){ const x = doc.createElement('except'); x.setAttribute('date', ex); r.appendChild(x); }
-      el.appendChild(r);
-    }
-    el.setAttribute('allDay', e.allDay ? 'true' : 'false');
-    el.setAttribute('startTime', e.startTime || '');
-    el.setAttribute('endTime', e.endTime || '');
-    if(e.hours != null) el.setAttribute('hours', String(e.hours));   // 공수(분 정수). 미입력이면 속성 미기록(기존 파일과 byte 동일)
-    if(e.location) el.setAttribute('location', e.location);          // 장소(없으면 속성 미기록 — 하위호환)
-    if(e.remind != null) el.setAttribute('remind', String(e.remind)); // 알림(분 전, 0=없음). 기본(null)이면 속성 미기록 — 기존 파일과 byte 동일
-    el.setAttribute('createdAt', e.createdAt || '');
-    el.setAttribute('updatedAt', e.updatedAt || '');
-    const t = doc.createElement('title'); t.textContent = e.title; el.appendChild(t);
-    const m = doc.createElement('memo');  m.textContent = e.memo || ''; el.appendChild(m);
-    ents.appendChild(el);
-  }
-  root.appendChild(ents);
-
-  // 멀티노트 — TODO 컬렉션 (entries/categories와 형제, 캘린더 데이터 불변)
-  const tds = doc.createElement('todos');
-  for(const t of (state.todos || [])){
-    const el = doc.createElement('todo');
-    el.setAttribute('id', t.id);
-    el.setAttribute('done', t.done ? 'true' : 'false');
-    if(t.categoryId) el.setAttribute('categoryId', t.categoryId);
-    if(t.due) el.setAttribute('due', t.due);
-    if(t.endDate && t.due && t.endDate > t.due) el.setAttribute('endDate', t.endDate);
-    if(t.prio === 'high') el.setAttribute('prio', 'high');
-    if(t.done && t.completedAt) el.setAttribute('completedAt', t.completedAt);
-    el.setAttribute('createdAt', t.createdAt || '');
-    el.setAttribute('updatedAt', t.updatedAt || '');
-    const tx = doc.createElement('text'); tx.textContent = t.text || ''; el.appendChild(tx);
-    if(t.note){ const nt = doc.createElement('note'); nt.textContent = t.note; el.appendChild(nt); }
-    if(t.dayNotes && typeof t.dayNotes === 'object'){
-      const dns = doc.createElement('dayNotes');
-      for(const [date, text] of Object.entries(t.dayNotes).sort()){
-        if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || !String(text || '').trim()) continue;
-        const dn = doc.createElement('dayNote');
-        dn.setAttribute('date', date);
-        dn.textContent = String(text);
-        dns.appendChild(dn);
-      }
-      if(dns.childNodes.length) el.appendChild(dns);
-    }
-    tds.appendChild(el);
-  }
-  root.appendChild(tds);
-
-  // <rooms> 는 쓰지 않는다(2026-10-21 회의실 공용화). 회의실은 회사 공용 목록이라 개인 사본에 담을 것이 없다.
-
-  // <prefs>(보고서 서식, 글꼴)와 <taskHours>(작성 중 시간)는 쓰지 않는다(구조 22). 글꼴은 이 PC 의 localStorage 다.
-
-  // 근태 — 구 localStorage(tc_attendance)에서 승격된 컬렉션. 위와 동일하게 비면 미기록.
-  {
-    const at = doc.createElement('attendance');
-    for(const [date, a] of Object.entries(state.attendance || {}).sort()){
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || !a || typeof a !== 'object') continue;
-      //  ★ 무효·미지 코드는 '1'(정근)로 흡수하지 않는다 — 그건 미기록이고, 미기록은 요소 부재다.
-      //    흡수하면 내보내기만 해도 휴가·병가가 정근으로 바뀐다(근태는 회사 일간보고로 나가는 값이다).
-      //    setAttendance(:3365) 가 무효 코드에 '행 삭제'로 답하는 것과 같은 규약이다.
-      if(!ATTEND_STATUS_SET.has(String(a.status))) continue;
-      const dEl = doc.createElement('day');
-      dEl.setAttribute('date', date);
-      dEl.setAttribute('status', String(a.status));
-      dEl.setAttribute('overtime', String((a.overtime >= 0 && a.overtime <= 11) ? (a.overtime | 0) : 0));
-      at.appendChild(dEl);
-    }
-    if(at.childNodes.length) root.appendChild(at);
-  }
-
-  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(root);
-}
-
-function fromXML(text){
-  const doc = new DOMParser().parseFromString(text, 'application/xml');
-  if(doc.getElementsByTagName('parsererror').length) throw new Error('XML 파싱 오류: 올바른 XML 파일이 아닙니다.');
-  const root = doc.documentElement;
-  if(root.nodeName !== 'taskCalendar') throw new Error('taskCalendar 형식의 XML이 아닙니다.');
-  const ver = root.getAttribute('version');
-  if(ver && ver !== '1') console.warn(`알 수 없는 taskCalendar 버전(${ver}) — v1 규칙으로 해석을 시도합니다.`);
-  const txt = (el, tag) => { const n = el.getElementsByTagName(tag)[0]; return n ? n.textContent : ''; };
-  // 가져오기 입력 검증 — id는 안전 문자만(렌더 시 속성 주입 차단), 시간은 HH:mm, 날짜는 실재 날짜만
-  const safeId = (raw, p) => /^[A-Za-z0-9_-]{1,80}$/.test(raw||'') ? raw : uid(p);
-  const validTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t||'') ? t : '';
-  const isRealDate = s => {
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-    const [y,m,d] = s.split('-').map(Number);
-    const dt = new Date(y, m-1, d);
-    return dt.getFullYear()===y && dt.getMonth()===m-1 && dt.getDate()===d; // 2026-02-31 등 차단
-  };
-
-  //  옛 파일의 Git 흔적(과제의 저장소 경로와 버전관리 종류, 작성자, 커밋 본문 설정, 기록의 커밋 목록)은 읽지 않는다.
-  //  커밋 기록(source 가 git 인 entry)은 일반 기록으로 바꾸지 않고 통째로 버린다(Git 기능 삭제, docs/GIT-SVN-REMOVAL.md).
-  const categories = [...root.getElementsByTagName('category')].map(c => {
-    const out = {
-      id: safeId(c.getAttribute('id'), 'c'),
-      name: txt(c,'name') || '(이름 없음)',
-      color: /^#[0-9a-fA-F]{6}$/.test(c.getAttribute('color')||'') ? c.getAttribute('color') : '#5b6b7d',
-      desc: txt(c,'description'),
-      createdAt: c.getAttribute('createdAt') || nowIso(),
-    };
-    // 공식 과제(DB 유래) — source·dbGone만 왕복(name·color는 위 공통 경로). 하위호환: 옛 XML엔 source 속성이 없으므로 개인 과제로 로드(추가 키 없음).
-    // ★ 옛 파일에 남아 있는 상세 메타 속성(customer/section/status/기간/사업명…)은 '읽지 않는다' — 그러면 그만이다(에러 없음).
-    //   다음 저장 때 자연히 사라진다(마이그레이션 코드 불필요).
-    if(c.getAttribute('source') === 'db'){
-      out.source = 'db';
-      out.dbGone = c.getAttribute('dbGone') === '1';
-    }
-    return out;
-  });
-  const entries = [...root.getElementsByTagName('entry')].filter(e => !isLegacyGitEntry({ source: e.getAttribute('source') })).map(e => {
-    const allDay = e.getAttribute('allDay') === 'true';
-    const date = e.getAttribute('date') || '';
-    // 기간(endDate) + 반복(recur) + 예외(except)
-    let endDate = '', recur = null, recurExcept = [];
-    const ed = e.getAttribute('endDate') || '';
-    if(isRealDate(ed) && ed > date) endDate = ed;
-    const rEl = e.getElementsByTagName('recur')[0];
-    if(rEl){
-      const f = rEl.getAttribute('freq');
-      if(f === 'weekly' || f === 'monthly'){
-        recur = normRecur({freq:f, interval:rEl.getAttribute('interval')||'1',
-          until:rEl.getAttribute('until')||'', count:rEl.getAttribute('count')||'0'});
-        recurExcept = [...rEl.getElementsByTagName('except')].map(x => x.getAttribute('date')||'').filter(isRealDate);
-      }
-    }
-    return {
-      id: safeId(e.getAttribute('id'), 'e'),
-      date,
-      title: txt(e,'title') || '(제목 없음)',
-      categoryId: e.getAttribute('categoryId') || null, // 빈 값, 미존재 참조는 가져오기 적용(importNormalizeCats)이 기타로 붙인다
-      allDay,
-      startTime: allDay ? '' : validTime(e.getAttribute('startTime')),
-      endTime: allDay ? '' : validTime(e.getAttribute('endTime')),
-      hours: validMin(e.getAttribute('hours')),   // 공수(분 정수|null). 속성 없으면 null → 구버전 XML 무손실
-      location: (e.getAttribute('location') || '').slice(0,200),   // 장소(없으면 빈문자 → 구버전 XML 무손실)
-      remind: normRemind(e.getAttribute('remind')),   // 알림(분 전|0=없음|null=기본 사다리). 속성 없으면 null → 구버전 XML 무손실
-      memo: txt(e,'memo'),
-      endDate, recur, recurExcept,
-      createdAt: e.getAttribute('createdAt') || nowIso(),
-      updatedAt: e.getAttribute('updatedAt') || nowIso(),
-    };
-  }).filter(e => isRealDate(e.date));
-
-  // 멀티노트 — TODO 컬렉션 (id 안전문자만, 텍스트 빈 항목 제외)
-  const todos = [...root.getElementsByTagName('todo')].map(t => {
-    const done = t.getAttribute('done') === 'true';
-    const due = t.getAttribute('due') || '';
-    const ted = t.getAttribute('endDate') || '';
-    const comp = t.getAttribute('completedAt') || '';
-    const dueOk = isRealDate(due) ? due : '';
-    const endOk = (isRealDate(ted) && dueOk && ted > dueOk) ? ted : '';
-    const last = endOk || dueOk;
-    const dayNotes = {};
-    [...t.getElementsByTagName('dayNote')].forEach(n => {
-      const d = n.getAttribute('date') || '';
-      const v = String(n.textContent || '').trim();
-      if(dueOk && last && isRealDate(d) && d >= dueOk && d <= last && v) dayNotes[d] = v;
-    });
-    return {
-      id: safeId(t.getAttribute('id'), 't'),
-      text: (txt(t,'text') || '').replace(/\s+/g, ' ').trim(),
-      done,
-      categoryId: t.getAttribute('categoryId') || null,  // 빈 값, 미존재 참조는 가져오기 적용(importNormalizeCats)이 기타로 붙인다
-      due: dueOk,
-      endDate: endOk,
-      prio: t.getAttribute('prio') === 'high' ? 'high' : 'normal',
-      completedAt: (done && comp) ? comp : '',
-      note: txt(t,'note'),
-      dayNotes,
-      createdAt: t.getAttribute('createdAt') || nowIso(),
-      updatedAt: t.getAttribute('updatedAt') || nowIso(),
-    };
-  }).filter(t => t.text);
-
-  // <rooms> 는 읽지 않는다(2026-10-21 회의실 공용화, SPEC.md). 옛 XML 에 있어도 무시한다.
-
-  // 옛 XML 의 <prefs>(보고서 서식, 글꼴)와 <taskHours>(작성 중 시간)는 읽지 않는다(구조 22. 옛 값은 옮기지 않는다).
-  // 근태 <attendance><day date status overtime/></attendance> — 요소 부재 → 빈 맵.
-  // status/overtime 은 접근자(getAttendance :3355)와 **동일 검증**이다 — 무효 코드는 미기록으로 떨어뜨린다.
-  const attendance = {};
-  const atEl = root.getElementsByTagName('attendance')[0];
-  if(atEl){
-    for(const dEl of [...atEl.getElementsByTagName('day')]){
-      const date = dEl.getAttribute('date') || '';
-      if(!isRealDate(date)) continue;
-      const st = String(dEl.getAttribute('status'));
-      //  ★ 무효·미지 코드 → 미기록(맵에 넣지 않는다). '1'(정근)로 흡수하면 옛 파일이나
-      //    코드표가 바뀐 파일을 읽을 때 휴가·병가가 조용히 정근이 된다 — 되돌릴 근거도 안 남는다.
-      if(!ATTEND_STATUS_SET.has(st)) continue;
-      let ot = parseInt(dEl.getAttribute('overtime'), 10); if(!(ot >= 0 && ot <= 11)) ot = 0;
-      attendance[date] = { status: st, overtime: ot };
-    }
-  }
-  //  lsMigrated 속성은 **읽지 않는다**(2026-09-01). 자동이관이 사라져 이 값이 가리킬 것이 없다.
-  //  옛 XML 에 그 속성이 남아 있어도 그냥 무시한다 — 지우려고 파일을 고쳐 쓰지 않는다.
-
-  return {categories, entries, todos, attendance};
-}
-
-function xmlRoundTrip(){ // 검증용: toXML 글을 다시 파싱해 핵심 필드 비교
-  const norm = s => ({
-    c: s.categories.map(c=>[c.id,c.name,c.color,c.desc||'']),
-    e: s.entries.map(e=>[e.id,e.date,e.title,e.categoryId||null,!!e.allDay,e.startTime||'',e.endTime||'',e.memo||'',
-      e.endDate||'',
-      e.recur ? [e.recur.freq, e.recur.interval||1, e.recur.until||'', e.recur.count||0] : null,
-      (e.recurExcept||[]).slice().sort(),
-      e.hours??null, e.location||'', e.remind??null]),
-    t: (s.todos||[]).map(t=>[t.id,t.text,!!t.done,t.categoryId||null,t.due||'',t.endDate||'',t.prio||'normal',(t.done?(t.completedAt||''):''),t.note||'', Object.entries(t.dayNotes||{}).sort()]),
-    // 근태: 날짜 정렬해 결정론 비교.
-    at: Object.entries(s.attendance||{}).sort().map(([d,a]) => [d, String((a&&a.status)||'1'), ((a&&a.overtime)|0)]),
-  });
-  const p = fromXML(toXML());
-  const ok = JSON.stringify(norm(state)) === JSON.stringify(norm(p));
-  return {ok, categories:p.categories.length, entries:p.entries.length};
-}
+/* ---------- XML 직렬화 / 역직렬화: toXML, fromXML, xmlRoundTrip 은 2026-11-26 에 지웠다(F4, 가져오기와 내보내기 모두 없음). ---------- */
 
 /* ---------- 뷰 상태 ---------- */
 const _t = new Date();
@@ -11461,7 +11083,6 @@ let filterCats = null;
 let viewKinds = { ev: true, td: true };
 let panelSheetOpen = false;  // 좁은 폭(<=760)에서 하단 시트 열림 여부
 let searchMode = 'keyword';
-let pendingImport = null;
 let flashTargetId = null;
 let flashTodoId = null;   // 할 일 칩 클릭 reveal 시 그 행 강조(일정 flashTargetId 대칭)
 
@@ -11597,9 +11218,12 @@ function filterSyncPop(){
   const r = p.querySelector('[data-act="reset"]'); if(r) r.disabled = viewIsDefault();
 }
 //  자리: 버튼 아래(묶음 기준 absolute). 쓸 수 있는 폭(창 폭)이 480 미만이면 좌우 8px 만 남기고 꽉 찬 시트. 목록 높이는 열 때 한 번 정한다(검색 중 출렁이지 않게)
+//  ★ 열 때(sizeList=true)와 창 폭이 실제로 바뀐 때만 부른다(docs/POPUP-PLACEMENT.md). 고르는 동안 단추의 요약 글자가 길어져
+//    막대 크기가 바뀌어도 다시 붙이지 않는다(FEEDBACK-1126 F5). 그때 잰 창 폭을 FB.vw 에 둔다(filterPopReplace 가 본다).
 function filterPopPlace(sizeList){
   const bar = $('#filterbar'), pop = FB.pop; if(!pop || !bar) return;
   const btn = bar.querySelector('.fb-btn'), VW = document.documentElement.clientWidth, narrow = VW < 480;
+  FB.vw = VW;
   pop.classList.toggle('sheet', narrow);
   const g = bar.getBoundingClientRect(), bt = btn ? btn.getBoundingClientRect() : g;
   const w = Math.min(narrow ? VW - 16 : 340, VW - 16), x = Math.max(8, Math.min(bt.left, VW - w - 8));
@@ -11831,10 +11455,11 @@ function bindFilterbar(){
     if(FB.pop.contains(ev.target) || ev.target === bar.querySelector('.fb-btn')) return;
     filterPopClose(false);
   });
-  //  폭이 바뀌면 팝업 자리를 다시 잡는다.
-  window.addEventListener('resize', () => { filterPopPlace(false); });
+  //  창 폭이 바뀌면 팝업 자리를 다시 잡는다. 막대 크기만 바뀐 것(단추 요약 글자가 길어짐)은 다시 잡지 않는다(docs/POPUP-PLACEMENT.md)
+  const filterPopReplace = () => { if(FB.pop && document.documentElement.clientWidth !== FB.vw) filterPopPlace(false); };
+  window.addEventListener('resize', filterPopReplace);
   if(typeof ResizeObserver === 'function'){
-    const ro = new ResizeObserver(() => { filterPopPlace(false); });
+    const ro = new ResizeObserver(filterPopReplace);
     ro.observe(bar); const tb = bar.closest('.topbar'); if(tb) ro.observe(tb);
   }
 }
@@ -11984,16 +11609,18 @@ function syncCalViewSeg(){
 }
 /* ── 공유 이동 줄(docs/TOPBAR-NAV-SEARCH.md, 2026-11-18) ──────────────────────────────
  *  상단바의 .nav(#btnPrev, #btnToday, #btnNext, #btnTitle 과 #jumpMonth, #calViewSeg)는 개인 탭과 과제 탭이 같은 DOM 하나를 쓴다.
- *  두 탭의 상단바 자리와 마진이 1px 도 다르지 않게 하려는 것이다(사용자 결정). 근태 탭에서는 지금처럼 숨는다(body.at-on).
+ *  두 탭의 상단바 자리와 마진이 1px 도 다르지 않게 하려는 것이다(사용자 결정). 근태 탭도 2026-11-26 부터 같은 줄을 쓴다:
+ *  [월간 | 주간] 자리에 [일간 | 주간 | 월간](#atKindTop), 이동과 제목은 근태 일간 달력(atMove, atToday). 근태 화면 안의 둘째 이동 줄은 없앴다.
  *  ★ 단추, 단축키, 연월 바로 이동은 아래 nav* 함수 한 곳에서 지금 탭(PCAL.tab)을 보고 가른다. 개인이면 예전 그대로
  *    stepCal, goToday, setCalView 이고, 과제 탭이면 과제 달력의 pcMove, pcToday, pcSetView 다.
  *  ★ 제목 글자는 두 탭이 같은 규칙("YYYY년 M월", 주간은 그 주 월요일이 든 달)이라 폭이 같다. 최소 폭 재기(fitCalTitle)도 하나다. */
 //  PCAL 은 이 함수들보다 뒤에서 만든다. 부팅 중 그리기가 먼저 부르면 개인으로 본다.
 function navPcOn(){ try{ return PCAL.tab === 'project'; }catch(_){ return false; } }
-function navIsWeek(){ return navPcOn() ? PCAL.view === 'week' : calView() === 'week'; }
+function navAtOn(){ try{ return PCAL.tab === 'attend'; }catch(_){ return false; } }
+function navIsWeek(){ if(navAtOn()) return false; return navPcOn() ? PCAL.view === 'week' : calView() === 'week'; }
 //  제목, [월간 | 주간] 눌림, ◀ ▶ 의 이름과 title, 검색 단추 title 을 지금 탭에 맞춘다. 개인은 renderGrid, 과제는 pcRender 가 부른다.
 function navSync(){
-  const pc = navPcOn(), wk = navIsWeek();
+  const at = navAtOn(), pc = !at && navPcOn(), wk = navIsWeek();
   document.querySelectorAll('#calViewSeg [data-calview]').forEach(b => {
     const on = b.dataset.calview === (wk ? 'week' : 'month');
     b.classList.toggle('active', on);
@@ -12003,14 +11630,18 @@ function navSync(){
   if(prev){ prev.title = wk ? '이전 주 (←)' : '이전 달 (←)'; prev.setAttribute('aria-label', wk ? '이전 주' : '이전 달'); }
   if(next){ next.title = wk ? '다음 주 (→)' : '다음 달 (→)'; next.setAttribute('aria-label', wk ? '다음 주' : '다음 달'); }
   const t = document.getElementById('btnTitle');
-  if(t){ const lb = pc ? pcRangeLabel() : calTitleLabel(); if(t.textContent !== lb) t.textContent = lb; }
+  if(t){ const lb = at ? atRangeLabel() : pc ? pcRangeLabel() : calTitleLabel(); if(t.textContent !== lb) t.textContent = lb; }
   fitCalTitle();
+  //  근태: [일간 | 주간 | 월간] 눌림, 날짜 이동이 없는 화면(주간 목록, 월간, 보고 화면)이면 이동 단추와 제목을 자리를 남기고 감춘다
+  document.body.classList.toggle('at-nodate', at && !atNavDate());
+  if(at) atKindSync();
+  else { const sm = document.getElementById('atMonSum'); if(sm) sm.classList.add('hidden'); }   // 근태 합계는 근태 탭에서만(돌아오면 atSyncScreen 이 다시 정한다)
   const sb = document.getElementById('btnSearch');
   if(sb) sb.title = pc ? '과제 일정 검색 (제목, 장소, 메모)' : '검색 (제목, 메모, 과제)';
 }
-function navPrev(){ if(navPcOn()) pcMove(-1); else stepCal(-1); }
-function navNext(){ if(navPcOn()) pcMove(1); else stepCal(1); }
-function navToday(){ if(navPcOn()) pcToday(); else goToday(); }
+function navPrev(){ if(navAtOn()) atNavMove(-1); else if(navPcOn()) pcMove(-1); else stepCal(-1); }
+function navNext(){ if(navAtOn()) atNavMove(1); else if(navPcOn()) pcMove(1); else stepCal(1); }
+function navToday(){ if(navAtOn()) atNavMove(0); else if(navPcOn()) pcToday(); else goToday(); }
 function navSetView(v){
   if(navPcOn()){ pcSetView(v); return; }
   if(v !== calView()) setCalView(v);
@@ -12023,6 +11654,7 @@ function navKey(key){
 }
 //  연월 바로 이동 칸(#jumpMonth)의 값: 지금 탭의 제목 달.
 function navJumpValue(){
+  if(navAtOn()) return (ATT.anchor || todayYmd()).slice(0, 7);
   if(!navPcOn()) return `${view.y}-${pad(view.m+1)}`;
   const m = /^(\d{4})년 (\d{1,2})월$/.exec(pcRangeLabel());
   return m ? m[1] + '-' + pad(+m[2]) : PCAL.anchor.slice(0, 7);
@@ -12030,6 +11662,7 @@ function navJumpValue(){
 //  연월 바로 이동. 주간이면 지금 날짜의 일(日)을 그 달 안으로 맞춰 그 주로 간다(개인과 과제가 같은 규칙).
 function navJumpTo(y, m0){
   const dim = new Date(y, m0 + 1, 0).getDate();
+  if(navAtOn()){ if(atNavDate()){ ATT.anchor = ymd(new Date(y, m0, 1)); atLoadMonth(); } return; }
   if(navPcOn()){
     PCAL.anchor = PCAL.view === 'week' ? ymd(new Date(y, m0, Math.min(parseYmd(PCAL.anchor).getDate(), dim))) : ymd(new Date(y, m0, 1));
     pcRender(); pcLoad();
@@ -13713,6 +13346,8 @@ function closeOverlay(ov){
   if(!ov || ov.classList.contains('hidden') || ov.classList.contains('closing')) return;   // 중복 호출(Esc 연타 등) 무시
   // 실행 중 잠금 — 닫기 경로가 하나로 모였으므로 배경클릭·Esc·×·취소가 전부 여기서 함께 막힌다.
   // (닫아도 호스트 작업은 계속되는데 결과를 알릴 곳만 사라지는 상황을 방지)
+  //  과제 일정 상세 창: 글 칸에 고친 글이 있거나 칸을 보내는 중이면 저장이 끝난 뒤 닫는다(docs/PC-EVENT-INLINE.md 3.3, 2026-11-26)
+  if(ov.id === 'pcDetailModal'){ let wait = false; try{ wait = pcDeBeforeClose(); }catch(_){} if(wait) return; }
   if(ov.dataset.busy === '1') return;
   //  ★ 「⚙ 관리」 안에 도킹된 창을 닫는 길(그 창의 [닫기]·× · 배경 · Esc · closeModal)은 전부 **관리 화면 닫기**로 간다(H4·H12) —
   //    도킹 창만 닫히면 오른쪽 칸이 빈 채로 남는다. 관리 화면은 도킹 창이 왕복 중(busy)이면 닫히지 않는다(같은 이유 · 아래 줄).
@@ -13839,7 +13474,7 @@ function setupModalA11y(){
     const h = m.querySelector('h2,h3,.m-title,.modal-title,header h2,header h3');
     if(h){ if(!h.id) h.id = ov.id + '-title'; m.setAttribute('aria-labelledby', h.id); }
     else {  // 제목 헤딩이 없는 모달(예: quickAdd)은 id 기반 레이블 폴백
-      const FALLBACK = { quickAdd:'빠른 등록', confirmModal:'확인', importModal:'XML 가져오기' };
+      const FALLBACK = { quickAdd:'빠른 등록', confirmModal:'확인' };
       m.setAttribute('aria-label', FALLBACK[ov.id] || '대화상자');
     }
     new MutationObserver(() => {
@@ -14364,17 +13999,23 @@ function locRender(pfx){
   const exact = !!cur && list.some(n => locKey(n) === locKey(cur));
   if(cur && !exact) h += '<div class="loc-foot">목록에 없는 장소입니다. 적은 그대로 저장됩니다.</div>';
   else if(!cur) h += '<div class="loc-foot">목록에 없으면 칸에 바로 적으세요.</div>';
+  const opening = pop.classList.contains('hidden');
   pop.innerHTML = h;
   pop.classList.remove('hidden');
-  //  아래가 좁으면 위로 연다. 칸이 든 스크롤 상자(모달 본문) 기준
-  try{
-    const sc = inp.closest('.modal-body, .qa-body, .modal'); const r = inp.getBoundingClientRect(), wr = sc ? sc.getBoundingClientRect() : null;
-    pop.classList.toggle('up', !!wr && (wr.bottom - r.bottom) < 200 && (r.top - wr.top) > (wr.bottom - r.bottom));
-  }catch(_){}
+  //  아래가 좁으면 위로 연다. 칸이 든 스크롤 상자(모달 본문) 기준.
+  //  ★ 위아래는 열 때 한 번만 정한다(docs/POPUP-PLACEMENT.md). 글자를 칠 때마다 다시 재면 목록이 위아래로 뒤집혔다(FEEDBACK-1126 F5)
+  if(opening){
+    try{
+      const sc = inp.closest('.modal-body, .qa-body, .modal'); const r = inp.getBoundingClientRect(), wr = sc ? sc.getBoundingClientRect() : null;
+      pop.classList.toggle('up', !!wr && (wr.bottom - r.bottom) < 200 && (r.top - wr.top) > (wr.bottom - r.bottom));
+    }catch(_){}
+  }
   inp.setAttribute('aria-expanded', 'true');
   if(c.act >= 0){
     inp.setAttribute('aria-activedescendant', pfx + 'LocOpt' + c.act);
-    const a = document.getElementById(pfx + 'LocOpt' + c.act); if(a && a.scrollIntoView){ try{ a.scrollIntoView({ block: 'nearest' }); }catch(_){} }
+    //  고른 줄이 보이게 목록 상자 안에서만 스크롤한다(scrollIntoView 는 창 본문까지 움직여 목록이 칸과 함께 밀렸다)
+    const a = document.getElementById(pfx + 'LocOpt' + c.act);
+    if(a){ const t = a.offsetTop, b = t + a.offsetHeight; if(t < pop.scrollTop) pop.scrollTop = t; else if(b > pop.scrollTop + pop.clientHeight) pop.scrollTop = b - pop.clientHeight; }
   } else inp.removeAttribute('aria-activedescendant');
 }
 function locOpen(pfx, typed){ const c = __loc[pfx]; if(!c) return; c.open = true; c.typed = !!typed; c.act = -1; locRender(pfx); }
@@ -17752,96 +17393,7 @@ function runSearch(){
   }
 }
 
-/* ---------- 가져오기 ---------- */
-//  가져오기 진입점. 위젯이면 **호스트 파일창**을 연다 — 그래야 기본 폴더를 데이터 폴더로
-//  띄울 수 있다. 옮길 파일(옛 data.xml)이 바로 거기 있고, 89명이 각자 통과해야 하는 문이라
-//  "그 숨은 폴더를 손으로 찾아 들어가야 한다" 는 마찰이 그대로 미이관자 수가 된다.
-//  브라우저에는 호스트가 없으니 <input type=file> 로 떨어진다.
-//  파일 내용 → 미리보기 모달. 두 진입점(호스트 파일창·<input type=file>)이 이 하나를 공유한다 —
-//  갈라 두면 한쪽만 고쳐져 "어느 문으로 들어왔느냐에 따라 다르게 동작" 한다.
-function showImportPreview(name, text){
-  if(guardEdit()) return;   // 연결 잠금(§4) — 미리보기부터 막는다(적용은 applyImport 가 한 번 더 막는다)
-  try{
-    pendingImport = fromXML(text);
-  }catch(err){ toast('가져오기 실패: ' + err.message, 'error'); return; }
-  $('#importInfo').innerHTML =
-    `${ICON.file} <b>${esc(name)}</b><br>` +
-    `파일 내용: 과제 <b>${pendingImport.categories.length}</b>개, 기록 <b>${pendingImport.entries.length}</b>개<br>` +
-    `현재 데이터: 과제 <b>${state.categories.length}</b>개, 기록 <b>${state.entries.length}</b>개`;
-  openModal('#importModal');
-}
-
-function startImport(){
-  if(guardEdit()) return;      // 버전 관문이 막은 동안도 여기서 멈춘다(editLocked 가 vgBlocked 를 본다). 진짜 거부는 호스트 관문이 한다
-  if(!HOST){ $('#importFile').click(); return; }
-  hostRequest('pickImportXml', {}, 120000).then(res => {
-    if(!res || !res.ok){
-      if(res && res.canceled) return;                       // 사용자가 닫았다 — 조용히
-      toast('파일을 열지 못했습니다' + ((res && res.error) ? ': ' + res.error : ''), 'error');
-      return;
-    }
-    showImportPreview(res.name || 'XML', String(res.text || ''));
-  });
-}
-
-function onImportFile(file){
-  const reader = new FileReader();
-  reader.onload = () => {
-    try{
-      showImportPreview(file.name, String(reader.result));
-    }catch(err){ toast('가져오기 실패: ' + err.message, 'error'); }
-  };
-  reader.onerror = () => toast('파일을 읽을 수 없습니다', 'error');
-  reader.readAsText(file, 'UTF-8');
-}
-//  가져온 state 의 과제 정리(DEFAULT-TASKS §4.7), 가져오기는 예전 데이터가 들어오는 **유일한 입구**라 이 정리가 일회성 이관 코드를 대신한다.
-//    ① 기본 과제 보장. 파일에 같은 이름의 개인 과제가 있으면 그것이 기본 과제가 된다(두 개 생기지 않는다).
-//    ② categoryId 가 비었거나 가져온 과제 목록에 없는 일정, 할 일 → 기타.
-//  돌려주는 값 = 기타로 붙인 기록 수(시험, 진단용).
-//    ★ 목록에 없는 **공식 과제**('db-…')를 가리키는 기록은 기타로 보내지 않는다(정정 이력 2차). 예전 부팅 이관
-//      (migrateDbSubscriptions)과 같이 그 공식 과제를 편입한다(카탈로그에 있으면 그 이름, 없으면 dbGone 자리표시).
-function importNormalizeCats(s){
-  if(!Array.isArray(s.categories)) s.categories = [];
-  const have = new Set(s.categories.map(c => c && c.id));
-  const refs = [];
-  const noteRef = id => { if(isOfficialId(id) && !have.has(id) && !refs.includes(id)) refs.push(id); };
-  for(const r of (s.entries || []).concat(s.todos || [])) if(r) noteRef(r.categoryId);
-  for(const id of refs) subscribeDbCat(dbCatalogById(id) || { id, name:'(공식 과제)', color:'#5b6b7d', dbGone:true }, s);
-  ensureDefaultTasks(s);
-  const live = new Set((s.categories || []).map(c => c && c.id));
-  const g = gitaTaskId(s);
-  let n = 0;
-  for(const r of (s.entries || []).concat(s.todos || [])){
-    if(r && !live.has(r.categoryId)){ r.categoryId = g; n++; }
-  }
-  return n;
-}
-//  가져오기 적용 = **교체 하나**. 2026-10-07 병합 제거(XML-MERGE-REMOVAL): 모드 인자도 병합 갈래도 없다.
-//  opt.quiet: 교체 토스트를 끈다(이전 기록 가져오기가 저장 뒤에 자기 토스트 하나만 띄운다).
-//  돌려주는 값 = saveFull() 의 Promise<boolean> · 막혔으면 undefined.
-function applyImport(opt){
-  if(!pendingImport) return;
-  if(guardEdit()) return;
-  const quiet = !!(opt && opt.quiet);
-  // 파일 내부 중복 ID도 제거 (첫 항목만 유지) — 중복 ID는 수정/삭제 오동작을 유발
-  const cseen = new Set(), eseen = new Set(), tseen = new Set();
-  state = {
-    categories: pendingImport.categories.filter(c => !cseen.has(c.id) && cseen.add(c.id)),
-    entries: pendingImport.entries.filter(e => !eseen.has(e.id) && eseen.add(e.id)),
-    todos: (pendingImport.todos || []).filter(t => !tseen.has(t.id) && tseen.add(t.id)),
-    reportSource: 'cal',
-    attendance: pendingImport.attendance || {},   // 교체 = 가져온 파일이 통째로 원본
-  };
-  importNormalizeCats(state);
-  filterCats = null; viewPersist();
-  if(!quiet) toast(`데이터를 교체했습니다. 과제 ${state.categories.length}개, 기록 ${state.entries.length}개`);
-  pendingImport = null;
-  //  ★ 전량 교체로 보낸다. state 가 곧 결과이고, DB 는 그 결과를 그대로 반영하기만 하면 된다.
-  //    그래서 DB 쪽 중복 판정·번호 부여 규칙이 아예 필요 없다.
-  //  #importModal 이 열린 적 없어도(이전 기록 가져오기) 닫기는 무해하다 — closeOverlay 가 이미 닫힌 창은 그냥 지나간다.
-  const saved = saveFull(); closeModal('#importModal'); renderAll();
-  return saved;
-}
+/* ---------- 가져오기: XML 가져오기(파일 고르기, 미리보기, 교체, 가져온 과제 정리)는 2026-11-26 에 지웠다(F4). ---------- */
 async function clearAll(){
   if(guardEdit()) return;      // 초기화도 전량 교체다. 버전 관문이 막은 동안은 여기서 멈춘다(지운 뒤에 거부당하면 화면만 빈다)
   if(await confirmBox('전체 데이터 초기화',
@@ -18306,7 +17858,7 @@ function reportMarkerAt(spec, i){
   }
 }
 const RPT_TAB_UNITS = 4;                 // 고친 글의 줄 앞 탭 하나 = 들여쓰기 단위 4개
-// 계정 = legacyPromptKey 와 같은 순서(__bootMeta.userId → currentUser.loginId → 'me'). 같은 PC 의 다른 계정 초안이 섞이지 않게.
+// 계정 = 보기 기억과 같은 순서(__bootMeta.userId → currentUser.loginId → 'me'). 같은 PC 의 다른 계정 초안이 섞이지 않게.
 function rptDraftWho(){
   const m = __bootMeta || {};
   return (m.userId != null && String(m.userId) !== '') ? String(m.userId)
@@ -19742,6 +19294,8 @@ function tfActivate(T, col, i){
   else T.el.removeAttribute('aria-activedescendant');
 }
 //  칸 아래에, 자리가 없으면 위에. 400px 창과 아래 시트에서도 화면 안. fixed 기준이 화면이 아니면(변형된 조상) 잰 차이만큼 되돌린다.
+//  ★ 열 때(tfOpen) 한 번만 부른다(docs/POPUP-PLACEMENT.md). 자리, 목록 높이, 위아래(.up)는 여기서 정하고 열려 있는 동안 바꾸지 않는다.
+//    칸이 움직이면(바깥 스크롤, 창 크기, 칸을 품은 창의 움직임) 다시 붙이지 않고 닫는다(FEEDBACK-1126 F5).
 function tfPlace(T){
   const p = T.pop, r = T.wrap.getBoundingClientRect();
   const vw = window.innerWidth || document.documentElement.clientWidth || 0, vh = window.innerHeight || document.documentElement.clientHeight || 0;
@@ -19845,9 +19399,10 @@ function timeFieldAll(root){
     tfClose(T);
   }, true);
   window.addEventListener('resize', () => { if(__tfOpen) tfClose(__tfOpen); });
-  document.addEventListener('scroll', ev => { const T = __tfOpen; if(T && !T.pop.contains(ev.target)) tfPlace(T); }, true);
-  //  창이 열리는 움직임(아래 시트가 올라오는 중) 동안 열었으면 움직임이 끝난 자리에 다시 놓는다
-  document.addEventListener('animationend', () => { if(__tfOpen) tfPlace(__tfOpen); }, true);
+  //  바깥이 스크롤되면 닫는다(칸이 움직였다. 다시 붙이지 않는다). 고르기 목록 안의 스크롤은 그대로
+  document.addEventListener('scroll', ev => { const T = __tfOpen; if(T && !T.pop.contains(ev.target)) tfClose(T); }, true);
+  //  칸을 품은 창이 움직이는 중(아래 시트가 올라오는 중)에 열었으면, 움직임이 끝날 때 칸이 옮겨 갔으므로 닫는다(다시 붙이지 않는다)
+  document.addEventListener('animationend', ev => { const T = __tfOpen; if(T && ev.target && ev.target.contains && ev.target.contains(T.wrap)) tfClose(T); }, true);
 }
 function readTimeIn(el){ const v = el ? String(el.value || '') : ''; return HM_RE.test(v) ? v : ''; }
 function writeTimeIn(el, hhmm){ if(el) el.value = HM_RE.test(hhmm || '') ? hhmm : ''; }
@@ -20146,7 +19701,8 @@ const ICON = {
   help:     svgIc('<circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.8 2.8 0 0 1 5.3 1c0 1.8-2.5 2.2-2.5 3.8"/><path d="M12 17.5v.5"/>'),
   user:     svgIc('<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5a7 7 0 0 1 14 0"/>'),   // 사용자 정보(상단바 👤)
   users:    svgIc('<circle cx="9" cy="8.5" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.4A6 6 0 0 1 21 20"/>'),   // 다른 사람 일정(상단바 👥 · K1)
-  pencil:   svgIc('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),   // 그 자리에서 고치기(과제 일정 상세 창의 메모, 결과, 참여자)
+  pencil:   svgIc('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+  userPlus: svgIc('<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>'),   // 사람 더하기(Lucide user-plus 모양): 과제 일정 등록, 수정 창의 참여자 고르기   // 그 자리에서 고치기(과제 일정 상세 창의 메모, 결과, 참여자)
   palette:  svgIc('<path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-2 0-1.2-1-1.6-1-2.6a1.9 1.9 0 0 1 1.9-1.9H17a4 4 0 0 0 4-4C21 6.6 16.97 3 12 3z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="11.5" r="1.1" fill="currentColor" stroke="none"/>'),
   keyboard: svgIc('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7.5 14h9"/>'),
   clock:    svgIc('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 2"/>'),
@@ -20196,6 +19752,7 @@ function applyIcons(){   // 정적 크롬 버튼의 이모지를 단색 SVG로 �
   set('btnTheme', ICON.palette);               // 모양: 전체 테마 선택 + 위젯 투명도(HOST)
   set('btnHelp', ICON.help);                   // 상시 도움말
   set('btnMore', ICON.more);
+  set('pcfPplBtn', ICON.userPlus);   // 과제 일정 등록, 수정 창의 참여자 고르기
   set('asLoad', ICON.refresh + ' 읽어 오기');   // 취합 화면의 읽어 오기(보통 단추, 시안 v2)
   set('fbWarnIc', ICON.alert);                             // 문의 모달 반출 경고(⚠ 이모지 → 단색 글리프)
   set('btnFbCopyMail', ICON.copy + ' 복사');
@@ -20243,7 +19800,7 @@ function openHelp(){
     + card(ICON.tag, '내 과제', '헤더의 내 과제 버튼에서 과제를 추가하고 이름, 색상, 메모를 정합니다. 줄의 ⠿ 를 끌거나 ⋯ 메뉴로 순서를 바꾸면 보고서와 필터가 그 순서를 따릅니다.')
     + card(ICON.palette, '테마', '헤더의 모양 버튼에서 라이트, 다크, 포레스트, 세피아, 고대비 등 전체 테마를 고릅니다.')
     + card(ICON.keyboard, '단축키', '← → 월 이동, Home 오늘, Esc 닫기, 날짜 더블클릭 추가.')
-    + card(ICON.download, '데이터와 이전 기록', '데이터는 서버에 자동 저장됩니다. 이전 버전 기록 옮기기는 ⋯ 메뉴의 XML 가져오기.')
+    + card(ICON.download, '데이터', '데이터는 서버에 자동 저장됩니다. 전체 데이터 초기화는 ⋯ 메뉴에 있습니다.')
     + card(ICON.bug, '버그와 개선사항', '상단 문의 버튼을 누르면 보낼 곳과 진단 기록(로그) 첨부 방법이 한 창에 나옵니다.')
     + `</div>`;
   openModal('#helpModal');
@@ -20340,10 +19897,10 @@ function guideShot(kind, step){
     `<span class="shot-btn primary">⋯</span>`,
     `<div class="shot-modal"><h4>설정</h4><div class="shot-line"></div><div class="shot-line mid"></div><div class="shot-field"></div><div class="shot-line short"></div></div>`
     + call(1, '더보기', 'right:18px;top:10px') + call(2, '월 보기 밀도', 'left:138px;top:84px') + call(3, '알림·일간보고', 'right:54px;bottom:52px'));
-  if(kind === 'backup') return base('데이터와 이전 기록',
+  if(kind === 'backup') return base('데이터',
     `<span class="shot-btn primary">⋯</span>`,
-    `<div class="shot-menu"><div>설정</div><div>업데이트 확인</div><div class="on">XML 가져오기…</div><div>전체 데이터 초기화</div></div>`
-    + call(1, '더보기', 'right:18px;top:10px') + call(2, '가져오기', 'right:34px;top:96px') + call(3, '초기화', 'right:30px;top:122px'));
+    `<div class="shot-menu"><div>설정</div><div>업데이트 확인</div><div class="on">전체 데이터 초기화</div></div>`
+    + call(1, '더보기', 'right:18px;top:10px') + call(2, '초기화', 'right:30px;top:96px'));
   if(kind === 'window') return base('창 모드와 크기',
     `<span class="shot-btn">${ICON.pin}</span><span class="shot-btn">☰</span><span class="shot-btn">×</span>`,
     call(1, '호스트바', 'left:22px;top:10px') + call(2, '분할선', 'right:40px;top:110px') + call(3, '가장자리 드래그', 'right:10px;bottom:12px'));
@@ -20685,6 +20242,8 @@ function bind(){
   $('#btnNext').addEventListener('click', navNext);
   $('#btnToday').addEventListener('click', navToday);
   { const vs = $('#calViewSeg'); if(vs) vs.addEventListener('click', ev => { const b = ev.target.closest('[data-calview]'); if(b) navSetView(b.dataset.calview); }); }
+  //  근태 탭의 [일간 | 주간 | 월간](같은 이동 줄의 보기 단추 자리)
+  { const ak = $('#atKindTop'); if(ak) ak.addEventListener('click', ev => { const b = ev.target.closest('[data-atkind]'); if(b && !b.disabled) atKindSet(b.dataset.atkind); }); }
   /* 일정과 할 일 입력(한 화면 폼) */
   $('#quickAdd .qa-tg').addEventListener('click', ev => { const b = ev.target.closest('[data-qatype]'); if(!b) return;
     const prev = qaType; qaType = b.dataset.qatype;
@@ -20890,19 +20449,7 @@ function bind(){
       try{ localStorage.setItem('tc_opacity', String(v)); }catch(e){}
       document.documentElement.style.setProperty('--wo', String(v/100));   // 즉시 반영(창·WebView2 투명 → 반투명)
     }); }
-  $('#btnImport').addEventListener('click', () => { closeMore(); startImport(); });
   $('#btnClear').addEventListener('click', () => { closeMore(); clearAll(); });
-  $('#importFile').addEventListener('change', ev => {
-    const f = ev.target.files[0];
-    if(f) onImportFile(f);
-    ev.target.value = '';
-  });
-  $('#btnImpReplace').addEventListener('click', async () => {
-    if(await confirmBox('전체 교체', `현재 데이터(과제 ${state.categories.length}개, 기록 ${state.entries.length}개)가 모두 삭제되고 파일 내용으로 대체됩니다.`, '교체') === 'ok') applyImport();
-  });
-
-  $('#btnLegacyImport').addEventListener('click', () => legacyPromptImport());   // 이전 버전 기록 — 읽어서 바로 교체(빈 캘린더일 때만)
-  $('#btnLegacyNever').addEventListener('click', () => legacyPromptNever());
 
   bindFilterbar();   // 보기 단추와 팝업(docs/PERSONAL-PANEL.md, docs/FILTER-MULTI.md)
   { const ta = $('#taBody'); if(ta) ta.addEventListener('click', todoAllClick); }   // 밀린 할 일 팝업
@@ -21544,11 +21091,8 @@ function bind(){
 window.__test = {
   state: () => JSON.parse(JSON.stringify(state)),
   counts: () => ({categories: state.categories.length, entries: state.entries.length}),
-  xmlRoundTrip,
-  toXML,
   selected: () => selectedDate,
   view: () => ({...view}),
-  importXml(text){ pendingImport = fromXML(text); applyImport(); },   // 교체 하나(2026-10-07 병합 제거)
   reset(){ localStorage.removeItem(LS_KEY); location.reload(); },
 };
 
@@ -22182,11 +21726,24 @@ function atMove(delta){
   atLoadMonth();
 }
 function atToday(){ ATT.anchor = todayYmd(); atLoadMonth(); }
+//  달 이동이 되는 화면인가: 일간 달력만(주간 목록, 월간, 보고 화면에는 달 이동이 없다)
+function atNavDate(){ return ATT.screen === 'month' && ATT.kind !== 'week' && ATT.kind !== 'sum'; }
+//  상단바 이동 줄(navPrev, navNext, navToday)과 단축키가 근태 탭에서 부른다. 0 = 오늘
+function atNavMove(d){ if(!atNavDate()) return; if(d) atMove(d); else atToday(); }
 function atKeyNav(key){
-  if(ATT.screen !== 'month' || ATT.kind === 'week' || ATT.kind === 'sum') return;   // 주간 목록과 취합에는 달 이동이 없다
-  if(key === 'ArrowLeft' || key === 'PageUp') atMove(-1);
-  else if(key === 'ArrowRight' || key === 'PageDown') atMove(1);
-  else if(key === 'Home') atToday();
+  if(key === 'ArrowLeft' || key === 'PageUp') atNavMove(-1);
+  else if(key === 'ArrowRight' || key === 'PageDown') atNavMove(1);
+  else if(key === 'Home') atNavMove(0);
+}
+//  상단바 제목 글자(근태 일간): 그 달
+function atRangeLabel(){ const R = pcMonthRange(ATT.anchor || todayYmd()); return R.y + '년 ' + (R.m + 1) + '월'; }
+//  상단바 [일간 | 주간 | 월간] 눌림. 보고 화면(일간, 주간 편집)에서는 바꾸지 않으므로 흐리게 둔다(atKindSet 과 같은 규칙)
+function atKindSync(){
+  const kind = ATT.kind || 'day', lock = ATT.screen !== 'month';
+  document.querySelectorAll('#atKindTop [data-atkind]').forEach(b => {
+    const on = b.dataset.atkind === kind;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = lock;
+  });
 }
 function atRenderMonth(){
   if(ATT.kind === 'sum') return;   // 취합 화면은 atSumShow 가 맡는다
@@ -22199,15 +21756,11 @@ function atRenderMonth(){
   const note = !HOST ? '<div class="at-note">보고 기록은 서버에 연결된 위젯에서만 보입니다. 날짜를 누르면 보고 화면을 열 수 있습니다(회사 전송은 직접 입력).</div>'
     : ATT.err ? '<div class="at-note err" role="alert">' + esc(ATT.err) + '</div>'
     : (ATT.loading && !ATT.from) ? '<div class="at-note">보고 기록을 읽는 중입니다.</div>' : '';
-  let html = '<div class="at-bar">' + atKindSeg() + '<div class="nav">'
-    + '<button type="button" class="btn icon" data-atact="prev" aria-label="이전 달" title="이전 달">' + ICON.prev + '</button>'
-    + '<button type="button" class="btn" data-atact="today">오늘</button>'
-    + '<button type="button" class="btn icon" data-atact="next" aria-label="다음 달" title="다음 달">' + ICON.next + '</button>'
-    + '<span class="at-range" aria-live="polite">' + R.y + '년 ' + (R.m + 1) + '월</span></div>'
-    + '<span class="spacer"></span>'
-    + '<span class="at-sum" id="atMonSum" title="이 앱으로 보낸 보고만 셉니다. 회사 사이트에서 직접 쓴 보고는 여기 없습니다.">'
-    + '<span>이 달 앱으로 보고 <b>' + nRep + '</b>일</span><span>초과 합계 <b>' + otSum + '</b>시간</span></span></div>'
-    + note
+  //  이동과 [일간 | 주간 | 월간]은 상단바 이동 줄(navSync), 이 달 합계는 탭 줄 오른쪽 끝(#atMonSum)이다(2026-11-26, 근태 화면 안의 둘째 줄을 없앴다)
+  const sum = document.getElementById('atMonSum');
+  if(sum) sum.innerHTML = '<span><span class="at-sum-l">이 달 앱으로 </span>보고 <b>' + nRep + '</b>일</span><span>초과 합계 <b>' + otSum + '</b>시간</span>';
+  if(atOn()) navSync();
+  let html = note
     + '<div class="weekdays" role="presentation">' + CAL_DOW.map((w, i) => '<div class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</div>').join('') + '</div>'
     + '<div class="at-gridwrap"><div class="at-grid" id="atGrid" role="grid" aria-label="근태 월 달력(날짜를 누르면 근태 보고)">';
   for(let i = 0; i < R.weeks * 7; i++){
@@ -22633,7 +22186,7 @@ function atBlocksRender(){
   if(ATE.sending) box.querySelectorAll('input, select, textarea, button').forEach(e => { e.disabled = true; });
   if(keep) atFocusRestore(keep);
   atStatRender();
-  if(atAddShown()) atAddPlace();   // [+ 과제 추가] 줄이 내려가거나 올라가면 체크 목록도 따라간다
+  //  체크 목록(#atAddMenu)은 따라가지 않는다. 열 때 한 번 정한 자리에 둔다(docs/POPUP-PLACEMENT.md)
   waRefresh();   // 다시 그린 본문(작성 보조의 고칠 본문은 초점이 돌아오면 다시 잡힌다)
 }
 //  다시 그린 뒤 포커스를 같은 자리로(같은 블록의 같은 칸, 글이면 커서까지).
@@ -22748,6 +22301,8 @@ function atCkFit(L){ try{ if(L && typeof catFitNames === 'function') catFitNames
 const atBlockEmpty = b => !String(b.text || '').trim() && !b.hours;
 function atAddShown(){ const m = $('#atAddMenu'); return !!m && !m.classList.contains('hidden'); }
 //  자리: [+ 과제 추가] 줄의 오른쪽 끝에 맞춘 화면 기준(fixed) 상자. 스크롤 칸에 잘리지 않고, 아래가 좁으면 줄 위로 연다.
+//  ★ 열 때(atAddOpen)와 창 크기가 바뀔 때만 부른다(docs/POPUP-PLACEMENT.md). 고르는 동안 블록이 늘거나 줄어 [+ 과제 추가] 줄이 움직여도,
+//    목록이 스크롤돼도 다시 붙이지 않는다(FEEDBACK-1126 F5: 고를 때마다 목록이 밀렸다). 넘치는 과제는 상자 안에서 스크롤한다.
 function atAddPlace(){
   const m = $('#atAddMenu'), w = $('#atAddWrap'); if(!m || !w || m.classList.contains('hidden')) return;
   const r = w.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight || 600, vw = window.innerWidth || document.documentElement.clientWidth || 800;
@@ -22787,8 +22342,7 @@ function atAddApplied(added){
   const moved = atSortBlocks();
   atBlocksRender();
   if(added.length) atFlash(moved.concat(added.filter(x => !moved.includes(x))));
-  atAddRender();
-  atAddPlace();
+  atAddRender();   // 자리는 그대로(열 때 정했다)
   atOnEdit();
 }
 function atAddPick(name){
@@ -23252,6 +22806,9 @@ function atSyncScreen(){
   if(su) su.classList.toggle('hidden', ATT.screen !== 'month' || !sm);
   if(ed) ed.classList.toggle('hidden', ATT.screen !== 'edit');
   if(we) we.classList.toggle('hidden', ATT.screen !== 'wedit');
+  const sum = $('#atMonSum'); if(sum) sum.classList.toggle('hidden', ATT.screen !== 'month' || wk || sm);   // 이 달 합계는 일간 달력일 때만
+  { const j = document.getElementById('jumpMonth'); if(j && !atNavDate()) j.classList.add('hidden'); }
+  if(atOn()) navSync();   // 상단바: 제목, [일간 | 주간 | 월간] 눌림, 이동 단추 감춤
 }
 function atShowEditor(payload){
   if(ATTENDWIN) return;
@@ -23346,7 +22903,7 @@ function atInit(){
     on('atAddAll', 'click', () => atAddAll(true));
     on('atAddNone', 'click', () => atAddAll(false));
     on('atAddDone', 'click', () => { atAddOpen(false); const a = $('#atAdd'); if(a) try{ a.focus({ preventScroll: true }); }catch(_){} });
-    on('atList', 'scroll', () => { if(atAddShown()) atAddPlace(); });
+    //  (#atList 스크롤 때 체크 목록을 따라 붙이던 것은 없앴다. 열린 자리에 그대로 둔다, docs/POPUP-PLACEMENT.md)
     on('atAddNew', 'click', atCatNew);
     on('atCancel', 'click', atCancelDraft);
     //  메뉴 바깥을 누르면 닫는다
@@ -23383,9 +22940,6 @@ function atInit(){
   const mo = document.getElementById('atMonth');
   if(mo){
     mo.addEventListener('click', ev => {
-      const k = ev.target.closest('[data-atkind]'); if(k){ atKindSet(k.dataset.atkind); return; }   // 탭 머리 [일간][주간]
-      const a = ev.target.closest('[data-atact]');
-      if(a){ if(a.dataset.atact === 'prev') atMove(-1); else if(a.dataset.atact === 'next') atMove(1); else atToday(); return; }
       const c = ev.target.closest('.at-day[data-date]'); if(c){ atHideTip(); atOpen(c.dataset.date); }
     });
     mo.addEventListener('keydown', ev => {
@@ -23751,14 +23305,9 @@ function awPinSave(set){ atPinSave(set, awWho()); }
 //  [취합] 화면(#atSum)을 보인다. 머리 단추 줄을 채우고 기간, 출처, 미리 보기를 준비한다(atSumEnter).
 function atSumShow(){
   atSyncScreen();
-  const bar = document.getElementById('asBar'); if(bar) bar.innerHTML = atKindSeg();
   atSumEnter();
 }
 function atKindLoad(){ try{ return localStorage.getItem(ATT_KIND_KEY) === 'week' ? 'week' : 'day'; }catch(_){ return 'day'; } }
-function atKindSeg(){
-  const b = (k, t) => '<button type="button" class="seg-b' + (ATT.kind === k ? ' active' : '') + '" data-atkind="' + k + '" aria-pressed="' + (ATT.kind === k) + '">' + t + '</button>';
-  return '<div class="seg seg-auto at-kind" role="group" aria-label="일간 보고, 주간보고, 월간">' + b('day', '일간') + b('week', '주간') + b('sum', '월간') + '</div>';
-}
 function atKindSet(kind){
   const k = kind === 'week' ? 'week' : kind === 'sum' ? 'sum' : 'day';
   if(ATT.screen !== 'month') return;   // 편집 화면에서는 바꾸지 않는다(머리 단추는 목록, 달력, 취합에만 있다)
@@ -23872,7 +23421,7 @@ async function awListLoad(){
 function awListRender(){
   const box = document.getElementById('awList'); if(!box) return;
   if(!box.querySelector('#awRows')){
-    box.innerHTML = '<div class="at-bar">' + (ATTENDWIN ? '' : atKindSeg())
+    box.innerHTML = '<div class="at-bar">'
       + '<b class="aw-ltitle">주간보고</b><span class="aw-cnt" id="awCnt"></span><span class="spacer"></span>'
       //  [작성] 의 title: 목록에 무엇이 있는지(이 앱으로 쓴 주만). 화면에 늘 띄우는 안내 줄은 두지 않는다(2026-10-29 UI 검토).
       + '<button type="button" class="btn sm primary" data-awact="new" title="이 앱으로 쓴 주만 보입니다. 인트라넷에 직접 쓴 주는 인트라넷에서 확인하세요.">작성</button></div>'
@@ -24306,18 +23855,26 @@ function awAddOpen(kind){
   document.querySelectorAll('#awEd [data-awadd]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.awadd === AWE.add)));
   if(!AWE.add){ m.classList.add('hidden'); return; }
   const wrap = AWE.add === 'blk' ? $('#awPa') : document.querySelector('#awEd [data-awaddwrap="' + kind + '"]'); if(wrap && m.parentElement !== wrap) wrap.appendChild(m);
-  m.classList.toggle('aw-fixed', AWE.add === 'blk');
-  if(AWE.add !== 'blk') ['left', 'top', 'bottom', 'maxHeight'].forEach(k => { m.style[k] = ''; });
   m.classList.remove('hidden');
-  awAddPlace();
+  awAddPlace();   // 자리, 높이, 위아래는 여기(열 때)와 창 크기가 바뀔 때만 정한다
   const q = $('#awAddQ'); if(q) q.value = '';
   awAddRender();
   if(q) try{ q.focus({ preventScroll: true }); }catch(_){}
 }
-//  자리(과제별만): [+ 과제 추가] 단추 왼쪽에 맞춘 화면 기준 상자. 아래가 좁으면 단추 위로 연다.
+//  화면 기준(fixed)으로 둘 때: 과제별(blk)은 늘, 자유 입력(hours)은 창 폭 820px 이하일 때.
+//    넓은 자유 입력은 과제투입시간 칸 오른쪽 위(CSS, 칸의 위 모서리라 시간 줄이 늘어도 움직이지 않는다).
+//    좁으면 예전에는 단추 아래에 흘러 붙어(position:relative) 시간 줄이 늘 때마다 같이 밀렸다(FEEDBACK-1126 F5). 이제 열 때 자리를 정해 둔다.
+const awAddFixed = () => AWE.add === 'blk' || (AWE.add === 'hours' && window.matchMedia && window.matchMedia('(max-width:820px)').matches);
+//  자리: [+ 과제 추가] 단추 왼쪽에 맞춘 화면 기준 상자. 아래가 좁으면 단추 위로 연다.
+//  ★ 열 때(awAddOpen)와 창 크기가 바뀔 때만 부른다(docs/POPUP-PLACEMENT.md). 고르는 동안 과제 목록이나 시간 줄이 바뀌어 단추가 움직여도,
+//    목록이 스크롤돼도 다시 붙이지 않는다. 넘치는 과제는 상자 안에서 스크롤한다.
 function awAddPlace(){
-  const m = $('#awAddMenu'), a = document.querySelector('#awPa [data-awadd="blk"]');
-  if(!m || AWE.add !== 'blk' || !a || m.classList.contains('hidden')) return;
+  const m = $('#awAddMenu');
+  if(!m || !AWE.add || m.classList.contains('hidden')) return;
+  const fx = awAddFixed();
+  m.classList.toggle('aw-fixed', fx);
+  if(!fx){ ['left', 'top', 'bottom', 'width', 'maxHeight'].forEach(k => { m.style[k] = ''; }); return; }
+  const a = document.querySelector(AWE.add === 'blk' ? '#awPa [data-awadd="blk"]' : '#awEd [data-awadd="hours"]'); if(!a) return;
   const r = a.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight || 600, vw = window.innerWidth || document.documentElement.clientWidth || 800;
   const W = Math.min(300, vw - 16), H = 360, below = vh - r.bottom - 12, above = r.top - 12;
   m.style.width = W + 'px';
@@ -24458,8 +24015,7 @@ function awBlkRender(){
   if(AWE.sending || AWE.busy) rows.querySelectorAll('button').forEach(e => { e.disabled = true; });
   awBlkEdRender();
   awBlkRowsPaint();
-  awBlkSumRender();
-  awAddPlace();
+  awBlkSumRender();   // [+ 과제 추가] 체크 목록은 다시 붙이지 않는다(열 때 정한 자리, docs/POPUP-PLACEMENT.md)
 }
 function awBlkRowsPaint(){
   document.querySelectorAll('#awPaRows [data-awpick]').forEach(b => {
@@ -25034,7 +24590,7 @@ function awInit(){
     });
     //  설정 메뉴 안 빈 곳(구역 이름)을 눌러도 초점이 줄에 남게 한다
     on('awGearMenu', 'mousedown', ev => { if(!(ev.target.closest && ev.target.closest('[data-awform]'))) ev.preventDefault(); });
-    on('awPaRows', 'scroll', () => { if(AWE.add === 'blk') awAddPlace(); });
+    //  (#awPaRows 스크롤 때 체크 목록을 따라 붙이던 것은 없앴다. 열린 자리에 그대로 둔다, docs/POPUP-PLACEMENT.md)
     on('awAddNew', 'click', awCatNew);
     on('awWeekBtn', 'click', () => awCalToggle(!AWE.cal.open));
     on('awPrev', 'click', () => awNav(-1));
@@ -26874,7 +26430,7 @@ function pcRenderDetail(){
     if(keep){ if(keep.focus){ try{ ta.focus(); ta.setSelectionRange(keep.s, keep.en); }catch(_){} } ta.scrollTop = keep.top; }
   }
   pcDePaintChips();
-  if(PCAL.pk && PCAL.pk.ctx === 'detail') pcPkPlace();
+  //  참여자 고르기 창(#pcPk)은 다시 붙이지 않는다. 열 때 정한 자리 그대로다(docs/POPUP-PLACEMENT.md)
   //  단추: 수정(쓸 수 있는 과제만), 개인 일정에 등록(늘, 누를 때마다 확인 창 없이 새 개인 일정), 삭제(쓸 수 있는 과제만).
   //  수정, 삭제 = writable(내 과제이고 숨기지 않음). 개인 일정에 등록 = mine(내 과제). 관심 과제는 [닫기]만(PC-WATCH §5.1).
   foot.innerHTML = (ro ? '' : '<button type="button" class="btn danger pc-w" data-act="delete">삭제</button>') + '<span class="spacer"></span>'
@@ -26887,7 +26443,9 @@ function pcRenderDetail(){
 //  메모와 결과는 그 자리에서 고친다(보기와 고치기가 같은 상자, 0px 규칙). 머리의 연필이나 글을 누르면 열고, [저장](Ctrl+Enter)이 그 칸만 보낸다.
 //  참여자는 칸이나 연필을 누르면 칸 바로 아래에 고르기 창이 열리고, 닫을 때 열 때와 다르면 한 번 보낸다(projectCalendarPatch, 칸 단위 충돌).
 //  한 번에 한 칸만 연다. 쓰기 = 지금 [수정]을 누를 수 있는 사람(writable). 관심 과제, 숨긴 과제는 연필이 없고 몸도 눌리지 않는다.
-function pcDeReset(uid){ PCAL.de = { uid: uid || '', field: '', base: '', draft: '', busy: false, mut: '', pending: null }; }
+//  2026-11-26: 글 칸은 초점을 잃으면 저장한다(바뀌었으면 [저장]과 같은 길, 그대로면 그냥 닫기). 다른 칸이나 단추를 누르면 지금 칸을 저장한 뒤 그것을 한다(after),
+//  상세 창을 닫을 때도 고친 글이 있으면 먼저 저장한다(closeAfter). [취소]와 Esc 만 버린다. 다른 프로그램으로 가는 것(창 초점 잃기)은 저장하지 않는다.
+function pcDeReset(uid){ PCAL.de = { uid: uid || '', field: '', base: '', draft: '', busy: false, mut: '', pending: null, after: null, closeAfter: false, focusSel: '' }; }
 //  결과 머리의 메타 글: '적은 사람, M월 D일 HH:mm'(이 PC 시각). 결과가 비면 빈 글.
 function pcResultMeta(e){
   if(!e || !e.result) return '';
@@ -26897,31 +26455,28 @@ function pcResultMeta(e){
 //  메모, 결과 칸 하나. 머리(칸 이름, 메타, 오른쪽 연필 또는 [취소][저장])와 몸(보기 글 또는 같은 자리의 입력 칸). 안내 글과 빈 상태 글은 두지 않는다.
 function pcDeTextSec(e, key, title, val, meta, can){
   const D = PCAL.de, editing = D.field === key;
-  const other = (!!D.field && !editing) || (D.busy && !editing);   // 다른 칸이 열려 있거나 저장 중
   let act = '';
   if(can){
     act = editing
       ? '<span class="pcd-hb"><button type="button" class="btn sm" data-act="deCancel" title="취소 (Esc)">취소</button>'
         + '<button type="button" class="btn sm primary" data-act="deSave" title="저장 (Ctrl+Enter)"' + (D.busy ? ' disabled' : '') + '>저장</button></span>'
-      : '<button type="button" class="pcd-ib" data-act="deOpen" data-k="' + key + '" title="' + title + ' 고치기" aria-label="' + title + ' 고치기"' + (other ? ' disabled' : '') + '>' + ICON.pencil + '</button>';
+      : '<button type="button" class="pcd-ib" data-act="deOpen" data-k="' + key + '" title="' + title + ' 고치기" aria-label="' + title + ' 고치기">' + ICON.pencil + '</button>';
   }
   const max = key === 'memo' ? PCAL_LIMITS.memo : PCAL_LIMITS.result;
   const html = val ? linkifyHtml(val) : '';
   const body = editing
     ? '<textarea class="pcd-ed" id="pcdEd" rows="1" maxlength="' + max + '" aria-label="' + title + '" spellcheck="false"></textarea>'
-    : (can && !other
+    : (can
       ? '<div class="pcd-txt can" data-act="deOpen" data-k="' + key + '" tabindex="0" role="button" aria-label="' + title + ' 고치기">' + html + '</div>'
       : '<div class="pcd-txt"' + (val ? ' tabindex="0"' : '') + '>' + html + '</div>');
   return '<div class="pcd-sec" data-sec="' + key + '"><div class="pcd-sh">' + title + (meta ? '<span class="meta">' + esc(meta) + '</span>' : '') + act + '</div>' + body + '</div>';
 }
 //  참여자 칸. 몸은 이름 칩만(늘 한 줄, 넘치면 +n, pcChipsPaint 가 채운다). 머리에 사람 수(0명이면 없음).
 function pcDePeopleSec(e, can){
-  const D = PCAL.de, open = !!(PCAL.pk && PCAL.pk.ctx === 'detail');
-  const other = (!!D.field && D.field !== 'members') || D.busy;
+  const open = !!(PCAL.pk && PCAL.pk.ctx === 'detail');
   const n = pcDePeopleList(e).length;
-  const act = can ? '<button type="button" class="pcd-ib" data-act="deOpen" data-k="members" title="참여자 고르기" aria-label="참여자 고르기" aria-haspopup="dialog" aria-expanded="' + open + '"' + (other ? ' disabled' : '') + '>' + ICON.pencil + '</button>' : '';
-  const live = can && !other;
-  const attrs = live ? ' class="pcd-ppl can' + (open ? ' open' : '') + '" data-act="deOpen" data-k="members" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="' + open + '" aria-label="참여자 고르기"'
+  const act = can ? '<button type="button" class="pcd-ib" data-act="deOpen" data-k="members" title="참여자 고르기" aria-label="참여자 고르기" aria-haspopup="dialog" aria-expanded="' + open + '">' + ICON.pencil + '</button>' : '';
+  const attrs = can ? ' class="pcd-ppl can' + (open ? ' open' : '') + '" data-act="deOpen" data-k="members" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="' + open + '" aria-label="참여자 고르기"'
     : ' class="pcd-ppl"';
   return '<div class="pcd-sec" data-sec="members"><div class="pcd-sh">참여자<span class="meta" id="pcdPplN">' + (n ? n + '명' : '') + '</span>' + act + '</div><div' + attrs + ' id="pcdPpl"></div></div>';
 }
@@ -26964,42 +26519,95 @@ function pcChipsPaint(el, list){
 //  앱의 공용 taGrow 를 쓴다(부모 높이 잠금으로 스크롤이 튀지 않는다, docs/SCROLL-STABILITY.md). 2 는 위아래 테두리.
 function pcDeFit(ta){ taGrow(ta, 2); }
 //  칸 열기. 참여자는 고르기 창(이미 열려 있으면 닫기, 연필을 다시 누름).
+//  다른 칸이 열려 있으면 그 칸을 먼저 저장(그대로면 닫기)하고 연다. 저장 중이면 끝난 뒤 연다(실패면 열지 않는다).
 function pcDeOpen(key){
   const e = pcEv(PCAL.detail); if(!e) return;
   const p = pcProj(e.projectUid); if(!p || !p.writable) return;
   const D = PCAL.de;
+  if(D.busy){ D.after = () => pcDeOpen(key); return; }
   if(key === 'members'){
     if(PCAL.pk && PCAL.pk.ctx === 'detail'){ pcPkClose(true); return; }
-    if(D.field || D.busy || guardEdit()) return;
+    if(D.field){ pcDeCommit(() => pcDeOpen('members')); return; }
+    if(guardEdit()) return;
     pcPkOpen('detail');
     return;
   }
-  if(D.field || D.busy || PCAL.pk || guardEdit()) return;
+  if(D.field === key) return;
+  if(PCAL.pk && PCAL.pk.ctx === 'detail'){ D.after = () => pcDeOpen(key); pcPkClose(true); return; }
+  if(D.field){ pcDeCommit(() => pcDeOpen(key)); return; }
+  if(PCAL.pk || guardEdit()) return;
   D.field = key; D.base = key === 'memo' ? e.memo : e.result; D.draft = D.base; D.mut = '';
   pcRenderDetail();
   const ta = document.getElementById('pcdEd');
   if(ta){ try{ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }catch(_){} }
 }
 //  글 칸 닫기(취소와 저장 뒤). 고친 글은 버린다. 확인 창 없음. 초점은 그 칸의 연필로.
-function pcDeClose(){
+//  pencil 이 false 면(초점을 잃어 저장한 때) 초점을 옮기지 않는다. 다시 그리느라 지워진 칸에 초점이 있었으면 같은 자리의 새 칸으로 돌린다.
+function pcDeClose(pencil){
   const D = PCAL.de, k = D.field;
   if(!k || k === 'members') return;
-  D.field = ''; D.draft = ''; D.base = ''; D.mut = '';
+  const sel = pencil === false ? (D.focusSel || pcDeSelOf(document.activeElement)) : '';
+  D.field = ''; D.draft = ''; D.base = ''; D.mut = ''; D.focusSel = '';
   pcRenderDetail();
+  if(pencil === false){
+    const back = () => { const a = document.activeElement; if(sel && (!a || a === document.body)){ const el = document.querySelector(sel); if(el) try{ el.focus(); }catch(_){} } };
+    back(); setTimeout(back, 0);   // 키보드로 옮기는 중이면(focusout) 브라우저가 초점을 옮긴 뒤에 한 번 더
+    return;
+  }
   const b = document.querySelector('#pcDetailBody [data-act="deOpen"][data-k="' + k + '"].pcd-ib'); if(b) try{ b.focus(); }catch(_){}
 }
+//  상세 창 안의 칸을 다시 찾을 선택자(본문과 바닥은 다시 그리면 새 노드다). 입력 칸 자신이나 창 밖이면 빈 글.
+function pcDeSelOf(a){
+  if(!a || a.id === 'pcdEd' || !a.closest || !a.closest('#pcDetailBody,#pcDetailFoot')) return '';
+  if(a.id) return '#' + a.id;
+  const act = a.dataset && a.dataset.act; if(!act) return '';
+  return (a.closest('#pcDetailFoot') ? '#pcDetailFoot ' : '#pcDetailBody ') + a.tagName.toLowerCase() + (a.classList.contains('pcd-ib') ? '.pcd-ib' : '')
+    + '[data-act="' + act + '"]' + (a.dataset.k ? '[data-k="' + a.dataset.k + '"]' : '');
+}
+//  저장(또는 고르기 창 닫기)이 끝난 뒤의 일: 창 닫기(closeAfter)나 다음 일(after). ok 가 false 면(실패, 막힘) 버린다.
+function pcDeAfter(D, ok){
+  const after = D.after, close = D.closeAfter;
+  D.after = null; D.closeAfter = false;
+  if(!ok || PCAL.de !== D) return;
+  if(close){ closeModal('#pcDetailModal'); return; }
+  if(after) after();
+}
+//  초점을 잃은 글 칸: 바뀌었으면 저장, 그대로면 닫고, 그다음 after. 저장 중이면 after 만 바꿔 둔다(두 번 보내지 않는다).
+function pcDeCommit(after){
+  const D = PCAL.de;
+  if(D.busy){ if(after) D.after = after; return; }
+  if(!D.field || D.field === 'members'){ if(after) after(); return; }
+  D.after = after || null;
+  pcDeSave(false);
+}
+//  상세 창을 닫기 직전(closeOverlay). 보내는 중이면 끝난 뒤 닫고, 글 칸에 고친 글이 있으면 먼저 저장한다. 닫기를 미루었으면 true.
+//  저장이 실패하거나 막히면 창과 칸을 연 채 둔다(고친 글을 조용히 버리지 않는다).
+function pcDeBeforeClose(){
+  const D = PCAL.de; if(!D) return false;
+  if(D.busy){ D.closeAfter = true; return true; }
+  if(!D.field || D.field === 'members') return false;
+  const ta = document.getElementById('pcdEd'); if(ta) D.draft = ta.value;
+  if(pcDeValue(D) === D.base) return false;
+  D.closeAfter = true; D.after = null;
+  pcDeSave(false);
+  return true;
+}
+//  보낼 값: 결과가 공백뿐이면 없음(호스트도 같게 맞춘다)
+function pcDeValue(D){ return (D.field === 'result' && !D.draft.trim()) ? '' : D.draft; }
 //  글 칸 저장: 그 칸만 보낸다. 값이 그대로면 보내지 않고 닫는다. 실패하면 칸을 연 채 둔다(글 보존).
-async function pcDeSave(){
+//  pencil 이 false 면 초점을 잃어 저장한 것(초점을 연필로 옮기지 않는다).
+async function pcDeSave(pencil){
   const D = PCAL.de;
   if(!D.field || D.field === 'members' || D.busy) return;
-  if(guardEdit()) return;
-  const e = pcEv(D.uid); if(!e) return;
+  if(guardEdit()){ pcDeAfter(D, false); return; }
+  const e = pcEv(D.uid); if(!e){ pcDeAfter(D, false); return; }
   const ta = document.getElementById('pcdEd'); if(ta) D.draft = ta.value;
   const field = D.field;
-  const val = (field === 'result' && !D.draft.trim()) ? '' : D.draft;   // 결과가 공백뿐이면 없음(호스트도 같게 맞춘다)
-  if(val === D.base){ pcDeClose(); return; }
+  const val = pcDeValue(D);
+  const quiet = pencil === false || !!D.after || D.closeAfter;
+  if(val === D.base){ pcDeClose(!quiet); pcDeAfter(D, true); return; }
   const max = field === 'memo' ? PCAL_LIMITS.memo : PCAL_LIMITS.result;
-  if(pcLen(val) > max){ toast((field === 'memo' ? '메모는 ' : '결과는 ') + max.toLocaleString('ko-KR') + '자까지 쓸 수 있습니다.', 'warn'); return; }
+  if(pcLen(val) > max){ toast((field === 'memo' ? '메모는 ' : '결과는 ') + max.toLocaleString('ko-KR') + '자까지 쓸 수 있습니다.', 'warn'); pcDeAfter(D, false); return; }
   D.busy = true;
   const sb = document.querySelector('#pcDetailBody [data-act="deSave"]'); if(sb) sb.disabled = true;
   const r = await pcPatch(e, field, D.base, val);
@@ -27007,10 +26615,12 @@ async function pcDeSave(){
   D.busy = false;
   if(r.ok){
     pcApplyEvent((r.data || {}).event);
-    pcDeClose();
+    pcDeClose(!(quiet || !!D.after || D.closeAfter));
     if(pcOn()) pcRender();   // 달력의 메모 표시(첫 줄, 메모 있음)
+    pcDeAfter(D, true);
     return;
   }
+  pcDeAfter(D, false);
   pcDeFail(r, D);
   pcRenderDetail();
 }
@@ -27052,7 +26662,9 @@ function pcDeFail(r, D){
 //  참여자 명단 창(#pcMembersModal)과 같은 목록(pcmListHtml)에 줄 앞 체크와 [전체 선택] [전체 해제]만 더한다. 명단은 열 때마다 읽는다.
 //  목록 = 과제 참여자 명단 ∪ 열 때의 참여자(명단에 없는 사람은 흐리게, 열려 있는 동안은 풀어도 줄이 남는다).
 //  닫기: Esc, 바깥 누르기, 연필(칸) 다시 누르기. 상세 창이면 열 때와 다를 때 한 번 저장, 등록과 수정 창이면 폼 값만 바꾼다.
-function pcPkAnchor(ctx){ return document.getElementById(ctx === 'form' ? 'pcfPpl' : 'pcdPpl'); }
+function pcPkAnchor(ctx){ return document.getElementById(ctx === 'form' ? 'pcfPplBox' : 'pcdPpl'); }
+//  고르기 창을 닫은 뒤 초점이 돌아갈 칸(눌러 여는 칩 칸)
+function pcPkField(ctx){ return document.getElementById(ctx === 'form' ? 'pcfPpl' : 'pcdPpl'); }
 function pcPkOpen(ctx){
   let projectUid = '', cur = [];
   if(ctx === 'detail'){ const e = pcEv(PCAL.detail); if(!e) return; projectUid = e.projectUid; cur = e.members; }
@@ -27076,7 +26688,7 @@ async function pcPkLoad(){
   PCAL.roster[K.projectUid] = groups;
   K.groups = pcRosterMerge(groups, K.extra);
   K.status = 'ok';
-  pcPkUpd(); pcPkPlace();
+  pcPkUpd();   // 명단 상자(.pcm-box)는 높이가 고정이라 읽는 중과 읽은 뒤의 크기가 같다. 자리와 위아래는 열 때 그대로
 }
 //  고른 사람(명단 순서). 명단을 읽기 전에는 열 때의 참여자 그대로.
 function pcPkChosen(K){
@@ -27131,12 +26743,16 @@ function pcPkUpd(){
   if(K.ctx === 'detail') pcDePaintChips(); else pcFormPplPaint();
 }
 //  칸 바로 아래(아래 자리가 모자라면 위)에 칸과 같은 폭으로. 위로 열면 아래 끝을 칸 위에 붙인다(목록이 줄어도 칸에서 떨어지지 않게).
+//  ★ 열 때(pcPkMount)와 창 크기가 바뀔 때만 부른다(docs/POPUP-PLACEMENT.md). 명단을 읽은 뒤, 상세 창을 다시 그릴 때, 창 본문이 스크롤될 때는
+//    다시 붙이지 않는다. 명단 상자는 높이가 고정(300px)이라 열 때 잰 높이로 위아래를 한 번 정하면 읽은 뒤에도 그대로 맞다
+//    (예전에는 읽는 중의 작은 상자로 아래를 고른 뒤 명단이 들어와 커지면 위로 뒤집혔다, FEEDBACK-1126 F5).
 function pcPkPlace(){
   const K = PCAL.pk, pop = document.getElementById('pcPk'), anc = K && pcPkAnchor(K.ctx);
   if(!pop || !anc || !pop.parentNode) return;
   const hr = pop.parentNode.getBoundingClientRect(), ar = anc.getBoundingClientRect();
-  pop.style.left = (ar.left - hr.left - 1) + 'px';
-  if(ar.width > 0) pop.style.width = (ar.width + 2) + 'px';
+  const ex = K.ctx === 'form' ? 0 : 1;   // 상세 창 칸은 투명 테두리라 1px 씩 넓게, 등록 창 상자는 테두리에 맞춘다
+  pop.style.left = (ar.left - hr.left - ex) + 'px';
+  if(ar.width > 0) pop.style.width = (ar.width + 2 * ex) + 'px';
   const ph = pop.offsetHeight, below = (window.innerHeight || 0) - ar.bottom - 6;
   const up = ph > 0 && below < ph + 8 && ar.top - 6 > below;
   if(up){ pop.style.top = 'auto'; pop.style.bottom = (hr.bottom - ar.top + 6) + 'px'; }
@@ -27172,7 +26788,7 @@ async function pcPkClose(save){
   PCAL.pk = null;
   const pop = document.getElementById('pcPk'); if(pop) pop.remove();
   const changed = !pcSameIds(K.before, K.sel);
-  const refocus = () => { const f = pcPkAnchor(K.ctx); if(f) try{ f.focus(); }catch(_){} };
+  const refocus = () => { const f = pcPkField(K.ctx); if(f) try{ f.focus(); }catch(_){} };
   if(K.ctx === 'form'){
     const F = PCAL.form;
     if(F && save !== false && changed) F.members = pcPkChosen(K);
@@ -27182,10 +26798,11 @@ async function pcPkClose(save){
   const D = PCAL.de;
   if(D.field === 'members') D.field = '';
   const e = pcEv(K.uid);
-  if(save === false || !changed || !e || PCAL.detail !== K.uid){ pcRenderDetail(); refocus(); return; }
+  //  다음 일(다른 칸 열기, 창 닫기)이 걸려 있으면 초점은 그쪽이 가져간다
+  if(save === false || !changed || !e || PCAL.detail !== K.uid){ pcRenderDetail(); if(!D.after && !D.closeAfter) refocus(); pcDeAfter(D, save !== false); return; }
   const want = pcPkChosen(K);
   D.busy = true; D.pending = want;
-  pcRenderDetail(); refocus();
+  pcRenderDetail(); if(!D.after) refocus();
   const r = await pcPatch(e, 'members', K.before, want.map(m => m.loginId));
   if(PCAL.de !== D) return;
   D.busy = false; D.pending = null;
@@ -27194,6 +26811,7 @@ async function pcPkClose(save){
   const had = document.activeElement && document.activeElement.id === 'pcdPpl';
   pcRenderDetail();
   if(had) refocus();
+  pcDeAfter(D, r.ok);
 }
 //  전역 Esc 의 순서(상세 창과 등록, 수정 창이 맨 위일 때): 고르기 창이 열려 있으면 닫기(저장)가 먼저, 상세 창의 글 칸이 열려 있으면 그 칸 취소,
 //  그다음이 창 닫기(전역 처리). 한글 조합 중의 Esc 는 조합 취소라 칸을 닫지 않는다(창도 닫지 않는다). 처리했으면 true.
@@ -27201,7 +26819,11 @@ function pcPeopleEscape(ev, topId){
   const composing = !!(ev && (ev.isComposing || ev.keyCode === 229));
   if(PCAL.pk){ if(!composing) pcPkClose(true); return true; }
   const D = PCAL.de;
-  if(topId === 'pcDetailModal' && D.field && D.field !== 'members'){ if(!composing && !D.busy) pcDeClose(); return true; }
+  //  글 칸 취소는 초점이 그 칸(입력 칸, [취소], [저장])에 있을 때만이다. 초점이 칸 밖이면(저장 실패 뒤 다른 곳을 눌렀다) 창 닫기로 가고, 닫기가 먼저 저장한다(pcDeBeforeClose)
+  if(topId === 'pcDetailModal' && D.field && D.field !== 'members'){
+    const sec = document.querySelector('#pcDetailBody .pcd-sec[data-sec="' + D.field + '"]'), a = document.activeElement;
+    if(!sec || !a || a === document.body || sec.contains(a)){ if(!composing && !D.busy) pcDeClose(); return true; }
+  }
   return false;
 }
 //  등록, 수정 창의 참여자 칸(D7): 과제를 고르기 전에는 흐리게, 과제를 바꾸면 비운다. 칩은 상세 창과 같은 모양.
@@ -27217,12 +26839,24 @@ function pcFormPplPaint(){
   el.tabIndex = on ? 0 : -1;
   el.setAttribute('aria-disabled', String(!on));
   el.setAttribute('aria-expanded', String(open));
-  pcChipsPaint(el, open ? pcPkChosen(PCAL.pk) : (F ? pcMemberSort(F.members, PCAL.roster[pu]) : []));
+  const box = document.getElementById('pcfPplBox'), btn = document.getElementById('pcfPplBtn');
+  if(box){ box.classList.toggle('off', !on); box.classList.toggle('open', open); }
+  if(btn){ btn.disabled = !on; btn.setAttribute('aria-expanded', String(open)); }
+  const list = open ? pcPkChosen(PCAL.pk) : (F ? pcMemberSort(F.members, PCAL.roster[pu]) : []);
+  pcChipsPaint(el, list);
+  const n = document.getElementById('pcfPplN'); if(n) n.textContent = list.length ? list.length + '명' : '';
   //  창 닫기 확인(formSnapshot 은 input 값만 본다)이 참여자 변경도 잡게 고른 사람을 숨은 칸에 적는다. 순서와 무관하게 같은 값이 되게 정렬한다
   const ids = document.getElementById('pcfPplIds');
   if(ids) ids.value = F ? (F.members || []).map(m => m.loginId).sort().join(',') : '';
 }
 
+//  상세 창 바닥 단추(수정, 삭제, 개인 일정에 등록). 글 칸을 고치던 중이면 저장이 끝난 뒤에 부른다(pcDeCommit).
+function pcDetailAct(act){
+  const uid = PCAL.detail;
+  if(act === 'edit') pcOpenForm({ uid });
+  else if(act === 'delete') pcDelete(uid);
+  else if(act === 'copy') pcCopy(uid);
+}
 //  상세 창이 보이는 회차: 반복 일정이면 연 회차 날짜와 같은 길이, 아니면 일정 그대로.
 function pcDetailOcc(e){
   const occ = e && e.recurFreq ? (PCAL.detailOcc || e.startDate) : '';
@@ -28410,27 +28044,63 @@ function pcInit(){
   }, true);
   const det = document.getElementById('pcDetailModal');
   if(det){
+    //  글 칸을 고치는 중(또는 참여자를 고르는 중)에 칸 밖을 누르면: 지금 칸을 저장(그대로면 닫기)한다(docs/PC-EVENT-INLINE.md 3.3).
+    //  누른 것이 다른 칸(연필, 몸)이나 바닥 단추면 누름을 먹고(먼저 다시 그리면 눌림이 엉뚱한 곳에 간다) 저장이 끝난 뒤 그 일을 한다.
+    //  자기 칸 안(입력 칸, [취소], [저장], 칸 이름)은 고치기를 이어 간다. 고르기 창 바깥 닫기는 아래 처리기가 맡는다.
+    document.addEventListener('mousedown', ev => {
+      det.__eat = false;
+      if(ev.button || !isOverlayOpen(det)) return;
+      const D = PCAL.de, t = ev.target;
+      const text = !!D.field && D.field !== 'members', pk = !!(PCAL.pk && PCAL.pk.ctx === 'detail');
+      if(!text && !pk && !D.busy) return;
+      if(!det.contains(t) || (t.closest && t.closest('#pcPk'))) return;
+      if(text){
+        const sec = det.querySelector('.pcd-sec[data-sec="' + D.field + '"]');
+        if(sec && sec.contains(t)){ if(!t.closest('textarea,button,a[href]')) ev.preventDefault(); return; }
+        const body = document.getElementById('pcDetailBody');
+        if(t === body && ev.offsetX >= body.clientWidth) return;   // 본문 스크롤 막대
+      }
+      const a = t.closest && t.closest('[data-act]');
+      let after = null;
+      if(a && !a.disabled && det.contains(a)){
+        const act = a.dataset.act, k = a.dataset.k;
+        if(act === 'deOpen' && !(pk && k === 'members')) after = () => pcDeOpen(k);
+        else if(act === 'edit' || act === 'delete' || act === 'copy') after = () => pcDetailAct(act);
+      }
+      if(after){ ev.preventDefault(); det.__eat = true; }
+      if(pk){ if(after){ D.after = after; pcPkClose(true); } return; }
+      if(D.busy){ if(after) D.after = after; return; }
+      if(text) pcDeCommit(after);
+    }, true);
+    //  위에서 먹은 누름(그 일은 저장 뒤에 한다)
+    document.addEventListener('click', ev => { if(det.__eat){ det.__eat = false; if(det.contains(ev.target)){ ev.stopImmediatePropagation(); ev.preventDefault(); } } }, true);
+    //  키보드(Tab)로 칸 밖에 초점이 가면 저장한다. 초점이 창 밖(다른 프로그램)으로 가거나 초점 없는 곳을 누른 것(relatedTarget 없음)은 여기서 다루지 않는다
+    det.addEventListener('focusout', ev => {
+      const D = PCAL.de; if(!D.field || D.field === 'members' || D.busy) return;
+      const own = '.pcd-sec[data-sec="' + D.field + '"]', t = ev.target, to = ev.relatedTarget;
+      if(!t || !t.closest || !t.closest(own) || !to) return;
+      if(to.closest && (to.closest(own) || to.closest('#pcPk'))) return;
+      D.focusSel = pcDeSelOf(to);
+      pcDeCommit(null);
+    });
     det.addEventListener('click', ev => {
       if(ev.target.closest('#pcPk')) return;   // 고르기 창은 자기 처리(pcPkBind)
       const a = ev.target.closest('[data-act]'); if(!a || a.disabled) return;
-      const uid = PCAL.detail;
-      if(a.dataset.act === 'edit') pcOpenForm({ uid });
-      else if(a.dataset.act === 'delete') pcDelete(uid);
-      else if(a.dataset.act === 'copy') pcCopy(uid);
+      if(a.dataset.act === 'edit' || a.dataset.act === 'delete' || a.dataset.act === 'copy') pcDetailAct(a.dataset.act);
       else if(a.dataset.act === 'deOpen'){ if(!ev.target.closest('a[href]')) pcDeOpen(a.dataset.k); }   // 메모 속 링크는 링크로 연다
       else if(a.dataset.act === 'deCancel') pcDeClose();
-      else if(a.dataset.act === 'deSave') pcDeSave();
+      else if(a.dataset.act === 'deSave') pcDeSave(true);
     });
     det.addEventListener('keydown', ev => {
       if(ev.isComposing || ev.keyCode === 229) return;
       const t = ev.target;
       //  글 칸: Ctrl+Enter 저장(Esc 취소는 전역 Esc 가 pcPeopleEscape 로)
-      if(t.id === 'pcdEd' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)){ ev.preventDefault(); pcDeSave(); return; }
+      if(t.id === 'pcdEd' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)){ ev.preventDefault(); pcDeSave(true); return; }
       //  눌러 여는 몸(글, 참여자 칸): Enter 나 Space
       if((ev.key === 'Enter' || ev.key === ' ') && t.dataset && t.dataset.act === 'deOpen' && t.tagName === 'DIV'){ ev.preventDefault(); pcDeOpen(t.dataset.k); }
     });
     det.addEventListener('input', ev => { if(ev.target.id === 'pcdEd') pcDeFit(ev.target); });
-    const db = document.getElementById('pcDetailBody'); if(db) db.addEventListener('scroll', () => { if(PCAL.pk) pcPkPlace(); });
+    //  (상세 창 본문 스크롤 때 참여자 고르기 창을 따라 붙이던 것은 없앴다. 열린 자리에 그대로 둔다, docs/POPUP-PLACEMENT.md)
   }
   //  참여자 고르기 창 바깥을 누르면 닫는다(저장). 칸과 연필은 자기 누름이 닫는다(다시 누르면 닫기).
   document.addEventListener('mousedown', ev => {
@@ -28453,7 +28123,7 @@ function pcInit(){
     });
     fm.addEventListener('click', ev => {
       if(ev.target.closest('#pcPk')) return;
-      if(ev.target.closest('#pcfPpl')){ const F = PCAL.form; if(PCAL.pk && PCAL.pk.ctx === 'form') pcPkClose(true); else if(F && pcFormProj()) pcPkOpen('form'); return; }
+      if(ev.target.closest('#pcfPplBox')){ const F = PCAL.form; if(PCAL.pk && PCAL.pk.ctx === 'form') pcPkClose(true); else if(F && pcFormProj()) pcPkOpen('form'); return; }
       const a = ev.target.closest('[data-act]'); if(!a) return;
       if(a.dataset.act === 'cfLatest') pcConflictLatest();
       else if(a.dataset.act === 'cfKeep') pcConflictKeep();
@@ -28461,7 +28131,7 @@ function pcInit(){
     const sv = document.getElementById('pcfSave'); if(sv) sv.addEventListener('click', pcSaveForm);
     const pf = document.getElementById('pcfPpl');
     if(pf) pf.addEventListener('keydown', ev => { if((ev.key === 'Enter' || ev.key === ' ') && !PCAL.pk && pcFormProj()){ ev.preventDefault(); pcPkOpen('form'); } });
-    const qb = fm.querySelector('.qa-body'); if(qb) qb.addEventListener('scroll', () => { if(PCAL.pk) pcPkPlace(); });
+    //  (등록, 수정 창 본문 스크롤 때 참여자 고르기 창을 따라 붙이던 것은 없앴다. 열린 자리에 그대로 둔다, docs/POPUP-PLACEMENT.md)
     const tt = document.getElementById('pcfTitle');
     if(tt) tt.addEventListener('keydown', ev => { if(ev.isComposing || ev.keyCode === 229) return; if(ev.key === 'Enter'){ ev.preventDefault(); pcSaveForm(); } });
   }

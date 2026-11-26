@@ -37,7 +37,8 @@ function checkStatic(src) {
   assert.ok(!/<div class="filterbar"/.test(src), '옛 필터 줄(div.filterbar)이 남았다');
   const css = cssOf(src);
   assert.ok(!/(^|[}\s,])\.filterbar\b/.test(css) && !/#filterbar\{/.test(css), '옛 .filterbar 줄 규칙이 남았다');
-  assert.ok(!/body\.at-on #filterbar/.test(css), '근태 탭은 날짜 줄과 함께 숨으므로 #filterbar 숨김 규칙이 따로 필요 없다');
+  //  2026-11-26: 근태 탭도 날짜 줄을 같이 쓴다. 개인 보기 단추는 과제 탭처럼 자리를 남기고 감춘다(display 로 빼지 않는다)
+  assert.ok(/body\.at-on #filterbar\.fb-grp\{visibility:hidden\}/.test(css) && !/body\.at-on #filterbar[^{]*\{[^}]*display:none/.test(css), '근태 탭에서 #filterbar 를 자리를 남기고 감추지 않는다');
   //  2026-11-18 공유 이동 줄(docs/TOPBAR-NAV-SEARCH.md): 과제 탭에서는 날짜 줄이 보이고 개인 보기 단추만 자리를 남기고 감춘다(display 로 빼면 두 탭의 상단바 자리가 달라진다)
   assert.ok(/body\.pc-on #filterbar\.fb-grp\{visibility:hidden\}/.test(css), '과제 탭에서 #filterbar 를 자리를 남기고 감추지 않는다');
   assert.ok(!/body\.pc-on #filterbar[^{]*\{[^}]*display:none/.test(css), '과제 탭에서 #filterbar 를 display:none 으로 뺀다(상단바 높이와 자리가 탭마다 달라진다)');

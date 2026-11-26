@@ -212,10 +212,16 @@ async function fillAndSave(v) {
     const r1 = await J(rect('#pcdEd'));
     const near = (a, b) => !!a && !!b && ['x', 'y', 'w', 'h', 'below'].every(k => Math.abs(a[k] - b[k]) <= 0.5);
     ok('P10 메모 글을 누르면 같은 자리에 입력 칸(글 위치, 폭, 높이, 아래 칸 위치 0px)', near(r0, r1), JSON.stringify({ r0, r1 }));
-    ok('P10 고치는 동안 다른 칸 연필은 흐리다', await ev(`[...document.querySelectorAll('#pcDetailBody .pcd-ib')].every(b => b.disabled)`));
+    //  2026-11-26: 다른 칸을 누르면 지금 칸을 저장하고 연다. 그래서 다른 칸 연필을 흐리게 막지 않는다
+    ok('P10 고치는 동안에도 다른 칸 연필은 눌린다', await ev(`(() => { const b = [...document.querySelectorAll('#pcDetailBody .pcd-ib')]; return b.length >= 2 && b.every(x => !x.disabled); })()`));
     await ev(`(() => { const t = document.getElementById('pcdEd'); t.value = ${S('첫 줄\n둘째 줄\n' + TAG + ' 바로 고침')}; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#pcDetailBody [data-act="deSave"]').click(); return 1; })()`);
     const p10 = await waitFor(`!PCAL.de.busy && !PCAL.de.field && (pcEv(${S(E1)}) || {}).memo.endsWith(${S(TAG + ' 바로 고침')})`, 15000);
     ok('P10 [저장]: 메모만 바뀌고 판이 올랐다, 칸이 닫혔다', p10 && (await ev(`pcEv(${S(E1)}).rowVersion`)) === rv10 + 1 && !(await ev(`!!document.getElementById('pcdEd')`)), `v${rv10}`);
+
+    // P10b 초점 잃으면 저장(2026-11-26): 메모를 고친 채 칸 밖(제목)을 누르면 [저장]과 같은 요청을 한 번 보내고 닫는다
+    await ev(`(() => { document.querySelector('#pcDetailBody [data-sec="memo"] .pcd-txt').click(); const t = document.getElementById('pcdEd'); t.value = t.value + ${S(' 초점 잃기')}; document.querySelector('#pcDetailBody .pcd-title').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })); return 1; })()`);
+    const p10b = await waitFor(`!PCAL.de.busy && !PCAL.de.field && (pcEv(${S(E1)}) || {}).memo.endsWith(${S(TAG + ' 바로 고침 초점 잃기')})`, 15000);
+    ok('P10b 칸 밖 누르기: 저장되고 칸이 닫혔다(판이 한 번 더 올랐다), 상세 창은 그대로', p10b && (await ev(`pcEv(${S(E1)}).rowVersion`)) === rv10 + 2 && !(await ev(`document.getElementById('pcDetailModal').classList.contains('hidden')`)));
 
     // P11 결과: Ctrl+Enter, 머리에 나와 시각
     await ev(`(() => { pcDeOpen('result'); const t = document.getElementById('pcdEd'); t.value = ${S(TAG + ' 결과: 연결 끝남')}; t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true })); return 1; })()`);
@@ -225,8 +231,10 @@ async function fillAndSave(v) {
     ok('P11 결과: Ctrl+Enter 로 저장, 머리에 적은 사람과 시각', p11 && /, \d+월 \d+일 \d\d:\d\d$/.test(meta11) && !!myName && meta11.startsWith(myName), meta11);
 
     // P12 참여자 넣고 빼기(나만 쓴다. 끝에 비운다)
-    await ev(`(() => { document.getElementById('pcdPpl').click(); return 1; })()`);
+    //  열자마자(명단을 읽는 중) 고르기 창의 자리를 재 둔다. 읽은 뒤에도 같아야 한다(docs/POPUP-PLACEMENT.md, FEEDBACK-1126 F5)
+    const r12 = await ev(`(() => { document.getElementById('pcdPpl').click(); const p = document.getElementById('pcPk'); const r = p.getBoundingClientRect(); return JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]); })()`);
     const pk12 = await waitFor(`PCAL.pk && PCAL.pk.status === 'ok' && !!document.querySelector('#pcPkBox input[data-pk]')`, 15000);
+    if (pk12) ok('P12 명단을 읽은 뒤에도 고르기 창의 자리와 크기가 열 때 그대로(위아래가 뒤집히지 않는다)', (await ev(`(() => { const r = document.getElementById('pcPk').getBoundingClientRect(); return JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]); })()`)) === r12, r12);
     const meId = await ev(`(() => { const r = [...document.querySelectorAll('#pcPkBox label.pcm-row')].find(l => l.querySelector('.pcm-me')); return r ? r.querySelector('input').dataset.pk : ''; })()`);
     if (!pk12 || !meId) undecide('P12 참여자 고르기', '고르기 창이 열리지 않았거나 명단에 내가 없다');
     else {

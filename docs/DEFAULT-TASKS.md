@@ -29,7 +29,7 @@
 | 시점 | 조건 | 메모 |
 |---|---|---|
 | DB 부팅 직후 | 내 창(!PEER), 편집 가능(bootOk, 연결 ok, 미저장 없음) | `__applyState` 본문에서 save() 를 부르면 안 된다(시험 data-source ⑤). `__applyProjects` 의 "바뀌었으면 잠금 아닐 때 save" 패턴처럼 부팅이 끝난 뒤 한 번. 없을 때만 저장이 생긴다 |
-| XML 가져오기(교체) 뒤 | applyImport 안, state 를 만든 직후 saveFull 전 | 같은 이름 과제가 파일에 있으면 그것이 기본 과제가 된다 |
+| (2026-11-26 지움) XML 가져오기(교체) 뒤 | applyImport 안, state 를 만든 직후 saveFull 전 | 같은 이름 과제가 파일에 있으면 그것이 기본 과제가 된다 |
 | 전체 초기화(clearAll) 뒤 | 같다 | 초기화 뒤에도 불변식 유지 |
 | 브라우저(비 HOST) 첫 실행 기본 state, localStorage load() | 같다 | 데모 모드도 같은 규칙 |
 | 열람 창(PEER) | **부르지 않는다** | 상대 데이터는 고치지 않는다 |
@@ -82,7 +82,7 @@
 - 편집 잠금(guardEdit)과 열람 창 금지. `tests/offline-web.test.mjs` 의 GATED_FUNCTIONS 에 추가한다.
 - 재연결(runRelink)의 데이터 옮기는 부분과 겹치지만 이번에 재연결은 고치지 않는다(재연결은 시간을 안 옮기고 guardEdit 도 없다. 별도 과제로 남긴다).
 
-### 4.7 XML 가져오기
+### 4.7 XML 가져오기 (2026-11-26 에 XML 가져오기와 함께 지웠다, FEEDBACK-1126 F4. 아래는 그때의 기록)
 
 applyImport 에서 state 를 만든 직후, saveFull 전에:
 

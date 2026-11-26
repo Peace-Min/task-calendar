@@ -44,7 +44,7 @@ function styleOf(src) {
 }
 const cssRules = (src) => [...styleOf(src).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 const PK_FNS = ['pkMe', 'pkKey', 'pkParse', 'pkList', 'pkSave', 'pkIsFav', 'pkNoteRecent', 'pkToggleFav', 'pkForget', 'pvSyncFav',
-  'pvFrameView', 'pkNorm', 'pkMatch', 'pkModel', 'pkRowEl', 'pkNote', 'pkSection', 'pkRender', 'pkLoad', 'pkEnsure', 'pkPlace',
+  'pvFrameView', 'pkNorm', 'pkMatch', 'pkModel', 'pkRowEl', 'pkNote', 'pkSection', 'pkRender', 'pkLoad', 'pkEnsure', 'pkPlace', 'pkSize',
   'pkOpen', 'pkClose', 'pkPick', 'pkOnClick', 'pkOnKey', 'peerViewNow', 'peerApplyCarry'];
 
 test('(정적) K1: 툴바 👥 버튼 — .actions 안 · has-label · aria-label 「다른 사람 일정」 · aria-haspopup=dialog · ⋯ 접기 항목', () => {

@@ -70,7 +70,6 @@ flowchart TB
 | `widget/ProjectCalendarDb.cs`, `widget/ProjectCalendarHost.cs` | 과제 공용 캘린더(`cal_project_*`)와 관심 과제(`cal_project_watch`). 읽기 판정(숨기지 않은 공식 과제 전부 또는 내 과제)과 쓰기 판정(참여자만)을 따로 둔다 |
 | `widget/MonthlyReportExport.cs`, `widget/DocxWriter.cs`, `widget/ScheduleImageDb.cs` | 월간 보고 DOCX 저장(의존성 0 docx), 과제별 개발 일정 그림(사람마다 따로) |
 | `widget/GuideHost.cs` | 사용 영상 안내(업데이트 폴더의 `guide\` 읽기) |
-| `widget/LegacyXmlProbe.cs` | 빈 캘린더일 때 옛 XML 기록 파일을 찾아 묻기(내용은 누른 뒤에만 읽음) |
 
 > 파일 목록은 `widget/*.cs`가 정본이다. 여기 없는 파일이 보이면 이 표가 뒤처진 것이다.
 
@@ -98,11 +97,10 @@ flowchart TB
 
 > **핵심 원칙**: **같은 규칙을 두 곳에 두지 않는다.** 도메인 규칙을 C#·JS 양쪽에 구현하면 하나 고칠 때 둘을 고쳐야 한다(소인원 유지보수에서 가장 비싼 실수). 그래서 도메인은 JS 한 곳에 둔다.
 
-### 예시로 확인: "XML 가져오기"는 왜 브라우저 단독으로 되나
-- XML 문자열 만들기/파싱(`toXML`/`fromXML`)은 **순수 계산**이라 JS에 둔다. *(v0.18.0에서 저장 경로가 폐기됐지만 이 둘은 남겼다. `fromXML` 은 이관의 유일한 문이고 `toXML` 은 왕복 검증과 시험이 쓴다. XML 내보내기 메뉴는 2026-11 에 지웠다. `DeployConfig.cs` 주석 참조.)*
-- 파일 열기는 **사용자가 직접 고르는** 브라우저 표준 API(`<input type=file>`)라 브라우저가 허용한다.
+### 예시로 확인: 브라우저 단독으로 되는 것과 안 되는 것
+- *(예전 예시는 "XML 가져오기"였다. 파싱(`fromXML`)은 순수 계산이라 JS 에, 파일창은 호스트(`pickImportXml`)에 두었다. XML 내보내기는 2026-11 에, XML 가져오기는 2026-11-26 에 지웠다. docs/FEEDBACK-1126.md F4.)*
+- 보고서 초안 만들기, 반복 펼치기 같은 **순수 계산**은 JS에 둔다.
 - 반면 **MySQL 접속**(TCP 소켓)은 브라우저가 원천 금지한다. 그래서 **위젯은 `MySqlConnector`, 브라우저는 `localStorage`** 로 갈리고, 브라우저 모드에는 **서버 데이터가 없다**. 능력 축소가 아니라 데이터가 다른 것이다.
-- 가져오기의 **파일창을 여는 것**도 호스트 능력이다(`pickImportXml`). `<input type=file>`은 시작 폴더를 웹이 정할 수 없어, 옮길 파일이 숨은 데이터 폴더에 있는 이관 시나리오에서 그 마찰이 그대로 미이관자 수가 된다.
 
 즉 "브라우저가 기본 제공하는 능력 + 순수 계산"은 JS에 담으면 전 플랫폼 공유되고, **"브라우저가 막는 능력"만** 실행체(.NET)가 필요하다.
 
@@ -120,7 +118,6 @@ const HOST = !!(window.chrome && window.chrome.webview);  // 위젯=true, 브라
 |---|---|---|---|
 | 캘린더, 할일, 반복, 테마, 검색 | ✅ | ✅ | 도메인(JS) |
 | 보고서 **초안 생성** | ✅ | ✅ | 도메인(JS) |
-| XML 가져오기 | ✅ (파일창은 호스트) | ✅ (`<input type=file>`) | 브라우저 표준 |
 | **데이터 저장 위치** | **사내 서버 MySQL `cal_*`** | 그 브라우저의 localStorage | **갈림 (데이터가 공유되지 않는다)** |
 | **회사 계정 로그인과 권한** | ✅ | ❌ (netcus에 CORS 없음, 원천 불가) | OS 능력 |
 | **공식 과제 마스터와 구성원 명부** | ✅ | ❌ (DB 접속 불가) | OS 능력 |
@@ -146,7 +143,7 @@ JS는 C# 함수를 직접 호출하지 않는다. **문자열 메시지**만 주
 | **과제 캘린더**(2026-10-22, 메인 창 전용) | `projectCalendarBootstrap`, `projectCalendarLoad`, `projectCalendarSave`, `projectCalendarDelete`, `projectCalendarChanges`, `projectCalendarCopy`, `projectCalendarMembers`, 과제 일정 검색 `projectCalendarSearch`(2026-11-18, 읽기 전용), 관심 과제 `pcWatchList`, `pcWatchAdd`, `pcWatchRemove`, `pcWatchCatalog`(2026-11-04, 구조 21) | `__hostReply`(`{ ok, data?, error?: { kind, message } }`). 개인 일정에 등록(`projectCalendarCopy`)은 부를 때마다 새 개인 일정 한 건을 만드는 사본이다(대응표 없음, 원본과 이어지지 않음). 성공하면 `__applyState` 로 개인 스냅샷을 다시 싣는다 |
 | **회사 보고** | `netcusSubmit`, `netcusWeekSubmit`(임시저장까지 하고 되읽기, 2026-11-06), `netcusViewMonth`, `netcusViewWeek`(인트라넷에서 확인, 읽기만), `netcusWeeklyRangeRead`(취합의 인트라넷 주간), `netcusWeekMerge`(호스트에 남음, 웹은 2026-10-29 부터 부르지 않음), `netcusCreds*`, `netcusProbe` | `__netcus*` |
 | **근태와 보고 기록** | `attendOpen`, `attendNav`, `attendSourceReq`, `attendSourcePush`, `attendCatNew`, `reportDailyList`, `reportWeeklyList`, `exportMonthlyDocx`, `scheduleImage*` | `__hostReply`, 근태 창 가져오기는 메인 창을 거쳐 `__attendSource` |
-| **창, 업데이트, 기타** | `menu`/`pin`/`focus`/`hide`/`close`, `drag*`/`resize*`, `reminderSync`, `update*`, `pickImportXml`, `openFolder`/`openLogFolder`, `export*` | `__setPinned`, `__setTray`, `__setFocus`, `__update*` |
+| **창, 업데이트, 기타** | `menu`/`pin`/`focus`/`hide`/`close`, `drag*`/`resize*`, `reminderSync`, `update*`, `openFolder`/`openLogFolder`, `export*` | `__setPinned`, `__setTray`, `__setFocus`, `__update*` |
 
 > **없앤 것(2026-10-26, Git, SVN 기능 삭제)**: `gitlog`, `gitauthor`, `gitcheck`, `pickfolder` 와 `widget/Svn.cs`, `widget/RepoPaths.cs`. `exportResearch` 는 이때 캘린더.md 만 쓰도록 줄였다가([GIT-SVN-REMOVAL.md](GIT-SVN-REMOVAL.md)) 2026-11 에 명령째 지웠다([FEEDBACK-1118-EXPORT.md](FEEDBACK-1118-EXPORT.md)). 남은 `export*` 는 `exportProjectsXlsx`(관리 Excel 추출)와 `exportMonthlyDocx`(월간 보고)다.
 >

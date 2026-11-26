@@ -32,12 +32,12 @@ function mutate(from, to, base) {
 //  함수 단위 관문 — 본문에 guardEdit() 이 있고, 그것이 첫 쓰기보다 **앞**이다.
 const GATED_FUNCTIONS = [
   'openQuickAdd', 'qaSave', 'qaDeleteTodo', 'saveCatEdit',   // 과제 수정 창 저장(TASK-ADD-UX D4, 옛 saveCatFromForm)
-  'startImport', 'showImportPreview', 'applyImport', 'clearAll',
+  'clearAll',   // (startImport, showImportPreview, applyImport 는 2026-11-26 XML 가져오기와 함께 없앴다)
   'offSubscribeFromCatalog', 'offUnsubscribeFromCatalog',
   //  (commitDayNoteEdit 는 2026-11-03 취합 미리 보기의 날짜별 설명 고치기와 함께 없앴다. 할 일의 날짜별 설명은 할 일 편집 폼이 고친다.)
   //  (openEntryModal, saveEntryFromForm, deleteCommitRow, setCommitMessage, runGitImport 는 2026-10-26 Git, SVN 기능과 함께 없앴다.)
   //  (setCommitSubject, setEntryTitle, setTodoText 는 일간 보고서 줄 ✎ 와 함께 없앴다(REPORT-EDIT §5). '없어졌다'는 아래 REPORT_EDIT_GONE 이 잠근다.)
-  'legacyPromptImport',   // 이전 기록 「가져오기」 = 바로 교체(2026-10-01) — 읽기 전에 막는다
+  //  (legacyPromptImport 는 2026-11-26 이전 기록 물음과 함께 없앴다)
   'moveCategory',         // 과제 순서 ▲▼(docs/CATEGORY-ORDER.md R7) — 맞바꾸기 전에 막는다
   //  (deleteCategory 도 관문을 지나지만 여기에는 못 싣는다 — 이름 자체가 WRITE_TOKENS 의 'deleteCategory(' 라 머리말에서 걸린다.
   //   그 관문은 tests/default-tasks.test.mjs 가 따로 본다. 화면 쪽은 위 GATED_FUNCTIONS 의 catDelete.)
@@ -48,7 +48,7 @@ const GATED_FUNCTIONS = [
 ];
 const WRITE_TOKENS = ['save()', 'saveFull()', 'dbSave(', 'addEntry(', 'updateEntry(', 'deleteEntry(', 'addTodo(',
   'updateTodo(', 'addCategory(', 'updateCategory(', 'deleteCategory(', 'subscribeDbCat(', 'unsubscribeDbCat(',
-  'pendingImport =', '.push(', '.splice(', 'openModal(', "hostRequest('pickImportXml'"];
+  '.push(', '.splice(', 'openModal('];
 //  배선(bind 등) 단위 관문 — [이름, 시작 앵커, 첫 쓰기 표지]. 앵커와 표지 사이에 guardEdit() 이 있어야 한다.
 const GATED_HANDLERS = [
   ['끌어 옮기기(drop)', "grid.addEventListener('drop', ev => {", 'save();'],
@@ -403,10 +403,6 @@ if (!JSDOM) {
     assert.strictEqual(W.ev('typeof addRoom'), 'undefined', '개인 회의실 추가(addRoom)가 되살아났다');
     await W.ev('clearAll()');
     assert.strictEqual(W.ev('state.entries.length'), 1, '전체 초기화가 막히지 않았다');
-    W.ev('startImport()');
-    assert.strictEqual(W.reqs('pickImportXml').length, 0, '가져오기 파일창이 열렸다');
-    W.call('showImportPreview', 'old.xml', '<taskCalendar/>');
-    assert.ok(W.el('importModal').classList.contains('hidden'), '가져오기 미리보기가 열렸다(이전 버전 물음의 「가져오기」도 이 문을 지난다)');
     assert.strictEqual(W.reqs('saveState').length, 0, '잠긴 상태에서 저장이 나갔다');
     assert.ok(W.toasts().includes(LOCK), '막았는데 이유를 말하지 않는다');
     assert.ok(W.w.document.body.classList.contains('db-locked'), 'body.db-locked 가 없다 — 주 버튼이 흐려지지 않는다');

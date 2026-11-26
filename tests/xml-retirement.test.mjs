@@ -10,7 +10,7 @@
 //   그걸 true 로 바꾸는 순간 이 파일이 잔재를 전수 검사한다.
 //
 //   ★ 2026-09-01 — 스위치를 켰다(이관 완료). 이제 폐기② 가 깨어 있고 폐기① 이 잔다.
-//     그리고 폐기④ 가 **과잉 삭제**를 막는다. 가져오기(fromXML)와 toXML 까지 지우면 안 된다(내보내기 메뉴만 2026-11 에 없앴다).
+//     폐기④ 는 2026-11-26 에 뜻을 뒤집었다. XML 가져오기(fromXML)와 toXML 을 지웠으므로(docs/FEEDBACK-1126.md F4) 되살아나지 않는지 본다.
 //
 //   ★ 반대 방향도 잠근다 — false 인 동안 XML 경로를 부분적으로 걷어내는 것도 막는다.
 //     반쯤 지워진 상태가 가장 위험하다(어느 경로로 도는지 아무도 모른다).
@@ -62,7 +62,7 @@ function xmlRetiredFlag(cs) {
 
 //  XML **저장 경로**의 흔적들. 각 항목은 [정규식, 사람이 읽는 이름, 어느 파일].
 //
-//  ★★ 2026-09-01 — 이 목록에서 toXML()/fromXML() 을 뺐다. 이유를 남긴다:
+//  ★★ 2026-09-01, 이 목록에서 toXML()/fromXML() 을 뺐다(2026-11-26 에 둘 다 지웠고 폐기④ 가 그 부재를 본다). 그때의 이유:
 //    그 둘은 **저장 경로가 아니다.** fromXML 은 XML 가져오기다. 사용자가 파일을 고르고
 //    누르는 조작이고, 지금 실재하는 쓸모가 있다.
 //      · toXML 은 왕복 검증(xmlRoundTrip)과 시험이 쓴다. XML 내보내기 메뉴는 2026-11 에
@@ -166,13 +166,12 @@ test('변이⑰: 스위치를 되돌리면(false) 폐기① 이 사라진 경로
     /XML 경로 일부가 사라졌다/);
 });
 
-test('폐기④: 가져오기와 toXML 은 살아 있다(과잉 삭제 방지)', () => {
-  //  ★ 이 검사가 없으면 다음 사람이 '깨끗하게' 한다며 toXML/fromXML 까지 지운다.
-  //    그러면 옛 data.xml 을 DB 로 들여올 유일한 문(가져오기)이 닫히고, 왕복 검증(xmlRoundTrip)이 죽는다.
+test('폐기④: XML 가져오기와 직렬화는 지웠다(2026-11-26 F4, 되살아나지 않는다)', () => {
+  //  2026-11 에 XML 내보내기를, 2026-11-26 에 XML 가져오기를 지웠다. 앱에 XML 을 읽고 쓰는 함수가 남지 않는다.
   const code = stripComments(app, 'html');
-  assert.ok(/function toXML\(/.test(code), 'toXML() 이 사라졌다. 왕복 검증(xmlRoundTrip)과 시험이 쓴다');
-  assert.ok(/function fromXML\(/.test(code), 'fromXML() 이 사라졌다 — 「XML 가져오기」가 죽는다(= 이관 경로)');
-  assert.ok(/function applyImport\(/.test(code), 'applyImport() 가 사라졌다. 교체(가져오기)가 죽는다');
+  for (const fn of ['toXML', 'fromXML', 'xmlRoundTrip', 'applyImport', 'startImport', 'showImportPreview', 'maybeAskLegacyImport']) {
+    assert.ok(!new RegExp('function ' + fn + '\\(').test(code), fn + '() 가 다시 생겼다(XML 가져오기는 2026-11-26 에 지웠다)');
+  }
 });
 
 test('폐기⑤: 호스트 훑기가 widget/*.cs 를 전부 덮는다(한 파일만 보지 않는다)', () => {

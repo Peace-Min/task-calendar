@@ -49,7 +49,7 @@ const S = {
     const iMemo = f.lastIndexOf('atGrow(mt)'), iRel = f.indexOf('release();'), iPlace = f.indexOf('atAddPlace');
     assert.ok(iHold >= 0 && iHtml > iHold, 'atBlocksRender 가 innerHTML 을 바꾸기 전에 내용 상자를 잠그지 않는다');
     assert.ok(iRel > iMemo && iMemo > iHtml, '잠금 해제가 메모 칸 atGrow 뒤가 아니다');
-    assert.ok(iPlace > iRel, '잠금 해제가 atAddPlace 보다 앞이 아니다(풀린 뒤의 높이로 재야 한다)');
+    assert.ok(iPlace < 0, 'atBlocksRender 가 체크 목록 자리(atAddPlace)를 다시 잡는다(열 때만 정한다, docs/POPUP-PLACEMENT.md)');
     const g = extractFn(s, 'pcRender');
     const iH = g.indexOf(".pc-side .pc-list')].map(holdHeight)"), iF = g.indexOf('.forEach(catFitName)'), iR = g.indexOf('rel.forEach(f => f())');
     assert.ok(iH >= 0 && iF > iH && iR > iF, 'pcRender 가 catFitName 순회 동안 .pc-side 목록 높이를 잠그지 않는다');
@@ -101,7 +101,7 @@ const S = {
   },
 };
 test('스크롤S1: style.height = auto 는 taGrow 안에 한 번뿐이고 부모 잠금 뒤, 해제는 높이 대입 뒤다', () => S.S1(src));
-test('스크롤S2: atBlocksRender 는 innerHTML 전에 잠그고 메모 칸 뒤, atAddPlace 전에 푼다', () => S.S2(src));
+test('스크롤S2: atBlocksRender 는 innerHTML 전에 잠그고 메모 칸 뒤에 풀며, 체크 목록 자리(atAddPlace)는 다시 잡지 않는다', () => S.S2(src));
 test('스크롤S3: pcRenderWeek 는 스크롤 상자를 없을 때만 만들고 표만 갈아 끼운다', () => S.S3(src));
 test('스크롤S4: pcRender 는 껍데기 열쇠가 다를 때만 껍데기를 새로 만든다', () => S.S4(src));
 test('스크롤S5: 관리 목록 셋은 fresh 일 때만 스피너, 열기와 탭 바꾸기는 fresh, 저장 성공은 인자 없음', () => S.S5(src));
@@ -206,7 +206,7 @@ if (!JSDOM) {
     assert.ok(r.firstMins.length > 0 && r.mins.length > 0, '글 칸 높이를 재지 않았다');
     assert.ok(r.firstMins.every((m) => m === '300px') && r.mins.every((m) => m === '300px'), `다시 그리는 동안 #atBlocks 가 잠겨 있지 않다: ${r.mins}`);
     assert.strictEqual(r.after, '', '다시 그린 뒤 잠금이 풀리지 않았다');
-    assert.strictEqual(r.placeMin, '', 'atAddPlace 가 잠금이 풀리기 전에 불렸다');
+    assert.strictEqual(r.placeMin, null, 'atBlocksRender 가 체크 목록 자리(atAddPlace)를 다시 잡았다(열 때만 정한다, docs/POPUP-PLACEMENT.md)');
     assert.deepStrictEqual(r.vals, ['hello world', 'second'], '칸 값이 모델과 다르다');
     assert.strictEqual(r.memo, 'memo text');
     assert.ok(r.replaced && r.sameEl, '다시 그린 뒤 포커스가 같은 칸으로 돌아오지 않았다');

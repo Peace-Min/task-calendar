@@ -1,4 +1,4 @@
-// Layer 2 — 실제 앱을 jsdom에 부팅해 전역 함수(toXML/fromXML/collectReportData/expandOccurrences)를
+// Layer 2, 실제 앱을 jsdom에 부팅해 전역 함수(collectReportData/expandOccurrences 등)를
 // 그대로 호출·검증한다. 이 함수들은 페이지 전역 스코프의 bare global이라 window.eval로 직접 도달 가능.
 // jsdom 미설치 시(폐쇄망 로컬 등)는 skip = **판정 없음**이다 — 러너가 exit 2 로 끝난다(green 아님).
 // CI는 jsdom을 설치해 여기까지 돈다. 릴리스 게이트는 TC_TEST_STRICT=1 로 이 skip을 fail로 승격한다.
@@ -35,7 +35,7 @@ test('디자인 토큰: 참조된 --fs-/--sp-/--r-/--lh- 스케일 토큰은 전
 // 그래서 '토큰 정의처(:root / :root[data-theme] / html.dark) 밖의 hex 색 선언 수'에 상한을 건다.
 // 상한 = 현재 값 → 새 하드코딩은 즉시 실패, 정리하면 상한을 내려 되돌아오지 못하게 못박는 일방향 래칫.
 // (html.dark .foo{} 같은 '테마 스코프 개별 오버라이드'는 정의처가 아니라 사용처이므로 셈에 포함한다.)
-const HEX_DECL_CEILING = 26;   // 30→27: 과제 필터 줄 개편(FILTER-MULTI)으로 .ovf-fade 마스크(#000 둘)와 .fchip:hover(#bcc4d6)가 빠졌다(2026-10-30) · 45→30: Git, SVN 기능 삭제로 .git-card, .git-badge, .commit-* 등 하드코딩 색이 함께 사라졌다(2026-10-26) · 49→45: .s-date 바탕(#f5f7fd)→--dim-bg · mark(#ffe27a)→--mark-bg/--mark-ink 토큰 + html.dark mark 재정의 삭제(2026-09-23 §3.4-A) · 56→51: .git-badge.off / .cell.dim .num 하드코딩(+다크 개별 오버라이드 2종)을 토큰으로 대체 · 51→50: .btn.danger 테두리(#efc7c9)를 --danger-line 토큰으로(2026-09-10 — 다크에서 형광 분홍선이던 자리) · 50→49: .swatch.on 의 흰 인셋 링(#fff)을 var(--panel) 로(2026-09-18 — 다크·contrast 에서 흰 테가 떠 보였다)   // 2026-11-05 26: 패널 할 일 수정 폼(.te-daynote 배경)을 걷음(PC-WATCH-2 §7.1)
+const HEX_DECL_CEILING = 25;   // 26→25: XML 가져오기 창의 .imp-box 바탕(#f9fafc)이 창과 함께 빠졌다(2026-11-26 F4), 30→27: 과제 필터 줄 개편(FILTER-MULTI)으로 .ovf-fade 마스크(#000 둘)와 .fchip:hover(#bcc4d6)가 빠졌다(2026-10-30), 45→30: Git, SVN 기능 삭제로 .git-card, .git-badge, .commit-* 등 하드코딩 색이 함께 사라졌다(2026-10-26), 49→45: .s-date 바탕(#f5f7fd)→--dim-bg, mark(#ffe27a)→--mark-bg/--mark-ink 토큰 + html.dark mark 재정의 삭제(2026-09-23 §3.4-A), 56→51: .git-badge.off / .cell.dim .num 하드코딩(+다크 개별 오버라이드 2종)을 토큰으로 대체, 51→50: .btn.danger 테두리(#efc7c9)를 --danger-line 토큰으로(2026-09-10, 다크에서 형광 분홍선이던 자리), 50→49: .swatch.on 의 흰 인셋 링(#fff)을 var(--panel) 로(2026-09-18, 다크·contrast 에서 흰 테가 떠 보였다)   // 2026-11-05 26: 패널 할 일 수정 폼(.te-daynote 배경)을 걷음(PC-WATCH-2 §7.1)
 test(`디자인 토큰: 토큰 블록 밖 hex 색 선언은 ${HEX_DECL_CEILING}개 이하여야 한다(래칫 — 늘리지 말고 줄일 것)`, () => {
   const src = loadAppSource();
   const s = src.indexOf('<style>'), e = src.indexOf('</style>', s);
@@ -202,13 +202,13 @@ if (!JSDOM) {
     // 부팅 sanity — 전역 함수 도달 가능 + HOST=false
     test('app-context 부팅: HOST=false, 핵심 전역 함수 도달 가능', () => {
       assert.strictEqual(ev('HOST'), false);
-      for (const fn of ['toXML', 'fromXML', 'collectReportData', 'expandOccurrences']) {
+      for (const fn of ['collectReportData', 'expandOccurrences']) {   // XML 직렬화 함수는 2026-11-26 에 지웠다(F4)
         assert.strictEqual(ev('typeof ' + fn), 'function', fn + ' 전역이어야 함');
       }
     });
 
-    // ── toXML/fromXML ROUND-TRIP (데이터 안전 — 최고 가치) ────────────────
-    // ≥2 과제 + 다양한 엔트리(일정/공수/반복+예외/기간/장소/메모) + todos/rooms
+    // ── 공용 시드: ≥2 과제 + 다양한 엔트리(일정/공수/반복+예외/기간/장소/메모) + todos ────────────────
+    //    (예전 toXML/fromXML 왕복 시험의 시드. 그 시험은 XML 가져오기와 함께 2026-11-26 에 지웠다, F4)
     const roundtripState = {
       categories: [
         { id: 'c-1', name: '보고서 작성', color: '#3e5be0', desc: '주간/월간 보고', createdAt: CA },
@@ -240,113 +240,7 @@ if (!JSDOM) {
       rooms: ['101호', '201호', '303호'],
     };
 
-    test('roundtrip: 앱 자체 검증기(xmlRoundTrip) ok=true — 모든 의미 필드 무손실', () => {
-      seed(roundtripState);
-      const r = evJSON('xmlRoundTrip()');
-      assert.strictEqual(r.ok, true, 'fromXML(toXML())가 state와 정규화 동일해야 함');
-      assert.strictEqual(r.categories, 2);
-      assert.strictEqual(r.entries, 4);
-    });
-
-    test('roundtrip: 독립 필드 검증 — 과제/엔트리/반복/기간/공수/장소', () => {
-      seed(roundtripState);
-      const p = evJSON('fromXML(toXML())');
-      // 과제
-      assert.strictEqual(p.categories.length, 2);
-      assert.deepStrictEqual(p.categories.map(c => c.name), ['보고서 작성', '시스템 점검']);
-      assert.strictEqual(p.categories[0].desc, '주간/월간 보고');
-      // Git, SVN 기능 삭제(2026-10-26): 저장소 경로, 작성자 키는 결과에 없다
-      for (const c of p.categories) for (const k of ['gitRepo', 'svnRepo', 'vcs']) assert.ok(!(k in c), `과제에 ${k} 가 남았다`);
-      for (const k of ['gitAuthor', 'svnAuthor', 'gitCommitBody']) assert.ok(!(k in p), `결과에 ${k} 가 남았다`);
-      // 엔트리 수
-      assert.strictEqual(p.entries.length, 4);
-      const byId = Object.fromEntries(p.entries.map(e => [e.id, e]));
-      // e-1: 공수/장소/시간/메모
-      assert.strictEqual(byId['e-1'].hours, 150);
-      assert.strictEqual(byId['e-1'].location, '201호');
-      assert.strictEqual(byId['e-1'].startTime, '10:00');
-      assert.strictEqual(byId['e-1'].endTime, '11:30');
-      assert.strictEqual(byId['e-1'].memo, '명세 작성\n검색 포함');
-      assert.strictEqual(byId['e-1'].createdAt, CA);       // 타임스탬프도 왕복
-      // e-2: 종일 + 공수 + 여러 줄 메모(줄바꿈 보존). 기록에 source, commits 키가 없다
-      assert.strictEqual(byId['e-2'].allDay, true);
-      assert.strictEqual(byId['e-2'].hours, 120);
-      assert.strictEqual(byId['e-2'].memo, '본문 첫 줄\n- 둘째 줄(줄바꿈 보존)');
-      for (const e of p.entries) assert.ok(!('source' in e) && !('commits' in e), `기록 ${e.id} 에 source/commits 가 남았다`);
-      // e-3: 반복 + 예외
-      assert.strictEqual(byId['e-3'].recur.freq, 'weekly');
-      assert.strictEqual(byId['e-3'].recur.count, 5);
-      assert.strictEqual(byId['e-3'].recur.interval, 1);
-      assert.deepStrictEqual(byId['e-3'].recurExcept, ['2026-07-13']);
-      // e-4: 기간 + 미분류
-      assert.strictEqual(byId['e-4'].endDate, '2026-07-24');
-      assert.strictEqual(byId['e-4'].categoryId, null);
-      assert.strictEqual(byId['e-4'].location, '부산');
-      // todos
-      assert.strictEqual(p.todos.length, 2);
-      const t2 = p.todos.find(t => t.id === 't-2');
-      assert.strictEqual(t2.done, true);
-      assert.strictEqual(t2.endDate, '2026-07-11');
-      assert.strictEqual(t2.completedAt, '2026-07-11T09:00:00.000Z');
-      assert.deepStrictEqual(t2.dayNotes, { '2026-07-10': '중간 점검 메모', '2026-07-11': '완료 확인' });
-      const t1 = p.todos.find(t => t.id === 't-1');
-      assert.strictEqual(t1.prio, 'high');
-      assert.strictEqual(t1.note, '세부 노트');
-      // rooms: 2026-10-21 회의실 공용화(docs/SHARED-ROOMS.md). 개인 회의실은 내보내지도 읽지도 않는다
-      assert.ok(!('rooms' in p), 'fromXML 결과에 rooms 가 없어야 한다(공용 목록은 loadCodes 로 온다)');
-      assert.ok(!/<rooms[s>]/.test(ev('toXML()')), 'toXML 이 <rooms> 를 쓴다');
-    });
-
     // ── 하위호환: 미지 속성 무시 + 구버전(선택 속성 부재) 파싱 무손상 ─────────
-    test('backward-compat: 미지 속성(seenVersion/foo) 있어도 throw 없이 파싱·무시', () => {
-      seed(roundtripState);
-      let xml = ev('toXML()');
-      // 루트에 미지 속성 주입 + 첫 category에 미지 속성 주입
-      xml = xml.replace('<taskCalendar ', '<taskCalendar seenVersion="0.3" ');
-      xml = xml.replace('<category ', '<category foo="bar" ');
-      let p;
-      assert.doesNotThrow(() => { p = evJSON('fromXML(' + JSON.stringify(xml) + ')'); }, '미지 속성이 있어도 파싱 성공해야 함');
-      assert.strictEqual(p.categories.length, 2);
-      assert.strictEqual(p.entries.length, 4);
-      // 미지 키는 결과에 존재하지 않음(그냥 무시)
-      assert.ok(!('seenVersion' in p), '결과에 seenVersion 키 없어야 함');
-      assert.ok(!('foo' in p.categories[0]), '결과 category에 foo 키 없어야 함');
-    });
-
-    test('backward-compat: 구버전 XML(hours/location/rooms 부재, 옛 gitAuthor 속성) — 안전 기본값', () => {
-      const oldXml =
-        '<?xml version="1.0" encoding="UTF-8"?>\n' +
-        '<taskCalendar version="1" generator="old" seenVersion="0.3" gitAuthor="old@corp.com">' +
-        '<categories>' +
-        '<category id="c-old" color="#3e5be0" createdAt="2026-01-01T00:00:00.000Z" foo="bar">' +
-        '<name>구버전 과제</name><description>설명</description></category>' +
-        '</categories>' +
-        '<entries>' +
-        '<entry id="e-old" date="2026-07-08" categoryId="c-old" allDay="false" startTime="09:00" endTime="10:00" createdAt="2026-07-08T00:00:00.000Z" updatedAt="2026-07-08T00:00:00.000Z">' +
-        '<title>구버전 일정</title><memo>메모</memo></entry>' +
-        '</entries>' +
-        '</taskCalendar>';
-      let p;
-      assert.doesNotThrow(() => { p = evJSON('fromXML(' + JSON.stringify(oldXml) + ')'); });
-      // 과제: 저장소 경로 키는 없다(Git 기능 삭제), 이름 보존, foo 무시
-      assert.strictEqual(p.categories.length, 1);
-      assert.ok(!('gitRepo' in p.categories[0]) && !('svnRepo' in p.categories[0]) && !('vcs' in p.categories[0]), '저장소 키가 남았다');
-      assert.strictEqual(p.categories[0].name, '구버전 과제');
-      assert.ok(!('foo' in p.categories[0]));
-      // 엔트리: hours 없음 → null, location 없음 → '', 기간/반복 없음
-      assert.strictEqual(p.entries.length, 1);
-      assert.strictEqual(p.entries[0].hours, null);
-      assert.strictEqual(p.entries[0].location, '');
-      assert.ok(!('source' in p.entries[0]), 'source 키가 남았다');
-      assert.strictEqual(p.entries[0].endDate, '');
-      assert.strictEqual(p.entries[0].recur, null);
-      assert.deepStrictEqual(p.entries[0].recurExcept, []);
-      // todos 없음 → [], rooms 는 2026-10-21 부터 읽지 않는다(결과에 키가 없다)
-      assert.deepStrictEqual(p.todos, []);
-      assert.ok(!('rooms' in p), 'rooms 키가 남았다(회의실 공용화)');
-      // 옛 gitAuthor 속성은 읽지 않는다(Git 기능 삭제)
-      assert.ok(!('gitAuthor' in p) && !('svnAuthor' in p), '작성자 키가 남았다');
-    });
 
     test('todo dayNotes: 기간 안 날짜별 설명만 저장 + 기간→단일 전환 시 시작일 dayNote를 note로 복귀(무손실)', () => {
       seed(roundtripState);
@@ -881,16 +775,6 @@ if (!JSDOM) {
     });
 
     // F3 XML 왕복: 구조 22 부터 <prefs>(서식, 글꼴)를 쓰지 않고, 옛 XML 의 <prefs> 는 읽지 않는다(데이터 무손실)
-    test('XML: <prefs> 를 쓰지 않고 옛 <prefs>, <taskHours> 는 읽지 않는다(구조 22)', () => {
-      seed(fmtState('가.', '▶', 5));
-      const xml = ev('toXML()');
-      assert.ok(!/<prefs\b/.test(xml) && !/<taskHours\b/.test(xml), 'XML 에 <prefs> 나 <taskHours> 가 남았다');
-      const old = xml.replace('</taskCalendar>', '<prefs reportMarker="1." reportIndent="5" fontFamily="Gulim" fontSize="12"/><taskHours><day date="2026-07-02"><t cat="ca" h="3"/></day></taskHours></taskCalendar>');
-      assert.notStrictEqual(old, xml, '시험용 옛 XML 을 만들지 못했다');
-      const p = evJSON('fromXML(' + JSON.stringify(old) + ')');
-      assert.deepStrictEqual(Object.keys(p).sort(), ['attendance', 'categories', 'entries', 'todos'], 'fromXML 이 서식, 글꼴, 작성 중 시간을 돌려준다');
-      assert.strictEqual(p.entries.length, 5, '데이터가 사라졌다');
-    });
     // ── 기간 취합 보고서 글꼴과 복사 ──────────
     //  2026-11-10 v6 결정 22(docs/MONTHLY-UX-V2.md): 취합의 과제별 글(미리 보기, [복사], [서식] 글꼴)을 없앴다. 예전 시험(normalizeReportFont, REPORT_FONT_SIZES 배율,
     //  syncReportFontUI, #rptFontRow, tc_rptFont 저장, buildReportHtml, 글꼴과 복사 글 불변식)은 대상이 사라져 아래 '없음' 계약 하나로 바꿨다.
@@ -904,20 +788,6 @@ if (!JSDOM) {
       ev(`rptMStoreRead('cal', '2026-07-01', '2026-07-31', parseNetcusWeekly([{ endwork: '[에이]\\n  - 실적 확인', content: '[에이] : 3', title: '주간', period: '2026-06-29 ~ 2026-07-04', regdate: '' }], state.categories), 1)`);
       assert.ok(ev("(netcusWeeklyMerge.auto.etc.filter(function(e){ return e.key === 'ca'; })[0] || {}).text").includes('실적 확인'), '읽어 둔 글이 월간 실적 글(auto)에 없다');
       ev('clearNetcusWeeklyMerge();');
-    });
-
-    test('<prefs> 없는 XML → entries/todos 무손실(가산적), 서식 키는 없다', () => {
-      seed(roundtripState);   // 4 엔트리 + 2 todos
-      let xml = ev('toXML()');
-      xml = xml.replace(/<prefs\b[^>]*\/>/, '');
-      assert.ok(!/<prefs/.test(xml), 'prefs 요소 제거됨');
-      const p = evJSON('fromXML(' + JSON.stringify(xml) + ')');
-      assert.ok(!('reportMarker' in p) && !('reportIndent' in p), '서식 키가 되살아났다');
-      // 데이터 무손실
-      assert.strictEqual(p.entries.length, 4);
-      const byId = Object.fromEntries(p.entries.map(e => [e.id, e]));
-      assert.strictEqual(byId['e-2'].memo, '본문 첫 줄\n- 둘째 줄(줄바꿈 보존)');
-      assert.strictEqual(p.todos.length, 2);
     });
 
     // 세그 활성 표시는 '지금 출처'만 말한다 — disabled(읽기 잠금)와 AND 하면 켜진 칸이 하나도 없는 화면이 된다.
@@ -1019,41 +889,6 @@ if (!JSDOM) {
       assert.strictEqual(evJSON('entryById(' + JSON.stringify(id) + ').remind'), 0, '명시적 0 → 알림 없음으로 갱신');
       const id2 = ev("addEntry({date:'2026-07-08', title:'미설정', allDay:false, startTime:'15:00'}).id");
       assert.strictEqual(evJSON('entryById(' + JSON.stringify(id2) + ').remind'), null, '미지정 생성 → null(기본)');
-    });
-
-    test('remind XML: 기본(null)은 속성 미기록(기존 파일과 byte 동일), 0/분은 왕복 보존', () => {
-      seed({
-        categories: [],
-        entries: [
-          { id: 'r-def', date: '2026-07-08', title: '기본', categoryId: null, allDay: false, startTime: '10:00', endTime: '', location: '', memo: '', hours: null, remind: null, endDate: '', recur: null, recurExcept: [], createdAt: CA, updatedAt: CA },
-          { id: 'r-off', date: '2026-07-08', title: '없음', categoryId: null, allDay: false, startTime: '11:00', endTime: '', location: '', memo: '', hours: null, remind: 0, endDate: '', recur: null, recurExcept: [], createdAt: CA, updatedAt: CA },
-          { id: 'r-30', date: '2026-07-08', title: '30분', categoryId: null, allDay: false, startTime: '12:00', endTime: '', location: '', memo: '', hours: null, remind: 30, endDate: '', recur: null, recurExcept: [], createdAt: CA, updatedAt: CA },
-        ],
-        todos: [], rooms: [],
-      });
-      const xml = ev('toXML()');
-      assert.ok(!/id="r-def"[^>]*remind=/.test(xml), '기본(null) 엔트리엔 remind 속성 미기록');
-      assert.ok(/id="r-off"[^>]*remind="0"/.test(xml), '0은 remind="0"으로 기록');
-      assert.ok(/id="r-30"[^>]*remind="30"/.test(xml), '30은 remind="30"으로 기록');
-      const p = evJSON('fromXML(toXML())');
-      const byId = Object.fromEntries(p.entries.map(e => [e.id, e]));
-      assert.strictEqual(byId['r-def'].remind, null, '속성 없음 → null(기본)');
-      assert.strictEqual(byId['r-off'].remind, 0, '0 왕복');
-      assert.strictEqual(byId['r-30'].remind, 30, '30 왕복');
-      assert.strictEqual(evJSON('xmlRoundTrip()').ok, true, '앱 자체 검증기도 remind 포함 무손실');
-    });
-
-    test('remind 하위호환: 구버전 XML(remind 속성 부재) → null(기본 사다리) / 손상값도 null', () => {
-      const mk = (attr) =>
-        '<?xml version="1.0" encoding="UTF-8"?>\n' +
-        '<taskCalendar version="1" generator="old" gitAuthor="" svnAuthor="">' +
-        '<categories></categories><entries>' +
-        '<entry id="e-o" date="2026-07-08" allDay="false" startTime="09:00" endTime="" ' + attr +
-        ' createdAt="' + CA + '" updatedAt="' + CA + '"><title>구버전</title><memo></memo></entry>' +
-        '</entries></taskCalendar>';
-      assert.strictEqual(evJSON('fromXML(' + JSON.stringify(mk('')) + ').entries[0].remind'), null, '속성 부재 → null');
-      assert.strictEqual(evJSON('fromXML(' + JSON.stringify(mk('remind="abc"')) + ').entries[0].remind'), null, '손상값 → null(기본)');
-      assert.strictEqual(evJSON('fromXML(' + JSON.stringify(mk('remind="-5"')) + ').entries[0].remind'), null, '음수 → null(기본)');
     });
 
     // ── 미리알림 UI 매핑(remindToUi / uiToRemind — 순수 함수, 새 세그 UI의 단일 소스) ──────
@@ -1236,35 +1071,6 @@ if (!JSDOM) {
       '');
     const clearLegacy = () => ev("localStorage.removeItem('tc_taskHours'); localStorage.removeItem('tc_attendance');");
 
-    test('attendance: XML 왕복, 값 무손실(작성 중 시간 <taskHours> 는 구조 22 에서 없앴다)', () => {
-      seed(THS({
-        attendance: { '2026-07-13': { status: '2', overtime: 3 }, '2026-07-14': { status: '1', overtime: 0 } },
-      }));
-      const xml = ev('toXML()');
-      assert.ok(!/<taskHours/.test(xml), '<taskHours> 가 남았다');
-      assert.ok(/<attendance>/.test(xml), '<attendance> 컬렉션 기록');
-
-      const p = evJSON('fromXML(toXML())');
-      assert.ok(!('taskHours' in p), 'fromXML 이 taskHours 를 돌려준다');
-      assert.deepStrictEqual(p.attendance, { '2026-07-13': { status: '2', overtime: 3 }, '2026-07-14': { status: '1', overtime: 0 } });
-
-      assert.strictEqual(evJSON('xmlRoundTrip()').ok, true, '앱 자체 검증기도 근태 포함 무손실');
-    });
-
-    test('attendance: 비어 있으면 요소 자체 미기록(기존 파일 byte 동일)', () => {
-      seed(THS({}));
-      const xml = ev('toXML()');
-      assert.ok(!/<attendance/.test(xml), '빈 attendance는 요소 미생성');
-      //  마커(lsMigrated)를 보던 세 줄은 2026-09-01 에 걷어냈다 — 자동이관과 함께 사라진 값이다.
-      assert.ok(!/lsMigrated/.test(xml), '없앤 마커가 되살아났다');
-      // 구버전 XML(요소 부재) → 빈 맵
-      const oldXml = '<?xml version="1.0" encoding="UTF-8"?>\n<taskCalendar version="1" gitAuthor="" svnAuthor=""><categories></categories><entries></entries></taskCalendar>';
-      const p = evJSON('fromXML(' + JSON.stringify(oldXml) + ')');
-      assert.deepStrictEqual(p.attendance, {}, '요소 부재 → {}');
-      //  ★ 옛 XML 에 lsMigrated 속성이 남아 있어도 **읽지 않는다** — 키 자체가 생기면 안 된다.
-      assert.ok(!('lsMigrated' in p), '없앤 마커 키가 되살아났다');
-    });
-
 
 
     // ★ 미기록=null 계약 — 미기록을 '1'(정근)로 흡수하면 netcus에 직접 적어 둔 휴가·병가가 전송으로 덮인다.
@@ -1306,62 +1112,21 @@ if (!JSDOM) {
     //  ── 자동이관은 폐기됐다(2026-09-01) ────────────────────────────────────
     //  여기 네 건이 migrateLocalStores() 를 시험하고 있었다. 그 함수는 부팅 경로에서
     //  localStorage 를 훑어 state 에 병합하고 save() 까지 하는 **자동 1회 이관**이었고,
-    //  스스로 TODO(제거예정) 을 달고도 계속 살아 있었다. 지금은 명시적 「XML 가져오기」가
-    //  그 일을 한다(사용자가 파일을 고르고 교체를 누른다).
+    //  스스로 TODO(제거예정) 을 달고도 계속 살아 있었다. 그 뒤 명시적 XML 가져오기가
+    //  그 일을 했고(사용자가 파일을 고르고 교체를 누른다), 그것도 2026-11-26 에 지웠다(F4).
     //
     //  그래서 시험할 것이 **반대로** 바뀐다: '잘 이관되는가' 가 아니라 '되살아나지 않는가'.
-    //  2026-10-07 병합 제거(docs/XML-MERGE-REMOVAL.md): 가져오기 병합과 그 병합기도 없앴다.
-    //  예전 '가져오기 병합: 기존 값은 절대 덮지 않는다' 시험 자리에, 병합이 없고 교체가 파일 내용 그대로임을 잠근다.
+    //  (2026-10-07 병합 제거 뒤 '가져오기 = 교체 하나' 시험이 여기 있었다. XML 가져오기와 함께 2026-11-26 에 지웠다.)
 
     test('자동이관 폐기: 부팅이 구 localStorage 를 훑지 않는다', () => {
       const app = loadAppSource();
       assert.ok(!/function\s+migrateLocalStores\s*\(/.test(app),
-        'migrateLocalStores 가 되살아났다 — 부팅이 다시 대량 쓰기를 하게 된다(사용자가 아무것도 선택하지 않은 순간에, 조용히). 이관이 필요하면 「XML 가져오기」로 한다');
+        'migrateLocalStores 가 되살아났다, 부팅이 다시 대량 쓰기를 하게 된다(사용자가 아무것도 선택하지 않은 순간에, 조용히). XML 가져오기도 2026-11-26 에 지웠다');
       //  구 키를 **읽는** 코드가 남아 있으면 안 된다. (지우지도 않는다 — 수동 복구용으로 남긴다)
       const reads = (app.match(/localStorage\.getItem\('tc_(?:taskHours|attendance)'\)/g) || []);
       assert.deepStrictEqual(reads, [],
         `구 저장소를 읽는 코드가 ${reads.length}곳 남아 있다 — 좀비 데이터가 다시 들어올 문이다`);
     });
-
-    //  가져오기 = 교체 하나. h = { ev, evJSON, seed } (원본 앱과 변이 앱이 같은 검사를 쓴다. 아래 변이⑦)
-    //  현재 쪽(과제 ca·cb, 시간 ca:8, 근태 '6')과 파일 쪽(과제 cz, 다른 시간·근태)이 겹치게 둔다.
-    //  병합이면 현재 값이 살아남고, 교체면 state 가 파일 내용과 같다.
-    const IMPORT_FILE = {
-      categories: [{ id: 'cz', name: '파일과제', color: '#3e5be0', desc: '', createdAt: CA }],
-      entries: [{ id: 'ez', date: '2026-07-14', categoryId: 'cz', title: '파일 기록', allDay: true }],
-      todos: [], rooms: [],
-      attendance: { '2026-07-14': { status: '2', overtime: 5 } },
-    };
-    const importReplacesAll = (h) => {
-      h.seed(THS({ entries: [{ id: 'ea', date: '2026-07-13', categoryId: 'ca', title: '내 기록', allDay: true }],
-                   attendance: { '2026-07-13': { status: '6', overtime: 0 } } }));
-      h.ev('pendingImport = ' + JSON.stringify(IMPORT_FILE) + ';');
-      h.ev('applyImport()');
-      //  파일 내용 + 기본 과제 휴가, 기타(파일에 없으면 가져오기가 만든다 · DEFAULT-TASKS §4.7)
-      assert.deepStrictEqual(h.evJSON("state.categories.map(function(c){return c.id === 'cz' ? 'cz' : c.name;})"), ['cz', '휴가', '기타'],
-        '교체 뒤 과제가 파일 내용과 다르다(기존 과제가 남았다 = 병합)');
-      assert.deepStrictEqual(h.evJSON('state.entries.map(function(e){return e.id;})'), ['ez'],
-        '교체 뒤 기록이 파일 내용과 다르다(기존 기록이 남았다 = 병합)');
-      assert.ok(!('taskHours' in h.evJSON('state')), '교체 뒤 state 에 작성 중 시간이 생겼다(구조 22 에서 없앴다)');
-      assert.deepStrictEqual(h.evJSON('state.attendance'), IMPORT_FILE.attendance,
-        '교체 뒤 근태가 파일 내용과 다르다(기존 근태가 남았다 = 병합)');
-      assert.strictEqual(h.ev('pendingImport'), null, '교체 뒤 pendingImport 가 비워지지 않았다');
-    };
-
-    test('가져오기 = 교체 하나(2026-10-07 병합 제거): 병합 버튼, 병합기가 없고 미리보기 버튼은 [취소] [교체] 뿐', () => {
-      assert.strictEqual(ev("document.getElementById('btnImpMerge')"), null, '미리보기에 병합 버튼(#btnImpMerge)이 되살아났다');
-      assert.strictEqual(ev('typeof mergeLegacyStores'), 'undefined', '병합기(mergeLegacyStores)가 되살아났다');
-      assert.deepStrictEqual(
-        evJSON("[].map.call(document.querySelectorAll('#importModal .modal-foot button'), function(b){ return b.textContent.trim(); })"),
-        ['취소', '교체'], '미리보기 버튼이 [취소] [교체] 둘이 아니다');
-      assert.ok(!String(ev("document.getElementById('importModal').textContent")).includes('병합'), '미리보기 창이 아직 병합을 말한다');
-      assert.strictEqual(ev('applyImport.length'), 1, 'applyImport 가 opt 하나가 아닌 인자를 받는다(모드 인자가 되살아났다)');
-    });
-
-    test('가져오기 = 교체 하나: 기존 과제, 기록, 근태는 남지 않고 state 가 파일 내용과 같다', () => {
-      importReplacesAll({ ev, evJSON, seed });
-    });
-
 
     // ── Excel 추출 버튼(P4) — 실제 렌더 경로에서의 상태 배선 ───────────
     // 순수 함수 단위는 xlsx-export.test.mjs에서 본다. 여기서는 'renderOfficialList가 실제로 버튼을 갱신하는지'
@@ -1465,49 +1230,6 @@ if (!JSDOM) {
       assert.strictEqual(c.name, '통상u1');
       assert.strictEqual(c.color, '#3e5be0');
       assert.strictEqual(c.source, 'db');
-    });
-
-    test('편입분 메타: XML 왕복에서 source/name/color/dbGone만 보존된다', () => {
-      seed(THS({ categories: [] }));
-      applyRows([DBROW('u1')]);
-      ev("subscribeDbCat(dbCatalogById('db-u1')); state.categories[state.categories.length-1].dbGone = true;");
-      const xml = ev('toXML()');
-      for (const k of DROPPED) assert.ok(!new RegExp(k + '=').test(xml), `XML에 ${k} 속성이 기록됐다`);
-      const p = evJSON('fromXML(toXML())');
-      const c = p.categories.find(x => x.id === 'db-u1');
-      assert.strictEqual(c.source, 'db');
-      assert.strictEqual(c.name, '통상u1');
-      assert.strictEqual(c.color, '#3e5be0');
-      assert.strictEqual(c.dbGone, true);
-      for (const k of DROPPED) assert.ok(!(k in c), `파싱 결과에 ${k}가 복원됐다`);
-    });
-
-    test('편입분 메타 하위호환: 8개 속성이 든 옛 XML도 에러 없이 파싱되고 name/color/source 복원', () => {
-      const oldXml = '<?xml version="1.0" encoding="UTF-8"?><taskCalendar version="1"><categories>' +
-        '<category id="db-old" color="#c2770a" createdAt="2026-01-01T00:00:00.000Z" source="db" dbGone="1"' +
-        ' customer="데마시아청" section="일반계약" status="진행중" startDate="2026-01-01" endDate="2026-12-31"' +
-        ' projectName="옛 사업명" contractName="옛 계약명" commonName="옛 통상명칭">' +
-        '<name>옛 이름</name><description></description></category>' +
-        '</categories><entries></entries><todos></todos></taskCalendar>';
-      let p;
-      assert.doesNotThrow(() => { p = evJSON('fromXML(' + JSON.stringify(oldXml) + ')'); }, '옛 속성이 있으면 파싱이 깨진다');
-      const c = p.categories.find(x => x.id === 'db-old');
-      assert.strictEqual(c.source, 'db');
-      assert.strictEqual(c.name, '옛 이름');
-      assert.strictEqual(c.color, '#c2770a');
-      assert.strictEqual(c.dbGone, true);
-      // 읽지 않으므로 객체에 실리지 않는다 → 다음 저장 때 자연 소멸(마이그레이션 코드 불필요)
-      for (const k of DROPPED) assert.ok(!(k in c), `옛 속성 ${k}가 다시 실렸다`);
-    });
-
-    test('편입분 메타: 개인 과제 XML은 그대로(공식 전용 속성이 하나도 안 붙는다)', () => {
-      seed(THS());   // 개인 과제 2개(ca, cb)만
-      const xml = ev('toXML()');
-      for (const attr of ['source=', 'dbGone=', ...DROPPED.map(k => k + '=')])
-        assert.ok(!xml.includes(attr), `개인 과제 XML에 ${attr}가 붙었다(회귀)`);
-      const p = evJSON('fromXML(toXML())');
-      const ca = p.categories.find(x => x.id === 'ca');
-      assert.ok(!('source' in ca) && !('dbGone' in ca), '개인 과제에 출처 키가 생겼다');
     });
 
     // ── 오프라인 UX — '못 읽음'과 '없음'을 섞지 않는다 ──────────────────
@@ -1790,9 +1512,6 @@ if (!JSDOM) {
       ev("subscribeDbCat(dbCatalogById('db-u1'))");
       const cat = evJSON("state.categories.find(function(c){return c.id==='db-u1';})");
       assert.ok(!('note' in cat), '편입분에 note가 새어 든다(전시 유출 위험)');
-      // XML 왕복에도 note 없음
-      const xml = ev('toXML()');
-      assert.ok(!/비밀 내부메모/.test(xml), 'XML에 note가 기록된다(전시/영속 유출)');
       // 렌더된 캘린더/피커 어디에도 note 문자열 없음
       ev('renderAll();');
       assert.ok(!/비밀 내부메모/.test(ev('document.body.textContent')), '화면에 note가 노출된다');
@@ -1873,11 +1592,6 @@ if (!JSDOM) {
       assert.strictEqual(c.desc, '내 PC 메모', '메모가 저장되지 않는다');
       assert.ok(!('gitRepo' in c) && !('svnRepo' in c), '저장소 경로 키가 생겼다(Git 기능 삭제)');
       assert.strictEqual(c.source, 'db', '출처가 유실됐다');
-      // XML 영속(공통 경로)에도 로컬 필드가 실린다
-      const p = evJSON('fromXML(toXML())');
-      const back = p.categories.find(x => x.id === 'db-u1');
-      assert.strictEqual(back.desc, '내 PC 메모');
-      assert.strictEqual(back.name, '통상u1');
     });
 
     test('소유권 분리: DB 재조회(syncSubscribedDbMeta)가 로컬 필드를 덮어쓰지 않는다', () => {
@@ -1967,9 +1681,6 @@ if (!JSDOM) {
       assert.strictEqual(ev("palValue(document.getElementById('cePalette'))"), '#0f0f0f', '색 직접선택 입력이 무시된다');
       ev("document.getElementById('ceSave').click();");
       assert.strictEqual(ev("state.categories.find(function(c){return c.id==='db-u1';}).color"), '#0f0f0f', '고른 색이 저장되지 않는다');
-      // 저장된 색은 XML 왕복에도 남는다(재부팅 후에도 유지)
-      const back = evJSON('fromXML(toXML())').categories.find(x => x.id === 'db-u1');
-      assert.strictEqual(back.color, '#0f0f0f', '사용자 색이 XML에 영속되지 않는다');
     });
 
     test('소유권 분리: 공식 과제 삭제(del)는 여전히 차단된다(빼기=unsub만)', async () => {
@@ -2160,85 +1871,10 @@ if (!JSDOM) {
       }
     }
 
-    const MEMO_E1 = '명세 작성\n검색 포함';   // roundtripState 의 e-1 메모(왕복 대상)
-    const memoOf = (ej, id) => ej('fromXML(toXML()).entries.filter(function(e){return e.id===' + JSON.stringify(id) + ';})[0].memo');
     const occStartsIn = (ej, entry, from, to) =>
       ej('expandOccurrences(' + JSON.stringify(entry) + ',' + JSON.stringify(from) + ',' + JSON.stringify(to) + ').map(function(o){return o._occStart;})');
 
-    // ── 변이① toXML 이 memo 를 안 쓴다 → 내보내기에서 메모가 통째로 사라진다 ──
-    test('변이①: toXML 이 memo 를 버리면 roundtrip 계약이 깨진다(안 깨지면 계약이 memo 를 안 보는 것)', () => {
-      seed(roundtripState);
-      assert.ok(ev('toXML()').includes('명세 작성'), '사전조건: 정상 앱은 메모를 XML 로 내보낸다');
-      assert.strictEqual(memoOf(evJSON, 'e-1'), MEMO_E1, '사전조건: 정상 앱은 메모를 왕복시킨다');
-
-      withMutatedApp(
-        "const m = doc.createElement('memo');  m.textContent = e.memo || '';",
-        "const m = doc.createElement('memo');  m.textContent = '';",
-        (m) => {
-          m.seed(roundtripState);
-          assert.ok(!m.ev('toXML()').includes('명세 작성'),
-            '변이했는데도 메모가 XML 에 남아 있다 — 변이가 실제 직렬화 경로에 닿지 않았다(앵커 재검토)');
-          assert.notStrictEqual(memoOf(m.evJSON, 'e-1'), MEMO_E1,
-            '변이했는데도 메모가 왕복한다 — roundtrip 계약이 memo 를 안 본다');
-          assert.strictEqual(m.evJSON('xmlRoundTrip().ok'), false,
-            '앱 자체 검증기(xmlRoundTrip)가 메모 소실을 ok=true 로 통과시킨다');
-        });
-    });
-
-    // ── 변이② fromXML 이 memo 를 안 읽는다 → 가져오기에서 메모가 사라진다(①의 반대 방향) ──
-    // ①과 같은 관측값을 쓰지만 겨냥하는 코드가 다르다. 쓰기·읽기 중 한쪽만 지키면
-    // 다른 쪽이 조용히 썩어도 왕복 계약이 못 잡는다 — 그래서 두 방향을 따로 못박는다.
-    test('변이②: fromXML 이 memo 를 안 읽으면 roundtrip 계약이 깨진다(쓰기는 멀쩡한데 읽기가 버리는 경우)', () => {
-      seed(roundtripState);
-      assert.strictEqual(memoOf(evJSON, 'e-1'), MEMO_E1, '사전조건: 정상 앱은 메모를 왕복시킨다');
-
-      withMutatedApp(
-        "memo: txt(e,'memo'),",
-        "memo: '',",
-        (m) => {
-          m.seed(roundtripState);
-          assert.ok(m.ev('toXML()').includes('명세 작성'),
-            '이 변이는 읽기 쪽만 건드린다 — 내보내기 XML 에는 메모가 그대로 있어야 한다');
-          assert.notStrictEqual(memoOf(m.evJSON, 'e-1'), MEMO_E1,
-            '읽기가 메모를 버리는데도 왕복 결과가 같다 — 계약이 fromXML 의 memo 를 안 본다');
-          assert.strictEqual(m.evJSON('xmlRoundTrip().ok'), false,
-            'xmlRoundTrip 이 가져오기 쪽 메모 소실을 ok=true 로 통과시킨다');
-        });
-    });
-
-    // ── 변이③ toXML 이 remind 를 안 쓴다 → 일정별 알림 시점이 저장 안 돼 재시작하면 기본으로 리셋 ──
-    const remindXmlState = {
-      categories: [],
-      entries: [
-        { id: 'r-30', date: '2026-07-08', title: '30분', categoryId: null, allDay: false, startTime: '12:00', endTime: '', location: '', memo: '',
-          hours: null, remind: 30, endDate: '', recur: null, recurExcept: [], createdAt: CA, updatedAt: CA },
-        { id: 'r-off', date: '2026-07-08', title: '없음', categoryId: null, allDay: false, startTime: '11:00', endTime: '', location: '', memo: '',
-          hours: null, remind: 0, endDate: '', recur: null, recurExcept: [], createdAt: CA, updatedAt: CA },
-      ],
-      todos: [], rooms: [],
-    };
-    const remindOf = (ej, id) => ej('fromXML(toXML()).entries.filter(function(e){return e.id===' + JSON.stringify(id) + ';})[0].remind');
-
-    test('변이③: toXML 이 remind 를 안 쓰면 remind XML 계약이 깨진다(알림 설정이 저장에서 증발)', () => {
-      seed(remindXmlState);
-      assert.ok(/id="r-30"[^>]*remind="30"/.test(ev('toXML()')), '사전조건: 정상 앱은 remind="30" 을 기록한다');
-      assert.strictEqual(remindOf(evJSON, 'r-30'), 30, '사전조건: 정상 앱은 30분 설정을 왕복시킨다');
-      assert.strictEqual(remindOf(evJSON, 'r-off'), 0, '사전조건: 정상 앱은 0(알림 없음)을 왕복시킨다');
-
-      withMutatedApp(
-        "if(e.remind != null) el.setAttribute('remind', String(e.remind));",
-        "if(false) el.setAttribute('remind', String(e.remind));",
-        (m) => {
-          m.seed(remindXmlState);
-          const xml = m.ev('toXML()');
-          assert.ok(!/id="r-30"[^>]*remind="30"/.test(xml), '변이했는데도 remind 속성이 기록된다(앵커 재검토)');
-          assert.notStrictEqual(remindOf(m.evJSON, 'r-30'), 30,
-            '변이했는데도 30분 설정이 왕복한다 — remind XML 계약이 쓰기 경로를 안 본다');
-          assert.notStrictEqual(remindOf(m.evJSON, 'r-off'), 0,
-            "변이했는데도 '알림 없음'(0)이 왕복한다 — 꺼 둔 알림이 되살아나는 결함을 못 잡는다");
-          assert.strictEqual(m.evJSON('xmlRoundTrip().ok'), false, 'xmlRoundTrip 이 remind 소실을 통과시킨다');
-        });
-    });
+    // ── 변이①~③(toXML, fromXML 의 memo, remind 왕복)은 XML 직렬화와 함께 2026-11-26 에 지웠다(F4) ──
 
     // ── 변이④ expandOccurrences 가 예외일(recurExcept)을 무시 → 지운 반복 날짜가 되살아난다 ──
     const EXC_ENTRY = { id: 'x', date: '2026-07-06', endDate: '', recur: { freq: 'weekly', interval: 1, until: '', count: 3 }, recurExcept: ['2026-07-13'] };
@@ -2350,23 +1986,6 @@ if (!JSDOM) {
         });
     });
 
-    // ── 변이⑦ 가져오기에 병합을 되살리면(기존 과제를 남기고 파일 것만 더하면) 교체 계약이 깨진다(2026-10-07 병합 제거) ──
-    test('변이⑦: applyImport 가 기존 과제를 남기는 병합으로 돌아가면 「가져오기 = 교체 하나」 시험이 실패한다', () => {
-      importReplacesAll({ ev, evJSON, seed });   // 사전조건: 정상 앱은 파일 내용 그대로 교체한다
-      withMutatedApp(
-        '    categories: pendingImport.categories.filter(c => !cseen.has(c.id) && cseen.add(c.id)),',
-        '    categories: state.categories.concat(pendingImport.categories).filter(c => !cseen.has(c.id) && cseen.add(c.id)),',
-        (m) => {
-          assert.throws(() => importReplacesAll(m), /교체 뒤 과제가 파일 내용과 다르다/,
-            '변이(병합)했는데도 교체 계약이 통과한다. 계약이 기존 과제가 남는지 보지 않는다');
-        });
-      withMutatedApp(
-        '    attendance: pendingImport.attendance || {},   // 교체 = 가져온 파일이 통째로 원본',
-        '    attendance: Object.assign({}, pendingImport.attendance, state.attendance),',
-        (m) => {
-          assert.throws(() => importReplacesAll(m), /교체 뒤 근태가 파일 내용과 다르다/,
-            '변이(근태 병합)했는데도 교체 계약이 통과한다. 계약이 기존 근태가 남는지 보지 않는다');
-        });
-    });
+    // ── 변이⑦(가져오기 병합 되살리기)은 XML 가져오기와 함께 2026-11-26 에 지웠다 ──
   }
 }

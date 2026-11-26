@@ -333,7 +333,7 @@ if (!JSDOM) {
     } finally { X.close(); }
   });
   test('변이 U3: 고른 뒤 메뉴를 닫으면(열어 둔 채 이어서 고르기 빼기) 일간 시험이 잡는다', () => {
-    const bad = mutate(app, '  atAddRender();' + NL + '  atAddPlace();' + NL + '  atOnEdit();' + NL + '}', '  atAddOpen(false);' + NL + '  atOnEdit();' + NL + '}');
+    const bad = mutate(app, '  atAddRender();   // 자리는 그대로(열 때 정했다)' + NL + '  atOnEdit();' + NL + '}', '  atAddOpen(false);' + NL + '  atOnEdit();' + NL + '}');
     const X = bootX(bad);
     try {
       openDay(X);

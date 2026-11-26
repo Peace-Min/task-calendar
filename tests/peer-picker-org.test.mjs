@@ -34,7 +34,7 @@ const body = (src, fn) => stripJsComments(extractFunction(src, fn));
 // ══════════════════════════════════════════════════════════════════════
 const ORG_FNS = ['pkOrgIndex', 'pkOrgPath', 'pkDirRow', 'pkFailNote', 'pkView', 'pkAvailW', 'pkWantWide', 'pkSyncTabs', 'pkMineSection',
   'pkTreeEl', 'pkUnitListEl', 'pkRenderOrg', 'pkFocusTarget', 'pkSetTab', 'pkSelectUnit', 'pkToggleOpen', 'pkOrgInit', 'pkTreeKey',
-  'pkRender', 'pkLoad', 'pkEnsure', 'pkPlace', 'pkOpen', 'pkOnClick', 'pkOnKey', 'pkModel'];
+  'pkRender', 'pkLoad', 'pkEnsure', 'pkPlace', 'pkSize', 'pkOpen', 'pkOnClick', 'pkOnKey', 'pkModel'];
 
 test('(정적) G10·K12: 탭·조직도 함수는 hpost·save·HTML 주입 API 를 쓰지 않는다 · 호스트 명령은 pkLoad 의 membersGet 하나', () => {
   const sent = [];

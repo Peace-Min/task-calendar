@@ -19,8 +19,8 @@
  *  순서를 포기해야 하는 구간은 ORDER_EXEMPT 에 적는다 — **지금은 비어 있다.**
  *  거기에 무엇이든 들어가면 요약의 「순서 비교 면제」에 반드시 찍힌다.
  *
- *  기준(expected)은 앱의 `fromXML()` 이다 — 문서가 아니라 **코드가 정본**이다
- *  (task-calendar-prototype.html:4697). 실제로 그 함수를 실행해서 받는다:
+ *  기준(expected)은 앱의 `fromXML()` 이다, 문서가 아니라 **코드가 정본**이다. 앱에서는 2026-11-26 에 지웠으므로
+ *  지운 직전 본문(tests/fixtures/legacy-fromxml.js)을 페이지에 정의해 실행해서 받는다:
  *    ① 위젯이 CDP(TC_DEBUG_PORT=9222)로 떠 있으면 그 안에서 실행
  *    ② 없으면 jsdom 으로 같은 prototype.html 을 부팅해 실행(같은 코드·같은 정본)
  *    ③ 둘 다 안 되면 exit 2 — **조용히 건너뛰지 않는다.**
@@ -664,12 +664,16 @@ class Cdp {
   close() { try { this.#ws && this.#ws.close(); } catch (_) { } }
 }
 
-/** fromXML 오라클 — { kind, run(xmlText) -> object, close() } */
+/** fromXML 오라클, { kind, run(xmlText) -> object, close() }
+ *  ★ 앱의 fromXML 은 XML 가져오기와 함께 2026-11-26 에 지웠다(F4). 페이지에 없으면 지운 직전 본문을 얼려 둔
+ *    tests/fixtures/legacy-fromxml.js 를 페이지 전역에서 정의해 돌린다(그 함수가 쓰는 uid, normRecur 등은 앱에 그대로 있다). */
+const FROZEN_FROMXML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'legacy-fromxml.js'), 'utf8');
 async function openOracle() {
   const errs = [];
   if (OPT.oracle === 'auto' || OPT.oracle === 'cdp') {
     try {
       const cdp = await Cdp.attach(OPT.cdpPort);
+      if (await cdp.evaluate('typeof fromXML') !== 'function') await cdp.evaluate(FROZEN_FROMXML + '\n;window.fromXML = fromXML; 0');
       const probe = await cdp.evaluate('typeof fromXML');
       if (probe !== 'function') throw new Error(`페이지에 fromXML 이 없다(typeof=${probe})`);
       log(`기준 오라클 = CDP 위젯 (포트 ${OPT.cdpPort} · ${cdp.target && cdp.target.url})`);
@@ -695,7 +699,8 @@ async function openOracle() {
         },
       });
       const w = dom.window;
-      if (typeof w.fromXML !== 'function') throw new Error('부팅은 됐지만 fromXML 이 전역에 없다');
+      if (typeof w.fromXML !== 'function') w.eval(FROZEN_FROMXML + '\n;window.fromXML = fromXML;');
+      if (typeof w.fromXML !== 'function') throw new Error('부팅은 됐지만 fromXML 이 전역에 없다(얼려 둔 본문도 정의되지 않았다)');
       log('기준 오라클 = jsdom (같은 task-calendar-prototype.html 을 부팅해 같은 fromXML 을 실행한다)');
       if (OPT.oracle === 'auto') note('CDP 위젯이 없어 jsdom 으로 대체했다(같은 코드·같은 정본). 위젯 경로를 강제하려면 --oracle=cdp');
       return {

@@ -39,7 +39,8 @@ function mutate(text, find, repl) {
 test('정적①: 상단 탐색바 안에 #calViewSeg 분할 버튼(#btnCalViewMonth, #btnCalViewWeek)이 존재한다', () => {
   const navIdx = app.indexOf('<div class="nav">');
   assert.ok(navIdx > 0, '.nav 영역을 찾지 못했다');
-  const navEnd = app.indexOf('</div>', navIdx);
+  //  2026-11-26: 날짜 줄 안에 근태 보기 단추(#atKindTop, div)가 [월간 | 주간] 앞에 생겼다. 날짜 줄의 끝(필터 묶음)까지 본다
+  const navEnd = app.indexOf('id="filterbar"', navIdx);
   const navHtml = app.slice(navIdx, navEnd);
 
   assert.ok(navHtml.includes('id="calViewSeg"'), '#calViewSeg 가 .nav 안에 없다');

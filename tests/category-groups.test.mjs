@@ -300,17 +300,7 @@ if (!JSDOM) {
         assert.strictEqual(W.ev("entryById('e-a').categoryId"), 'db-4', '연결이 일정을 옮기지 않았다(시험 전제)');
       });
     },
-    //  ⑥ 가져오기(XML 교체)도 묶음 순서로 정리한다
-    async importNormalized(source) {
-      await withBoot(source, async (W) => {
-        const FILE = { categories: [CAT('f-e', '기타'), CAT('f-p', '파일 과제'), CAT('f-v', '휴가'), CAT('db-o', '공식', { source: 'db' })], entries: [], todos: [], rooms: [] };
-        W.ev('pendingImport = ' + JSON.stringify(FILE) + '; applyImport({ quiet: true });'); await settle();
-        assert.deepStrictEqual(W.ids(), ['db-o', 'f-p', 'f-v', 'f-e'], '가져오기 뒤 묶음 순서가 아니다: ' + JSON.stringify(W.ids()));
-        const sent = W.log.filter((x) => x.req === 'replaceAllState');
-        assert.strictEqual(sent.length, 1, '가져오기가 전량 교체 한 번이 아니다(시험 전제)');
-        assert.deepStrictEqual(JSON.parse(JSON.stringify(sent[0].params.state.categories.map((c) => c.id))), ['db-o', 'f-p', 'f-v', 'f-e'], '가져오기로 보낸 순서가 묶음 순서가 아니다');
-      });
-    },
+    //  (없앤 것) 가져오기(XML 교체)의 묶음 순서 정리 시험. XML 가져오기를 2026-11-26 에 지웠다(F4).
   };
 
   test('행동①: 부팅 정리. 섞인 순서를 묶음 순서로, 부팅 뒤 한 번 저장, 다시 받으면 저장 없음, 정리는 멱등, 묶음 안 순서 유지', () => checks.bootIdempotent(src));
@@ -319,7 +309,6 @@ if (!JSDOM) {
   test('행동④: 묶음 머리 줄 · 휴가와 기타는 ⠿ 와 ⋯ 없이 누르면 수정 창 · 순서 단추와 catReorder 는 묶음 끝에서 멈춘다', () => checks.windowRules(src));
   test('행동⑤: 합치기, 옮기기, 공식 과제로 연결에서 휴가와 기타는 출발도 대상도 아니다(목록과 함수)', () => checks.mergeBlocked(src));
   test('행동⑥: 새 일반 과제는 일반 묶음 끝, 공식 과제 추가와 연결은 공식 묶음 끝', () => checks.newAtGroupEnd(src));
-  test('행동⑦: XML 가져오기도 묶음 순서로 정리해 보낸다', () => checks.importNormalized(src));
   test('행동⑧: 기본 선택 상자(#qaCat, #sCatSelect)의 묶음 머리 · 빈 묶음 없음 · 자리표시 맨 위, 보존 옵션 맨 아래(묶음 밖)', () => checks.pickerGroups(src));
 
   test('변이①: 보장 함수에서 정리를 빼면 행동① 이 실패한다', async () => {

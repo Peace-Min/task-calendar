@@ -325,10 +325,11 @@ async function main() {
   const L1 = (await sinceM(m1)).filter((x) => x.req === 'reportDailyList');
   ok('A1 reportDailyList 를 이번 달 범위로 실제로 읽었다(성공 회신)', loaded1 && L1.some((x) => x.from === R1.from && x.to === R1.to && x.ok === true), JSON.stringify(L1));
   const st1 = await M.J(`({ err: ATT.err, from: ATT.from, to: ATT.to, rows: ATT.rows.size, cells: document.querySelectorAll('#atGrid .at-day').length,
-    has: document.querySelectorAll('#atGrid .at-day[data-has]').length, range: (document.querySelector('#atMonth .at-range') || {}).textContent,
+    has: document.querySelectorAll('#atGrid .at-day[data-has]').length, range: document.getElementById('btnTitle').textContent, navShown: !!document.getElementById('btnPrev').offsetParent,
     sum: (document.getElementById('atMonSum') || {}).textContent, text: document.getElementById('atMonth').textContent })`);
   ok('A1 읽기 오류 없음, 읽은 범위 = 이번 달 격자', st1.err === '' && st1.from === R1.from && st1.to === R1.to, JSON.stringify({ err: st1.err, from: st1.from, to: st1.to }));
-  ok('A1 격자 칸 수 = 주 수 x 7, 머리에 이번 달', st1.cells === R1.weeks * 7 && st1.range === `${R1.y}년 ${R1.m + 1}월`, `${st1.cells}칸 ${st1.range}`);
+  //  2026-11-26 부터 근태 달의 제목과 이동은 상단바 이동 줄(#btnTitle, #btnPrev)이다
+  ok('A1 격자 칸 수 = 주 수 x 7, 상단바 제목에 이번 달', st1.cells === R1.weeks * 7 && st1.range === `${R1.y}년 ${R1.m + 1}월` && st1.navShown, `${st1.cells}칸 ${st1.range}`);
   ok('A1 보고 표시 칸 수 = 읽은 행 수', st1.has === st1.rows, `칸 ${st1.has}, 행 ${st1.rows}(${L1.map((x) => x.n).join(',')})`);
   ok('A1 요약 줄(앱으로 보고 n일, 초과 합계)', /이 달 앱으로 보고 \d+일/.test(st1.sum || '') && /초과 합계 \d+시간/.test(st1.sum || ''), st1.sum);
   ok('A1 미보고 표시는 없다', !/미보고/.test(st1.text || ''));

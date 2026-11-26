@@ -11,9 +11,12 @@
 //   (W) 웹 정적: 보기와 고치기가 같은 상자(0px 규칙, CSS 대조. jsdom 은 크기를 못 재므로 실위젯에서 잰다), 머리 줄 높이 고정,
 //       참여자 칸 한 줄 고정, 연필 아이콘(ICON.pencil), 메모 안내 글(placeholder) 둘과 "메모 없음" 없음, 기호 규칙.
 //   (P) 순수 계산: 칩 몇 개(+n), 명단에 나간 사람 끼우기(원래 소속, 원래 자리), 칩 순서(명단 순서), 같은 사람들, 최근 변경의 결과와 참여자 줄.
-//   (R) jsdom: 칸 셋의 순서, 한 칸만 열림(다른 연필 disabled), 저장 요청 모양(field, expected, value), 값이 같으면 안 보냄,
+//   (R) jsdom: 칸 셋의 순서, 한 칸만 열림(다른 연필은 2026-11-26 부터 눌린다), 저장 요청 모양(field, expected, value), 값이 같으면 안 보냄,
 //       취소는 안 보냄, 실패면 초안 보존, 다시 그려도 초안 보존, Ctrl+Enter, 결과 메타, 참여자 고르기(명단 ∪ 지금 참여자, 나간 사람 흐림,
 //       전체 선택이 나간 사람 제외, 닫을 때 한 번 저장, 바뀌지 않으면 안 보냄, 실패면 열 때 상태), 관심 과제 읽기만, Esc 순서.
+//       초점 잃으면 저장(2026-11-26): 바뀌면 한 번 보냄, 그대로면 안 보냄, [취소]는 안 보냄, 다른 칸을 누르면 저장 뒤 열기,
+//       창을 닫으면 저장 뒤 닫기, 실패면 글 보존, 창 초점 잃기(relatedTarget 없음)는 저장하지 않음, Tab 으로 나가면 저장.
+//       등록, 수정 창 참여자 상자(2026-11-26): 입력 칸 모양(CSS 대조), 오른쪽 사람 더하기 단추, 사람 수, 과제 전 흐림.
 // 생략 규약: jsdom 이 없으면 (R)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
 import vm from 'node:vm';
 import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, stripCsComments, extractCsMember } from './harness.mjs';
@@ -184,7 +187,7 @@ const W0 = {
     //  참여자 칸은 늘 한 줄(32px, 줄바꿈 없음), 고르기 창은 위에 덮임(absolute), 목록 최대 300px
     const ppl = /\n\.pcd-ppl\{([^}]*)\}/.exec(app);
     assert.ok(ppl && /flex-wrap:nowrap/.test(ppl[1]) && /height:32px/.test(ppl[1]) && /overflow:hidden/.test(ppl[1]) && /margin:0 -8px/.test(ppl[1]), '참여자 칸이 한 줄 32px 고정이 아니다');
-    assert.ok(/\n\.pcd-pop\{position:absolute/.test(app) && /\n\.pcd-pop \.pcm-box\{flex:none;max-height:300px\}/.test(app), '고르기 창이 위에 덮이지 않거나 목록 최대 높이가 300px 이 아니다');
+    assert.ok(/\n\.pcd-pop\{position:absolute/.test(app) && /\n\.pcd-pop \.pcm-box\{flex:none;height:300px\}/.test(app), '고르기 창이 위에 덮이지 않거나 목록 높이가 300px 고정이 아니다(읽는 중과 읽은 뒤 크기가 같아야 위아래가 뒤집히지 않는다)');
     assert.ok(/\n\.pcd-pc\{[^}]*max-width:9em[^}]*text-overflow:ellipsis/.test(app), '칩 최대 폭(약 9em)과 말줄임이 없다');
     //  흐린 칩과 흐린 줄은 테마 토큰으로(다크와 다른 테마에서 맞는다)
     assert.ok(/\n\.pcd-pc\.gone\{background:var\(--dim-bg\);color:var\(--faint-text\)\}/.test(app), '흐린 칩이 테마 토큰이 아니다');
@@ -212,7 +215,7 @@ const W0 = {
   },
   punct(app = src) {
     const names = ['pcDeTextSec', 'pcDePeopleSec', 'pcDeOpen', 'pcDeSave', 'pcDeFail', 'pcPkOpen', 'pcPkClose', 'pcPkActsHtml', 'pcPkListHtml', 'pcPeopleEscape',
-      'pcRosterMerge', 'pcChipsFit', 'pcmListHtml', 'pcResultMeta', 'pcFormPplPaint'];
+      'pcRosterMerge', 'pcChipsFit', 'pcmListHtml', 'pcResultMeta', 'pcFormPplPaint', 'pcDeClose', 'pcDeCommit', 'pcDeAfter', 'pcDeBeforeClose', 'pcDetailAct'];
     for (const n of names) { const b = extractFunction(app, n); const bad = PUNCT.filter(([re]) => re.test(b)).map(([, x]) => x); assert.deepStrictEqual(bad, [], `${n} 에 ${bad.join(', ')}`); }
     for (const [label, t] of [['ProjectCalendarDb.cs', pcdb], ['v23 조각', frag]]) { const bad = PUNCT.filter(([re]) => re.test(t)).map(([, x]) => x); assert.deepStrictEqual(bad, [], `${label} 에 ${bad.join(', ')}`); }
   },
@@ -220,6 +223,36 @@ const W0 = {
 test('결과W①: 보기와 고치기 0px(같은 CSS 규칙, 고칠 때는 테두리 색과 그림자만), 머리 줄 31px, 참여자 칸 한 줄 32px, 흐린 칩은 테마 토큰', () => W0.css());
 test('결과W②: 메모 안내 글 둘(#pcfMemo, #qaMemo)과 "메모 없음" 이 없고, 수정 창에 결과(2,000자)와 참여자 칸이 메모 아래에 있다', () => W0.noHints());
 test('결과W③: 연필은 ICON.pencil(svgIc), 새 함수와 문구의 기호 규칙', () => { W0.icon(); W0.punct(); });
+//  2026-11-26 사용자: 등록, 수정 창의 참여자 칸이 테두리 없는 빈 칩 줄과 가로 스크롤이라 사람을 어떻게 넣는지 몰랐다
+test('결과W④: 등록, 수정 창 참여자 칸은 다른 입력 칸과 같은 테두리, 모서리, 바탕의 한 줄 상자이고 가로로 넘치지 않으며 오른쪽 끝에 사람 더하기 단추가 있다', () => {
+  const box = /\n\.pcf-ppl\{([^}]*)\}/.exec(src);
+  assert.ok(box, '참여자 상자 규칙(.pcf-ppl)이 없다');
+  for (const d of ['border:1px solid var(--ctl-border)', 'border-radius:var(--r-sm)', 'background:var(--panel)', 'overflow:hidden'])
+    assert.ok(box[1].includes(d), `참여자 상자에 ${d} 가 없다(다른 입력 칸과 같은 모양, 한 줄)`);
+  //  높이는 입력 칸과 같은 규칙(글자 --fs-emph 의 기본 줄 높이 + 위아래 8px + 테두리). 고정 px 높이는 입력 칸보다 1px 낮았다(FEEDBACK-1126)
+  assert.ok(!/(^|;)height:\d+px/.test(box[1]), '참여자 상자에 고정 px 높이가 있다(입력 칸과 높이가 어긋난다)');
+  assert.ok(src.includes(".pcf-ppl::before{content:'\\200b';flex:none;width:0;overflow:hidden;font-size:var(--fs-emph);line-height:normal;padding:8px 0}"),
+    '참여자 상자의 받침(::before)이 입력 칸의 글자 크기, 줄 높이, 위아래 여백과 같지 않다');
+  const inner = /\n\.pcf-ppl \.pcd-ppl\{([^}]*)\}/.exec(src);
+  assert.ok(inner && /margin:0[;}]/.test(inner[1] + '}') && /width:auto/.test(inner[1]) && /border:0/.test(inner[1]), '상자 안 칩 줄이 상세 창의 음수 여백(margin:0 -8px, 100% + 16px)을 그대로 써서 옆으로 넘친다');
+  assert.ok(/\n\.pcf-ppl\.off\{background:var\(--dim-bg\);cursor:not-allowed\}/.test(src), '과제 전 흐린 상자가 흐린 입력 칸(disabled)과 같은 모양이 아니다');
+  const mk = /<div class="pcf-ppl" id="pcfPplBox"><div class="pcd-ppl" id="pcfPpl"[^>]*><\/div><button type="button" class="pcf-ppl-ib" id="pcfPplBtn"([^>]*)><\/button><\/div>/.exec(src);
+  assert.ok(mk, '상자(#pcfPplBox) 안에 칩 줄(#pcfPpl)과 오른쪽 끝 단추(#pcfPplBtn)가 없다');
+  assert.ok(/aria-label="참여자 고르기"/.test(mk[1]) && /title="참여자 고르기"/.test(mk[1]), '단추의 aria-label 과 title 이 "참여자 고르기" 가 아니다');
+  assert.ok(/<span class="pcf-memo-lb"><span id="pcfPplLb">참여자<\/span><span class="pcf-count" id="pcfPplN"><\/span><\/span>/.test(src), '참여자 라벨 줄이 메모, 결과 라벨처럼(오른쪽 사람 수) 되어 있지 않다');
+  assert.ok(/\n  userPlus: svgIc\('/.test(src) && /set\('pcfPplBtn', ICON\.userPlus\);/.test(src), '사람 더하기 아이콘(ICON.userPlus, svgIc)이 단추에 들어가지 않는다');
+  assert.ok(!/placeholder/.test(mk[0]), '참여자 상자에 안내 글이 있다');
+  assert.ok(/ctx === 'form' \? 'pcfPplBox' : 'pcdPpl'/.test(extractFunction(src, 'pcPkAnchor')), '등록 창 고르기 창이 상자 전체 폭에 붙지 않는다');
+});
+//  2026-11-26 사용자: 메모, 결과를 열면 다른 데를 눌러도 빠져나가지 못했다. 초점을 잃으면 저장하고 닫는다(docs/PC-EVENT-INLINE.md 3.3)
+test('결과W⑤: 상세 창 닫기가 고친 글 저장을 먼저 하고(closeOverlay 의 바쁨 검사보다 앞), 다른 연필을 흐리게 막지 않는다', () => {
+  const co = extractFunction(src, 'closeOverlay');
+  const iHook = co.indexOf("if(ov.id === 'pcDetailModal'){ let wait = false; try{ wait = pcDeBeforeClose(); }catch(_){} if(wait) return; }"), iBusy = co.indexOf("if(ov.dataset.busy === '1') return;");
+  assert.ok(iHook > 0 && iBusy > iHook, '상세 창 닫기 전 저장(pcDeBeforeClose)이 없거나 바쁨 검사 뒤에 있다(보내는 중 x 가 조용히 막힌다)');
+  assert.ok(!/disabled/.test(extractFunction(src, 'pcDeTextSec').replace(/D\.busy \? ' disabled' : ''/, '')) && !/disabled/.test(extractFunction(src, 'pcDePeopleSec')), '다른 칸의 연필이나 몸을 흐리게 막는다');
+  const bc = extractFunction(src, 'pcDeBeforeClose');
+  assert.ok(/if\(D\.busy\)\{ D\.closeAfter = true; return true; \}/.test(bc) && /pcDeSave\(false\);/.test(bc), '닫기 전 저장이 보내는 중을 기다리거나 고친 글을 저장하지 않는다');
+});
 
 /* ══ (P) 순수 계산 ════════════════════════════════════════════════════ */
 const P = (() => {
@@ -370,7 +403,7 @@ if (!JSDOM) {
   const secs = (W) => W.qa('#pcDetailBody .pcd-sec').map((s) => s.dataset.sec);
   const pen = (W, k) => W.q(`#pcDetailBody .pcd-ib[data-k="${k}"]`);
 
-  test('화면①: 칸 셋의 순서(참여자, 메모, 결과), 빈 결과는 글 없는 빈 자리, 메모를 열면 같은 자리에 입력 칸, 다른 연필은 흐리고 몸은 눌리지 않는다, 취소는 안 보낸다', () => withDetail([EV(1)], async (W) => {
+  test('화면①: 칸 셋의 순서(참여자, 메모, 결과), 빈 결과는 글 없는 빈 자리, 메모를 열면 같은 자리에 입력 칸, 다른 연필과 몸은 그대로 눌린다(2026-11-26), 취소는 안 보낸다', () => withDetail([EV(1)], async (W) => {
     assert.deepStrictEqual(secs(W), ['members', 'memo', 'result'], '칸 순서가 참여자, 메모, 결과가 아니다');
     const res = W.q('#pcDetailBody [data-sec="result"] .pcd-txt');
     assert.ok(res && res.textContent === '' && res.classList.contains('can'), '빈 결과가 글 없는 빈 자리(누를 수 있음)가 아니다');
@@ -383,8 +416,10 @@ if (!JSDOM) {
     assert.ok(!ta.hasAttribute('placeholder'), '입력 칸에 안내 글이 있다');
     assert.strictEqual(W.doc.activeElement, ta, '입력 칸에 초점이 없다');
     assert.ok(W.q('#pcDetailBody [data-sec="memo"] .pcd-hb [data-act="deSave"]') && W.q('#pcDetailBody [data-sec="memo"] .pcd-hb [data-act="deCancel"]'), '[취소][저장]이 머리의 연필 자리에 없다');
-    assert.ok(pen(W, 'result').disabled && pen(W, 'members').disabled, '다른 칸의 연필이 흐리지 않다');
-    assert.ok(!W.q('#pcDetailBody [data-sec="result"] .pcd-txt').dataset.act && !W.el('pcdPpl').dataset.act, '다른 칸의 몸이 눌린다');
+    //  2026-11-26: 다른 칸을 누르면 지금 칸을 저장(그대로면 닫기)한 뒤 연다. 그래서 다른 연필과 몸을 흐리게 막지 않는다
+    assert.ok(!pen(W, 'result').disabled && !pen(W, 'members').disabled, '다른 칸의 연필이 흐리다(누르면 지금 칸을 저장하고 연다)');
+    assert.strictEqual(W.q('#pcDetailBody [data-sec="result"] .pcd-txt').dataset.act, 'deOpen', '다른 칸의 몸이 눌리지 않는다');
+    assert.strictEqual(W.el('pcdPpl').dataset.act, 'deOpen', '참여자 칸이 눌리지 않는다');
     ta.value = '바꾼 글';
     await W.key(ta, 'Escape');
     assert.ok(!W.el('pcdEd'), 'Esc 가 칸을 닫지 않았다');
@@ -455,7 +490,7 @@ if (!JSDOM) {
     await W.click('#pcdPpl');
     assert.ok(W.el('pcPk'), '고르기 창이 열리지 않았다');
     assert.ok(W.el('pcdPpl').classList.contains('open'), '칸에 테두리 색이 들어오지 않았다');
-    assert.ok(pen(W, 'memo').disabled && pen(W, 'result').disabled, '고르는 동안 다른 연필이 흐리지 않다');
+    assert.ok(!pen(W, 'memo').disabled && !pen(W, 'result').disabled, '고르는 동안 다른 연필이 흐리다(누르면 고르기 창을 닫아 저장하고 연다)');
     assert.strictEqual(W.doc.activeElement, W.el('pcPkQ'), '찾기 칸에 초점이 없다');
     assert.strictEqual(W.el('pcPkQ').getAttribute('placeholder'), '이름, 소속, 직급으로 찾기', '찾기 칸 안내 글이 명단 창과 다르다');
     assert.ok(W.last('projectCalendarMembers') && W.last('projectCalendarMembers').projectUid === P1, '명단을 서버에서 읽지 않았다');
@@ -584,4 +619,156 @@ if (!JSDOM) {
     await W.key(W.el('pcfTitle'), 'Escape');
     assert.ok(asked(), '등록 창에서 참여자만 넣었는데 Esc 가 버릴지 묻지 않았다');
   }));
+
+  //  ── 초점을 잃으면 저장(2026-11-26, docs/PC-EVENT-INLINE.md 3.3) ──
+  //  실제 누름은 mousedown 다음 click 이다. 앱의 바깥 누르기 처리는 mousedown(잡기 단계)이 맡는다.
+  const press = async (W, el) => {
+    const e = typeof el === 'string' ? W.q(el) : el;
+    assert.ok(e, `누를 것(${el})이 없다`);
+    e.dispatchEvent(new W.w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+    await settle();
+    e.click();
+    await settle(); W.clock.advance(150); await settle();
+  };
+  const OK = (o) => ({ ok: true, data: { event: EV(1, Object.assign({ rowVersion: 4 }, o)), rowVersion: 4, replayed: false } });
+  const nPatch = (W) => W.cmds('projectCalendarPatch').length;
+  const openMemo = async (W, text) => { await W.click(pen(W, 'memo')); if (text != null) W.el('pcdEd').value = text; };
+
+  test('화면⑨: 바뀐 메모는 칸 밖을 누르면 [저장]과 같은 요청을 한 번 보내고 닫는다, 그대로면 보내지 않고 닫는다', () => withDetail([EV(1)], async (W) => {
+    await openMemo(W, '채널 1~4 순서대로');
+    await press(W, '#pcDetailBody .pcd-title');
+    assert.strictEqual(nPatch(W), 1, '칸 밖을 눌렀는데 한 번 보내지 않았다');
+    const p = W.last('projectCalendarPatch');
+    assert.deepStrictEqual([p.field, p.expected, p.value], ['memo', '채널 순서대로', '채널 1~4 순서대로'], '초점 잃기 저장이 [저장]과 같은 요청이 아니다');
+    await W.reply('projectCalendarPatch', OK({ memo: '채널 1~4 순서대로' }));
+    assert.ok(!W.el('pcdEd'), '저장했는데 칸이 열려 있다');
+    assert.ok(/채널 1~4 순서대로/.test(W.q('#pcDetailBody [data-sec="memo"] .pcd-txt').textContent), '저장한 글이 보이지 않는다');
+    await press(W, '#pcDetailBody .pcd-title');
+    assert.strictEqual(nPatch(W), 1, '칸이 닫힌 뒤의 누름이 또 보냈다');
+    //  그대로면 보내지 않고 닫는다
+    await openMemo(W);
+    await press(W, '#pcDetailBody .pcd-grid');
+    assert.ok(!W.el('pcdEd'), '그대로인 칸이 칸 밖 누름에 닫히지 않았다');
+    assert.strictEqual(nPatch(W), 1, '그대로인데 보냈다');
+    assert.ok(!W.el('pcDetailModal').classList.contains('hidden'), '칸 밖 누름이 상세 창을 닫았다');
+  }));
+
+  test('화면⑩: [취소]는 초점 잃기 저장을 일으키지 않는다(누름 순서 mousedown, focusout, click), 자기 칸 안 누름은 고치기를 이어 간다', () => withDetail([EV(1)], async (W) => {
+    await openMemo(W, '버릴 글');
+    const ta = W.el('pcdEd'), cancel = W.q('#pcDetailBody [data-act="deCancel"]');
+    //  자기 칸의 이름(머리 글)을 눌러도 닫히지 않는다
+    await press(W, '#pcDetailBody [data-sec="memo"] .pcd-sh');
+    assert.ok(W.el('pcdEd'), '자기 칸 머리를 눌렀더니 칸이 닫혔다');
+    assert.strictEqual(nPatch(W), 0);
+    cancel.dispatchEvent(new W.w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })); await settle();
+    ta.dispatchEvent(new W.w.FocusEvent('focusout', { bubbles: true, relatedTarget: cancel })); await settle();
+    assert.strictEqual(nPatch(W), 0, '[취소]로 초점이 옮겨 가는데 저장했다');
+    cancel.click(); await settle();
+    assert.ok(!W.el('pcdEd'), '[취소]가 칸을 닫지 않았다');
+    assert.strictEqual(nPatch(W), 0, '[취소]가 보냈다');
+    assert.ok(/채널 순서대로/.test(W.q('#pcDetailBody [data-sec="memo"] .pcd-txt').textContent), '[취소]했는데 글이 바뀌었다');
+  }));
+
+  test('화면⑪: 고치는 중 다른 칸(결과 연필, 참여자 칸)을 누르면 지금 칸을 먼저 저장하고 성공한 뒤 그 칸을 연다, 두 번 보내지 않는다', () => withDetail([EV(1)], async (W) => {
+    await openMemo(W, '먼저 저장할 메모');
+    await press(W, pen(W, 'result'));
+    assert.strictEqual(nPatch(W), 1, '다른 칸을 눌렀는데 지금 칸을 저장하지 않았다');
+    assert.strictEqual(W.last('projectCalendarPatch').field, 'memo');
+    assert.ok(!W.q('#pcDetailBody [data-sec="result"] #pcdEd'), '저장이 끝나기 전에 다른 칸이 열렸다');
+    //  저장 중 [저장]을 눌러도(Ctrl+Enter) 두 번 보내지 않는다
+    W.ev('pcDeSave(true)'); await settle();
+    assert.strictEqual(nPatch(W), 1, '저장 중에 다시 보냈다');
+    await W.reply('projectCalendarPatch', OK({ memo: '먼저 저장할 메모' }));
+    const ta = W.q('#pcDetailBody [data-sec="result"] #pcdEd');
+    assert.ok(ta, '저장 뒤 누른 칸(결과)이 열리지 않았다');
+    assert.strictEqual(W.doc.activeElement, ta, '새로 연 칸에 초점이 없다');
+    //  결과(그대로)를 열어 둔 채 참여자 칸을 누르면 결과를 닫고 고르기 창을 연다(보내지 않는다)
+    await press(W, '#pcdPpl');
+    assert.ok(!W.el('pcdEd'), '참여자 칸을 눌렀는데 결과 칸이 닫히지 않았다');
+    assert.ok(W.el('pcPk'), '참여자 고르기 창이 열리지 않았다');
+    assert.strictEqual(nPatch(W), 1, '그대로인 결과를 보냈다');
+    //  고르는 중 메모를 누르면 고르기 창을 닫고(바뀐 것 없음) 메모를 연다
+    await W.reply('projectCalendarMembers', MEMBERS_REPLY);
+    await press(W, '#pcDetailBody [data-sec="memo"] .pcd-txt');
+    assert.ok(!W.el('pcPk'), '메모를 눌렀는데 고르기 창이 닫히지 않았다');
+    assert.ok(W.q('#pcDetailBody [data-sec="memo"] #pcdEd'), '고르기 창을 닫은 뒤 메모가 열리지 않았다');
+  }));
+
+  test('화면⑫: 고친 글이 있는 채로 상세 창을 닫으면(x) 먼저 저장하고 성공한 뒤 닫는다, 그대로면 바로 닫는다', () => withDetail([EV(1)], async (W) => {
+    await openMemo(W, '닫기 전에 저장');
+    await press(W, '#pcDetailModal .modal-head .x');
+    assert.strictEqual(nPatch(W), 1, '고친 글이 있는데 닫기가 저장하지 않았다');
+    assert.ok(!W.el('pcDetailModal').classList.contains('hidden') && !W.el('pcDetailModal').classList.contains('closing'), '저장이 끝나기 전에 창이 닫혔다');
+    await W.reply('projectCalendarPatch', OK({ memo: '닫기 전에 저장' }));
+    W.clock.advance(200); await settle();
+    assert.ok(W.el('pcDetailModal').classList.contains('hidden') || W.el('pcDetailModal').classList.contains('closing'), '저장한 뒤 창이 닫히지 않았다');
+    //  다시 열고 그대로인 칸으로 닫기: 보내지 않고 닫는다(창 바깥 닫기와 같은 길 closeModal)
+    W.ev(`pcOpenDetail(${JSON.stringify(U(1))})`); await settle(); W.clock.advance(200); await settle();
+    await openMemo(W);
+    W.ev("closeModal('#pcDetailModal')"); await settle(); W.clock.advance(200); await settle();
+    assert.strictEqual(nPatch(W), 1, '그대로인데 닫기가 보냈다');
+    assert.ok(W.el('pcDetailModal').classList.contains('hidden'), '그대로인 칸이 닫기를 막았다');
+  }));
+
+  test('화면⑬: 초점 잃기 저장이 실패하면 칸을 연 채 글을 두고 알린다, 닫기도 미루지 않고 창을 연 채 둔다', () => withDetail([EV(1)], async (W) => {
+    await openMemo(W, '실패해도 남을 글');
+    await press(W, '#pcDetailModal .modal-head .x');
+    assert.strictEqual(nPatch(W), 1);
+    await W.reply('projectCalendarPatch', { ok: false, error: { kind: 'network', message: '' } });
+    W.clock.advance(200); await settle();
+    assert.ok(!W.el('pcDetailModal').classList.contains('hidden'), '저장이 실패했는데 창이 닫혔다(고친 글을 잃는다)');
+    assert.ok(W.el('pcdEd') && W.el('pcdEd').value === '실패해도 남을 글', '실패했는데 칸이 닫히거나 글을 잃었다');
+    assert.ok(W.toasts().some((t) => /저장하지 못했습니다/.test(t)), '실패를 알리지 않았다');
+    assert.strictEqual(W.ev('PCAL.de.closeAfter'), false, '실패 뒤에도 닫기가 걸려 있다(다음 저장이 창을 닫는다)');
+  }));
+
+  test('화면⑭: 창이 초점을 잃은 것(relatedTarget 없음, 다른 프로그램)은 저장하지 않고, Tab 으로 칸 밖에 가면 저장한다', () => withDetail([EV(1)], async (W) => {
+    await openMemo(W, 'Tab 으로 나가며 저장');
+    const ta = W.el('pcdEd');
+    ta.dispatchEvent(new W.w.FocusEvent('focusout', { bubbles: true, relatedTarget: null })); await settle();
+    assert.strictEqual(nPatch(W), 0, '창 초점 잃기(다른 프로그램으로 감)에 저장했다');
+    assert.ok(W.el('pcdEd'), '창 초점 잃기에 칸이 닫혔다');
+    const copy = W.q('#pcDetailFoot [data-act="copy"]');
+    ta.dispatchEvent(new W.w.FocusEvent('focusout', { bubbles: true, relatedTarget: copy })); await settle();
+    assert.strictEqual(nPatch(W), 1, 'Tab 으로 칸 밖에 갔는데 저장하지 않았다');
+    assert.strictEqual(W.cmds('projectCalendarCopy').length, 0, '초점만 옮겼는데 바닥 단추 일을 했다');
+  }));
+
+  test('화면⑮: 등록 창 참여자 상자는 과제 전 흐리고(단추도 막힘), 과제를 고르면 단추, 상자, Enter 가 고르기 창을 열고, 라벨 줄 오른쪽에 사람 수(0명이면 빈 글)', async () => {
+    const W = await boot();
+    try {
+      await W.click('#pcTabProject');
+      await W.reply('projectCalendarBootstrap', { ok: true, data: { projects: PROJECTS.concat([{ projectUid: P2, name: '가상 과제 감마', color: '#1f9d6b', active: true, writable: true, members: 2 }]), limits: { title: 200, location: 200, memo: 8000, result: 2000 } } });
+      await W.reply('pcWatchList', { ok: true, data: { projects: [], max: 50 } });
+      W.ev('pcOpenForm({})'); await settle();
+      const box = W.el('pcfPplBox'), btn = W.el('pcfPplBtn');
+      assert.ok(box.classList.contains('off') && btn.disabled, '과제를 고르기 전 상자가 흐리지 않거나 단추가 눌린다');
+      assert.ok(btn.querySelector('svg.ic'), '사람 더하기 아이콘이 없다');
+      assert.strictEqual(btn.getAttribute('aria-label'), '참여자 고르기');
+      assert.strictEqual(W.el('pcfPplN').textContent, '', '0명인데 사람 수가 보인다');
+      assert.strictEqual(W.el('pcfPpl').textContent, '', '빈 상자에 글이 있다');
+      await W.click(box);
+      assert.ok(!W.el('pcPk'), '과제 전에 상자 누름이 고르기 창을 열었다');
+      const sel = W.el('pcfProj'); sel.value = P1; sel.dispatchEvent(new W.w.Event('change', { bubbles: true })); await settle();
+      assert.ok(!box.classList.contains('off') && !btn.disabled, '과제를 골랐는데 상자가 흐리거나 단추가 막혔다');
+      //  오른쪽 단추
+      await W.click(btn);
+      assert.ok(W.el('pcPk') && box.classList.contains('open'), '단추가 고르기 창을 열지 않았다');
+      assert.strictEqual(W.el('pcPk').parentNode, W.q('#pcFormModal .pcf-modal'), '고르기 창이 등록 창에 붙지 않았다');
+      await W.reply('projectCalendarMembers', MEMBERS_REPLY);
+      W.q('#pcPkBox input[data-pk="p1"]').click(); await settle();
+      W.q('#pcPkBox input[data-pk="c2"]').click(); await settle();
+      await W.key(W.el('pcPkQ'), 'Escape');
+      assert.ok(!W.el('pcPk') && !box.classList.contains('open'), 'Esc 가 고르기 창을 닫지 않았다');
+      assert.strictEqual(W.el('pcfPplN').textContent, '2명', '라벨 줄의 사람 수가 고른 수가 아니다');
+      //  Enter(칩 줄에 초점)
+      await W.key(W.el('pcfPpl'), 'Enter');
+      assert.ok(W.el('pcPk'), 'Enter 가 고르기 창을 열지 않았다');
+      await W.key(W.el('pcPkQ'), 'Escape');
+      //  상자 아무 데나(칩 줄) 누름
+      await W.click('#pcfPpl');
+      assert.ok(W.el('pcPk'), '상자 누름이 고르기 창을 열지 않았다');
+      assert.strictEqual(W.cmds('projectCalendarPatch').length, 0, '등록 창 고르기가 바로 고치기를 보냈다');
+    } finally { W.close(); }
+  });
 }

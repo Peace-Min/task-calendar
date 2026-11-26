@@ -221,16 +221,17 @@ if (!JSDOM) {
       X.ev("pcSetTab('attend')");
       assert.ok(shown(X, '#atMonth') && !shown(X, '#awList'), '처음은 일간(근태 달력)이어야 한다');
       //  v7 결정 27: 셋째 탭 이름은 월간(예전 기대: 취합)
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#atMonth [data-atkind]'), function(b){ return b.textContent + (b.classList.contains('active') ? '*' : ''); })"), ['일간*', '주간', '월간']);
-      X.$('#atMonth [data-atkind="week"]').click();
+      //  2026-11-26: 머리 단추는 상단바 이동 줄(#atKindTop, 개인의 [월간 | 주간] 자리)이다
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#atKindTop [data-atkind]'), function(b){ return b.textContent + (b.classList.contains('active') ? '*' : ''); })"), ['일간*', '주간', '월간']);
+      X.$('#atKindTop [data-atkind="week"]').click();
       assert.ok(!shown(X, '#atMonth') && shown(X, '#awList'), '[주간]을 눌렀는데 목록이 아니다');
       assert.strictEqual(X.ev("localStorage.getItem('tc_attKind')"), 'week', '고른 쪽을 기억하지 않았다');
-      assert.ok(X.$('#awList [data-atkind="week"]').classList.contains('active'));
+      assert.ok(X.$('#atKindTop [data-atkind="week"]').classList.contains('active') && !X.$('#awList [data-atkind]'), '[주간] 눌림이 상단바에 없거나 목록 안에 머리 단추가 남았다');
       assert.ok(X.$('#awList .at-note').textContent.includes('위젯'), '브라우저 안내가 없다');
       //  다시 켤 때(탭에 들어올 때) 기억한 쪽
       X.ev("pcSetTab('personal'); ATT.kind = ''; pcSetTab('attend')");
       assert.ok(shown(X, '#awList') && X.ev('ATT.kind') === 'week', '기억한 주간으로 열리지 않았다');
-      X.$('#awList [data-atkind="day"]').click();
+      X.$('#atKindTop [data-atkind="day"]').click();
       assert.ok(shown(X, '#atMonth') && !shown(X, '#awList'));
       assert.strictEqual(X.ev("localStorage.getItem('tc_attKind')"), 'day');
       assert.deepStrictEqual(X.errors, []);

@@ -232,7 +232,7 @@ class R {
       return 0;
     }
 
-    //  replaceAll : 「XML 가져오기」·「전체 초기화」가 쓰는 전량 교체.
+    //  replaceAll : 전체 초기화가 쓰는 전량 교체(XML 가져오기는 2026-11-26 에 지웠다).
     bool replaceAll = e.TryGetProperty("replaceAll", out var raEl) && raEl.ValueKind == JsonValueKind.True;
     var swSave = System.Diagnostics.Stopwatch.StartNew();
     var res = await new CalendarWriteDb(log).SaveAsync(use, newState, replaceAll);
@@ -768,8 +768,8 @@ try {
     wipe(U);
   }
 
-  // ── 전량 교체(가져오기) — 지우고 통째로 다시 넣는가 ─────────────────────
-  console.log('\n[전량 교체] 「XML 가져오기」 — 지우고 통째로 다시 넣는다');
+  // ── 전량 교체(초기화와 같은 문), 지우고 통째로 다시 넣는가 ─────────────────────
+  console.log('\n[전량 교체] 전체 초기화와 같은 문, 지우고 통째로 다시 넣는다');
   {
     //  ① 바탕 상태를 하나 만들어 둔다.
     const base = makeState(null, 90);

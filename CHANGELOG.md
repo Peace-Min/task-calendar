@@ -7,6 +7,18 @@
 
 ---
 
+## 🆕 2026-11-26, 다음 판: 사용자 피드백 F1~F6(docs/FEEDBACK-1126.md)
+
+브랜치 feat/feedback-1126. DB 구조 변경 없음(24 그대로).
+
+- F1 과제 일정 상세 창의 메모, 결과: 고치는 중 다른 곳을 누르거나 Tab 으로 칸을 벗어나면, 바뀐 경우에만 [저장]과 같은 길로 저장하고 닫는다. 다른 칸의 연필은 막지 않고, 누르면 지금 칸을 저장한 뒤 그 칸을 연다. 고치는 중 창을 닫아도(×) 먼저 저장한다. [취소]와 Esc 는 버린다. 다른 프로그램으로 넘어가는 것(창 blur)은 저장하지 않는다. 저장에 실패하면 칸을 연 채 글을 지키고 오류 띠로 알린다(docs/PC-EVENT-INLINE.md 3.3).
+- F2 과제 일정 등록, 수정 창의 참여자 칸: 다른 입력 칸과 같은 테두리 상자 한 줄(이름 칩과 `+n`, 가로 스크롤 없음), 오른쪽 끝 사람 추가 아이콘, 라벨 옆 `n명`. 상자나 아이콘을 누르면(Enter, Space 포함) 상세 창과 같은 고르기 창. 과제를 고르기 전에는 꺼짐(docs/PC-EVENT-INLINE.md 3.8).
+- F3 근태 탭이 맨 위 이동 줄을 개인, 과제 탭과 같이 쓴다: `‹ 오늘 › 제목 [일간|주간|월간]`. 근태 탭 안의 둘째 줄(`.at-bar`)은 없앴다. 주간, 월간 화면은 날짜 이동이 없어 ‹ 오늘 › 과 제목을 자리만 남기고 감춘다. '이 달 앱으로 보고 n일, 초과 합계 n시간'은 탭 줄 오른쪽 끝으로 옮기고 일간 달력에서만 보인다. 창 폭 440px 아래에서는 단추가 일 | 주 | 월. 2026-11-18 의 "근태 탭 제외" 결정(TOPBAR-NAV-SEARCH D1)을 뒤집은 것이다(docs/TOPBAR-NAV-SEARCH.md 11절).
+- F4 XML 가져오기 삭제: ⋯ 메뉴 항목, 가져오기 창, 빈 캘린더 안내, 미이관 표시, 호스트의 파일 고르기와 이전 기록 감지(`LegacyXmlProbe.cs`, `pickImportXml`, `legacyXmlProbe`, `readLegacyXml`), 관련 시험과 루프(`legacy-xml-prompt`, `loop-import-ui`). 위키 `XML-가져오기` 는 `지운-기능` 으로 옮겼다.
+- F5 열린 채 고르는 팝업은 열 때 한 번만 자리, 높이, 위아래 방향을 정하고 열려 있는 동안 다시 붙이지 않는다. 다시 잡는 것은 창 크기가 바뀔 때뿐(docs/POPUP-PLACEMENT.md). 고친 곳: 근태 일간과 주간의 [+ 과제 추가](`#atAddMenu`, `#awAddMenu`), 다른 사람 일정 고르기(`#peerPicker`), 일정 참여자 고르기(`#pcPk`, 명단 상자 높이 고정), 시각 고르기(`.tf-pop`, 바깥이 스크롤되면 닫는다), 장소 목록(`.loc-pop`), 보기 팝업(`#fbPop`).
+- F6 공용 표 칸(`.dt-c`)이 `작성 중` 같은 뱃지와 글자 아래쪽을 자르던 것을 고쳤다. 잘림 경계만 위아래로 넓히고 같은 만큼 음수 여백으로 상쇄해 줄 높이는 그대로다.
+- 시험: 새 tests/popup-placement.test.mjs, tests/dt-cell-clip.test.mjs. 지움 legacy-xml-prompt, loop-import-ui. 고침 att-ui, scroll-stability, pc-event-inline, peer-picker, peer-picker-org 등.
+
 ## 🆕 2026-11-25, 다음 판: 회의 14, 15번 주간 보고 과제별 입력과 가져오기(docs/WEEKLY-BLOCKS.md)
 
 화면 기준 시안 docs/prototypes/weekly-ref-daily.html, 결정 이력 docs/FEEDBACK-1118-WEEKLY.md. DB 구조 23 에서 24(이관 조각 필요).

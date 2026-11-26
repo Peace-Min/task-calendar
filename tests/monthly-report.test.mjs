@@ -454,7 +454,7 @@ if (!JSDOM) {
     //  상태에서는 atSyncScreen 의 $('#atSum') 이 그 span 을 집는다(앱 쪽 결함 후보: 이 시험이 실패하면 앱의 id 겹침을 고친다).
     test('MW22 (docs/ATTEND-SUMMARY.md §2): 근태 탭 [취합] 을 열면 취합 화면이 보이고 달력과 주간 목록은 숨는다(달력을 먼저 그린 뒤에도)', async () => {
       await fresh();
-      assert.ok(W.doc.querySelector('#atMonth .at-bar'), '전제: 달력이 먼저 그려져 있다(근태 달력 요약 span 이 있다)');
+      assert.ok(W.doc.querySelector('#atMonth .weekdays') && W.doc.getElementById('atMonSum').textContent, '전제: 달력이 먼저 그려져 있다(근태 달력 요약 span 이 채워졌다)');
       const sumView = W.doc.querySelector('#atView .as-view');
       assert.ok(sumView, '전제: 취합 화면 요소가 있다');
       assert.strictEqual(W.doc.querySelectorAll('#atSum').length, 1, '#atSum id 가 둘 이상이다(근태 달력 요약 span 과 취합 화면이 같은 id 를 쓴다)');

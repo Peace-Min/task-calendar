@@ -6,7 +6,7 @@
 
 - [창 버튼과 트레이](창-버튼과-트레이): 맨 앞에 띄우기, 부착, ☰, ✕(트레이를 쓰면 숨기기)
 - [과제 캘린더](과제-캘린더): 개인 / 과제 탭, 내 과제에 넣은 공식 과제의 공용 일정, 그날 일정 목록과 [수정], 다른 사람과 동시에 고쳤을 때, 언제 새로 읽나, 최근 변경, 개인 일정에 등록, 상단바 공유 날짜 이동과 과제 일정 검색(다음 판), 상세 창에서 바로 고치는 참여자, 메모, 결과(다음 판)
-- [근태 보고](근태-보고): 근태 탭 [일간 | 주간 | 월간], 달력, 따로 뜨는 근태 창, 개인 일정이나 보고한 날짜에서 불러오기, 고정 과제(다음 판), 이 PC 임시 저장과 작성 취소(다음 판), 회사에 보고(기록 저장까지 끝나야 성공), 월간(월간 보고 DOCX), 주간보고 목록 찾기
+- [근태 보고](근태-보고): 근태 탭 [일간 | 주간 | 월간](2026-11-26 부터 개인, 과제 탭과 같은 맨 위 줄), 달력, 따로 뜨는 근태 창, 개인 일정이나 보고한 날짜에서 불러오기, 고정 과제(다음 판), 이 PC 임시 저장과 작성 취소(다음 판), 회사에 보고(기록 저장까지 끝나야 성공), 월간(월간 보고 DOCX), 주간보고 목록 찾기
 - [근태 주간 보고](근태-주간-보고): 근태 탭 [주간], 목록부터, 진행사항과 차주계획 과제 블록, 과제투입시간 합계, 입력 방식(자유 입력, 과제별)과 다른 주의 주간 보고 전체 가져오기(다음 판, [입력 방식과 과제별 화면](근태-주간-보고#입력-방식과-과제별-화면-다음-판)), 인트라넷 폼 모양 미리보기, 기간 고르기와 찾기
 - [보고서 회사 전송](보고서-회사-전송), [보고서 글 편집](보고서-글-편집): 지워진 기능의 안내(보고서 창은 2026-11-03 에 없어짐, 지금은 근태 탭)
 - [월간 보고](월간-보고): 근태 [월간] 화면, 회사 월간보고 양식 .docx 저장, 자동으로 채우는 칸(수행 실적, 기타)과 직접 쓰는 칸, 개발 일정 그림, 저장 위치, Word 와 한컴
@@ -22,9 +22,8 @@
 - [기본 과제 휴가와 기타](기본-과제-휴가와-기타): 늘 있는 휴가, 기타 과제, 과제 삭제 시 데이터 삭제, 다른 과제와 합치기
 - [서버 연결이 끊겼을 때](서버-연결이-끊겼을-때): 화면에 무엇이 뜨고, 무엇을 하면 되는지
 - [앱 업데이트와 서버 갱신](앱-업데이트와-서버-갱신): 새 버전 알림, 서버 갱신 중, 업데이트 필요, 설치 실패, 관리자 문의 카드와 할 일
-- [XML 가져오기](XML-가져오기): 예전 버전 기록 옮기기, 가져오기는 언제나 교체(2026-10-07 병합 제거)
 - [사용 영상](사용-영상): "?" 의 [사용 영상], 켤 때 한 번 묻기와 세 단추, 운영자가 올리는 guide 폴더와 판 번호 올리기
-- [지운 기능](지운-기능): XML로 내보내기와 과제 데이터 내보내기(다음 판, 회의 보안 의견), Git, SVN 연동(2026-10-26, 커밋 기록은 바꾸지 않고 지움), 선진행 잠금과 '진행중만'(2026-10-26), 보고서 버튼과 창, 옛 일간 주간 탭, 인트라넷 일간 출처, 기간 빠른 단추(2026-11-03), 패널 탭과 새 기록 단추, 달력 칸 할 일 구역, 근태 가져오기 서식(2026-11-03 ~ 11-06), 근태 일간의 전체 초기화와 미리보기 탭(다음 판)
+- [지운 기능](지운-기능): XML 가져오기(2026-11-26), XML로 내보내기와 과제 데이터 내보내기(다음 판, 회의 보안 의견), Git, SVN 연동(2026-10-26, 커밋 기록은 바꾸지 않고 지움), 선진행 잠금과 '진행중만'(2026-10-26), 보고서 버튼과 창, 옛 일간 주간 탭, 인트라넷 일간 출처, 기간 빠른 단추(2026-11-03), 패널 탭과 새 기록 단추, 달력 칸 할 일 구역, 근태 가져오기 서식(2026-11-03 ~ 11-06), 근태 일간의 전체 초기화와 미리보기 탭(다음 판)
 
 ## 운영·관리자
 
@@ -44,7 +43,7 @@
 - 타인 일정 보기 기획서: [`docs/PEER-VIEW-FULL.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/PEER-VIEW-FULL.md), [`docs/PEER-OVERLAY-REDESIGN.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/PEER-OVERLAY-REDESIGN.md), [`docs/PEER-SIDE-BY-SIDE.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/PEER-SIDE-BY-SIDE.md), [`docs/PEER-PICKER.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/PEER-PICKER.md), [`docs/PEER-PICKER-ORG.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/PEER-PICKER-ORG.md), [`docs/PEER-ORG-RECENT.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/PEER-ORG-RECENT.md)
   - 루프: `tests/loop-peer-view.mjs`, `tests/loop-peer-frame.mjs`
 - 관리 화면 기획서: [`docs/ADMIN-HUB.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/ADMIN-HUB.md), 루프 `tests/loop-admin-hub.mjs`
-- XML 병합 제거 기획서: [`docs/XML-MERGE-REMOVAL.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/XML-MERGE-REMOVAL.md), 실 위젯 루프 `tests/loop-import-ui.mjs`
+- XML 병합 제거 기획서: [`docs/XML-MERGE-REMOVAL.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/XML-MERGE-REMOVAL.md)
 - 기본 과제 기획서: [`docs/DEFAULT-TASKS.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/DEFAULT-TASKS.md), 실 위젯 루프 `tests/loop-default-tasks.mjs`
 - 보고서 글 편집 기획서: [`docs/REPORT-EDIT.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/REPORT-EDIT.md), 실 위젯 루프 `tests/loop-report-edit.mjs`
 - 주간 글 편집 기획서: [`docs/WEEKLY-EDIT.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/WEEKLY-EDIT.md), 실 위젯 루프 `tests/loop-weekly-edit.mjs`

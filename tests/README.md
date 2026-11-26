@@ -115,7 +115,6 @@ tests/
 ├─ loop-peer-view.mjs        실 DB + 앱 계정 — **타인 일정 열람의 권한 경계**(허용/거부/최소 payload)
 ├─ loop-peer-frame.mjs       **실 위젯**(CDP) + 실 DB — 열람 **창**(iframe)의 실동작: 그 사람 것이 뜨나 ·
 │                            postMessage 를 한 번도 안 부르나(봉인) · 게이트 없나 · rev/행수 불변 · 프레임 정리
-├─ loop-import-ui.mjs        **실제 위젯**(CDP) + 실 DB — 「XML 가져오기」 실동작(교체 왕복, 미리보기에 병합 버튼 없음)
 ├─ loop-schema-gate.mjs     **실제 위젯**(CDP) + 실 DB — P1-1 스키마 게이트·P1-2 부팅 재시도·P1-8 개명 가드 회귀
 ├─ loop-default-tasks.mjs   **실제 위젯**(CDP) + 실 DB: 기본 과제 휴가, 기타(DEFAULT-TASKS): 부팅 보장(정확히 하나씩, 다시 읽어도 같은 id),
 │                            기본 과제 삭제 거부, 과제 삭제 = 데이터 삭제(FK 순서), 다른 과제로 옮기기(겹친 날 시간 합산, 24 상한): zz 잔재 0
@@ -362,7 +361,7 @@ $env:TC_TEST_INJECT_TRUNC_WHAT = '조작 ['   # 쓰기 경로만 → ROW_COUNT �
 
 ### 기준(expected)은 코드다, 문서가 아니다
 
-`fromXML()`을 **재구현하지 않고 실행**한다. ① 위젯이 `TC_DEBUG_PORT=9222`로 떠 있으면 CDP로,
+`fromXML()`을 **재구현하지 않고 실행**한다. 앱의 `fromXML()` 은 XML 가져오기와 함께 2026-11-26 에 지웠으므로, 페이지에 없으면 지운 직전 본문을 얼려 둔 `fixtures/legacy-fromxml.js` 를 페이지 전역에서 정의해 돌린다. ① 위젯이 `TC_DEBUG_PORT=9222`로 떠 있으면 CDP로,
 ② 없으면 jsdom으로 같은 `task-calendar-prototype.html`을 부팅해서. ③ 둘 다 안 되면 **exit 2**. 조용히 건너뛰지 않는다.
 `JSON.stringify`가 값이 `undefined`인 키를 통째로 지우므로 센티널 replacer로 키를 살려 둔다
 (**"키가 없다"와 "키는 있는데 undefined"는 이 테스트가 반드시 구분해야 하는 두 상태**다. 개인 과제에는 `source` 키가 *없어야* 한다).
@@ -557,13 +556,17 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
 | 파일 | 무엇을 지키나 |
 |---|---|
 | `git-removal.test.mjs` | 호스트와 DB 쪽 흔적 0. `widget/Svn.cs`, `widget/RepoPaths.cs` 가 다시 생기지 않고, 명령 `gitlog`, `gitauthor`, `gitcheck`, `pickfolder` 와 git, svn 실행 코드가 없다. `exportResearch` 는 2026-11 내보내기 정리로 통째로 없앴다(`export-removal-1118.test.mjs`). 정본 스키마(주석 제외)에 `cal_entry_commit` 정의와 없앤 칸 다섯, CHECK 넷이 없다(옛 DB 정리용 DROP 한 줄만 남는다). `DbGate.AppStructureVersion`, 정본 시드, 이관 조각 사슬의 끝이 같다. 권한 파일, 시드와 데모, `xml-to-db` 가 없앤 표와 칸을 쓰지 않는다 |
-| `git-removal-web.test.mjs` | 웹 쪽 흔적 0(정적, 주석 포함). 예외는 옛 흔적을 버리는 두 함수 `isLegacyGitEntry`, `dropLegacyGit` 뿐이다. 이름만 git 처럼 보이는 공용 이름(`.git-hint`, `.git-opt`, `.git-note`, `badge-git`, `gitaTaskId`)은 금지 목록에 없다. jsdom 으로 옛 XML 가져오기(커밋 기록은 버리고 나머지는 그대로), XML 직렬화 `toXML`(커밋, 저장소, 작성자, `source` 를 쓰지 않음), 옛 localStorage 와 옛 DB 스냅숏, 보고서 데이터(커밋 항목 없음)를 본다. jsdom 이 없으면 행동 시험은 skip |
+| `git-removal-web.test.mjs` | 웹 쪽 흔적 0(정적, 주석 포함). 예외는 옛 흔적을 버리는 두 함수 `isLegacyGitEntry`, `dropLegacyGit` 뿐이다. 이름만 git 처럼 보이는 공용 이름(`.git-hint`, `.git-opt`, `.git-note`, `badge-git`, `gitaTaskId`)은 금지 목록에 없다. jsdom 으로 옛 localStorage 와 옛 DB 스냅숏, 보고서 데이터(커밋 항목 없음)를 본다(옛 XML 가져오기와 `toXML` 시험은 2026-11-26 XML 가져오기 삭제로 지웠다). jsdom 이 없으면 행동 시험은 skip |
 
 두 파일 모두 변이 시험으로 각 검사가 정말 무는지 본다(흔적 하나를 되살린 사본을 같은 검사에 넣는다).
 
 ## export-removal-1118.test.mjs: 내보내기 삭제 지킴이 (기본 스위트)
 
-2026-11-20 내보내기 정리([`../docs/FEEDBACK-1118-EXPORT.md`](../docs/FEEDBACK-1118-EXPORT.md) A안)와 함께 들어왔다. ⋯ 메뉴의 XML 내보내기와 과제 데이터 내보내기(호스트 명령 `exportResearch` 포함)가 웹과 호스트에 다시 생기지 않는지, 남길 것(XML 가져오기, 관리 Excel 추출 `exportProjectsXlsx`, 월간 보고 `exportMonthlyDocx`, `toXML`)은 그대로인지 본다. 정적 검사, 변이 시험, jsdom 메뉴 확인(jsdom 이 없으면 skip) 세 층이다.
+2026-11-20 내보내기 정리([`../docs/FEEDBACK-1118-EXPORT.md`](../docs/FEEDBACK-1118-EXPORT.md) A안)와 함께 들어왔다. ⋯ 메뉴의 XML 내보내기와 과제 데이터 내보내기(호스트 명령 `exportResearch` 포함)가 웹과 호스트에 다시 생기지 않는지, 남길 것(전체 데이터 초기화, 관리 Excel 추출 `exportProjectsXlsx`, 월간 보고 `exportMonthlyDocx`)은 그대로인지 본다. 정적 검사, 변이 시험, jsdom 메뉴 확인(jsdom 이 없으면 skip) 세 층이다.
+
+## xml-import-removal-1126.test.mjs: XML 가져오기 삭제 지킴이 (기본 스위트)
+
+2026-11-26([`../docs/FEEDBACK-1126.md`](../docs/FEEDBACK-1126.md) F4). ⋯ 메뉴 XML 가져오기, 미리보기 창, 이전 기록 물음, `fromXML`, `toXML`, `xmlRoundTrip`, 호스트 명령 `pickImportXml`, `legacyXmlProbe`, `readLegacyXml`, `widget/LegacyXmlProbe.cs`, 원본 개명이 다시 생기지 않는지, 전체 데이터 초기화(`replaceAllState`)는 남는지, 위키 `XML-가져오기` 쪽이 없고 지운 기능에 적혔는지, `loop-import-ui` 가 루프 목록에서 빠졌는지 본다. 같은 날 `legacy-xml-prompt.test.mjs` 와 `loop-import-ui.mjs` 를 지웠다.
 
 ## 하네스 API (harness.mjs)
 

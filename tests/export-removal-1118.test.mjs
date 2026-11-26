@@ -4,11 +4,11 @@
 //   보안상 내보내기를 최소로 한다. ⋯ 메뉴의 두 내보내기를 없앴다.
 //     ① XML 내보내기(옛 단추 btnExport, exportXML): 내 과제와 일정 전부를 내 PC 에 XML 로 쓰던 것
 //     ② 과제 데이터 내보내기(옛 단추 btnExportResearch, 창 exportModal, 호스트 명령 exportResearch): 캘린더.md 를 폴더에 쓰던 것
-//   남기는 것: XML 가져오기(이전 기록 들여오기, 밖으로 나가지 않는다), 관리 › 공식 과제 Excel 추출(#offExport, exportProjectsXlsx),
-//   월간 보고 문서(exportMonthlyDocx). toXML 은 왕복 검증(xmlRoundTrip)과 시험이 쓰므로 남는다.
+//   남기는 것: 관리 › 공식 과제 Excel 추출(#offExport, exportProjectsXlsx), 월간 보고 문서(exportMonthlyDocx).
+//   이때 남겼던 XML 가져오기와 toXML 은 2026-11-26 에 지웠다(docs/FEEDBACK-1126.md F4, tests/xml-import-removal-1126.test.mjs).
 //   (S) 정적: 웹과 호스트에 지운 이름이 없고, 남길 것은 있다.
 //   (M) 변이: 지운 것을 하나 되살린 사본을 같은 검사에 넣으면 실패한다.
-//   (R) jsdom: 위젯 모드로 앱을 띄워 ⋯ 메뉴를 열면 내보내기 단추가 없고 가져오기만 있다. 지운 함수가 전역에 없다.
+//   (R) jsdom: 위젯 모드로 앱을 띄워 ⋯ 메뉴를 열면 내보내기 단추가 없다. 지운 함수가 전역에 없다.
 // 생략 규약: jsdom 이 없으면 (R)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
 import { readdirSync } from 'node:fs';
 import { test, skip, assert, loadAppSource, readText, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
@@ -47,10 +47,7 @@ const checks = {
     assert.ok(!vis.includes('XML로 내보내기'), '화면 문구에 "XML로 내보내기"가 남았다(사본을 남기라는 안내도 정리 대상)');
   },
   webKept(src) {
-    assert.ok(/<button id="btnImport">/.test(src) && /\$\('#btnImport'\)\.addEventListener\('click', \(\) => \{ closeMore\(\); startImport\(\); \}\);/.test(src),
-      'XML 가져오기 단추나 배선이 사라졌다(가져오기는 남는다)');
-    assert.ok(/function fromXML\(/.test(src) && /hostRequest\('pickImportXml'/.test(src), 'fromXML 이나 pickImportXml 이 사라졌다(가져오기 경로)');
-    assert.ok(/function toXML\(/.test(src) && /function xmlRoundTrip\(/.test(src), 'toXML 이나 xmlRoundTrip 이 사라졌다(검증과 시험이 쓴다)');
+    assert.ok(/<button id="btnClear" class="danger">/.test(src), '전체 데이터 초기화 단추가 사라졌다');
     assert.ok(/id="offExport"/.test(src) && /hostRequest\('exportProjectsXlsx'/.test(src), '공식 과제 Excel 추출(#offExport, exportProjectsXlsx)이 사라졌다');
     assert.ok(/hostRequest\('exportMonthlyDocx'/.test(src), '월간 보고 문서(exportMonthlyDocx)가 사라졌다');
   },
@@ -68,14 +65,13 @@ const checks = {
     const code = stripCsComments(main);
     assert.ok(/case "exportProjectsXlsx":/.test(code), 'case "exportProjectsXlsx" 가 사라졌다(공식 과제 Excel 추출은 남는다)');
     assert.ok(/case "exportMonthlyDocx":/.test(code), 'case "exportMonthlyDocx" 가 사라졌다(월간 보고 문서는 남는다)');
-    assert.ok(/case "pickImportXml":/.test(code), 'case "pickImportXml" 가 사라졌다(가져오기는 남는다)');
   },
 };
 
 test('(S) 웹: XML 내보내기, 과제 데이터 내보내기의 단추, 창, 함수, 호스트 호출이 없고 화면 문구에 "XML로 내보내기"가 없다', () => checks.webGone(app));
-test('(S) 웹: XML 가져오기, toXML 검증, 공식 과제 Excel 추출, 월간 보고 문서는 남는다', () => checks.webKept(app));
+test('(S) 웹: 전체 데이터 초기화, 공식 과제 Excel 추출, 월간 보고 문서는 남는다', () => checks.webKept(app));
 test('(S) 호스트: widget/*.cs 에 case "exportResearch" 와 RunResearchExport 가 없다', () => checks.hostGone(hosts));
-test('(S) 호스트: exportProjectsXlsx, exportMonthlyDocx, pickImportXml 명령은 남는다', () => checks.hostKept(mainCs()));
+test('(S) 호스트: exportProjectsXlsx, exportMonthlyDocx 명령은 남는다', () => checks.hostKept(mainCs()));
 
 // ── (M) 변이 ─────────────────────────────────────────────────────────
 function mutate(text, find, repl) {
@@ -84,11 +80,11 @@ function mutate(text, find, repl) {
   return text.slice(0, a) + repl + text.slice(a + find.length);
 }
 test('변이 E1: ⋯ 메뉴에 XML 내보내기 단추를 되살리면 웹 검사가 실패한다', () => {
-  const bad = mutate(app, '<button id="btnImport">', '<button id="btnExport">XML로 내보내기 (내 PC 사본)</button>\n        <button id="btnImport">');
+  const bad = mutate(app, '<button id="btnClear" class="danger">', '<button id="btnExport">XML로 내보내기 (내 PC 사본)</button>\n        <button id="btnClear" class="danger">');
   assert.throws(() => checks.webGone(bad), /btnExport/);
 });
 test("변이 E2: hostRequest('exportResearch' 를 되살리면 웹 검사가 실패한다", () => {
-  const bad = mutate(app, 'function startImport(){', "async function _x(){ return hostRequest('exportResearch', {}); }\nfunction startImport(){");
+  const bad = mutate(app, 'async function clearAll(){', "async function _x(){ return hostRequest('exportResearch', {}); }\nasync function clearAll(){");
   assert.throws(() => checks.webGone(bad), /exportResearch/);
 });
 test('변이 E3: 저장 실패 토스트에 "XML로 내보내기" 안내를 되살리면 문구 검사가 실패한다', () => {
@@ -101,9 +97,9 @@ test('변이 E4: 호스트에 case "exportResearch" 를 되살리면 호스트 �
     ? { ...h, code: mutate(h.code, 'case "exportProjectsXlsx":', 'case "exportResearch": RunResearchExport(); break;\r\r\n                    case "exportProjectsXlsx":') } : h));
   assert.throws(() => checks.hostGone(list), /exportResearch/);
 });
-test('변이 E5: 가져오기 단추를 같이 지우면 남길 것 검사가 실패한다(과잉 삭제 방지)', () => {
-  const bad = mutate(app, '<button id="btnImport">XML 가져오기… (이전 기록)</button>', '');
-  assert.throws(() => checks.webKept(bad), /가져오기/);
+test('변이 E5: 전체 데이터 초기화 단추를 같이 지우면 남길 것 검사가 실패한다(과잉 삭제 방지)', () => {
+  const bad = mutate(app, '<button id="btnClear" class="danger">', '<button id="btnClearX" class="danger">');
+  assert.throws(() => checks.webKept(bad), /초기화/);
 });
 
 // ── (R) jsdom ────────────────────────────────────────────────────────
@@ -130,7 +126,7 @@ if (!JSDOM) {
     return { w, posted, ev: (c) => w.eval(c), evJSON: (c) => JSON.parse(w.eval('JSON.stringify(' + c + ')')), close: () => { try { w.close(); } catch (_) {} } };
   }
 
-  test('(R) ⋯ 메뉴를 열면 내보내기 단추가 없고 XML 가져오기와 전체 데이터 초기화가 있다', async () => {
+  test('(R) ⋯ 메뉴를 열면 내보내기 단추가 없고 전체 데이터 초기화가 있다', async () => {
     const W = bootWidget();
     try {
       await tick(40);
@@ -138,15 +134,13 @@ if (!JSDOM) {
       assert.strictEqual(W.ev("document.getElementById('moreMenu').classList.contains('hidden')"), false, '⋯ 메뉴가 열리지 않았다(판정 불가)');
       const items = W.evJSON("[].map.call(document.querySelectorAll('#moreMenu button'), function(b){ return [b.id, b.textContent.trim()]; })");
       const ids = items.map((x) => x[0]);
-      assert.ok(ids.includes('btnImport') && ids.includes('btnClear') && ids.includes('btnSettings'), '⋯ 메뉴의 남길 단추가 없다: ' + ids.join(','));
+      assert.ok(ids.includes('btnClear') && ids.includes('btnSettings'), '⋯ 메뉴의 남길 단추가 없다: ' + ids.join(','));
       const exp = items.filter(([id, t]) => /^btnExport/.test(id) || /내보내기/.test(t));
       assert.deepStrictEqual(exp, [], '⋯ 메뉴에 내보내기 단추가 남았다: ' + JSON.stringify(exp));
       assert.strictEqual(W.ev("!!document.getElementById('exportModal')"), false, '과제 데이터 내보내기 창이 DOM 에 남았다');
       for (const fn of ['exportXML', 'runResearchExport', 'openExportModal', 'buildCalendarExportMd']) {
         assert.strictEqual(W.ev('typeof ' + fn), 'undefined', fn + ' 가 전역에 남았다');
       }
-      //  toXML 은 검증용으로 남는다: 왕복이 맞는다
-      assert.strictEqual(W.ev('window.__test.xmlRoundTrip().ok'), true, 'toXML 왕복 검증이 깨졌다');
       const sent = W.posted.map((m) => m && m.cmd).filter(Boolean);
       assert.ok(!sent.includes('exportResearch'), '웹이 exportResearch 를 보냈다: ' + sent.join(','));
     } finally { W.close(); }

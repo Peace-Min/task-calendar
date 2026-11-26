@@ -3,7 +3,8 @@
 // 이 파일이 지키는 것:
 //   (S) 정적
 //     ① 상단바 이동 줄(.nav)은 하나이고 과제 탭에서도 보인다. 과제 탭 숨김 규칙에 .topbar .nav, #btnSearch, ⋯ 접기의 검색과 보고서 자리가 없다.
-//        개인 보기 단추(#filterbar)는 자리를 남기고 감춘다(visibility). 다른 사람 일정(#btnPeerPick)은 탭과 무관한 기능이라 과제 탭에서도 보인다. 근태 탭 규칙은 그대로다.
+//        개인 보기 단추(#filterbar)는 자리를 남기고 감춘다(visibility). 다른 사람 일정(#btnPeerPick)은 탭과 무관한 기능이라 과제 탭에서도 보인다.
+//        근태 탭(2026-11-26): 같은 이동 줄이 보이고 [월간 | 주간] 자리에 [일간 | 주간 | 월간](#atKindTop), 날짜 이동이 없는 화면은 이동 단추와 제목을 자리를 남기고 감춘다.
 //     ② 과제 화면 안에는 이동 줄(.pc-bar2, data-act prev, next, today, view)이 없다. 머리 줄 하나에 메모 첫 줄, 확인 시각, 새로고침, 최근 변경, 일정 등록 순서.
 //     ③ 디스패치는 한 곳이다: 단추와 단축키는 navPrev, navNext, navToday, navSetView, navKey 를 거치고, 그 함수들이 탭을 보고 가른다.
 //     ④ 호스트 명령 projectCalendarSearch: 명령 목록(호스트, 웹, 메인 창 스위치)에 있고, 따로 뜬 창 허용 목록(열람, 관리, 근태)에는 없다.
@@ -46,13 +47,17 @@ const S = {
     assert.ok(/body\.pc-on #filterbar\.fb-grp\{visibility:hidden\}/.test(css), '과제 탭에서 개인 보기 단추를 자리를 남기고 감추지 않는다');
     assert.ok(!/body\.pc-on (?:#btnPeerPick|\.mm-fold-pk)\b/.test(css), '과제 탭에서 다른 사람 일정(단추나 ⋯ 접기 항목)을 숨긴다(탭과 무관한 기능이라 두 탭 상단바가 같아야 한다)');
     assert.ok(!/body\.pc-on #(?:filterbar|btnPeerPick)[^{]*\{[^}]*display:none/.test(css), '과제 탭에서 #filterbar 나 #btnPeerPick 을 display:none 으로 뺀다(두 탭의 상단바 자리가 달라진다)');
-    //  근태 탭은 바꾸지 않는다(최종 결정 1)
-    assert.ok(/body\.at-on \.topbar \.nav,body\.at-on #btnSearch,body\.at-on #btnPeerPick,\nbody\.at-on \.mm-fold-rp,body\.at-on \.mm-fold-pk,body\.at-on #btnSearchFold\{display:none !important\}/.test(css), '근태 탭 상단바 숨김 규칙이 바뀌었다');
+    //  근태 탭(2026-11-26 사용자): 상단바 이동 줄을 같이 쓴다. 검색과 다른 사람 일정은 지금처럼 숨긴다
+    assert.ok(/body\.at-on #btnSearch,body\.at-on #btnPeerPick,\nbody\.at-on \.mm-fold-rp,body\.at-on \.mm-fold-pk,body\.at-on #btnSearchFold\{display:none !important\}/.test(css), '근태 탭 상단바 숨김 규칙(검색, 다른 사람 일정)이 바뀌었다');
+    assert.ok(!/body\.at-on \.topbar \.nav\b/.test(css), '근태 탭에서 상단바 이동 줄(.topbar .nav)을 숨긴다');
+    assert.ok(/body\.at-on #calViewSeg,body:not\(\.at-on\) #atKindTop,body:not\(\.at-on\) #atMonSum\{display:none !important\}/.test(css), '근태 탭에서 [월간 | 주간] 대신 [일간 | 주간 | 월간]을 보이는 규칙이 없다');
+    assert.ok(/body\.at-on #filterbar\.fb-grp\{visibility:hidden\}/.test(css), '근태 탭에서 개인 보기 단추를 자리를 남기고 감추지 않는다');
+    assert.ok(/body\.at-nodate #btnPrev,body\.at-nodate #btnToday,body\.at-nodate #btnNext,body\.at-nodate #btnTitle\{visibility:hidden\}/.test(css), '근태 주간, 월간에서 이동 단추와 제목을 자리를 남기고 감추지 않는다(보기 단추가 움직인다)');
   },
   oneNav(src = app) {
     const head = src.slice(src.indexOf('<header class="topbar">'), src.indexOf('</header>'));
     assert.strictEqual((head.match(/<div class="nav">/g) || []).length, 1, '상단바 이동 줄이 하나가 아니다');
-    for (const id of ['btnPrev', 'btnToday', 'btnNext', 'btnTitle', 'jumpMonth', 'calViewSeg', 'filterbar']) {
+    for (const id of ['btnPrev', 'btnToday', 'btnNext', 'btnTitle', 'jumpMonth', 'calViewSeg', 'filterbar', 'atKindTop']) {
       assert.strictEqual(src.split(`id="${id}"`).length - 1, 1, `#${id} 가 하나가 아니다(복제하거나 옮기지 않는다)`);
     }
     const bar = extractFunction(src, 'pcBarHtml');
@@ -80,6 +85,12 @@ const S = {
     const ns = f('navSync');
     assert.ok(/pc \? pcRangeLabel\(\) : calTitleLabel\(\)/.test(ns), '제목이 지금 탭의 상태를 보이지 않는다');
     assert.ok(/aria-pressed/.test(ns), '[월간 | 주간] 눌림을 지금 탭으로 맞추지 않는다');
+    //  근태 탭(2026-11-26): 같은 디스패치가 근태 일간 달력으로 보낸다. 근태 화면 안의 둘째 이동 줄은 없다
+    for (const n of ['navPrev', 'navNext', 'navToday']) assert.ok(/if\(navAtOn\(\)\) atNavMove\(-?[01]\);/.test(f(n)), `${n} 가 근태 탭을 근태 달력으로 보내지 않는다`);
+    assert.ok(/at \? atRangeLabel\(\) : pc \? pcRangeLabel\(\) : calTitleLabel\(\)/.test(ns) && /atKindSync\(\)/.test(ns), '제목과 [일간 | 주간 | 월간] 눌림이 근태 탭 상태를 따르지 않는다');
+    assert.ok(/atNavMove\(-1\)/.test(f('atKeyNav')) && /atNavMove\(0\)/.test(f('atKeyNav')), '근태 단축키가 이동 단추와 같은 길(atNavMove)을 거치지 않는다');
+    assert.ok(!/data-atact|at-range|<div class="nav">/.test(f('atRenderMonth')), '근태 달력 안에 옛 이동 줄(이전, 오늘, 다음, 제목)이 남았다');
+    assert.ok(!/atKindSeg|id="asBar"/.test(src), '근태 화면 안의 [일간 | 주간 | 월간] 줄(atKindSeg, #asBar)이 남았다');
   },
   hostCommand(cs = pcdb, mw = mainCs, src = app) {
     const code = stripCsComments(cs), mcode = stripCsComments(mw);
@@ -280,10 +291,75 @@ if (!JSDOM) {
     assert.ok(idx.every((x, i) => x >= 0 && (i === 0 || x > idx[i - 1])), '머리 줄 순서가 다르다: ' + ids.join(','));
     assert.notStrictEqual(W.w.getComputedStyle(W.el('btnSearch')).display, 'none', '과제 탭에서 검색 단추가 숨었다');
     assert.strictEqual(W.el('btnSearch').title, '과제 일정 검색 (제목, 장소, 메모)');
-    //  근태 탭은 지금처럼 이동 줄과 검색을 숨긴다
+    //  근태 탭(2026-11-26): 같은 이동 줄이 보이고, 검색은 지금처럼 숨긴다
     await W.click('#pcTabAttend');
-    assert.strictEqual(W.w.getComputedStyle(nav0).display, 'none', '근태 탭에서 상단바 이동 줄이 보인다');
+    assert.notStrictEqual(W.w.getComputedStyle(nav0).display, 'none', '근태 탭에서 상단바 이동 줄이 숨었다');
     assert.strictEqual(W.w.getComputedStyle(W.el('btnSearch')).display, 'none', '근태 탭에서 검색이 보인다');
+  }));
+
+  //  2026-11-26 사용자: 근태 탭도 개인, 과제 탭처럼 맨 위 이동 줄에 ‹ [오늘] › 제목과 보기 단추([일간 | 주간 | 월간])
+  const kinds = (W) => W.qa('#atKindTop [data-atkind]').map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''));
+  const vis = (W, id) => { const e = W.el(id); return W.w.getComputedStyle(e).display !== 'none' && W.w.getComputedStyle(e).visibility !== 'hidden'; };
+  //  이 달 합계: jsdom 의 계산 스타일은 겹친 규칙의 !important(.hidden)를 따르지 않아 class 와 탭 상태로 본다
+  const sumOn = (W) => W.doc.body.classList.contains('at-on') && !W.el('atMonSum').classList.contains('hidden');
+  test('이동R④: 근태 탭은 상단바 이동 줄에 이동과 제목, [월간 | 주간] 자리에 [일간 | 주간 | 월간], 근태 화면 안 둘째 줄은 없다, 이 달 합계는 탭 줄 오른쪽', () => withBoot({}, async (W) => {
+    W.ev("try{ localStorage.removeItem('tc_attKind'); }catch(_){}");
+    await W.click('#pcTabAttend');
+    for (const id of ['btnPrev', 'btnToday', 'btnNext', 'btnTitle', 'atKindTop']) assert.ok(vis(W, id), `근태 탭에서 #${id} 가 안 보인다`);
+    assert.ok(!vis(W, 'calViewSeg'), '근태 탭에서 개인 [월간 | 주간]이 보인다');
+    assert.strictEqual(W.w.getComputedStyle(W.el('filterbar')).visibility, 'hidden', '근태 탭에서 개인 보기 단추가 보인다(자리는 남긴다)');
+    assert.deepStrictEqual(kinds(W), ['일간*', '주간', '월간'], '근태 보기 단추가 [일간 | 주간 | 월간]이 아니다');
+    assert.strictEqual(W.el('btnTitle').textContent, monthTitle(W, today()), '근태 일간의 제목이 이번 달이 아니다');
+    assert.ok(!W.q('#atMonth .at-bar, #atMonth [data-atact], #atMonth [data-atkind], #atMonth .at-range, #atView #asBar'), '근태 화면 안에 둘째 이동 줄이 남았다');
+    assert.ok(W.el('atMonSum').parentNode === W.el('pcTabs') && sumOn(W) && /이 달 앱으로 보고 \d+일/.test(W.el('atMonSum').textContent) && /초과 합계 \d+시간/.test(W.el('atMonSum').textContent), '이 달 합계가 탭 줄 오른쪽에 없다');
+    //  ◀ ▶ 오늘이 근태 달력을 옮기고 제목이 따른다(개인 달력은 그대로)
+    const view0 = W.ev('JSON.stringify(view)'), a0 = W.ev('ATT.anchor');
+    await W.click('#btnNext');
+    const a1 = W.ev('ATT.anchor');
+    assert.strictEqual(a1, W.ev(`(() => { const d = parseYmd(${JSON.stringify(a0)}); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, 1)); })()`), '▶ 가 근태 달력을 다음 달로 옮기지 않았다');
+    assert.strictEqual(W.el('btnTitle').textContent, monthTitle(W, a1), '근태 제목이 옮긴 달을 따르지 않는다');
+    await W.click('#btnPrev'); await W.click('#btnPrev');
+    assert.strictEqual(W.el('btnTitle').textContent, W.ev(`(() => { const d = parseYmd(${JSON.stringify(a0)}); return d.getMonth() === 0 ? (d.getFullYear() - 1) + '년 12월' : d.getFullYear() + '년 ' + d.getMonth() + '월'; })()`), '◀ 가 근태 달력을 이전 달로 옮기지 않았다');
+    await W.click('#btnToday');
+    assert.strictEqual(W.ev('ATT.anchor'), today(), '오늘이 근태 달력을 오늘로 옮기지 않았다');
+    assert.strictEqual(W.ev('JSON.stringify(view)'), view0, '근태 탭의 이동이 개인 달력을 옮겼다');
+    //  단축키도 같은 길
+    await W.key('ArrowRight');
+    assert.strictEqual(W.ev('ATT.anchor'), a1, '근태 탭 → 가 근태 달력을 옮기지 않았다');
+    await W.key('Home');
+    assert.strictEqual(W.ev('ATT.anchor'), today());
+    //  연월 바로 이동
+    await W.click('#btnTitle');
+    const jump = W.el('jumpMonth');
+    assert.strictEqual(jump.value, today().slice(0, 7), '연월 칸이 근태 달이 아니다');
+    jump.value = '2031-03'; jump.dispatchEvent(new W.w.Event('change', { bubbles: true })); await settle();
+    assert.strictEqual(W.ev('ATT.anchor'), '2031-03-01', '연월 바로 이동이 근태 달력으로 가지 않았다');
+    assert.strictEqual(W.el('btnTitle').textContent, '2031년 3월');
+    //  [주간]: 주간 목록. 이동 단추와 제목은 자리를 남기고 감추고(보기 단추가 움직이지 않게), 단추를 눌러도 근태 달이 바뀌지 않는다. 합계는 숨김
+    await W.click('#atKindTop [data-atkind="week"]');
+    assert.deepStrictEqual(kinds(W), ['일간', '주간*', '월간']);
+    assert.ok(W.doc.body.classList.contains('at-nodate'), '주간 목록인데 이동 단추와 제목을 감추지 않았다');
+    assert.ok(!W.el('awList').classList.contains('hidden') && W.el('atMonth').classList.contains('hidden'), '[주간]이 주간 목록을 보이지 않는다');
+    assert.ok(W.el('atMonSum').classList.contains('hidden'), '주간 목록에 이 달 합계가 보인다');
+    W.ev('navNext()'); await settle();
+    assert.strictEqual(W.ev('ATT.anchor'), '2031-03-01', '주간 목록에서 이동 디스패치가 근태 달을 옮겼다');
+    //  [월간]
+    await W.click('#atKindTop [data-atkind="sum"]');
+    assert.deepStrictEqual(kinds(W), ['일간', '주간', '월간*']);
+    assert.ok(!W.el('atSum').classList.contains('hidden') && W.doc.body.classList.contains('at-nodate'));
+    //  [일간]으로 돌아오면 이동이 다시 보인다
+    await W.click('#atKindTop [data-atkind="day"]');
+    assert.ok(!W.doc.body.classList.contains('at-nodate') && !W.el('atMonSum').classList.contains('hidden'), '일간으로 돌아왔는데 이동이나 합계가 감춰져 있다');
+    assert.strictEqual(W.el('btnTitle').textContent, '2031년 3월');
+    //  개인 탭으로 돌아가면 개인 이동 줄 그대로([월간 | 주간], 개인 제목, 근태 감춤 없음)
+    await W.click('#pcTabPersonal');
+    assert.ok(vis(W, 'calViewSeg') && !vis(W, 'atKindTop') && !sumOn(W), '개인 탭에 근태 보기 단추나 합계가 보인다');
+    assert.ok(!W.doc.body.classList.contains('at-nodate'), '개인 탭에 근태 감춤이 남았다');
+    assert.strictEqual(W.el('btnTitle').textContent, W.ev('calTitleLabel()'), '개인 탭 제목이 근태 것이다');
+    assert.strictEqual(W.ev('JSON.stringify(view)'), view0, '근태 탭의 일이 개인 달력을 옮겼다');
+    //  주간 목록을 기억한 채 근태 탭에 들어오면 처음부터 이동 단추가 감춰진다
+    W.ev("ATT.kind = 'week'"); await W.click('#pcTabAttend');
+    assert.ok(W.doc.body.classList.contains('at-nodate') && kinds(W).join() === '일간,주간*,월간', '주간으로 들어왔는데 상단바가 주간 상태가 아니다');
   }));
 
   test('이동R②: 단추는 지금 탭의 달력으로, 제목과 눌림은 지금 탭 상태, 탭을 오가도 섞이지 않는다', () => withBoot({}, async (W) => {

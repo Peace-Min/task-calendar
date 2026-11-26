@@ -168,10 +168,13 @@ if (!JSDOM) {
     const X = boot(app, false);
     await tick(200);
     X.ev("pcSetTab('attend')"); await tick();
-    assert.deepStrictEqual([...X.d.querySelectorAll('#atMonth [data-atkind]')].map((b) => b.textContent), ['일간', '주간', '월간']);   // v7 결정 27(예전 기대: 취합)
+    //  2026-11-26: [일간][주간][월간]은 상단바 이동 줄(#atKindTop) 하나다(근태 화면 안 둘째 줄과 #asBar 는 없앴다)
+    assert.deepStrictEqual([...X.d.querySelectorAll('#atKindTop [data-atkind]')].map((b) => b.textContent), ['일간', '주간', '월간']);   // v7 결정 27(예전 기대: 취합)
+    assert.ok(!X.d.querySelector('#atMonth [data-atkind]'), '근태 달력 안에 머리 단추가 남았다');
     X.ev("atKindSet('sum')"); await tick();
     assert.ok(X.shown('#atSum') && !X.shown('#atMonth') && !X.shown('#awList'));
-    assert.deepStrictEqual([...X.d.querySelectorAll('#asBar [data-atkind]')].map((b) => b.textContent), ['일간', '주간', '월간']);   // v7 결정 27(예전 기대: 취합)
+    assert.deepStrictEqual([...X.d.querySelectorAll('#atKindTop [data-atkind]')].map((b) => b.textContent + (b.classList.contains('active') ? '*' : '')), ['일간', '주간', '월간*']);   // v7 결정 27(예전 기대: 취합)
+    assert.ok(!X.$('#asBar') && !X.d.querySelector('#atSum [data-atkind]'), '월간 화면 안에 머리 단추 줄이 남았다');
     const r = X.ev('monthRange(new Date(), -1)');
     assert.strictEqual(X.$('#rptFrom').value, r[0]); assert.strictEqual(X.$('#rptTo').value, r[1]);
     assert.strictEqual(X.$('#rptSrcSeg .active').dataset.rsrc, 'cal');

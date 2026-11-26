@@ -37,10 +37,8 @@ namespace TaskCalendarWidget
         //    지목하게 한 뒤 그것을 지웠다. 지운 것: data.xml 경로 · __applyXml 주입 ·
         //    isDbMode() 갈래 · TC_DATA_SOURCE 스위치 · SaveData()/_dataFile · cmd "save"/"backupdata".
         //
-        //  ★ toXML()/fromXML() 은 **남겼다.** 그 둘은 저장 경로가 아니다. fromXML 은 XML 가져오기로,
-        //    옛 data.xml 을 DB 로 들여오는 이관 경로다(자동이관을 폐기했으므로 그것이 유일한 문이다).
-        //    toXML 은 왕복 검증과 시험이 쓴다. XML 내보내기 메뉴는 2026-11 에 없앴다(docs/FEEDBACK-1118-EXPORT.md).
-        //    게이트의 폐기④ 가 **과잉 삭제**를 막는다 — 그 둘까지 지우면 실패한다.
+        //  ★ toXML()/fromXML() 은 그때 남겼다(가져오기가 이관의 유일한 문이었다). XML 내보내기 메뉴는 2026-11 에,
+        //    XML 가져오기와 두 함수는 2026-11-26 에 지웠다(docs/FEEDBACK-1126.md F4). 게이트의 폐기④ 가 이제 그 부재를 본다.
         //
         //  ★ 되돌리려면(false) XML 경로를 통째로 되살려야 한다 — 폐기① 이 "반쯤 지워진 상태" 를
         //    막으므로, 스위치만 되돌리면 게이트가 곧바로 실패한다. 그게 의도다.

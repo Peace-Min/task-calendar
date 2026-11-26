@@ -8,13 +8,12 @@
 //   ④ 보고서에 __uncat__, gitaCat, '기타 맨 뒤' 가 없다(행동은 app-context, category-order 가 본다. 여기서는 흔적 0).
 //   ⑤ 과제 삭제가 그 과제의 일정, 할 일을 지우고 참조를 하나도 남기지 않는다. 확인창 숫자가 맞다.
 //   ⑥ 옮기기: 일정, 할 일이 옮겨진다. 출발 과제는 남는다.
-//   ⑦ XML 가져오기: 과제 없는 기록, 없는 과제를 가리키는 기록이 기타로 간다. 파일에 '기타' 가 있으면 그것을 쓴다.
+//   ⑦ (없앤 것) XML 가져오기의 기타 붙이기. XML 가져오기를 2026-11-26 에 지웠다(F4).
 //   (작성 중 시간(과제별 시간)은 구조 22 에서 없앴다. 삭제, 옮기기, 가져오기, 공식 과제 빼기가 시간을 다루던 계약은 함께 없앴다.)
-//   ⑧ 빈 캘린더 판정: 기본 과제만 있으면 비어 있다.
+//   ⑧ (없앤 것) 빈 캘린더 판정. 이전 기록 물음과 함께 2026-11-26 에 지웠다.
 //   ⑨ 실행 취소로 되살린 기록의 과제가 그사이 지워졌으면 기타로 붙는다. 전체 초기화 뒤에도 기본 과제가 있다.
-//   ⑩ 정정 이력 2차(독립 리뷰): 가져오기의 목록에 없는 공식 과제는 기타가 아니라 편입 · 공식 과제 제거는 묻지 않고 한 번에 저장한다 ·
-//      다시 주입되면 보장 저장 플래그를 새로 정한다 ·
-//      이전 기록 가져오기는 진행 중인 저장을 기다린 뒤 교체한다 · 공백 붙은 ' 기타' 도 기본 과제다 ·
+//   ⑩ 정정 이력 2차(독립 리뷰): 공식 과제 제거는 묻지 않고 한 번에 저장한다, 다시 주입되면 보장 저장 플래그를 새로 정한다 ·
+//      공백 붙은 ' 기타' 도 기본 과제다, (가져오기 쪽 두 계약은 XML 가져오기와 함께 2026-11-26 에 지웠다) ·
 //      (이관 도구 xml-to-db 의 같은 규칙 시험은 2026-11-06 구조 22 에서 도구와 함께 없앴다. 남은 것은 폴더가 없다는 확인이다.)
 //
 // 검사 함수를 시험과 변이 시험이 함께 쓴다(같은 함수를 변이된 소스에 돌려 정말 잡는지 증명한다).
@@ -72,14 +71,10 @@ const statics = {
     const e = fnBody(app, 'ensureDefaultTasks');
     assert.ok(!/save\(\)|saveFull\(\)|dbSave\(/.test(e), 'ensureDefaultTasks 가 직접 저장한다 — 부팅, 가져오기, 초기화가 저장 시점을 정한다');
   },
-  //  ③ 보장 함수를 부르는 곳(§3): 데모 첫 실행, localStorage 읽기, 가져오기(정리), 전체 초기화
+  //  ③ 보장 함수를 부르는 곳(§3): 데모 첫 실행, localStorage 읽기, 전체 초기화(XML 가져오기는 2026-11-26 에 지웠다)
   ensureCallSites(app) {
     assert.ok(/ensureDefaultTasks\(s\)/.test(fnBody(app, 'defaultState')), 'defaultState 가 기본 과제를 보장하지 않는다(브라우저 첫 실행)');
     assert.ok(/ensureDefaultTasks\(s\)/.test(fnBody(app, 'load')), 'load() 가 기본 과제를 보장하지 않는다(브라우저 저장본)');
-    const imp = fnBody(app, 'applyImport');
-    assert.ok(imp.indexOf('importNormalizeCats(state)') > 0 && imp.indexOf('importNormalizeCats(state)') < imp.indexOf('saveFull()'),
-      'applyImport 가 저장(saveFull) 전에 가져온 state 를 정리하지 않는다(DEFAULT-TASKS §4.7)');
-    assert.ok(/ensureDefaultTasks\(s\)/.test(fnBody(app, 'importNormalizeCats')), '가져오기 정리가 기본 과제를 보장하지 않는다');
     const ca = fnBody(app, 'clearAll');
     assert.ok(ca.indexOf('ensureDefaultTasks(state)') > 0 && ca.indexOf('ensureDefaultTasks(state)') < ca.indexOf('saveFull()'),
       '전체 초기화가 저장 전에 기본 과제를 보장하지 않는다');
@@ -109,14 +104,14 @@ const statics = {
     for (const fn of ['deleteCategory', 'unsubscribeDbCat', 'moveCategoryData'])
       assert.ok(!/dropCatHours|taskHours/.test(fnBody(app, fn)), `${fn} 가 없앤 작성 중 시간을 다룬다`);
   },
-  //  ⑩ 이관 도구(xml-to-db)는 구조 22(docs/DB-V22-REPORT-HOURS.md)에서 지웠다. 되살아나면 앱 가져오기와 규칙이 갈린다.
+  //  ⑩ 이관 도구(xml-to-db)는 구조 22(docs/DB-V22-REPORT-HOURS.md)에서 지웠다. 앱 안 XML 가져오기도 2026-11-26 에 지웠다.
   toolGone() {
     assert.ok(!existsSync(new URL('../db/deploy/xml-to-db/', import.meta.url)), 'db/deploy/xml-to-db 가 다시 생겼다(구조 22 에서 지운 관리자 도구)');
   },
 };
 
 test('정적①: 부팅 보장은 내 창에서 상태만 고치고, 저장은 부팅이 끝난 뒤 잠금이 아닐 때 한 번(__applyState 본문에 save 없음)', () => statics.bootEnsure(src));
-test('정적②: 보장 함수를 부르는 곳 — 데모 첫 실행, 저장본 읽기, 가져오기(저장 전), 전체 초기화(저장 전)', () => statics.ensureCallSites(src));
+test('정적②: 보장 함수를 부르는 곳, 데모 첫 실행, 저장본 읽기, 전체 초기화(저장 전)', () => statics.ensureCallSites(src));
 test('정적③: 미분류 합성 행, gitaCat, 미분류 안내, 빈 선택지 문구, 삭제의 null 풀기 흔적이 없다', () => statics.removedTraces(src));
 test('정적④: 과제 삭제, 옮기기는 열람 창과 잠금을 첫 쓰기 전에 막고 저장은 한 번이다', () => statics.gates(src));
 test('변이①s: 부팅 보장에서 PEER 거르기를 빼면 정적① 이 실패한다', () => {
@@ -466,42 +461,6 @@ if (!JSDOM) {
         assert.strictEqual(W.reqs('saveState').length, 0, '잠긴 채 저장을 보냈다');
       });
     },
-    //  ⑦ XML 가져오기(교체) — 과제 없는 기록과 없는 과제를 가리키는 기록은 기타로, 파일의 '기타' 를 쓴다, 없는 과제의 시간은 버린다
-    async importAttachesToGita(source) {
-      await withBoot(source, WITH_DEFAULTS(), async (W) => {
-        const FILE = {
-          categories: [CAT('f-g', '기타'), CAT('f-p', '파일 과제'), CAT('db-o', '공식', { source: 'db' })],
-          entries: [ENT('e-null', null), ENT('e-gone', 'f-gone'), ENT('e-p', 'f-p'), ENT('e-o', 'db-o')],
-          todos: [TODO('t-null', null), TODO('t-gone', 'f-gone2')],
-          rooms: [],
-        };
-        W.ev('pendingImport = ' + JSON.stringify(FILE) + '; applyImport({ quiet: true });');
-        await settle();
-        //  묶음 순서(CATEGORY-GROUPS §1-8): 공식, 일반, 휴가, 기타. 파일 맨 앞의 '기타' 는 맨 아래로 간다
-        assert.deepStrictEqual(W.cats().map((c) => c.id === 'f-g' || c.id === 'f-p' || c.id === 'db-o' ? c.id : c.name), ['db-o', 'f-p', '휴가', 'f-g'],
-          "파일의 '기타' 를 쓰지 않고 하나 더 만들었거나, 휴가를 만들지 않았다: " + JSON.stringify(W.cats()));
-        assert.deepStrictEqual(W.evJSON("state.entries.map(function(e){ return e.id + ':' + e.categoryId; })"), ['e-null:f-g', 'e-gone:f-g', 'e-p:f-p', 'e-o:db-o'],
-          '과제 없는 기록, 없는 과제를 가리키는 기록이 기타로 가지 않았다(또는 멀쩡한 기록이 바뀌었다)');
-        assert.deepStrictEqual(W.evJSON("state.todos.map(function(t){ return t.id + ':' + t.categoryId; })"), ['t-null:f-g', 't-gone:f-g'], '할 일이 기타로 가지 않았다');
-        const sent = W.reqs('replaceAllState');
-        assert.strictEqual(sent.length, 1, '가져오기가 전량 교체 한 번으로 나가지 않았다');
-        const st = JSON.parse(JSON.stringify(sent[0].params.state));
-        assert.strictEqual(st.entries.concat(st.todos).filter((r) => !st.categories.some((c) => c.id === r.categoryId)).length, 0,
-          '보낸 state 에 실재하지 않는 과제를 가리키는 기록이 있다');
-      });
-    },
-    //  ⑧ 빈 캘린더 판정 — 기본 과제만 있으면 비어 있다. 일정, 할 일, 시간, 다른 과제 중 하나라도 있으면 비어 있지 않다
-    async emptyWithDefaultsOnly(source) {
-      await withBoot(source, EMPTY, async (W) => {
-        assert.deepStrictEqual(W.cats().map((c) => c.name), ['휴가', '기타'], '시험 전제: 기본 과제만 있다');
-        assert.strictEqual(W.ev('calendarIsEmpty()'), true, '기본 과제만 있는데 빈 캘린더가 아니라고 본다. 이전 기록 물음이 사라진다');
-        assert.ok(!W.ev("!!document.getElementById('emptyHint')"), '빈 캘린더 안내 띠가 떴다(2026-10-27 에 없앴다)');
-        const probe = (code) => { W.ev('var __s = JSON.stringify(state);' + code); const v = W.ev('calendarIsEmpty()'); W.ev('state = JSON.parse(__s);'); return v; };
-        assert.strictEqual(probe("state.entries.push({ id:'e', date:'2026-10-01', title:'x', categoryId: gitaTaskId() });"), false, '일정이 있는데 비었다고 본다');
-        assert.strictEqual(probe("state.todos.push({ id:'t', text:'x', categoryId: gitaTaskId() });"), false, '할 일이 있는데 비었다고 본다');
-        assert.strictEqual(probe("state.categories.push({ id:'c-n', name:'새 과제' });"), false, '사용자가 만든 과제가 있는데 비었다고 본다');
-      });
-    },
     //  ⑨ 실행 취소가 되살린 기록의 과제가 그사이 지워졌으면 기타로 붙는다 · 전체 초기화 뒤에도 기본 과제가 있다
     async undoAndClear(source) {
       await withBoot(source, WITH_DEFAULTS({ categories: [CAT('c-x', '지울 과제'), CAT('c-v', '휴가'), CAT('c-e', '기타')], entries: [ENT('e-1', 'c-x')], todos: [TODO('t-1', 'c-x')] }), async (W) => {
@@ -515,24 +474,6 @@ if (!JSDOM) {
         assert.deepStrictEqual(W.cats().map((c) => c.name), ['휴가', '기타'], '전체 초기화 뒤 기본 과제(휴가, 기타)가 없다');
         const last = W.reqs('replaceAllState').pop();
         assert.ok(last && last.params.state.categories.map((c) => c.name).join(',') === '휴가,기타', '초기화의 전량 교체 저장에 기본 과제가 실리지 않았다');
-      });
-    },
-    //  ⑩-a 가져오기: 목록에 없는 공식 과제를 가리키는 기록, 시간은 기타가 아니라 그 공식 과제로(편입) — 카탈로그에 있으면 그 이름
-    async importKeepsOfficialRefs(source) {
-      await withBoot(source, WITH_DEFAULTS(), async (W) => {
-        const ON = 'db-11111111-2222-3333-4444-555555555555', GONE = 'db-99999999-8888-7777-6666-555555555555';
-        W.ev('dbCatalog = ' + JSON.stringify([{ id: ON, name: '카탈로그 과제', color: '#3e5be0', source: 'db', section: '' }]) + ';');
-        const FILE = { categories: [CAT('f-p', '파일 과제')],
-          entries: [ENT('e-on', ON), ENT('e-gone', GONE), ENT('e-x', 'c-x')], todos: [TODO('t-on', ON)], rooms: [] };
-        W.ev('pendingImport = ' + JSON.stringify(FILE) + '; applyImport({ quiet: true });');
-        await settle();
-        const cats = W.cats();
-        const on = W.evJSON(`catById(${JSON.stringify(ON)})`), gone = W.evJSON(`catById(${JSON.stringify(GONE)})`);
-        assert.ok(cats.some((c) => c.id === ON && c.source === 'db') && on.name === '카탈로그 과제', '카탈로그에 있는 공식 과제를 편입하지 않았다: ' + JSON.stringify(cats));
-        assert.ok(cats.some((c) => c.id === GONE && c.source === 'db') && gone.dbGone === true && gone.name === '(공식 과제)', '카탈로그에 없는 공식 과제를 dbGone 자리표시로 편입하지 않았다: ' + JSON.stringify(gone));
-        assert.deepStrictEqual(W.evJSON("state.entries.map(function(e){ return e.id + ':' + e.categoryId; })"), ['e-on:' + ON, 'e-gone:' + GONE, 'e-x:' + W.idOf('기타')],
-          '공식 과제를 가리키는 기록이 기타로 갔다(또는 개인 과제의 없는 참조가 기타로 가지 않았다)');
-        assert.strictEqual(W.ev("todoById('t-on').categoryId"), ON, '공식 과제를 가리키는 할 일이 기타로 갔다');
       });
     },
     //  ⑩-b 공식 과제 제거(일정, 할 일 0건): 묻지 않고 빼고 한 번에 저장한다(작성 중 시간은 구조 22 에서 없앴다. 보고한 공수는 보고 기록에 남는다).
@@ -569,36 +510,13 @@ if (!JSDOM) {
         assert.strictEqual(W.reqs('saveState').length, 0, '서버가 이미 기본 과제를 돌려줬는데 쓸데없는 전체 저장을 보냈다');
       } finally { await W.close(); }
     },
-    //  ⑩-e 이전 기록 가져오기 — 저장 왕복 중이면 끝난 뒤에 교체한다(전량 교체가 차분 저장으로 밀리지 않는다)
-    async legacyWaitsForSave(source) {
-      await withBoot(source, EMPTY, async (W) => {
-        let release;
-        W.handlers.saveState = () => new Promise((r) => { release = () => r({ ok: true }); });
-        W.handlers.readLegacyXml = { ok: true, name: 'old.xml', text: '<?xml version="1.0" encoding="UTF-8"?><taskCalendar version="1"><categories><category id="c1"><name>옛 과제</name></category></categories><entries><entry id="e1" date="2026-08-03" categoryId="c1" allDay="true"><title>옛 기록</title></entry></entries></taskCalendar>' };
-        W.handlers.replaceAllState = { ok: true };
-        W.ev("setAttendance('2026-10-01', '2', 0);");   // 근태는 빈 캘린더 판정과 무관 — 저장 왕복만 하나 띄운다
-        await settle();
-        assert.strictEqual(W.ev('__dbSaving'), true, '시험 전제: 저장 왕복이 진행 중이어야 한다');
-        W.ev("__legacyProbe = { name: 'old.xml', size: 1, mtime: '' }; legacyPromptImport();");
-        await settle();
-        release();
-        await settle(); await settle();
-        assert.strictEqual(W.reqs('replaceAllState').length, 1, '저장 왕복 중에 가져오기를 눌렀더니 전량 교체가 나가지 않았다(차분 저장으로 밀렸다)');
-        assert.ok(W.ev("state.entries.some(function(e){ return e.id === 'e1'; })"), '교체가 적용되지 않았다');
-      });
-    },
-    //  ⑩-f 공백 붙은 ' 기타 ' 개인 과제도 기본 과제다 — 두 번째 기타를 만들지 않고 이름을 바로잡는다(부팅, 가져오기 모두)
+    //  ⑩-f 공백 붙은 ' 기타 ' 개인 과제도 기본 과제다, 두 번째 기타를 만들지 않고 이름을 바로잡는다(부팅)
     async trimmedNames(source) {
       await withBoot(source, { categories: [CAT('c-sp', ' 기타 '), CAT('c-v', '휴가')], entries: [], todos: [], rooms: [] }, async (W) => {
         assert.strictEqual(W.cats().filter((c) => c.name.trim() === '기타').length, 1, "' 기타 ' 가 있는데 기타를 하나 더 만들었다");
         assert.strictEqual(W.idOf('기타'), 'c-sp', "' 기타 ' 를 기본 과제로 보지 않는다");
         assert.strictEqual(W.ev("catById('c-sp').name"), '기타', '기본 과제 이름의 앞뒤 공백을 바로잡지 않았다(보고서 머리가 회사 양식과 달라진다)');
         assert.strictEqual(W.ev("isDefaultTask(catById('c-sp'))"), true);
-      });
-      await withBoot(source, WITH_DEFAULTS(), async (W) => {
-        W.ev('pendingImport = ' + JSON.stringify({ categories: [CAT('f-sp', '  휴가'), CAT('f-g', '기타')], entries: [], todos: [], rooms: [] }) + '; applyImport({ quiet: true });');
-        await settle();
-        assert.deepStrictEqual(W.cats().map((c) => c.id + ':' + c.name), ['f-sp:휴가', 'f-g:기타'], "가져온 파일의 '  휴가' 를 쓰지 않고 휴가를 또 만들었다");
       });
     },
   };
@@ -613,15 +531,11 @@ if (!JSDOM) {
   test('행동⑧: 데이터 없는 과제의 확인창 문구 · 취소하면 아무것도 바뀌지 않는다', () => checks.deleteEmptyAndCancel(src));
   test('행동⑨: 합치기(옛 옮기기): 일정, 할 일이 옮겨진다, 출발 과제는 남는다, 저장 한 번', () => checks.moveSumsHours(src));
   test('행동⑩: 옮기기는 잠금 중, 같은 과제, 없는 과제를 거부한다', () => checks.moveGuarded(src));
-  test("행동⑪: XML 가져오기 — 과제 없는/없는 과제의 기록은 기타로 · 파일의 '기타' 를 쓴다 · 없는 과제의 시간은 버린다", () => checks.importAttachesToGita(src));
-  test('행동⑫: 빈 캘린더 판정 — 기본 과제만 있으면 비어 있다', () => checks.emptyWithDefaultsOnly(src));
   test('행동⑬: 실행 취소로 되살린 기록은 지워진 과제 대신 기타로 · 전체 초기화 뒤에도 기본 과제가 있다', () => checks.undoAndClear(src));
 
-  test('행동⑭: 가져오기 — 목록에 없는 공식 과제의 기록은 기타가 아니라 그 공식 과제로(카탈로그 이름 또는 dbGone 자리표시)', () => checks.importKeepsOfficialRefs(src));
   test('행동⑮: 공식 과제 제거는 묻지 않고 한 번에 저장한다(작성 중 시간 없음)', () => checks.unsubscribeDropsHours(src));
   test('행동⑰: 다시 주입되면 보장 저장 플래그를 새로 정한다(쓸데없는 전체 저장 없음)', () => checks.reapplyResetsDirty(src));
-  test('행동⑱: 이전 기록 가져오기는 진행 중인 저장을 기다린 뒤 전량 교체로 보낸다', () => checks.legacyWaitsForSave(src));
-  test("행동⑲: 앞뒤 공백이 붙은 ' 기타 ', '  휴가' 도 기본 과제로 보고 이름을 바로잡는다(부팅, 가져오기)", () => checks.trimmedNames(src));
+  test("행동⑲: 앞뒤 공백이 붙은 ' 기타 ', '  휴가' 도 기본 과제로 보고 이름을 바로잡는다(부팅)", () => checks.trimmedNames(src));
 
   //  변이 — 되돌아가면 안 되는 판을 만들고 같은 검사가 잡는지 본다
   test('변이①: 부팅 보장을 지우면 행동① 이 실패한다', async () => {
@@ -650,29 +564,13 @@ if (!JSDOM) {
     const bad = mutate('if(!c || isDefaultTask(c) || isOfficialCat(c)) return false;', 'if(!c || isOfficialCat(c)) return false;', src);
     await assert.rejects(() => checks.protectedDefaults(bad), /deleteCategory 가 기본 과제를 지웠다/);
   });
-  test('변이⑧: 빈 캘린더 판정을 옛 정의(과제 0개)로 되돌리면 행동⑫ 가 실패한다', async () => {
-    const bad = mutate('  const cats = (state.categories || []).filter(c => !isDefaultTask(c));', '  const cats = (state.categories || []);', src);
-    await assert.rejects(() => checks.emptyWithDefaultsOnly(bad), /빈 캘린더가 아니라고 본다/);
-  });
-  test('변이⑨: 가져오기 정리를 빼면 행동⑪ 이 실패한다', async () => {
-    const bad = mutate('  importNormalizeCats(state);\n', '', src);
-    await assert.rejects(() => checks.importAttachesToGita(bad), /휴가를 만들지 않았다|기타로 가지 않았다/);
-  });
   test('변이⑩: 재연결 목록이 기본 과제를 거르지 않으면 행동⑤ 가 실패한다', async () => {
     const bad = mutate('filter(c => !isOfficialCat(c) && !isDefaultTask(c));', 'filter(c => !isOfficialCat(c));', src);
     await assert.rejects(() => checks.protectedDefaults(bad), /재연결 목록에 기본 과제가 있다/);
   });
-  test('변이⑫: 가져오기가 공식 과제를 편입하지 않으면 행동⑭ 가 실패한다', async () => {
-    const bad = mutate("  for(const id of refs) subscribeDbCat(dbCatalogById(id) || { id, name:'(공식 과제)', color:'#5b6b7d', dbGone:true }, s);\n", '', src);
-    await assert.rejects(() => checks.importKeepsOfficialRefs(bad), /편입하지 않았다/);
-  });
   test('변이⑮: 다시 주입될 때 보장 플래그를 남기면(예전 판) 행동⑰ 이 실패한다', async () => {
     const bad = mutate('    if(!PEER) __bootDefaultsDirty = ensureDefaultTasks(state);', '    if(!PEER && ensureDefaultTasks(state)) __bootDefaultsDirty = true;', src);
     await assert.rejects(() => checks.reapplyResetsDirty(bad), /플래그가 남았다/);
-  });
-  test('변이⑯: 이전 기록 가져오기가 저장 왕복을 기다리지 않으면 행동⑱ 이 실패한다', async () => {
-    const bad = mutate('    await awaitSaveIdle();', '', src);
-    await assert.rejects(() => checks.legacyWaitsForSave(bad), /차분 저장으로 밀렸다/);
   });
   test("변이⑰: 기본 과제 판정이 공백을 빼지 않으면 행동⑲ 가 실패한다", async () => {
     const bad = mutate("const catNameKey = c => String((c && c.name) || '').trim();", "const catNameKey = c => String((c && c.name) || '');", src);

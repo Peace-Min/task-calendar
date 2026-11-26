@@ -75,12 +75,8 @@ test('변이: 공유 setter 를 되살리면 제거 계약이 실패한다', () 
   assert.throws(() => checks.gitBodyGone(bad), /setGitCommitBody|gitCommitBody/);
 });
 
-test('변이: XML 저장에 gitCommitBody 속성을 되살리면 제거 계약이 실패한다', () => {
-  //  (옛 앵커였던 <prefs> 쓰기는 구조 22 에서 없앴다. 루트 요소 속성 자리에 되살린다)
-  const bad = mutate("  root.setAttribute('version', '1');",
-    "  root.setAttribute('version', '1');\n  if(state.gitCommitBody) root.setAttribute('gitCommitBody', '1');", src);
-  assert.throws(() => checks.gitBodyGone(bad), /gitCommitBody/);
-});
+//  (예전 '변이: XML 저장에 gitCommitBody 속성' 시험은 뺐다. 2026-11-26 XML 가져오기 삭제로 toXML 자체가 없어져 앵커가 없다.
+//   되살아나는 경로는 위 setter 변이가 같은 계약으로 잡는다)
 
 // ── ② 시작 알림 전역 스위치: 웹 층에서 완전히 사라졌다 ──────────────────────────────
 

@@ -10,7 +10,7 @@
 //   그리고 두 경로가 갈라지지 않도록:
 //     ④ state 조립을 XML·DB 가 공유한다(buildStateFrom)
 //     ⑤ DB 경로는 XML 전용 이관 절차를 부르지 않는다(그것들은 내부에서 save() 를 부른다)
-//     ⑥ 「XML 가져오기」·「전체 초기화」는 **전량 교체**로 간다(2026-09-01) — state 를 통째로
+//     ⑥ 전체 초기화는 **전량 교체**로 간다(2026-09-01, XML 가져오기도 그랬으나 2026-11-26 에 지웠다), state 를 통째로
 //        갈아끼운 뒤라 차분 저장과 결과는 같지만, 되돌릴 수 없는 조작이 평범한 저장과 같은 문으로
 //        들어오면 호출부를 눈으로 셀 수 없다. 그리고 전량 삭제가 **지우면 안 되는 표**를
 //        건드리지 않는지가 여기서만 검사된다(DB 없이 소스로 확인할 수 있는 유일한 자리다).
@@ -328,7 +328,7 @@ test('변이⑭: 미등록 사용자 구분을 없애면 출처③ 이 실패한
   assert.throws(() => checks.noSilentXmlFallback(bad), /미등록 사용자를 연결 실패와 구분하지 않는다/);
 });
 
-/* ── ⑥ 전량 교체(가져오기·초기화) ──────────────────────────────────────── */
+/* ── ⑥ 전량 교체(초기화) ──────────────────────────────────────── */
 
 const writedb = readText(new URL('../widget/CalendarWriteDb.cs', import.meta.url));
 
@@ -343,15 +343,13 @@ const NEVER_WIPE = [
 ];
 
 const c6 = {
-  //  ⑥-1 가져오기·초기화가 통상 저장이 아니라 전량 교체로 간다
+  //  ⑥-1 초기화가 통상 저장이 아니라 전량 교체로 간다(XML 가져오기는 2026-11-26 에 지웠다, F4)
+  //    통상 저장으로 새면 되돌릴 수 없는 조작이 로그에서 평범한 저장과 구분되지 않는다.
   importUsesReplaceAll(app) {
-    const im = app.indexOf('function applyImport(');
-    assert.ok(im > 0, 'applyImport 를 찾지 못했다');
-    const tail = app.slice(im, app.indexOf('async function clearAll'));
-    assert.ok(/saveFull\(\)/.test(tail),
-      '가져오기가 saveFull() 로 저장하지 않는다 — 통상 저장으로 새면 전량 교체가 아니게 되고, 무엇보다 되돌릴 수 없는 조작이 로그에서 평범한 저장과 구분되지 않는다');
     const ca = app.indexOf('async function clearAll');
-    assert.ok(/saveFull\(\)/.test(app.slice(ca, ca + 1600)),
+    assert.ok(ca > 0, 'clearAll 을 찾지 못했다');
+    const head = app.slice(ca, app.indexOf("toast('전체 데이터를 초기화했습니다'", ca));
+    assert.ok(/^\s*saveFull\(\); renderAll\(\);\s*$/m.test(head),
       '전체 초기화가 saveFull() 로 저장하지 않는다');
   },
 
@@ -407,15 +405,15 @@ const c6 = {
   },
 };
 
-test('교체①: 가져오기·초기화가 전량 교체로 간다', () => c6.importUsesReplaceAll(src));
+test('교체①: 초기화가 전량 교체로 간다', () => c6.importUsesReplaceAll(src));
 test('교체②: saveFull 이 replaceAll 명령으로 보낸다', () => c6.saveFullSendsReplaceAll(src));
 test('교체③: 호스트가 replaceAllState 를 받아 replaceAll 로 넘긴다', () => c6.hostHandlesReplaceAll(mainwin));
 test('교체④: 전량 삭제가 rev·이관마커·보고기록을 건드리지 않는다', () => c6.wipeSpares(writedb));
 test('교체⑤: 전량 삭제가 발번보다 먼저 온다', () => c6.wipeBeforeNumbering(writedb));
 test('교체⑥: 전량 삭제 순서가 FK 를 지킨다(과제가 마지막)', () => c6.wipeOrderRespectsFk(writedb));
 
-test('변이⑲: 가져오기를 통상 저장으로 되돌리면 교체① 이 실패한다', () => {
-  const bad = mutate("  const saved = saveFull(); closeModal('#importModal')", "  const saved = save(); closeModal('#importModal')", src);
+test('변이⑲: 초기화를 통상 저장으로 되돌리면 교체① 이 실패한다', () => {
+  const bad = mutate("  saveFull(); renderAll();\n  toast('전체 데이터를 초기화했습니다'", "  save(); renderAll();\n  toast('전체 데이터를 초기화했습니다'", src);
   assert.throws(() => c6.importUsesReplaceAll(bad), /saveFull\(\) 로 저장하지 않는다/);
 });
 
@@ -438,75 +436,30 @@ test('변이㉒: 호스트가 replaceAll 을 통상 저장으로 넘기면 교�
   assert.throws(() => c6.hostHandlesReplaceAll(bad), /replaceAll:true 로 저장을 부르지 않는다/);
 });
 
-/* ── ⑦ 미이관 표시등 + 가져오기 파일창 ─────────────────────────────────── */
-//  자동이관을 폐기했으므로(2026-09-01) 이관은 사용자가 「XML 가져오기」로 한다.
-//  그 결정이 성립하려면 둘이 필요하다:
-//    ① 이관하지 않은 사람이 **빈 화면을 사고로 오해하지 않게** 길을 알려 준다
-//    ② 그 길이 실제로 걸을 만해야 한다 — 파일창이 데이터 폴더에서 열려야 한다
-//  둘 중 하나만 빠져도 "명시적 이관" 은 89명 중 상당수에게 일어나지 않는다.
+/* ── ⑦ 빈 캘린더 안내와 이전 기록 감지 ─────────────────────────────────── */
+//  자동이관을 폐기한 뒤(2026-09-01) 이관은 사용자가 XML 가져오기로 했다. 빈 캘린더 안내 띠는 2026-10-27 에,
+//  이전 기록 감지와 XML 가져오기는 2026-11-26 에 지웠다(F4, tests/xml-import-removal-1126.test.mjs 가 부재를 본다).
+//  여기서는 부팅이 그 둘을 다시 부르지 않는지만 본다.
 
 const c7 = {
-  //  ⑦-1 빈 캘린더 안내(XML 가져오기 띠)는 없다(2026-10-27 사용자: 처음 쓰는 사람에게도 늘 떠서 원하지 않음).
-  //    미이관자의 길은 둘이 남는다: 옛 XML 이 있는 PC 에서 부팅이 한 번 묻는 것(maybeAskLegacyImport)과 ⋯ 메뉴의 XML 가져오기.
-  noEmptyHintButPathsRemain(app) {
+  noEmptyHintNorLegacyProbe(app) {
     assert.ok(!/function renderEmptyHint\(/.test(app) && !/renderEmptyHint\(\)/.test(app), '빈 캘린더 안내(renderEmptyHint)가 되살아났다');
     assert.ok(!/['"]emptyHint['"]/.test(app), '빈 캘린더 안내 상자(#emptyHint)가 되살아났다');
-    const db = bodyOf(app, 'window.__applyState = function(json, meta){');
-    assert.ok(/if\(!PEER\) maybeAskLegacyImport\(\);/.test(db), '부팅이 이전 기록 감지를 부르지 않는다. 옛 XML 이 있는 미이관자에게 길이 없어진다');
-    assert.ok(/\$\('#btnImport'\)\.addEventListener\('click', \(\) => \{ closeMore\(\); startImport\(\); \}\)/.test(app),
-      '⋯ 메뉴의 XML 가져오기가 startImport 로 이어지지 않는다');
-  },
-
-  //  ⑦-2 위젯의 가져오기는 호스트 파일창으로 간다(기본 폴더 = 데이터 폴더)
-  importOpensAtDataDir(app, cs) {
-    const b = bodyOf(app, 'function startImport(){');
-    assert.ok(/!HOST/.test(b), '브라우저 갈래가 없다 — 호스트 없는 곳에서 가져오기가 죽는다');
-    assert.ok(/pickImportXml/.test(b),
-      '위젯이 호스트 파일창을 쓰지 않는다 — <input type=file> 은 시작 폴더를 정할 수 없어 사용자가 %APPDATA% 를 손으로 찾아 들어가야 한다');
-    assert.ok(/case "pickImportXml":/.test(cs), '호스트에 pickImportXml 명령이 없다 — 웹이 불러도 무동작이다');
-    const impl = bodyOf(cs, 'private void PickImportXml(string reqId)');
-    assert.ok(/InitialDirectory\s*=\s*Directory\.Exists\(_dataDir\)/.test(impl),
-      '파일창이 데이터 폴더에서 열리지 않는다 — 옮길 파일이 거기 있는데 사용자가 찾아 들어가야 한다');
-    //  ★ 경로가 아니라 **내용**을 돌려줘야 한다. 경로를 주면 다음에 '저장해 두자' 가 되고,
-    //    그 순간 data.xml 이 다시 데이터 출처가 된다(방금 폐기한 것이다).
-    assert.ok(/text = File\.ReadAllText/.test(impl) && /name = fi\.Name, text/.test(impl),
-      '파일창이 내용을 읽어 넘기지 않는다 — 경로를 넘기면 data.xml 이 출처로 되살아나는 문이 열린다');
-  },
-
-  //  ⑦-3 두 진입점이 미리보기를 공유한다
-  previewShared(app) {
-    assert.ok(/function showImportPreview\(name, text\)\{/.test(app), 'showImportPreview 가 없다');
-    for (const [fn, why] of [['startImport', '호스트 파일창'], ['onImportFile', '<input type=file>']]) {
-      const b = bodyOf(app, `function ${fn}(`);
-      assert.ok(/showImportPreview\(/.test(b),
-        `${why} 진입점이 공용 미리보기를 쓰지 않는다 — 갈라 두면 한쪽만 고쳐진다`);
-    }
+    const db = stripJsComments(bodyOf(app, 'window.__applyState = function(json, meta){'));
+    assert.ok(!/maybeAskLegacyImport\(/.test(db), '부팅이 이전 기록 감지를 되살렸다(2026-11-26 에 지웠다)');
   },
 };
 
-test('표시등①: 빈 캘린더 안내는 없고, 이전 기록 감지와 ⋯ 메뉴 가져오기는 남는다', () => c7.noEmptyHintButPathsRemain(src));
-test('표시등②: 가져오기 파일창이 데이터 폴더에서 열리고 내용을 넘긴다', () => c7.importOpensAtDataDir(src, mainwin));
-test('표시등③: 두 진입점이 미리보기를 공유한다', () => c7.previewShared(src));
+test('표시등①: 빈 캘린더 안내와 이전 기록 감지가 부팅에 없다', () => c7.noEmptyHintNorLegacyProbe(src));
 
 test('변이㉓: 부팅에 빈 캘린더 안내를 되살리면 표시등① 이 실패한다', () => {
   const bad = mutate('if(!PEER) renderDataSourceBadge(meta);', 'if(!PEER){ renderDataSourceBadge(meta); renderEmptyHint(); }', src);
-  assert.throws(() => c7.noEmptyHintButPathsRemain(bad), /되살아났다/);
+  assert.throws(() => c7.noEmptyHintNorLegacyProbe(bad), /되살아났다/);
 });
 
-test('변이㉔: 파일창 기본 폴더를 없애면 표시등② 가 실패한다', () => {
-  const bad = mutate('InitialDirectory = Directory.Exists(_dataDir) ? _dataDir : "",', 'InitialDirectory = "",', mainwin);
-  assert.throws(() => c7.importOpensAtDataDir(src, bad), /데이터 폴더에서 열리지 않는다/);
-});
-
-test('변이㉕: 파일창이 경로를 넘기면 표시등② 가 실패한다', () => {
-  const bad = mutate('HostReply(reqId, new { ok = true, name = fi.Name, text });',
-    'HostReply(reqId, new { ok = true, name = fi.Name, path = dlg.FileName });', mainwin);
-  assert.throws(() => c7.importOpensAtDataDir(src, bad), /내용을 읽어 넘기지 않는다/);
-});
-
-test('변이㉖: 부팅이 이전 기록 감지를 안 부르면 표시등① 이 실패한다', () => {
-  const bad = mutate('    if(!PEER) maybeAskLegacyImport();', '    ', src);
-  assert.throws(() => c7.noEmptyHintButPathsRemain(bad), /이전 기록 감지를 부르지 않는다/);
+test('변이㉖: 부팅이 이전 기록 감지를 다시 부르면 표시등① 이 실패한다', () => {
+  const bad = mutate('if(!PEER) renderDataSourceBadge(meta);', 'if(!PEER) renderDataSourceBadge(meta);\n    if(!PEER) maybeAskLegacyImport();', src);
+  assert.throws(() => c7.noEmptyHintNorLegacyProbe(bad), /이전 기록 감지를 되살렸다/);
 });
 
 /* ── ⑧ 낡은 클라이언트의 파괴적 연산 차단 (설계 §5.5 · P1-1) ─────────────── */
@@ -585,12 +538,12 @@ const c8 = {
   //       2026-10-21(VERSION-GATE §3) 부터 그 관문은 편집 잠금(guardEdit → editLocked) 하나다. editLocked 가 버전 관문(vgBlocked)을 보고,
   //       옛 schemaBlocked 토스트는 없앴다(차단 카드가 사정을 말한다).
   webGatesBothEntrances(app) {
-    for (const [fn, why] of [['function startImport(){', '가져오기'], ['async function clearAll(){', '전체 초기화']]) {
+    for (const [fn, why] of [['async function clearAll(){', '전체 초기화']]) {   // XML 가져오기는 2026-11-26 에 지웠다(F4)
       const b = bodyOf(app, fn);
       assert.ok(/guardEdit\(\)/.test(b), `${why} 진입점에 스키마 게이트가 없다`);
     }
     const e = bodyOf(app, 'function editLocked(){');
-    assert.ok(/vgBlocked\(\)/.test(e), '편집 잠금이 버전 관문(vgBlocked)을 보지 않는다. 막힌 동안 가져오기, 초기화가 열린다');
+    assert.ok(/vgBlocked\(\)/.test(e), '편집 잠금이 버전 관문(vgBlocked)을 보지 않는다. 막힌 동안 초기화가 열린다');
     assert.ok(!/function schemaBlocked\(/.test(app), '옛 schemaBlocked(토스트 게이트)가 남았다. 관문 카드와 같은 사실을 다른 말로 한다');
   },
 
@@ -612,7 +565,7 @@ test('낡은①: 전량 교체 게이트가 트랜잭션을 열기 전에 있다
 test('낡은②: 통상 저장은 막지 않는다(§5.5 — 조회·편집은 계속되게)', () => c8.normalSaveNotBlocked(writedb));
 test('낡은③: 스키마 불일치가 낙관적 잠금 충돌과 구분돼 나간다', () => c8.mismatchIsNotConflict(writedb, mainwin, src));
 test('낡은④: 부팅 meta 가 서버·위젯 두 판본과 관문 판정을 싣고, 막힘이면 차단 카드로 간다(띠 없음)', () => c8.bootMetaCarriesBoth(mainwin, src));
-test('낡은⑤: 가져오기·초기화 진입점이 누르기 전에 막는다(편집 잠금이 버전 관문을 본다)', () => c8.webGatesBothEntrances(src));
+test('낡은⑤: 초기화 진입점이 누르기 전에 막는다(편집 잠금이 버전 관문을 본다)', () => c8.webGatesBothEntrances(src));
 test('낡은⑥: 앱 계정의 cal_schema_meta 권한은 SELECT 하나뿐이다(§5.5 ★)', () => c8.versionRowIsReadOnlyForApp(grants));
 
 test('변이㉗: 게이트를 트랜잭션 뒤로 옮기면 낡은① 이 실패한다', () => {
@@ -635,11 +588,11 @@ test('변이㉙: 불일치를 충돌 상자에 담으면 낡은③ 이 실패한
   assert.throws(() => c8.mismatchIsNotConflict(writedb, mainwin, bad), /schemaMismatch 를 읽지 않는다/);
 });
 
-test('변이㉚: 편집 잠금에서 버전 관문을 빼거나 가져오기 관문을 없애면 낡은⑤ 가 실패한다', () => {
+test('변이㉚: 편집 잠금에서 버전 관문을 빼거나 초기화 관문을 없애면 낡은⑤ 가 실패한다', () => {
   const bad = mutate("  return !bootOk || unsaved || conn !== 'ok' || vgBlocked();", "  return !bootOk || unsaved || conn !== 'ok';", src);
   assert.throws(() => c8.webGatesBothEntrances(bad), /버전 관문\(vgBlocked\)을 보지 않는다/);
-  const bad2 = mutate('function startImport(){\n  if(guardEdit()) return;', 'function startImport(){\n  if(false) return;', src);
-  assert.throws(() => c8.webGatesBothEntrances(bad2), /가져오기 진입점에 스키마 게이트가 없다/);
+  const bad2 = mutate('async function clearAll(){\n  if(guardEdit()) return;', 'async function clearAll(){\n  if(false) return;', src);
+  assert.throws(() => c8.webGatesBothEntrances(bad2), /전체 초기화 진입점에 스키마 게이트가 없다/);
 });
 
 test('변이㉛: 버전 행에 UPDATE 권한을 주면 낡은⑥ 이 실패한다', () => {
@@ -648,105 +601,4 @@ test('변이㉛: 버전 행에 UPDATE 권한을 주면 낡은⑥ 이 실패한�
   assert.throws(() => c8.versionRowIsReadOnlyForApp(bad), /SELECT 외의 권한을 준다/);
 });
 
-/* ── ⑨ 가져오기 후 원본 개명 (설계 §8 · P1-8) ───────────────────────────── */
-//  왜: 이관을 마친 파일이 원래 이름 그대로 남아 있으면 **다음에 또 가져온다.** 그 사이의 편집이
-//    통째로 옛 파일로 덮이고 되돌릴 경로가 없다(가져오기는 전량 교체다). 이름에 이관 사실이
-//    적혀 있으면 파일창에서 눈으로 걸러진다.
-//  ★ 지우지 않는다 — 이관 결과를 사람이 대조할 유일한 원본이다.
-
-const c9 = {
-  //  ⑨-1 경로는 **pick 에서만** 기억한다. 다른 곳에서 세우기 시작하면 '무엇을 개명하는가'가
-  //       추적 불가가 되고, 무엇보다 사용자가 고르지 않은 파일이 대상이 될 수 있다.
-  pathSetOnlyByPicker(cs) {
-    const pick = bodyOf(cs, 'private void PickImportXml(string reqId)');
-    assert.ok(/_lastImportPath = dlg\.FileName;/.test(pick), '파일창이 고른 경로를 기억하지 않는다');
-    assert.ok(/_lastImportPath = null;/.test(pick), '새 선택 때 지난 선택을 지우지 않는다(취소·실패가 남는다)');
-    //  세팅은 **읽은 뒤**에 온다 — 읽기가 실패한 파일이 개명 대상이 되면 안 된다.
-    assert.ok(pick.indexOf('File.ReadAllText') < pick.indexOf('_lastImportPath = dlg.FileName'),
-      '파일을 읽기 전에 개명 대상으로 기억한다 — 읽기 실패한 파일이 개명된다');
-    //  ★ 경로는 웹으로 새지 않는다(⑦-2 와 같은 이유).
-    assert.ok(!/path = dlg\.FileName/.test(pick), '경로를 웹에 넘긴다 — data.xml 이 출처로 되살아나는 문이다');
-    //  세팅 지점은 파일창과 개명 함수 두 곳뿐이어야 한다.
-    const owners = ['private void PickImportXml(string reqId)', 'private (string, string) RenameImportedSource()']
-      .map((h) => bodyOf(cs, h)).join('\n');
-    const total = (cs.match(/_lastImportPath\s*=/g) || []).length;
-    const mine = (owners.match(/_lastImportPath\s*=/g) || []).length;
-    assert.strictEqual(total, mine,
-      '_lastImportPath 를 파일창·개명 함수 밖에서도 세운다 — 사용자가 고르지 않은 파일이 개명 대상이 된다');
-  },
-
-  //  ⑨-2 개명은 **한 번만** 쓴다. 성공이든 실패든 즉시 null 로 되돌리지 않으면, pick 없이 오는
-  //       전량 교체(전체 초기화·루프 테스트)가 엉뚱한 파일을 건드린다.
-  pathConsumedOnce(cs) {
-    const b = bodyOf(cs, 'private (string, string) RenameImportedSource()');
-    const read = b.indexOf('string? p = _lastImportPath;');
-    const clear = b.indexOf('_lastImportPath = null;');
-    assert.ok(read >= 0 && clear > read, '개명 함수가 경로를 읽자마자 비우지 않는다');
-    assert.ok(clear < b.indexOf('try'), '비우기가 try 안에 있다 — 예외가 나면 경로가 남는다');
-    assert.ok(/if \(string\.IsNullOrEmpty\(p\)\) return \("", ""\);/.test(b),
-      'pick 없이 온 전량 교체(전체 초기화)에서 아무것도 안 한다는 보장이 없다');
-  },
-
-  //  ⑨-3 데이터 폴더 안 · `.migrated-<날짜>` · 덮어쓰기 금지.
-  renameIsSafe(cs) {
-    const b = bodyOf(cs, 'private (string, string) RenameImportedSource()');
-    assert.ok(/_dataDir/.test(b) && /StringComparison\.OrdinalIgnoreCase/.test(b),
-      '데이터 폴더 안인지 검사하지 않는다 — 사용자가 바탕화면에서 고른 파일을 말없이 개명한다');
-    assert.ok(/"\.migrated-"/.test(b) && /yyyyMMdd/.test(b), '개명 이름에 `.migrated-<날짜>` 규약이 없다(설계 §8)');
-    assert.ok(/File\.Move\(p, target\);/.test(b) && !/File\.Move\([^)]*,\s*true\s*\)/.test(b),
-      'File.Move 가 덮어쓰기 모드다 — 지난 이관본의 원본이 사라진다');
-    assert.ok(/File\.Exists\(target\)/.test(b) && /stem \+ "-" \+ n/.test(b),
-      '같은 이름이 있을 때 접미(-2,-3)를 붙이지 않는다');
-  },
-
-  //  ⑨-4 저장이 **성공한 뒤**, **전량 교체일 때만** 부른다. 실패했는데 개명하면 사용자는
-  //       원본을 잃은 것처럼 본다. 개명 실패는 반대로 가져오기 실패가 아니다(ok=true 유지).
-  renamedAfterSuccessOnly(cs) {
-    const b = bodyOf(cs, 'private async Task SaveStateToDbAsync(string reqId, string stateJson, bool replaceAll = false)');
-    assert.ok(/var rn = replaceAll \? RenameImportedSource\(\) : \("", ""\);/.test(b),
-      '전량 교체가 아닐 때도 개명을 시도한다(또는 아예 안 한다)');
-    assert.ok(b.indexOf('if (r.Ok)') < b.indexOf('RenameImportedSource()'),
-      '저장 성공 판정보다 먼저 개명한다 — 저장이 실패해도 원본 이름이 바뀐다');
-    assert.ok(/ok = true,[^;]*renamedTo = rn\.Item1, renameError = rn\.Item2/.test(b),
-      '개명 결과를 회신에 싣지 않는다 — 이름이 말없이 바뀌면 사용자는 파일이 사라졌다고 읽는다');
-  },
-
-  //  ⑨-5 웹이 그 사실을 알린다(성공·실패 둘 다).
-  webTellsRename(app) {
-    const d = bodyOf(app, 'function dbSave(opt){');
-    assert.ok(/res\.renamedTo/.test(d) && /res\.renameError/.test(d), '웹이 개명 결과를 알리지 않는다');
-    const ok = d.indexOf('if(res && res.ok)');
-    assert.ok(ok >= 0 && d.indexOf('res.renamedTo') > ok, '개명 안내가 성공 분기 밖에 있다');
-  },
-};
-
-test('개명①: 원본 경로는 파일창에서만, 읽기에 성공한 뒤에 기억한다', () => c9.pathSetOnlyByPicker(mainwin));
-test('개명②: 경로는 한 번만 쓰인다(pick 없는 전량 교체는 무동작)', () => c9.pathConsumedOnce(mainwin));
-test('개명③: 데이터 폴더 안·`.migrated-<날짜>`·덮어쓰기 금지', () => c9.renameIsSafe(mainwin));
-test('개명④: 저장 성공 + 전량 교체일 때만 개명하고 결과를 회신한다', () => c9.renamedAfterSuccessOnly(mainwin));
-test('개명⑤: 웹이 개명 사실(또는 실패)을 사용자에게 알린다', () => c9.webTellsRename(src));
-
-test('변이㉜: 경로를 비우지 않으면 개명② 가 실패한다(전체 초기화가 엉뚱한 파일을 건드린다)', () => {
-  //  ★ 주석 처리가 아니라 **문장을 지운다** — 주석으로 남기면 indexOf 가 그 글자를 그대로 찾아
-  //    변이가 성립하지 않는다(이 검사는 텍스트 대조다).
-  const bad = mutate('            _lastImportPath = null;   // ★ 한 번만 쓴다', '            /* 비우지 않는다 */', mainwin);
-  assert.throws(() => c9.pathConsumedOnce(bad), /읽자마자 비우지 않는다/);
-});
-
-test('변이㉝: File.Move 를 덮어쓰기로 바꾸면 개명③ 이 실패한다', () => {
-  const bad = mutate('File.Move(p, target);', 'File.Move(p, target, true);', mainwin);
-  assert.throws(() => c9.renameIsSafe(bad), /덮어쓰기 모드다/);
-});
-
-test('변이㉞: 데이터 폴더 검사를 없애면 개명③ 이 실패한다', () => {
-  const bad = mainwin.replace(/string data = Directory\.Exists\(_dataDir\)[\s\S]{0,400}?OrdinalIgnoreCase\)\)/,
-    'string data = ""; if (false)');
-  assert.notStrictEqual(bad, mainwin, '변이가 원본을 바꾸지 못했다');
-  assert.throws(() => c9.renameIsSafe(bad), /데이터 폴더 안인지 검사하지 않는다/);
-});
-
-test('변이㉟: 저장 실패에도 개명하면 개명④ 가 실패한다', () => {
-  const bad = mutate('                var r = await new CalendarWriteDb(Log).SaveAsync(snap, stateJson, replaceAll);',
-    '                var r = await new CalendarWriteDb(Log).SaveAsync(snap, stateJson, replaceAll);\r\r\n                var rn0 = replaceAll ? RenameImportedSource() : ("", "");', mainwin);
-  assert.throws(() => c9.renamedAfterSuccessOnly(bad), /저장 성공 판정보다 먼저 개명한다/);
-});
+/* ── ⑨ 가져오기 후 원본 개명: XML 가져오기와 함께 2026-11-26 에 지웠다(F4). 부재는 xml-import-removal-1126 이 본다. ── */

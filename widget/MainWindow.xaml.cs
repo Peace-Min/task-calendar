@@ -609,7 +609,7 @@ namespace TaskCalendarWidget
                         //    data.xml 을 읽어 window.__applyXml 로 주입했다. 이관이 끝난 지금 그 파일은
                         //    **정의상 낡은 데이터**라 읽는 것 자체가 버그다 — 사용자에게는 "내 최신 편집이
                         //    사라졌다" 로 보이고, 거기서 편집하면 되돌릴 경로도 없다.
-                        //    옛 파일을 되살릴 일이 생기면 그건 부팅이 아니라 「XML 가져오기」로 한다.
+                        //    옛 파일을 읽는 통로(XML 가져오기)도 2026-11-26 에 지웠다.
                         OfflineHostInit();       // DB 실패 분류·연결 끊김 통지 구독(1회 · OFFLINE-RESILIENCE §3/S12)
                         GateOnReady();           // 설치 실패 기록 확인(1회)과 이미 막힌 상태 다시 밀기(VERSION-GATE §2.5, §2.6)
                         _ = BootFromDbAsync();   // async — 실패도 웹에 명시적으로 알린다(조용한 XML 폴백 없음)
@@ -642,7 +642,7 @@ namespace TaskCalendarWidget
                         _ = SaveStateToDbAsync(rid, sj);
                         break;
                     }
-                    case "replaceAllState":   // 「XML 가져오기」 — 교체·병합 둘 다 여기로 온다.
+                    case "replaceAllState":   // 전체 데이터 초기화(와 그 실행 취소). XML 가져오기는 2026-11-26 에 지웠다.
                         //   앱이 이미 합쳐서(교체=파일 그대로 / 병합=현재+파일) 완성한 state 를 준다.
                         //   호스트는 그것을 **통째로** 반영하기만 한다 — 합치는 판단은 앱의 몫이다.
                         //   ★ saveState 와 굳이 명령을 나눈 이유: 전량 교체는 되돌릴 수 없는 조작이라
@@ -1024,22 +1024,8 @@ namespace TaskCalendarWidget
                         if (!_maximized) SaveSettings();
                         break;
 
-                    case "pickImportXml":   // 「XML 가져오기」 파일 선택 — 기본 폴더를 데이터 폴더로 연다.
-                        //   ★ <input type=file> 을 쓰지 않는 이유: 그 대화상자의 시작 폴더를 웹이 정할 수
-                        //     없다. 옮길 파일(%APPDATA%\TaskCalendar\data.xml)이 바로 거기 있는데,
-                        //     사용자가 숨은 폴더 경로를 손으로 찾아 들어가야 한다면 이관을 안 하게 된다.
-                        //     89명이 각자 통과해야 하는 문이라 그 마찰이 그대로 미이관자 수가 된다.
-                    {
-                        string reqId = GetStr(doc, "reqId");
-                        PickImportXml(reqId);   // UI 스레드에서 모달 다이얼로그
-                        break;
-                    }
-                    case "legacyXmlProbe":   // 이전 버전 기록 감지 — 데이터 폴더 *.xml 의 이름·크기·시각만(내용은 안 읽는다 · LegacyXmlProbe.cs)
-                        ProbeLegacyXml(GetStr(doc, "reqId"));
-                        break;
-                    case "readLegacyXml":    // 감지한 파일 읽기 — 사용자가 「가져오기」를 누른 뒤에만 온다(회신은 pickImportXml 과 같다)
-                        ReadLegacyXml(GetStr(doc, "reqId"), GetStr(doc, "name"));
-                        break;
+                    //  (없앤 것, 2026-11-26 F4) XML 가져오기의 파일 고르기(pickImportXml)와 이전 기록 감지, 읽기(legacyXmlProbe, readLegacyXml).
+                    //    XML 내보내기를 지운 뒤라 들여올 통로도 함께 지웠다(docs/FEEDBACK-1126.md, 위키 지운-기능).
                     case "exportProjectsXlsx":   // 사업부 과제목록(+발주처) → Excel(.xlsx) 2시트. 데이터는 웹(화면 필터 결과 + 활성 발주처)이 주고 호스트는 서식만 만든다.
                     {
                         string reqId = GetStr(doc, "reqId"), subtitle = GetStr(doc, "subtitle"), fileName = GetStr(doc, "fileName");
@@ -1133,51 +1119,7 @@ namespace TaskCalendarWidget
         //  (없앤 것) SaveData(string xml) — data.xml 원자 저장(tmp → File.Move).
         //    XML 저장 경로 폐기(2026-09-01)와 함께 사라졌다. 쓰기는 CalendarWriteDb 로만 간다.
 
-        //  마지막으로 「가져오기」로 고른 파일의 **경로**(P1-8, 설계 §8).
-        //  ★ 이 값은 **웹에 절대 나가지 않는다.** 파일창 회신은 지금도 내용만 준다 —
-        //    경로가 웹으로 새면 "그 경로를 저장해 두자" 가 되고 data.xml 이 다시 출처가 된다.
-        //    여기 두는 목적은 하나뿐이다: 이관이 **성공한 뒤** 그 파일을 개명해 두는 것.
-        //  ★ pick 에서만 세팅하고, 개명을 시도한 즉시 null 로 되돌린다(RenameImportedSource).
-        //    남겨 두면 다음 전량 교체(전체 초기화)가 엉뚱한 파일을 건드린다.
-        private string? _lastImportPath;
-
-        //  「XML 가져오기」 파일 선택 + 읽기. 회신: { ok, name, text, error }
-        //    ★ 파일을 여기서 읽어 텍스트로 넘긴다 — 웹에 경로를 주지 않는다. 경로를 주면
-        //      다음에 "그 경로를 저장해 두자" 가 되고, 그 순간 data.xml 이 다시 데이터 출처가 된다.
-        //      한 번 고르고 한 번 읽는다. 그것이 이관이 일회성이라는 사실과도 맞는다.
-        private void PickImportXml(string reqId)
-        {
-            try
-            {
-                var dlg = new Microsoft.Win32.OpenFileDialog
-                {
-                    Title = "XML 가져오기: 옮길 파일을 고르세요",
-                    Filter = "캘린더 XML (*.xml)|*.xml|모든 파일 (*.*)|*.*",
-                    CheckFileExists = true,
-                    Multiselect = false,
-                    //  ★ 기본 폴더 = 데이터 폴더. 옛 data.xml 이 여기 있다(개명해 뒀어도 같은 폴더다).
-                    InitialDirectory = Directory.Exists(_dataDir) ? _dataDir : "",
-                };
-                _lastImportPath = null;   // 새 선택이 시작됐다 — 지난 선택의 흔적을 남기지 않는다
-                if (dlg.ShowDialog(this) != true) { HostReply(reqId, new { ok = false, canceled = true }); return; }
-                //  용량 상한 — 사용자가 엉뚱한 큰 파일을 골랐을 때 위젯이 굳지 않게 한다.
-                var fi = new FileInfo(dlg.FileName);
-                if (fi.Length > 64L * 1024 * 1024)
-                {
-                    HostReply(reqId, new { ok = false, error = "파일이 너무 큽니다(64MB 초과): " + fi.Name });
-                    return;
-                }
-                string text = File.ReadAllText(dlg.FileName, Encoding.UTF8);
-                _lastImportPath = dlg.FileName;   // 이관 성공 뒤 개명할 대상(P1-8). 실패·취소면 위에서 null 이다
-                Log("가져오기 파일 선택: " + fi.Name + " (" + fi.Length + "B)");
-                HostReply(reqId, new { ok = true, name = fi.Name, text });
-            }
-            catch (Exception ex)
-            {
-                Log("가져오기 파일 읽기 실패: " + ex.Message);
-                HostReply(reqId, new { ok = false, error = ex.Message });
-            }
-        }
+        //  (없앤 것, 2026-11-26 F4) PickImportXml 과 _lastImportPath(가져온 원본 개명 대상). XML 가져오기를 지웠다.
 
         // ============ 사업부 과제목록 → Excel(.xlsx) 추출 (P4) ============
         // 책임 분리: 웹 = '무엇을'(카탈로그 화면에 지금 보이는 필터 결과·정보줄) / 호스트 = '어떻게'(xlsx 바이트).
@@ -2683,7 +2625,7 @@ namespace TaskCalendarWidget
         //  회신 계약: { ok, conflict, error, rev, ins, upd, del }
         //  ★ 성공하면 스냅샷을 **통째로 교체**한다. 토큰이 낡으면 다음 저장이 전부 충돌하고,
         //    번호 맵이 낡으면 재사용된 번호가 다른 행을 가리킨다(계약 H-1).
-        //  replaceAll=true 는 「XML 가져오기」 전용이다 — 이 사용자의 캘린더를 통째로 바꾼다.
+        //  replaceAll=true 는 전체 데이터 초기화 전용이다(XML 가져오기는 2026-11-26 에 지웠다). 이 사용자의 캘린더를 통째로 바꾼다.
         //  통상 저장과 **같은 함수**를 쓰는 이유: 스냅샷 교체·충돌 처리·회신 계약이 한 벌이어야
         //  하고, 두 벌이 되면 한쪽만 고치는 사고가 난다(실제로 그렇게 커밋 표가 빠졌었다).
         private async Task SaveStateToDbAsync(string reqId, string stateJson, bool replaceAll = false)
@@ -2704,11 +2646,7 @@ namespace TaskCalendarWidget
                     _lastSaveNetworkFail = false;   // S9 — 성공한 저장 뒤에는 '앞선 저장이 애매하다'가 사라진다
                     _calSnap = new CalendarSnapshot(stateJson, r.Tokens, r.Rev, snap.SchemaVersion, snap.UserId,
                                                     r.CategoryNoByUid, r.EntryNoByUid, r.TodoNoByUid);
-                    //  P1-8 — 이관이 **실제로 DB 에 들어간 뒤에만** 원본을 개명한다.
-                    //    ★ 저장 전에 개명하면 저장이 실패했을 때 사용자는 원본을 잃은 것처럼 본다.
-                    //    ★ 개명 실패는 **가져오기 실패가 아니다** — ok=true 를 그대로 두고 사유만 싣는다.
-                    var rn = replaceAll ? RenameImportedSource() : ("", "");
-                    HostReply(reqId, new { ok = true, conflict = false, error = "", rev = r.Rev, ins = r.Inserted, upd = r.Updated, del = r.Deleted, renamedTo = rn.Item1, renameError = rn.Item2 });
+                    HostReply(reqId, new { ok = true, conflict = false, error = "", rev = r.Rev, ins = r.Inserted, upd = r.Updated, del = r.Deleted });
                 }
                 else
                 {
@@ -2727,48 +2665,7 @@ namespace TaskCalendarWidget
             }
         }
 
-        //  가져오기 원본 개명(P1-8, 설계 §8) — `data.xml` → `data.xml.migrated-<yyyyMMdd>`.
-        //  왜 하나: 이관을 마친 파일이 원래 이름 그대로 남아 있으면 **다음에 또 가져온다.**
-        //    그 사이의 편집이 통째로 옛 파일로 덮이고, 되돌릴 경로가 없다. 이름에 이관 사실이
-        //    적혀 있으면 파일창에서 눈으로 걸러진다.
-        //  ★ 지우지 않고 **개명한다.** 이관 결과를 사람이 대조할 유일한 원본이다(설계 §8).
-        //  ★ 데이터 폴더 **안**의 파일만 건드린다 — 사용자가 바탕화면·공유폴더에서 고른 파일을
-        //    말없이 개명하는 것은 위젯의 권한 밖이다. 밖이면 로그만 남기고 그대로 둔다.
-        //  ★ 같은 이름이 이미 있으면 `-2`,`-3` 을 붙인다. **덮어쓰지 않는다** — 그 자리에 있는 것은
-        //    지난 이관본이고, 덮으면 그때의 원본이 사라진다.
-        //  반환: (개명된 파일명, 실패 사유). 둘 다 "" 면 개명할 대상이 없었다는 뜻이다.
-        private (string, string) RenameImportedSource()
-        {
-            string? p = _lastImportPath;
-            _lastImportPath = null;   // ★ 한 번만 쓴다(성공·실패 무관) — 남기면 다음 전량 교체가 엉뚱한 파일을 건드린다
-            if (string.IsNullOrEmpty(p)) return ("", "");   // pick 없이 온 전량 교체(전체 초기화 등)
-            try
-            {
-                if (!File.Exists(p)) return ("", "");
-                string dir = Path.GetFullPath(Path.GetDirectoryName(p) ?? "").TrimEnd(Path.DirectorySeparatorChar);
-                string data = Directory.Exists(_dataDir) ? Path.GetFullPath(_dataDir).TrimEnd(Path.DirectorySeparatorChar) : "";
-                if (data.Length == 0 || !string.Equals(dir, data, StringComparison.OrdinalIgnoreCase))
-                {
-                    Log("가져오기 원본이 데이터 폴더 밖이라 개명하지 않았다: " + p);
-                    return ("", "");
-                }
-                string stem = Path.GetFileName(p) + ".migrated-" +
-                              DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
-                string target = Path.Combine(data, stem);
-                for (int n = 2; File.Exists(target) && n <= 99; n++) target = Path.Combine(data, stem + "-" + n);
-                if (File.Exists(target)) return ("", "같은 날짜의 이관 파일이 이미 너무 많습니다");
-                File.Move(p, target);   // ★ overwrite 오버로드를 쓰지 않는다(덮어쓰기 금지)
-                string name = Path.GetFileName(target);
-                Log("가져오기 원본 개명: " + Path.GetFileName(p) + " → " + name);
-                return (name, "");
-            }
-            catch (Exception ex)
-            {
-                //  개명 실패는 가져오기 실패가 아니다 — DB 는 이미 새 데이터다. 알리기만 한다.
-                Log("가져오기 원본 개명 실패(가져오기 자체는 성공): " + ex.Message);
-                return ("", ex.Message);
-            }
-        }
+        //  (없앤 것, 2026-11-26 F4) RenameImportedSource: XML 가져오기 성공 뒤 원본을 .migrated-<날짜> 로 바꾸던 것.
 
         //  부팅 실패 통지. retryable 은 **기다리면 풀릴 실패인가**를 가른다(P1-2):
         //    · true  — 서버 미기동·네트워크 단절. 아침 부팅이 서버보다 빠른 경우가 이 부류라

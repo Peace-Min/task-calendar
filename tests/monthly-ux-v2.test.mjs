@@ -653,10 +653,11 @@ if (!JSDOM) {
   test('(W) v7 결정 27: 근태 셋째 탭 이름은 월간이고 화면에 옛 이름 취합이 없다(탭, 묶음 aria-label, 화면 aria-label, 사용설명서 근태 장)', async () => {
     const M = await openFresh();
     try {
-      assert.deepStrictEqual([...M.d.querySelectorAll('#asBar [data-atkind]')].map((b) => b.textContent + (b.classList.contains('active') ? '*' : '')), ['일간', '주간', '월간*'], '탭 이름이 일간, 주간, 월간이 아니다');
-      assert.strictEqual(M.$('#asBar .at-kind').getAttribute('aria-label'), '일간 보고, 주간보고, 월간');
+      //  2026-11-26: 머리 단추는 상단바 이동 줄(#atKindTop) 하나다(#asBar 는 없앴다)
+      assert.deepStrictEqual([...M.d.querySelectorAll('#atKindTop [data-atkind]')].map((b) => b.textContent + (b.classList.contains('active') ? '*' : '')), ['일간', '주간', '월간*'], '탭 이름이 일간, 주간, 월간이 아니다');
+      assert.strictEqual(M.$('#atKindTop').getAttribute('aria-label'), '일간 보고, 주간보고, 월간');
       assert.strictEqual(M.$('#atSum').getAttribute('aria-label'), '월간');
-      assert.ok(!M.$('#atSum').textContent.includes('취합') && !M.$('#asBar').innerHTML.includes('취합'), '월간 화면에 옛 이름 취합이 보인다');
+      assert.ok(!M.$('#atSum').textContent.includes('취합') && !M.$('#atKindTop').innerHTML.includes('취합'), '월간 화면에 옛 이름 취합이 보인다');
       const guide = M.$('#g-report');
       assert.ok(guide && guide.textContent.includes('월간') && !guide.textContent.includes('취합'), '사용설명서 보고서 장이 월간 이름이 아니다');
       //  패치노트(#patchModal)는 지난 판의 기록이라 옛 이름을 그대로 둔다
