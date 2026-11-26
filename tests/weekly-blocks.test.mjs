@@ -12,7 +12,10 @@
 //       머리 글 Enter 저장과 Esc 취소, 칸 ×(늘 보임), ✕, 회의내용), 미리보기의 미처리사항, 자유 입력으로 돌아오면 글 그대로, 임시 저장 v3.
 //   (A) jsdom 근태 창: 처음 여는 주의 과제별 자동 채움(W8), 가져오기(기본 지난주, ‹ › 와 맨 위와 같은 주 고르기 달력(F10)은 편집 중인 주보다 앞선 주 전부, 달력은 한 번에 하나, 없음과 꺼짐, 자유 입력은 진행사항, 차주계획,
 //       회의내용만 칸 끝에, 과제별은 [과제명]으로 나눠 과제마다, 없는 과제는 블록 더하기, 공통 글은 맨 앞 과제, 시간 그대로), 보내기의 notendwork(과제별만), 완료한 주를 과제별로 다시 열기(나누기, 공통 글), DB 저장 알림의 미처리사항.
-//   (M) 변이: 자유 입력에도 미처리사항을 실으면, 빈 진행 - 를 빼면, 공통 글을 버리면(다시 열기, 가져오기), 자유 입력 가져오기가 미처리사항을 넣으면 같은 검사가 잡는다.
+//   (A) 가져오기 출처(F12): 줄 왼쪽 `주간 보고 ▾` 글자 단추와 두 줄 메뉴(처음 주간 보고, 키보드, ✓, 계정별 기억, 바깥과 Esc, 달력과 한 번에 하나, 처리 중 꺼짐),
+//       일간 보고는 편집 중인 주까지(기본 이번 주), 읽기 전용 폼(메모 맨 앞, 과제마다 같은 줄은 한 번이고 머리 줄은 남김, 시간 합계), 진행사항만 넣기(자유 입력, 과제별), 없음과 꺼짐.
+//   (M) 변이: 자유 입력에도 미처리사항을 실으면, 빈 진행 - 를 빼면, 공통 글을 버리면(다시 열기, 가져오기), 자유 입력 가져오기가 미처리사항을 넣으면,
+//       가져오기 달력이 편집 중인 주를 받으면, 일간 보고 모으기가 같은 줄을 거르지 않으면 같은 검사가 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. 과제, 사람 이름은 가짜다.
 import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 import { join, dirname } from 'node:path';
@@ -53,6 +56,16 @@ test('(S) 가져오기(W7): 주 칸(‹ 가운데 ›), 그 주 보고 폼(읽�
   assert.ok(/<div class="at-none" id="awImNone">없음<\/div>/.test(imp), '보고가 없을 때 없음 한 줄이 아니다');
   assert.deepStrictEqual([...imp.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]), ['‹', '›', '← 전체 가져오기'], '가져오기의 단추가 ‹ › 와 전체 가져오기 하나가 아니다');
   assert.ok(imp.includes('<div class="at-panel-foot hidden" id="awImFoot">\n            <button type="button" class="btn primary sm" id="awImAll" disabled>← 전체 가져오기</button>'), '바닥에 주 단추(primary) 하나가 아니다');
+  //  출처(F12): 줄 왼쪽 굵은 글자 단추와 두 줄 메뉴(설정 메뉴와 같은 at-menu, menuitemradio, ✓), 기억 키는 계정별
+  assert.ok(/<div class="at-row aw-im-row">\s*<span class="aw-ims-w"><button type="button" class="aw-ims" id="awImSrc" aria-haspopup="menu" aria-expanded="false" aria-controls="awImSrcMenu"><span id="awImSrcT">주간 보고<\/span> ▾<\/button>/.test(imp),
+    '출처 글자 단추가 가져오기 줄 맨 왼쪽이 아니다');
+  assert.ok(imp.indexOf('id="awImSrc"') < imp.indexOf('id="awImPrev"'), '출처 단추가 주 칸 왼쪽이 아니다');
+  assert.deepStrictEqual([...imp.matchAll(/class="at-mi" role="menuitemradio" data-awimsrc="(\w+)"[^>]*><span class="aw-gm-ck" aria-hidden="true">✓<\/span>([^<]+)<\/button>/g)].map((m) => [m[1], m[2]]),
+    [['weekly', '주간 보고'], ['daily', '일간 보고']], '출처 메뉴가 주간 보고, 일간 보고 두 줄이 아니다');
+  assert.ok(imp.includes('<div class="at-menu aw-gm aw-ims-m hidden" id="awImSrcMenu" role="menu"'), '출처 메뉴가 설정 메뉴와 같은 부품(at-menu aw-gm)이 아니다');
+  assert.ok(app.includes("const AW_IMSRC_PREFIX = 'tc_awImSrc:';") && /function awImSrcLoad\(\)\{\n  const k = AW_IMSRC_PREFIX \+ awWho\(\);/.test(app), '출처 기억이 계정별(tc_awImSrc:<계정>)이 아니다');
+  assert.ok(/\.aw-im-wk\{[^}]*flex:none;margin-left:auto\}/.test(app) && /\.aw-ims-w\{[^}]*flex:0 1 auto;min-width:0\}/.test(app) && /\.aw-ims\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/.test(app),
+    '좁은 패널에서 출처 글자가 줄 바꿈 없이 줄어들고 주 칸이 오른쪽에 붙지 않는다');
   for (const gone of ['data-awsrc', 'data-awins', 'awImpFoot', 'awImWkMenu', 'awImWkOpen', 'awImWkShown', 'awImSetSrc', 'awImContent', 'awImInsert', 'data-awimwk', 'aw-wkm', 'aw-ibtn', 'id="awImpDaily"', 'id="awImpPlan"', 'awImpMsg'])
     assert.ok(!app.includes(gone), '지운 가져오기 부품이 남아 있다: ' + gone);
   //  미리보기와 가져오기는 같은 폼 그리기(awNfHtml)를 쓴다
@@ -113,7 +126,7 @@ if (!JSDOM) {
   const shown = (X, sel) => { const e = X.$(sel); return !!e && !e.classList.contains('hidden'); };
   const key = (X, el, k) => el.dispatchEvent(new X.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
   const mdown = (X, el) => el.dispatchEvent(new X.w.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-  const clearAll = (X) => X.ev("(function(){ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k && /^tc_(attWDraft|attDraft|attKind|awForm|awHead|attPin):/.test(k + ':')) localStorage.removeItem(k); } })()");
+  const clearAll = (X) => X.ev("(function(){ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k && /^tc_(attWDraft|attDraft|attKind|awForm|awHead|attPin|awImSrc):/.test(k + ':')) localStorage.removeItem(k); } })()");
 
   const CA = '2026-07-01T00:00:00.000Z';
   const CATS = [
@@ -414,6 +427,18 @@ if (!JSDOM) {
   const REP = `{ reportDailyList: function(p){ return { ok: true, rows: p.from === '${MON}' ? ${JSON.stringify(DAILY)} : p.from === '${LASTMON}' ? ${JSON.stringify(DAILY_PREV)} : [] }; },
     reportWeeklyList: function(p){ return { ok: true, rows: (p.from <= '${LASTMON}' && p.to >= '${LASTMON}') ? [${JSON.stringify(LAST)}] : [] }; } }`;
   const REPIM = REP.replace(JSON.stringify(LAST), JSON.stringify(LASTIM));
+  //  일간 보고 가져오기(F12) 시험의 10/12 주 일간: 새 보고(메모와 줄). 날짜 순이 아니게 둔다. 사흘째는 앞날 줄만이라 빠지고, 같은 메모도 한 번
+  const DW = '2026-10-12';
+  const DAILY_IM = [
+    { date: '2026-10-13', status: '1', overtime: 0, content: '', sentAt: '', memo: '* 대전 출장',
+      lines: [{ catUid: 'c-a', name: '알파', hours: 4, body: '1. 설계\n  - 화면 시안' }, { catUid: 'c-b', name: '베타', hours: 2, body: '- 회신' }] },
+    { date: '2026-10-12', status: '1', overtime: 0, content: '', sentAt: '', memo: '',
+      lines: [{ catUid: 'c-a', name: '알파', hours: 3, body: '1. 설계\n  - 요구 정리\n2. 시험\n  - 단위 시험' }] },
+    { date: '2026-10-14', status: '1', overtime: 0, content: '', sentAt: '', memo: '* 대전 출장',
+      lines: [{ catUid: 'c-a', name: '알파', hours: 1, body: '2. 시험\n  - 단위 시험' }] },
+  ];
+  const IMD_PROG = '* 대전 출장\n\n[알파]\n1. 설계\n  - 요구 정리\n2. 시험\n  - 단위 시험\n\n1. 설계\n  - 화면 시안\n\n[베타]\n- 회신';
+  const REPD = REPIM.replace("rows: p.from === '" + MON + "'", "rows: p.from === '" + DW + "' ? " + JSON.stringify(DAILY_IM) + " : p.from === '" + MON + "'");
   function bootAttend(src, form, rep) {
     const A = boot(src || app, ATTEND_URL, true);
     clearAll(A);
@@ -624,7 +649,7 @@ if (!JSDOM) {
     try { await imPickCheck(A); assert.deepStrictEqual(A.errors, []); } finally { A.close(); }
   });
   test('변이 B7: 가져오기 달력이 편집 중인 주를 받으면 가져오기 주 고르기 검사가 잡는다', async () => {
-    const bad = mutate(app, "ok: mon => !!AWE.mon && mon < AWE.mon,", "ok: mon => !!AWE.mon && mon <= AWE.mon,");
+    const bad = mutate(app, ": mon < AWE.mon); }", ": mon <= AWE.mon); }");
     const A = bootAttend(bad, 'blk', REPIM);
     try { await assert.rejects(() => imPickCheck(A), /편집 중인 주\(10\/26\)가 꺼지지 않았/, '변이가 잡히지 않았다'); } finally { A.close(); }
   });
@@ -692,6 +717,161 @@ if (!JSDOM) {
       "return [h, awHasLabel(body, t.name) ? '' : '[' + t.name + ']', body].filter(Boolean).join('\\n');");
     const X = bootBrowser(bad);
     try { assert.notStrictEqual(X.ev("awCompose({ form: 'blk', heads: {}, meet: '', blk: { tasks: [{ name: '베타', prog: '', todo: '', plan: '', hours: 3 }] } }).endwork"), '[베타]\n-'); } finally { X.close(); }
+  });
+  //  가져오기 출처 메뉴(F12): 처음 주간 보고, 누르면 두 줄(✓, 초점), ↓ Enter 로 고르면 닫히고 단추로 초점, 계정별 기억, Esc, 바깥, 달력과 한 번에 하나, 처리 중
+  test('(A) 가져오기 출처 메뉴(F12): 처음 주간 보고, 키보드로 고르기, ✓ 옮김, 계정별 기억, Esc와 바깥으로 닫기, 주 고르기 달력과 한 번에 하나, 처리 중 꺼짐', async () => {
+    const A = bootAttend(app, 'blk', REPD);
+    try {
+      await openA(A);
+      A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
+      const src = A.$('#awImSrc'), menu = A.$('#awImSrcMenu'), doc = A.w.document;
+      const checked = () => A.evJSON("[].map.call(document.querySelectorAll('#awImSrcMenu [data-awimsrc]'), function(b){ return b.dataset.awimsrc + ':' + b.getAttribute('aria-checked'); })");
+      assert.deepStrictEqual([src.textContent, A.ev('AWE.im.src'), A.$('#awImWk').textContent], ['주간 보고 ▾', 'weekly', '10/19~10/24'], '처음 출처가 주간 보고(지난주)가 아니다');
+      assert.ok(!shown(A, '#awImSrcMenu') && src.getAttribute('aria-expanded') === 'false');
+      //  마우스로 열고 바깥 누르기로 닫기
+      src.click();
+      assert.ok(shown(A, '#awImSrcMenu') && src.getAttribute('aria-expanded') === 'true', '출처 메뉴가 열리지 않는다');
+      assert.deepStrictEqual(checked(), ['weekly:true', 'daily:false']);
+      assert.strictEqual(doc.activeElement, A.$('#awImSrcMenu [data-awimsrc="weekly"]'), '연 메뉴의 고른 줄에 초점이 없다');
+      mdown(A, A.$('#awImNf'));
+      assert.ok(!shown(A, '#awImSrcMenu') && src.getAttribute('aria-expanded') === 'false', '바깥을 눌러도 출처 메뉴가 닫히지 않았다');
+      //  키보드: 단추에서 Enter 로 열고 ↓ 로 일간 보고, Enter 로 고른다
+      src.focus(); key(A, src, 'Enter');
+      assert.ok(shown(A, '#awImSrcMenu'), 'Enter 로 열리지 않았다');
+      key(A, doc.activeElement, 'ArrowDown');
+      assert.strictEqual(doc.activeElement, A.$('#awImSrcMenu [data-awimsrc="daily"]'), '↓ 로 다음 줄로 가지 않았다');
+      key(A, doc.activeElement, 'Enter'); await tick(40);
+      assert.ok(!shown(A, '#awImSrcMenu') && doc.activeElement === src, '고른 뒤 닫히고 초점이 출처 단추로 돌아오지 않았다');
+      assert.deepStrictEqual([src.textContent, A.ev('AWE.im.src'), A.$('#awImWk').textContent], ['일간 보고 ▾', 'daily', '10/26~10/31'], '일간 보고로 바꾸면 기본 주가 편집 중인 주가 아니다');
+      assert.strictEqual(A.ev("localStorage.getItem('tc_awImSrc:7')"), 'daily', '고른 출처를 이 계정에 기억하지 않았다');
+      assert.strictEqual(A.ev('AWE.im.mon'), MON);
+      //  ✓ 가 옮겨 가고, Esc 는 메뉴만 닫고 초점을 단추로
+      key(A, src, 'ArrowDown');
+      assert.ok(shown(A, '#awImSrcMenu'), '↓ 로 열리지 않았다');
+      assert.deepStrictEqual(checked(), ['weekly:false', 'daily:true'], '✓ 가 고른 출처로 옮겨 가지 않았다');
+      key(A, doc.activeElement, 'Escape');
+      assert.ok(!shown(A, '#awImSrcMenu') && shown(A, '#awEd') && doc.activeElement === src, 'Esc 가 출처 메뉴만 닫고 초점을 단추로 돌리지 않았다');
+      //  한 번에 하나: 메뉴를 열면 달력이 닫히고, 달력을 열면 메뉴가 닫힌다
+      A.$('#awImWkBtn').click();
+      assert.ok(shown(A, '#awImCal'));
+      src.click();
+      assert.ok(shown(A, '#awImSrcMenu') && !shown(A, '#awImCal'), '출처 메뉴를 열었는데 가져오기 달력이 열려 있다');
+      A.$('#awWeekBtn').click();
+      assert.ok(shown(A, '#awWCal') && !shown(A, '#awImSrcMenu'), '맨 위 달력을 열었는데 출처 메뉴가 열려 있다');
+      A.ev("awWpToggle(awWp('head'), false)");
+      //  같은 출처를 다시 골라도 주는 그대로
+      A.ev("AWE.im.mon = '2026-10-05'; awImRender()");
+      src.click(); A.$('#awImSrcMenu [data-awimsrc="daily"]').click();
+      assert.strictEqual(A.ev('AWE.im.mon'), '2026-10-05', '같은 출처를 다시 골랐는데 주가 바뀌었다');
+      //  처리 중: 단추가 꺼지고 열리지 않으며, 열린 메뉴는 닫힌다
+      src.click(); A.ev('awSetBusy(true)');
+      assert.ok(!shown(A, '#awImSrcMenu') && src.disabled, '처리 중에 출처 메뉴가 열려 있거나 단추가 켜져 있다');
+      A.ev('awImSrcOpen(true)');
+      assert.ok(!shown(A, '#awImSrcMenu'), '처리 중에 출처 메뉴가 열렸다');
+      A.ev('awSetBusy(false)');
+      assert.strictEqual(src.disabled, false);
+      //  미리보기 탭으로 바꾸면 닫힌다
+      src.click(); A.$('#awPanel [data-awtab="pv"]').click();
+      assert.ok(!shown(A, '#awImSrcMenu') && !A.ev('AWE.im.menu'), '미리보기로 바꿨는데 출처 메뉴가 열려 있다');
+      //  다른 주를 열면 기억한 출처의 기본 주(일간 보고면 그 주). 다른 계정은 처음 주간 보고
+      A.ev('__attendWinOpen(' + JSON.stringify(wpayload(LASTMON)) + ')'); await tick(40);
+      assert.deepStrictEqual([A.ev('AWE.mon'), A.ev('AWE.im.src'), A.ev('AWE.im.mon')], [LASTMON, 'daily', LASTMON], '다른 주를 열면 기억한 출처의 기본 주가 아니다');
+      A.ev("localStorage.setItem('tc_awImSrc:7', 'weekly')");
+      A.ev('__attendWinOpen(' + JSON.stringify(wpayload(MON)) + ')'); await tick(40);
+      assert.deepStrictEqual([A.ev('AWE.im.src'), A.ev('AWE.im.mon')], ['weekly', LASTMON]);
+      A.ev("localStorage.setItem('tc_awImSrc:7', 'daily'); ATW.ctx.me = { userId: 8, loginId: 'other', name: '다른 사람' }");
+      assert.strictEqual(A.ev('awImSrcLoad()'), 'weekly', '다른 계정이 이 계정의 출처 기억을 쓴다');
+      assert.deepStrictEqual(A.errors, []);
+    } finally { A.close(); }
+  });
+  //  일간 보고(F12): 주 고르기는 편집 중인 주까지, 읽기 전용 폼(메모 맨 앞, 같은 줄은 한 번, 머리 줄은 남김, 시간 합계), 주마다 한 번 읽기, 없음과 꺼짐
+  async function imDailyCheck(A) {
+    await openA(A);
+    A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
+    A.$('#awImSrc').click(); A.$('#awImSrcMenu [data-awimsrc="daily"]').click(); await tick(40);
+    //  이번 주(편집 중인 주): 열 때 자동 채움이 읽은 것을 쓴다(다시 읽지 않는다)
+    assert.strictEqual(A.evJSON("__calls.filter(function(c){ return c[0] === 'reportDailyList'; }).length"), 1, '편집 중인 주의 일간 보고를 다시 읽었다');
+    assert.strictEqual(A.$('#awImNf .nf-subj').textContent, '10월 다섯째주 일간 보고 2일');
+    assert.ok(!A.$('#awImAll').disabled && A.$('#awImNext').disabled, '이번 주 일간 보고인데 단추가 꺼졌거나 다음 주로 갈 수 있다');
+    //  달력: 편집 중인 주는 고를 수 있고 그 뒤는 꺼짐
+    A.$('#awImWkBtn').click();
+    assert.ok(A.$(`#awImCal tr[data-awpick="${MON}"]`) && A.$(`#awImCal tr[data-awpick="${MON}"]`).classList.contains('sel'), '일간 보고 달력에서 편집 중인 주를 고를 수 없다');
+    A.$('#awImCal [data-awcm="1"]').click();
+    assert.strictEqual(A.$('#awImCal tr[data-awpick]'), null, '일간 보고 달력에서 편집 중인 주 뒤를 고를 수 있다');
+    A.$('#awImCal [data-awcm="-1"]').click();
+    A.$('#awImCal td[data-pd="2026-10-13"]').click(); await tick(40);
+    assert.deepStrictEqual([A.ev('AWE.im.mon'), A.$('#awImWk').textContent], [DW, '10/12~10/17']);
+    assert.ok(A.evJSON('__calls').some((c) => c[0] === 'reportDailyList' && c[1].from === DW && c[1].to === '2026-10-17' && c[1].detail === true), '고른 주의 일간 보고를 메모와 줄까지 읽지 않았다');
+    const box = (k) => A.$(`#awImNf .nf-box[data-nf="${k}"]`).textContent;
+    assert.strictEqual(A.$('#awImNf .nf-subj').textContent, '10월 셋째주 일간 보고 3일', '제목이 <주 제목> 일간 보고 n일 이 아니다');
+    assert.strictEqual(box('진행사항'), IMD_PROG, '메모 맨 앞, 과제마다 날짜 순 글(같은 줄은 한 번, 머리 줄은 남김)이 아니다');
+    assert.strictEqual(box('과제투입시간'), '[알파] : 8\n[베타] : 2\n-----\n합계 : 10', '과제별 시간 합계와 합계가 아니다');
+    assert.deepStrictEqual([box('미처리사항'), box('차주계획'), box('회의내용')], ['', '', '']);
+    assert.ok(!A.$('#awImp input, #awImp textarea'), '읽기만인데 입력 칸이 있다');
+    //  ‹ 로 일간 없는 주: 없음과 꺼진 단추. › 로 돌아오면 다시 읽지 않는다
+    A.$('#awImPrev').click(); await tick(40);
+    assert.ok(shown(A, '#awImNone') && !shown(A, '#awImNf') && A.$('#awImAll').disabled, '일간 보고 없는 주인데 없음과 꺼진 단추가 아니다');
+    const n = A.evJSON('__calls').length;
+    A.$('#awImNext').click(); await tick(40);
+    assert.strictEqual(A.evJSON('__calls').length, n, '읽은 주를 다시 읽었다');
+    assert.strictEqual(box('진행사항'), IMD_PROG);
+  }
+  test('(A) 가져오기 일간 보고(F12): 편집 중인 주까지 고르기, 읽기 전용 폼(메모 맨 앞, 같은 줄은 한 번, 머리 줄은 남김, 시간 합계), 주마다 한 번 읽기, 없음과 꺼짐', async () => {
+    const A = bootAttend(app, 'blk', REPD);
+    try { await imDailyCheck(A); assert.deepStrictEqual(A.errors, []); } finally { A.close(); }
+  });
+  test('(A) 일간 보고 넣기(자유 입력): 진행사항 끝에만 붙이고 시간, 차주계획, 회의내용은 그대로', async () => {
+    const A = bootAttend(app, 'free', REPD);
+    try {
+      await openA(A);
+      const b = A.evJSON('awCur()');
+      A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
+      A.$('#awImSrc').click(); A.$('#awImSrcMenu [data-awimsrc="daily"]').click();
+      A.ev(`awImPick('${DW}')`); await tick(40);
+      A.$('#awImAll').click();
+      assert.strictEqual(A.ev('AWE.prog'), b.prog + '\n' + IMD_PROG, '진행사항 끝에 붙이지 않았다');
+      assert.strictEqual(A.$('#awProg').value, A.ev('AWE.prog'));
+      assert.deepStrictEqual([A.ev('AWE.plan'), A.ev('AWE.meet'), A.evJSON('AWE.hrs'), A.evJSON('AWE.hours')], [b.plan, b.meet, b.hrs, b.hours], '진행사항 밖을 건드렸다');
+      assert.strictEqual(A.$('#awMsg').textContent, '10/12~10/17 일간 보고 넣음');
+      assert.deepStrictEqual(A.errors, []);
+    } finally { A.close(); }
+  });
+  test('(A) 일간 보고 넣기(과제별): 과제마다 진행사항 끝, 메모는 맨 앞 과제, 목록에 없는 과제는 블록(이번 주 일간 합계), 시간과 다른 칸 그대로, 맨 앞 과제 고름', async () => {
+    const A = bootAttend(app, 'blk', REPD);
+    try {
+      await openA(A);
+      const tasks = () => A.evJSON('AWE.blk.tasks.map(function(t){ return [t.name, t.prog, t.todo, t.plan, t.hours]; })');
+      A.ev("AWE.blk.tasks = AWE.blk.tasks.filter(function(t){ return t.name !== '베타'; }); awBlkPick('')");
+      A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
+      A.$('#awImSrc').click(); A.$('#awImSrcMenu [data-awimsrc="daily"]').click();
+      A.ev(`awImPick('${DW}')`); await tick(40);
+      A.$('#awImAll').click();
+      assert.deepStrictEqual(tasks(), [
+        ['알파', '- 연동 환경 구축\n\n- 요구사항 구현\n* 대전 출장\n1. 설계\n  - 요구 정리\n2. 시험\n  - 단위 시험\n\n1. 설계\n  - 화면 시안', '', '', 10],
+        ['베타', '- 회신', '', '', 4],
+        ['감마', '', '', '', 0], ['휴가', '', '', '', 2],
+      ], '과제마다 진행사항 끝에 붙이지 않았거나 없는 과제를 더하지 않았거나 시간을 건드렸다');
+      assert.deepStrictEqual([A.ev('AWE.view'), A.ev('AWE.cur')], ['task', '알파'], '넣은 뒤 맨 앞 과제를 고르지 않았다');
+      assert.strictEqual(A.ev('AWE.meet'), '', '회의내용을 건드렸다');
+      assert.strictEqual(A.$('#awMsg').textContent, '10/12~10/17 일간 보고 넣음');
+      assert.deepStrictEqual(A.errors, []);
+    } finally { A.close(); }
+  });
+  test('(B) 가져오기 일간 보고(브라우저, 읽을 곳 없음): 이번 주가 기본이고 없음과 꺼진 단추', () => {
+    const X = bootBrowser();
+    try {
+      openWeekB(X);
+      X.$('#awPanel [data-awtab="imp"]').click();
+      X.$('#awImSrc').click(); X.$('#awImSrcMenu [data-awimsrc="daily"]').click();
+      assert.strictEqual(X.$('#awImWk').textContent, '10/26~10/31');
+      assert.ok(shown(X, '#awImNone') && !shown(X, '#awImNf') && X.$('#awImAll').disabled);
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
+  });
+  test('변이 B8: 일간 보고 가져오기가 같은 줄을 거르지 않으면 일간 보고 검사가 잡는다', async () => {
+    const bad = mutate(app, "awDailyCollect(rows, names, awProjectsAll(), { uniq: true })", "awDailyCollect(rows, names, awProjectsAll())");
+    const A = bootAttend(bad, 'blk', REPD);
+    try { await assert.rejects(() => imDailyCheck(A), /같은 줄은 한 번/, '변이가 잡히지 않았다'); } finally { A.close(); }
   });
   test('변이 B4: 가져오기가 공통 글을 버리면 과제별 가져오기 검사가 잡는다', async () => {
     const bad = mutate(app, "    if(c){ if(first) first[k] = awJoinText(first[k], c); else lost = true; }\n", '');

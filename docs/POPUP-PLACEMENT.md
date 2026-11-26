@@ -26,6 +26,7 @@
 | 장소 목록 `.loc-pop` | `locRender` 가 열 때만 `.up` 을 정한다 | 닫았다 다시 열 때 | 글자를 칠 때마다 위아래를 다시 쟀다. 고른 줄을 `scrollIntoView` 로 보이게 해 창 본문까지 움직였는데, 목록 상자의 `scrollTop` 만 맞춘다 |
 | 보기 팝업 `#fbPop` | `filterPopPlace` | 창 폭이 실제로 바뀐 때 | 막대 크기 감시(ResizeObserver)가 단추 요약 글자가 길어질 때도 다시 붙였다. 이제 잰 창 폭(`FB.vw`)과 다를 때만 |
 | 주간 가져오기 주 고르기 `#awImCal` (`.aw-wcal-fx`) | `awWpPlace` (열 때 `awWpToggle`) | 창 크기 | 새로 생김(F10). 패널 스크롤 상자에 잘리지 않게 화면 기준, 창 오른쪽을 넘으면 오른쪽 끝을 당기고 아래가 모자라면 위로 연다. 달 옮기기와 다시 그리기는 자리를 재지 않는다. 맨 위 `#awWCal` 은 지금처럼 단추 아래(CSS) |
+| 주간 가져오기 출처 메뉴 `#awImSrcMenu` (`.aw-ims-m`) | `awImSrcPlace` (열 때 `awImSrcOpen`) | 창 크기 | 새로 생김(F12). 설정 메뉴와 같은 at-menu 두 줄. 패널 스크롤 상자에 잘리지 않게 화면 기준, 단추 왼쪽 끝 아래에 열고 창 오른쪽을 넘으면 당기며 아래가 모자라고 위가 더 넓으면 위로 연다. `awImRender` 는 자리를 재지 않는다 |
 | 과제 추가 창 참여자 `#caWhoPop` (본보기) | `caWhoPlace` | 창 크기 | 그대로 |
 
 ## 시험

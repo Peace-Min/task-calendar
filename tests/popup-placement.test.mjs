@@ -33,7 +33,10 @@ test('(S) 다시 붙이던 호출이 없다: 일간, 주간 체크 목록은 열
   assert.ok(!/@media \(max-width:820px\)\{ \.aw-hv \.at-add\{position:relative\}/.test(app), '좁은 창 자유 입력 체크 목록이 단추 아래에 흘러 붙는다(시간 줄이 늘면 밀린다)');
   //  주 고르기 공용 부품(F10): 자리는 열 때(awWpToggle)와 창 크기에만, 그리기와 달 옮기기는 자리를 재지 않는다. 가져오기 달력은 스크롤 상자 밖으로(position:fixed)
   assert.ok(!fn('awWpRender').includes('awWpPlace') && !fn('awWpMove').includes('awWpPlace') && fn('awWpToggle').includes('awWpPlace(W)'), '주 고르기 달력이 열 때만 자리를 재지 않는다');
-  assert.ok(app.includes("awAddPlace(); awWpPlace(awWp('imp')); }"), '창 크기가 바뀔 때 가져오기 달력 자리를 다시 잡지 않는다');
+  assert.ok(app.includes("awAddPlace(); awWpPlace(awWp('imp')); awImSrcPlace(); }"), '창 크기가 바뀔 때 가져오기 달력이나 출처 메뉴 자리를 다시 잡지 않는다');
+  //  가져오기 출처 메뉴(F12): 열 때(awImSrcOpen)와 창 크기에만 자리를 잰다. 그리기(awImRender)는 재지 않는다. 스크롤 상자 밖으로(position:fixed)
+  assert.ok(fn('awImSrcOpen').includes('awImSrcPlace()') && !fn('awImRender').includes('awImSrcPlace'), '가져오기 출처 메뉴가 열 때만 자리를 재지 않는다');
+  assert.ok(/\.at-menu\.aw-gm\.aw-ims-m\{position:fixed;/.test(app), '가져오기 출처 메뉴가 화면 기준이 아니다(패널 스크롤 상자에 잘린다)');
   assert.ok(/\.aw-wcal\.aw-wcal-fx\{position:fixed;/.test(app) && app.includes('<div class="aw-wcal aw-wcal-fx hidden" id="awImCal"'), '가져오기 달력이 화면 기준(.aw-wcal-fx)이 아니다(패널 스크롤 상자에 잘린다)');
 });
 test('(S) 사람 고르기, 참여자 고르기, 시각, 장소, 보기 팝업도 다시 붙이지 않는다', () => {
@@ -187,6 +190,39 @@ if (!JSDOM) {
       assert.ok(X.shown('#awWCal') && !X.shown('#awImCal') && X.$('#awWCal').style.top === '' && !X.$('#awWCal').classList.contains('aw-wcal-fx'), '맨 위 달력 자리가 바뀌었다');
     } finally { X.close(); }
   };
+  // ── A3 가져오기 출처 메뉴 #awImSrcMenu(F12, 화면 기준, 열 때 한 번) ──
+  const imSrcCheck = (src) => {
+    const X = boot(src);
+    try {
+      X.view(1200, 760);
+      openWeek(X);
+      X.$('#awPanel [data-awtab="imp"]').click();
+      X.rect('awImSrc', 900, 120, 80, 24);   // 오른쪽 패널 줄 왼쪽의 출처 글자 단추
+      X.rect('awImSrcMenu', 0, 0, 150, 70);
+      Object.defineProperty(X.$('#awImSrcMenu'), 'offsetWidth', { configurable: true, value: 150 });
+      Object.defineProperty(X.$('#awImSrcMenu'), 'offsetHeight', { configurable: true, value: 70 });
+      X.$('#awImSrc').click();
+      const m = X.$('#awImSrcMenu');
+      assert.ok(X.shown('#awImSrcMenu'), '가져오기 출처 메뉴가 열리지 않았다(판정 불가)');
+      const p0 = posOf(m);
+      assert.strictEqual(p0, '900px|148px|auto|||false', '열 때 자리(단추 왼쪽 끝 아래 4px)가 아니다: ' + p0);
+      X.rect('awImSrc', 860, 300, 80, 24);   // 패널이 스크롤돼 단추가 움직였다
+      X.ev('awImRender(); awRender()');
+      assert.strictEqual(posOf(m), p0, '다시 그릴 때 가져오기 출처 메뉴를 다시 붙였다');
+      X.view(1000, 760); X.resize();
+      assert.strictEqual(m.style.left + '|' + m.style.top, '842px|328px', '창 크기가 바뀌었는데 가져오기 출처 메뉴 자리를 다시 잡지 않았다(오른쪽 끝을 창 안으로)');
+      //  아래가 모자라면 위로
+      X.ev('awImSrcOpen(false)');
+      X.rect('awImSrc', 100, 700, 80, 24);
+      X.$('#awImSrc').click();
+      assert.strictEqual([m.style.top, m.style.bottom].join('|'), 'auto|64px', '아래가 모자라는데 위로 열지 않았다');
+    } finally { X.close(); }
+  };
+  test('(B) 가져오기 출처 메뉴: 열 때 화면 기준 자리, 다시 그리기에 그대로, 창 크기가 바뀌면 다시 잡는다(창 오른쪽 끝 안, 모자라면 위)', () => imSrcCheck(app));
+  test('변이 P4: awImRender 가 출처 메뉴를 다시 붙이면 출처 메뉴 시험이 잡는다', () => {
+    const bad = mutate(app, "  if(sb) sb.disabled = off;\n", "  if(sb) sb.disabled = off;\n  awImSrcPlace();\n");
+    assert.throws(() => imSrcCheck(bad), /다시 붙였다/);
+  });
   test('(B) 가져오기 주 고르기 달력: 열 때 화면 기준 자리(창 오른쪽 끝 안, 모자라면 위), 달 옮기기와 다시 그리기에 그대로, 창 크기가 바뀌면 다시 잡는다', () => imCalCheck(app));
   test('변이 P3: awWpRender 에 다시 붙이기를 넣으면 가져오기 달력 시험이 잡는다', () => {
     const bad = mutate(app, "    + rows + '</tbody></table>';\n}", "    + rows + '</tbody></table>';\n  awWpPlace(W);\n}");
