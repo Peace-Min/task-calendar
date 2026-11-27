@@ -675,6 +675,9 @@ body.db-locked #btnAddHere{opacity:.5}
    모달 밖으로 잘려 누를 수 없었다(측정: 320px 19px · 편집모드 400px 32px 이탈). 줄 간격은 gap:8px가 겸한다. */
 .modal-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--line);flex:none}
 .modal-foot .spacer{flex:1}
+/* 맨 앞 빈 칸은 끈다. 푸터가 justify-content:flex-end 라 하는 일이 없는데 줄 바꿈 계산에서 gap 8px 를 먹어
+   세 버튼 확인 창이 창 폭 400 에서 접혔다(docs/CONFIRM-WRAP.md 3.2). 맨 앞이 아닌 빈 칸(왼쪽, 오른쪽 묶음 가르기)은 그대로다. */
+.modal-foot > .spacer:first-child{display:none}
 /* 푸터 안의 '텍스트' 항목(설명문·상태문)은 줄바꿈 판정에서 빠져야 한다 — flex 기준크기가 max-content라
    wrap을 켜는 순간 혼자 한 줄을 차지해 버튼 줄을 통째로 밀어낸다. 기준 0 + min-width:0 이면 줄바꿈 계산에서
    0으로 잡히고 남는 폭만 흡수한다(뒤따르는 .spacer는 늘 필요가 없어져 flex:none — 렌더 결과는 종전과 동일). */
@@ -5355,7 +5358,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <div class="modal-body"><p id="cfMsg" style="font-size:var(--fs-emph);line-height:1.6;white-space:pre-wrap;margin:0"></p></div>
     <div class="modal-foot">
       <span class="spacer"></span>
-      <button class="btn" data-close>취소</button>
+      <button class="btn" id="cfCancel" data-close>취소</button>
       <!-- 두 버튼의 톤은 confirmBox(…, tone)가 호출마다 다시 칠한다(여기 값은 초기 표시용) -->
       <button class="btn" id="cfAlt" style="display:none"></button>
       <button class="btn danger-solid" id="cfOk">삭제</button>
@@ -19031,6 +19034,10 @@ function confirmBox(title, msg, okLabel, altLabel, tone){
     alt.className = 'btn' + (altTone === 'danger' ? ' danger' : '');
     alt.style.display = altLabel ? '' : 'none';
     if(altLabel) alt.textContent = altLabel;
+    // 세 갈래 창(altLabel 있음)은 바닥 줄 취소를 숨긴다. 취소는 X, Esc, 바깥 클릭과 하는 일이 같은 겹치는 단추이고,
+    // 빼야 남은 버튼이 한 줄에 들어간다(셋 다 두면 380px 창에서 9px 모자라 마지막 버튼이 접혔다. docs/CONFIRM-WRAP.md 3.1).
+    // 창을 돌려 쓰므로 두 버튼 창에서는 매번 다시 보이게 한다.
+    $('#cfCancel').style.display = altLabel ? 'none' : '';
     let result = false;
     ok.onclick  = () => { result = 'ok';  closeOverlay(ov); };
     alt.onclick = () => { result = 'alt'; closeOverlay(ov); };
