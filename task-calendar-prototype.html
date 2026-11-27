@@ -3233,11 +3233,11 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
 .aw-wf-h .at-lb{flex:1}
 .at-ed .aw-pa-ed .at-bt{flex:1;min-height:0;overflow:auto;padding-top:2px}
 .at-ed .aw-pa-ed.one .at-bt{padding-top:8px}
-.aw-hd{flex:none;height:26px;border-bottom:1px solid var(--line);display:flex}
-.aw-hd-b,.at-ed .aw-hd .aw-hd-i{flex:1;min-width:0;height:100%;border:0;border-radius:0;margin:0;padding:0 12px;background:transparent;font:inherit;font-size:var(--fs-meta);line-height:26px;color:var(--muted);text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.aw-hd-b:hover{background:var(--hover-bg)}
-.at-ed .aw-hd .aw-hd-i{color:var(--text);background:var(--panel);box-shadow:inset 0 -2px 0 var(--accent)}
-.at-ed .aw-hd .aw-hd-i:focus,.at-ed .aw-hd .aw-hd-i:focus-visible{outline:none}
+/* 머리 글(W4, F21): 블록 머리의 `+ 머리 글` 글자 단추(.at-lnk), 누르면 세 칸 위에 같은 모양의 한 줄 칸(높이 고정, 세 칸은 남은 높이를 나눈다) */
+.at-bhr .aw-hd-add{margin-right:6px;white-space:nowrap}
+.aw-wf.aw-hdf{flex:none;border-bottom:1px solid var(--line)}
+.at-ed .aw-hdf .aw-hd-i{display:block;width:100%;height:30px;border:0;border-radius:0;margin:0;padding:2px 12px 6px;background:transparent;font:inherit;font-size:var(--fs-body);line-height:1.65;color:var(--text)}
+.at-ed .aw-hdf .aw-hd-i:focus,.at-ed .aw-hdf .aw-hd-i:focus-visible{outline:none}
 /* 과제별의 [+ 과제 추가] 체크 목록(그리고 820px 이하의 자유 입력): 화면 기준(fixed)으로 둔다(일간 #atAddMenu 와 같다). 자리는 awAddPlace 가 열 때 한 번 정한다 */
 #awAddMenu.aw-fixed{position:fixed;left:auto;right:auto;top:auto;width:300px;max-height:360px;z-index:30}
 @media (max-width:760px){ .aw-pa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)} .aw-pa-list{max-height:160px} }
@@ -23086,7 +23086,7 @@ const AWE = { p: null, mon: '', base: null, subj: '', picked: '', prog: '', plan
   //  과제별 입력(docs/WEEKLY-BLOCKS.md): form = 'free' | 'blk', blk = 과제별 상태(없으면 null), cur = 고른 과제 이름, view = 가운데 칸('task' 과제 | 'meet' 회의내용).
   //  im = 가져오기(W7): mon 고른 주(월요일), cache 읽은 주간 보고(월요일 → null 읽는 중 | { ok, row }), key 마지막으로 그린 주(스크롤 처음으로), html 마지막으로 그린 폼.
   //    cal = 가져오기 주 고르기 달력(맨 위 cal 과 같은 모양, awWp('imp')).
-  form: 'free', blk: null, cur: '', view: 'task', im: { mon: '', cache: new Map(), dcache: new Map(), src: 'weekly', menu: false, key: '', html: '', cal: { open: false, y: 0, m: 0 } } };
+  form: 'free', blk: null, cur: '', view: 'task', hdOpen: '', im: { mon: '', cache: new Map(), dcache: new Map(), src: 'weekly', menu: false, key: '', html: '', cal: { open: false, y: 0, m: 0 } } };
 //  근태 창의 화면('day' 일간 보고 | 'wlist' 주간 목록 | 'wedit' 주간 편집)과 받은 신원, 과제 목록(주간 목록에서 다른 주를 열 때 쓴다).
 const ATW = { view: 'day', ctx: { me: null, projects: [] } };
 const __awDraftMem = new Map();            // 저장소가 막혔을 때만 쓰는 메모리본(일간 __attDraftMem 과 같다)
@@ -24279,34 +24279,39 @@ function awBlkSumRender(){
   const h = '합계 <b>' + atHoursText(sum) + '</b>시간';
   if(s.innerHTML !== h) s.innerHTML = h;
 }
-function awHeadBtnHtml(t){
-  const h = awHeadsLoad()[awHeadKey(t)] || '';
-  return '<button type="button" class="aw-hd-b" data-awhead="1" title="머리 글" aria-label="' + esc(t.name) + ' 머리 글">' + esc(h) + '</button>';
+//  머리 글 칸(W4, F21): 세 칸과 같은 모양(라벨, 오른쪽 ×)의 한 줄 입력. 머리 글이 있거나 `+ 머리 글` 로 연 과제(AWE.hdOpen)만 보인다.
+function awHeadFieldHtml(t){
+  return '<div class="aw-wf aw-hdf"><div class="aw-wf-h"><span class="at-lb" id="awLb-head">머리 글</span>'
+    + '<button type="button" class="at-bx aw-fx" data-awhdx="1" title="머리 글 지우기" aria-label="' + esc(t.name) + ' 머리 글 지우기">×</button></div>'
+    + '<input type="text" class="aw-hd-i" data-awhd="1" autocomplete="off" spellcheck="false" aria-labelledby="awLb-head"></div>';
 }
+function awHeadShown(t){ return !!t && (!!awHeadsLoad()[awHeadKey(t)] || AWE.hdOpen === awHeadKey(t)); }
 //  가운데 칸: 고른 과제 블록 또는 회의내용 한 칸. 다시 그려도 초점 칸과 커서를 지킨다.
 function awBlkEdRender(){
   const ed = $('#awPaEd'); if(!ed) return;
-  const ae = document.activeElement, keep = ae && ed.contains(ae) && ae.tagName === 'TEXTAREA' ? { f: ae.dataset.awf || (ae.dataset.awmeet ? 'meet' : ''), s: ae.selectionStart, e: ae.selectionEnd } : null;
+  const ae = document.activeElement, keep = ae && ed.contains(ae) && (ae.tagName === 'TEXTAREA' || ae.dataset.awhd) ? { f: ae.dataset.awf || (ae.dataset.awmeet ? 'meet' : ae.dataset.awhd ? 'head' : ''), s: ae.selectionStart, e: ae.selectionEnd } : null;
   const t = AWE.view === 'task' ? awBlkTask(AWE.cur) : null;
   if(!t){
     ed.innerHTML = '<div class="at-blk at-memo aw-pa-ed one"><div class="at-bh"><span class="at-bn">회의내용</span></div>'
       + '<div class="aw-wfs"><div class="aw-wf"><textarea class="at-bt" data-awmeet="1" spellcheck="false" aria-label="회의내용"></textarea></div></div></div>';
     ed.querySelector('textarea').value = AWE.meet;
   } else {
-    const x = awProjects().find(p => p.name === t.name) || null, pins = awPinLoad(), nm = esc(t.name);
+    const x = awProjects().find(p => p.name === t.name) || null, pins = awPinLoad(), nm = esc(t.name), hdOn = awHeadShown(t);
     const field = k => '<div class="aw-wf"><div class="aw-wf-h"><span class="at-lb" id="awLb-' + k + '">' + AW_BLK_LABEL[k] + '</span>'
       + '<button type="button" class="at-bx aw-fx" data-awclr="' + k + '" title="' + AW_BLK_LABEL[k] + ' 지우기" aria-label="' + nm + ' ' + AW_BLK_LABEL[k] + ' 지우기">×</button></div>'
       + '<textarea class="at-bt" data-awf="' + k + '" spellcheck="false" rows="2" aria-labelledby="awLb-' + k + '"></textarea></div>';
     ed.innerHTML = '<div class="at-blk aw-pa-ed" data-awtask="' + nm + '"><div class="at-bh"><i class="at-dot" style="background:' + awProjColor(t.name) + '" aria-hidden="true"></i><span class="at-bn" title="' + nm + '">' + nm + '</span>'
-      + '<span class="at-bhr">' + atPinHtml(x, pins) + '<input type="number" min="0" max="' + AW_HOURS_MAX + '" step="0.5" class="at-bhn" data-awbh="1" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(t.hours)) + '" aria-label="' + nm + ' 시간">시간</span>'
+      + '<span class="at-bhr"><button type="button" class="at-lnk aw-hd-add" data-awhead="1" aria-label="' + nm + ' 머리 글 넣기"' + (hdOn ? ' hidden' : '') + '>+ 머리 글</button>'
+      + atPinHtml(x, pins) + '<input type="number" min="0" max="' + AW_HOURS_MAX + '" step="0.5" class="at-bhn" data-awbh="1" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(t.hours)) + '" aria-label="' + nm + ' 시간">시간</span>'
       + '<button type="button" class="at-bx" data-awbx="1" title="블록 지우기" aria-label="' + nm + ' 블록 지우기">✕</button></div>'
-      + '<div class="aw-hd">' + awHeadBtnHtml(t) + '</div>'
+      + (hdOn ? awHeadFieldHtml(t) : '')
       + '<div class="aw-wfs">' + AW_BLK_FIELDS.map(field).join('') + '</div></div>';
     ed.querySelectorAll('textarea[data-awf]').forEach(a => { a.value = t[a.dataset.awf]; });
+    const hi = ed.querySelector('input[data-awhd]'); if(hi) hi.value = awHeadsLoad()[awHeadKey(t)] || '';
   }
   if(AWE.sending || AWE.busy) ed.querySelectorAll('input, textarea, button').forEach(e => { e.disabled = true; });
   if(keep && keep.f){
-    const el = keep.f === 'meet' ? ed.querySelector('textarea[data-awmeet]') : ed.querySelector('textarea[data-awf="' + keep.f + '"]');
+    const el = keep.f === 'meet' ? ed.querySelector('textarea[data-awmeet]') : keep.f === 'head' ? ed.querySelector('input[data-awhd]') : ed.querySelector('textarea[data-awf="' + keep.f + '"]');
     if(el && !el.disabled) try{ el.focus({ preventScroll: true }); if(keep.s != null) el.setSelectionRange(keep.s, keep.e); }catch(_){}
   }
   waRefresh();
@@ -24314,6 +24319,7 @@ function awBlkEdRender(){
 //  목록에서 과제(또는 회의내용)를 고른다.
 function awBlkPick(name){
   if(!AWE.p || (name && !awBlkTask(name))) return;
+  if(name !== AWE.cur || !name) AWE.hdOpen = '';   // 비운 채 연 머리 글 칸은 다른 과제로 가면 닫는다
   if(name){ AWE.view = 'task'; AWE.cur = name; } else AWE.view = 'meet';
   awBlkEdRender(); awBlkRowsPaint();
 }
@@ -24403,30 +24409,32 @@ function awPinToggle(key){
     b.title = o ? '고정 풀기' : '고정'; b.setAttribute('aria-label', nm + ' ' + b.title);
   });
 }
-//  머리 글(W4): 누르면 같은 높이 입력 칸, Enter 저장, Esc 취소, 칸을 떠나면 저장. 과제마다 이 PC 계정별 기억이고 진행사항의 [과제명] 위에 붙는다.
-function awHeadEdit(btn){
+//  머리 글(W4, F21): `+ 머리 글` 을 누르면 세 칸 위에 한 줄 칸이 생기고 커서가 간다. 쓰는 대로 저장(칸을 떠날 때, Enter 도 저장하고 칸에 머문다),
+//    Esc 는 칸에 들어올 때의 값으로 되돌린다. × 는 머리 글을 비우고 칸을 닫는다. 과제마다 이 PC 계정별 기억이고 진행사항의 [과제명] 위에 붙는다.
+function awHeadOpen(){
   const t = awBlkTask(AWE.cur); if(!t || AWE.sending || AWE.busy) return;
-  const key = awHeadKey(t), inp = document.createElement('input');
-  inp.type = 'text'; inp.className = 'aw-hd-i'; inp.value = awHeadsLoad()[key] || ''; inp.autocomplete = 'off'; inp.spellcheck = false;
-  inp.setAttribute('aria-label', btn.getAttribute('aria-label') || '머리 글');
-  let done = false;
-  const finish = save => {
-    if(done) return; done = true;
-    if(save){ const h = awHeadsLoad(), v = inp.value.replace(/\s+$/, ''); if(v) h[key] = v; else delete h[key]; awHeadsSave(h); awPvSchedule(); }
-    if(!inp.isConnected) return;
-    const w = document.createElement('div'); w.innerHTML = awHeadBtnHtml(t);
-    const back = w.firstChild, refocus = document.activeElement === inp;
-    inp.replaceWith(back);
-    if(refocus) try{ back.focus({ preventScroll: true }); }catch(_){}
-  };
-  inp.addEventListener('keydown', ev => {
-    if(ev.isComposing || ev.keyCode === 229) return;
-    if(ev.key === 'Enter'){ ev.preventDefault(); finish(true); }
-    else if(ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); finish(false); }
-  });
-  inp.addEventListener('blur', () => finish(true));
-  btn.replaceWith(inp);
-  try{ inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); }catch(_){}
+  AWE.hdOpen = awHeadKey(t);
+  awBlkEdRender();
+  const i = document.querySelector('#awPaEd input[data-awhd]');
+  if(i) try{ i.focus({ preventScroll: true }); i.setSelectionRange(i.value.length, i.value.length); }catch(_){}
+}
+function awHeadSet(v){
+  const t = awBlkTask(AWE.cur); if(!t) return;
+  const key = awHeadKey(t), h = awHeadsLoad(), s = String(v || '').replace(/\s+$/, '');
+  if((h[key] || '') === s) return;
+  if(s) h[key] = s; else delete h[key];
+  awHeadsSave(h); awPvSchedule();
+}
+function awHeadClear(){
+  const t = awBlkTask(AWE.cur); if(!t || AWE.sending || AWE.busy) return;
+  awHeadSet(''); AWE.hdOpen = '';
+  awBlkEdRender();
+  const b = document.querySelector('#awPaEd [data-awhead]'); if(b) try{ b.focus({ preventScroll: true }); }catch(_){}
+}
+function awHeadKeyDown(ev, inp){
+  if(ev.isComposing || ev.keyCode === 229) return;
+  if(ev.key === 'Enter'){ ev.preventDefault(); awHeadSet(inp.value); }
+  else if(ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); inp.value = inp.dataset.v0 || ''; awHeadSet(inp.value); }
 }
 
 /* ── 가져오기(W7, 두 입력 방식 공용): 그 주 주간 보고 전체 가져오기 ──
@@ -24434,11 +24442,12 @@ function awHeadEdit(btn){
  *  주 칸 ‹ [M/D~M/D ▾] ›: 가운데 단추는 맨 위와 같은 주 고르기 달력(awWp('imp')). 주간 보고는 편집하는 주보다 앞선 주 전부(기본 지난주),
  *    일간 보고는 편집하는 주까지(기본 이번 주). ‹ › 도 같다(awImWkOk). 출처를 바꾸거나 다른 주를 열면 그 출처의 기본 주로.
  *  주간 보고: 그 주에 저장된 주간 보고를 미리보기와 같은 폼으로 읽기만 보인다.
- *    [← 전체 가져오기]: 진행사항, 미처리사항, 차주계획, 회의내용을 이름이 같은 칸 끝에 붙인다(줄 바꿈으로 잇는다). 시간은 건드리지 않는다.
+ *    [← 전체 가져오기]: 진행사항, 미처리사항, 차주계획, 회의내용을 이름이 같은 칸 끝에 붙인다(줄 바꿈으로 잇는다).
+ *    시간(F20): 그 주 과제투입시간(awImHours)으로 있는 과제는 바꾸고(더하지 않음) 없는 과제는 넣는다. 가져온 쪽에 없는 과제와 0 시간 줄은 건드리지 않는다.
  *    과제별은 [과제명] 머리 줄로 나눠 과제마다(목록에 없는 과제는 블록을 더한다), 못 찾은 글(공통 글)은 맨 앞 과제의 그 칸 끝에.
  *    자유 입력은 미처리사항 칸이 없어 미처리사항은 넣지 않는다. 거르기, 되돌리기, 확인, 넣은 뒤 끄기는 없다.
  *  일간 보고: 그 주 일간 보고를 처음 여는 주 자동 채움(W8)과 같은 모으기(awDailyCollect, 같은 줄은 한 번)로 같은 폼에 보인다(awImDailyView).
- *    [← 전체 가져오기]는 진행사항만 넣는다(과제별은 주간 보고와 같은 나누기 awImAllBlk). 시간, 미처리사항, 차주계획, 회의내용은 그대로. */
+ *    [← 전체 가져오기]는 진행사항과 시간(그 주 과제별 합계, 주간 보고와 같은 규칙)을 넣는다(과제별은 주간 보고와 같은 나누기 awImAllBlk). 미처리사항, 차주계획, 회의내용은 그대로. */
 const AW_IMSRC_PREFIX = 'tc_awImSrc:';   // 가져오기 출처(이 PC 계정별). 값 'weekly' | 'daily', 처음은 주간 보고
 function awImSrcLoad(){
   const k = AW_IMSRC_PREFIX + awWho();
@@ -24527,12 +24536,26 @@ function awImDailyView(mon, rows){
   if(!rows || !rows.length) return null;
   const names = awProjNames(), c = awDailyCollect(rows, names, awProjectsAll(), { uniq: true });
   const hrs = names.filter(n => c.hours[n] > 0);
-  return { subj: calWeekTitle(mon) + ' 일간 보고 ' + c.days + '일', prog: [c.memo, awBlocksText(c.prog)].filter(Boolean).join('\n\n'), hrs,   /* 메모와 첫 [과제] 사이 빈 줄 하나(과제 사이와 같다) */ content: awHoursText(hrs, c.hours) };
+  return { subj: calWeekTitle(mon) + ' 일간 보고 ' + c.days + '일', prog: [c.memo, awBlocksText(c.prog)].filter(Boolean).join('\n\n'), hrs, hours: c.hours,   /* 메모와 첫 [과제] 사이 빈 줄 하나(과제 사이와 같다) */ content: awHoursText(hrs, c.hours) };
 }
 //  저장된 기록의 네 칸 글(가져올 글). 끝 공백과 앞 빈 줄은 뺀다.
 function awImTexts(row){
   const t = k => atDecode((row && row[k]) || '').replace(/\s+$/, '').replace(/^\n+/, '');
   return { prog: t('endwork'), todo: t('notendwork'), plan: t('plan'), meet: t('meeting') };
+}
+//  가져올 시간(F20): 그 주 기록의 과제투입시간 줄(cal_report_weekly_hours), 없으면 content 글의 `[과제] : n`. { 과제명: 시간 }(글 순서, 0 시간은 뺀다)
+function awImHours(row){
+  const h = {}, put = (n, v) => { const x = Math.min(AW_HOURS_MAX, awHoursVal(v)); if(String(n).trim() && x > 0 && !(n in h)) h[n] = x; };
+  if(row && Array.isArray(row.hours) && row.hours.length) for(const x of row.hours) put(x.name, x.hours);
+  else { const p = awParseHours(row && row.content); for(const n of Object.keys(p)) put(n, p[n]); }
+  return h;
+}
+//  자유 입력에 시간 넣기(F20): 가져온 과제는 그 값으로 바꾸고(더하지 않음) 없으면 목록에 넣는다. 가져온 쪽에 없는 과제는 그대로
+function awImHoursFree(h){
+  const ns = Object.keys(h || {}); if(!ns.length) return;
+  AWE.hours = Object.assign({}, AWE.hours);
+  for(const n of ns) AWE.hours[n] = h[n];
+  AWE.hrs = awSortHrs(AWE.hrs.concat(ns), awProjNames());
 }
 function awImRender(){
   const box = $('#awImp'); if(!box || !AWE.p) return;
@@ -24553,7 +24576,7 @@ function awImRender(){
   let html = '', can = false;
   if(daily){
     const v = x && x.ok ? awImDailyView(im.mon, x.rows) : null;
-    if(v){ html = awNfHtml(im.mon, v.subj, { endwork: v.prog, content: v.content, notendwork: '', planwork: '', resultwork: '' }); can = !!v.prog; }
+    if(v){ html = awNfHtml(im.mon, v.subj, { endwork: v.prog, content: v.content, notendwork: '', planwork: '', resultwork: '' }); can = !!v.prog || (v.hrs || []).length > 0; }   /* 시간만 있는 주도 가져올 수 있다(F20) */
   } else {
     const row = x && x.ok ? x.row : null;
     if(row){
@@ -24580,17 +24603,21 @@ function awImStep(dw){
   AWE.im.mon = m;
   awImRender();
 }
-//  과제별에 붙이기: 세 칸을 [과제명] 머리 줄로 나눈다(찾을 이름 = 지금 과제 + 그 기록의 시간 과제 + 내 과제, 진행사항은 머리 글을 뺀다).
-//    목록에 없는 과제는 글이 있을 때만 블록을 더한다(시간은 과제 추가와 같이 이번 주 일간 합계). 공통 글은 맨 앞 과제의 그 칸 끝에.
+//  과제별에 붙이기: 세 칸을 [과제명] 머리 줄로 나눈다(찾을 이름 = 지금 과제 + 가져온 시간 과제 + 내 과제, 진행사항은 머리 글을 뺀다).
+//    hm = 가져온 시간 { 과제명: 시간 }(F20): 있는 과제는 그 값으로 바꾸고(더하지 않음) 없는 과제는 그 시간으로 블록을 더한다. 가져온 쪽에 없는 과제의 시간은 그대로.
+//    시간 없이 글만 있는 새 과제는 지금처럼 블록을 더한다(시간은 과제 추가와 같이 이번 주 일간 합계). 공통 글은 맨 앞 과제의 그 칸 끝에.
 //    돌려주는 값 = 놓을 과제가 하나도 없어 못 넣은 공통 글이 있는가.
-function awImAllBlk(g, row){
+function awImAllBlk(g, hm){
   awBlkEnsure();
-  const proj = awProjects(), names = proj.map(p => p.name), keyOf = new Map(), hd = awHeadsLoad(), hdByName = {};
+  const proj = awProjects(), names = proj.map(p => p.name), keyOf = new Map(), hd = awHeadsLoad(), hdByName = {}, hs = hm || {};
   for(const p of proj) if(!keyOf.has(p.name)) keyOf.set(p.name, String(p.key || ''));
-  const hrs = Array.isArray(row.hours) ? row.hours.map(h => h.name) : Object.keys(awParseHours(row.content));
-  const known = [...new Set(AWE.blk.tasks.map(t => t.name).concat(hrs, names))];
+  const known = [...new Set(AWE.blk.tasks.map(t => t.name).concat(Object.keys(hs), names))];
   for(const n of known){ const h = hd[keyOf.get(n) || n] || hd[n]; if(h) hdByName[n] = h; }
   const sp = { prog: awSplitByTask(g.prog, known, hdByName), todo: awSplitByTask(g.todo, known, {}), plan: awSplitByTask(g.plan, known, {}) };
+  for(const n of Object.keys(hs)){
+    const t = awBlkTask(n);
+    if(t) t.hours = hs[n]; else AWE.blk.tasks.push(awTaskNorm({ catUid: keyOf.get(n) || '', name: n, hours: hs[n] }));
+  }
   for(const k of AW_BLK_FIELDS) for(const [n, txt] of sp[k].parts){
     if(!txt || awBlkTask(n)) continue;
     AWE.blk.tasks.push(awTaskNorm({ catUid: keyOf.get(n) || '', name: n, hours: awDailySum(n) }));
@@ -24611,19 +24638,21 @@ function awImAll(){
   const mon = AWE.im.mon;
   let lost = false;
   if(AWE.im.src === 'daily'){
-    //  일간 보고(F12): 진행사항만. 과제별은 주간 보고와 같은 나누기(시간 목록은 그 주 일간 합계의 과제), 시간과 다른 칸은 그대로
+    //  일간 보고(F12): 진행사항과 시간(F20, 그 주 과제별 합계). 과제별은 주간 보고와 같은 나누기, 다른 칸은 그대로
     const x = awImDailyData(mon), v = x && x.ok ? awImDailyView(mon, x.rows) : null; if(!v || !v.prog) return;
-    if(AWE.form === 'blk') lost = awImAllBlk({ prog: v.prog, todo: '', plan: '', meet: '' }, { hours: v.hrs.map(name => ({ name })) });
-    else AWE.prog = awJoinText(AWE.prog, v.prog);
+    const hm = {}; for(const n of v.hrs) hm[n] = Math.min(AW_HOURS_MAX, v.hours[n]);
+    if(AWE.form === 'blk') lost = awImAllBlk({ prog: v.prog, todo: '', plan: '', meet: '' }, hm);
+    else { AWE.prog = awJoinText(AWE.prog, v.prog); awImHoursFree(hm); }
     awImDone(awImWkLabel(mon) + ' 일간 보고 넣음', lost);
     return;
   }
   const x = awImData(mon), row = x && x.ok ? x.row : null; if(!row) return;
-  const g = awImTexts(row);
-  if(AWE.form === 'blk') lost = awImAllBlk(g, row);
+  const g = awImTexts(row), hm = awImHours(row);
+  if(AWE.form === 'blk') lost = awImAllBlk(g, hm);
   else {
     if(g.prog) AWE.prog = awJoinText(AWE.prog, g.prog);
     if(g.plan) AWE.plan = awJoinText(AWE.plan, g.plan);
+    awImHoursFree(hm);
   }
   if(g.meet) AWE.meet = awJoinText(AWE.meet, g.meet);
   awImDone(awImWkLabel(mon) + ' 보고 넣음', lost);
@@ -24823,7 +24852,7 @@ function awEscape(){
   if(!awShown()) return false;
   if(awGearShown()){ awGearOpen(false); const g = $('#awGear'); if(g) try{ g.focus({ preventScroll: true }); }catch(_){} return true; }
   if(AWE.im.menu){ awImSrcOpen(false); const g = $('#awImSrc'); if(g) try{ g.focus({ preventScroll: true }); }catch(_){} return true; }
-  { const ae = document.activeElement; if(ae && ae.classList && ae.classList.contains('aw-hd-i')) return true; }   // 머리 글 칸은 제 Esc(취소)가 먼저다
+  { const ae = document.activeElement; if(ae && ae.classList && ae.classList.contains('aw-hd-i')) return true; }   // 머리 글 칸은 제 Esc(들어올 때 값으로 되돌림)가 먼저다
   { const W = awWpOpen(); if(W){ awWpClose(W); return true; } }
   if(AWE.add){ const k = AWE.add; awAddOpen(''); const b = document.querySelector('#awEd [data-awadd="' + k + '"]'); if(b) try{ b.focus(); }catch(_){} return true; }
   if(ATTENDWIN && ATW.view === 'wlist'){ if(atWinCloseCheck() === 'close') atWinCloseNow(); return true; }
@@ -24890,13 +24919,16 @@ function awInit(){
       //  과제별(W3): 고른 과제의 세 칸, 시간 칸, 회의내용
       if(d.awf){ const k = awBlkTask(AWE.cur); if(k && AW_BLK_FIELDS.includes(d.awf)){ k[d.awf] = t.value; awOnEdit(); if(AWE.add === 'blk') awAddRender(); } return; }
       if(d.awbh != null){ awBlkHoursInput(t); return; }
+      if(d.awhd){ awHeadSet(t.value); return; }
       if(d.awmeet){ AWE.meet = t.value; awOnEdit(); return; }
       if(t.id === 'awProg'){ AWE.prog = t.value; atGrow(t); awOnEdit(); return; }
       if(t.id === 'awPlan'){ AWE.plan = t.value; atGrow(t); awOnEdit(); return; }
       if(t.id === 'awMeet'){ AWE.meet = t.value; atGrow(t); awOnEdit(); return; }
       if(t.id === 'awAddQ') awAddRender();
     });
-    ed.addEventListener('focusout', ev => { const t = ev.target; if(t.dataset && t.dataset.wh != null) awHoursBlur(t); if(t.dataset && t.dataset.awbh != null) awBlkHoursBlur(t); });
+    ed.addEventListener('focusout', ev => { const t = ev.target; if(t.dataset && t.dataset.wh != null) awHoursBlur(t); if(t.dataset && t.dataset.awbh != null) awBlkHoursBlur(t); if(t.dataset && t.dataset.awhd){ awHeadSet(t.value); t.value = t.value.replace(/\s+$/, ''); } });
+    //  머리 글 칸(F21): 들어올 때의 값(Esc 가 되돌릴 값)을 잡고, 비워도 칸이 닫히지 않게 그 과제를 연 칸으로 둔다
+    ed.addEventListener('focusin', ev => { const t = ev.target; if(t.dataset && t.dataset.awhd){ t.dataset.v0 = t.value; const k = awBlkTask(AWE.cur); if(k) AWE.hdOpen = awHeadKey(k); } });
     ed.addEventListener('wheel', ev => { const t = ev.target; if(t && t.dataset && (t.dataset.wh != null || t.dataset.awbh != null) && t === document.activeElement) ev.preventDefault(); }, { passive: false });
     ed.addEventListener('keydown', ev => {
       const t = ev.target;
@@ -24906,6 +24938,7 @@ function awInit(){
         if((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !awGearShown()){ ev.preventDefault(); awGearOpen(true); return; }
       }
       if(t.closest && t.closest('#awGearMenu')){ awMenuKey(ev, awGearItems(), () => awGearOpen(false)); return; }
+      if(t.dataset && t.dataset.awhd){ awHeadKeyDown(ev, t); return; }   // 머리 글 칸(F21): Enter 저장하고 머묾, Esc 되돌림
       //  가져오기 출처(F12): 설정 단추와 같은 키
       if(t.id === 'awImSrc' && !ev.isComposing){
         if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); if(!t.disabled) awImSrcOpen(!AWE.im.menu); return; }
@@ -24937,7 +24970,8 @@ function awInit(){
       if((b = c('button.at-pin[data-pin]')) && !b.disabled){ awPinToggle(b.dataset.pin); return; }
       if((b = c('#awPaRows [data-awpick]')) && !b.disabled){ awBlkPick(b.dataset.awpick); return; }
       if((b = c('#awPaMeet')) && !b.disabled){ awBlkPick(''); return; }
-      if((b = c('[data-awhead]')) && !b.disabled){ awHeadEdit(b); return; }
+      if((b = c('[data-awhead]')) && !b.disabled){ awHeadOpen(); return; }
+      if((b = c('[data-awhdx]')) && !b.disabled){ awHeadClear(); return; }
       if((b = c('[data-awbx]')) && !b.disabled){ awBlkRemove(); return; }
       if((b = c('[data-awclr]')) && !b.disabled){ awBlkClear(b.dataset.awclr); return; }
       //  가져오기 폼(W7)

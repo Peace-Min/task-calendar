@@ -9,13 +9,13 @@
 //       (이름 찾기, 모르는 머리와 머리 앞 글은 공통 글, [과제명](…) 줄은 남김, 머리 글 빼기, - 는 빈 글), 글에서 과제별 상태 만들기(공통 글은
 //       맨 앞 과제 칸 앞), 처음 여는 주(일간 진행사항과 시간만, 고정 과제 빈 블록), 임시 저장 v3 와 v1/v2 읽기, 자유 입력 조립이 그대로.
 //   (B) jsdom 브라우저: 설정 팝오버(마우스, 키보드 ↓ Enter Esc, 바깥 누르기), 고르면 바로 적용과 기억, 과제별 화면(목록, 과제 추가, 블록 머리,
-//       머리 글 Enter 저장과 Esc 취소, 칸 ×(늘 보임), ✕, 회의내용), 미리보기의 미처리사항, 자유 입력으로 돌아오면 글 그대로, 임시 저장 v3.
+//       머리 글(F21: 블록 머리 `+ 머리 글`, 세 칸 위 한 줄 칸, 쓰는 대로 저장, Enter 머묾, Esc 되돌림, × 비우고 닫기), 칸 ×(늘 보임), ✕, 회의내용), 미리보기의 미처리사항, 자유 입력으로 돌아오면 글 그대로, 임시 저장 v3.
 //   (A) jsdom 근태 창: 처음 여는 주의 과제별 자동 채움(W8), 가져오기(기본 지난주, ‹ › 와 맨 위와 같은 주 고르기 달력(F10)은 편집 중인 주보다 앞선 주 전부, 달력은 한 번에 하나, 없음과 꺼짐, 자유 입력은 진행사항, 차주계획,
-//       회의내용만 칸 끝에, 과제별은 [과제명]으로 나눠 과제마다, 없는 과제는 블록 더하기, 공통 글은 맨 앞 과제, 시간 그대로), 보내기의 notendwork(과제별만), 완료한 주를 과제별로 다시 열기(나누기, 공통 글), DB 저장 알림의 미처리사항.
+//       회의내용만 칸 끝에, 과제별은 [과제명]으로 나눠 과제마다, 없는 과제는 블록 더하기, 공통 글은 맨 앞 과제, 시간은 가져온 값으로 바꾸고 없으면 넣으며 나머지는 그대로(F20)), 보내기의 notendwork(과제별만), 완료한 주를 과제별로 다시 열기(나누기, 공통 글), DB 저장 알림의 미처리사항.
 //   (A) 가져오기 출처(F12): 줄 왼쪽 `주간 보고 ▾` 글자 단추와 두 줄 메뉴(처음 주간 보고, 키보드, ✓, 계정별 기억, 바깥과 Esc, 달력과 한 번에 하나, 처리 중 꺼짐),
-//       일간 보고는 편집 중인 주까지(기본 이번 주), 읽기 전용 폼(메모 맨 앞, 과제마다 같은 줄은 한 번이고 머리 줄은 남김, 시간 합계), 진행사항만 넣기(자유 입력, 과제별), 없음과 꺼짐.
+//       일간 보고는 편집 중인 주까지(기본 이번 주), 읽기 전용 폼(메모 맨 앞, 과제마다 같은 줄은 한 번이고 머리 줄은 남김, 시간 합계), 진행사항과 시간 넣기(자유 입력, 과제별, F20), 없음과 꺼짐.
 //   (M) 변이: 자유 입력에도 미처리사항을 실으면, 빈 진행 - 를 빼면, 공통 글을 버리면(다시 열기, 가져오기), 자유 입력 가져오기가 미처리사항을 넣으면,
-//       가져오기 달력이 편집 중인 주를 받으면, 일간 보고 모으기가 같은 줄을 거르지 않으면 같은 검사가 잡는다.
+//       가져오기 달력이 편집 중인 주를 받으면, 일간 보고 모으기가 같은 줄을 거르지 않으면, 가져온 시간을 더하면(F20), 머리 글 Esc 가 되돌리지 않으면(F21) 같은 검사가 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. 과제, 사람 이름은 가짜다.
 import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 import { join, dirname } from 'node:path';
@@ -358,36 +358,68 @@ if (!JSDOM) {
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
-  test('(B) 머리 글(W4): 누르면 같은 자리 입력 칸, Enter 저장(과제마다 계정별 기억), Esc 취소, 빈 머리 글은 빈 줄이고 다음 주에도 나온다', async () => {
+  //  머리 글(W4, F21): 빈 머리 글 줄은 없고 블록 머리 오른쪽(핀 앞)에 `+ 머리 글` 글자 단추. 누르면 세 칸 위에 같은 모양(라벨, ×)의 한 줄 칸과 커서,
+  //    쓰는 대로 저장(Enter 는 칸에 머묾), Esc 는 들어올 때 값으로, × 는 비우고 닫기. 머리 글이 있으면 열 때 칸이 보이고 단추는 숨는다. 저장 키와 조립은 그대로
+  async function headTextCheck(X) {
+    X.ev("localStorage.setItem('tc_awForm:me', 'blk')");
+    openWeekB(X);
+    assert.strictEqual(X.ev('AWE.form'), 'blk', '기억한 입력 방식으로 열지 않았다');
+    addTask(X, '알파'); X.$('#awAddDone').click();
+    const hb = () => X.$('#awPaEd .at-bh [data-awhead]'), fld = () => X.$('#awPaEd .aw-wf.aw-hdf'), inp = () => X.$('#awPaEd input.aw-hd-i[data-awhd]');
+    assert.ok(!X.$('#awPaEd .aw-hd') && !X.$('.aw-hd-b'), '빈 머리 글 줄(.aw-hd)이 남았다');
+    assert.ok(hb() && hb().classList.contains('at-lnk') && hb().textContent === '+ 머리 글' && !hb().hidden, '블록 머리에 + 머리 글 글자 단추가 없다');
+    assert.strictEqual(hb().parentElement, X.$('#awPaEd .at-bhr'), '+ 머리 글 단추가 블록 머리 오른쪽 묶음에 있지 않다');
+    assert.strictEqual(hb().nextElementSibling, X.$('#awPaEd .at-bhr button.at-pin'), '+ 머리 글 단추가 핀 바로 앞이 아니다');
+    assert.strictEqual(fld(), null, '머리 글이 없는데 머리 글 칸이 보인다');
+    hb().click();
+    assert.ok(fld() && inp() && X.doc.activeElement === inp(), '누르면 머리 글 칸이 생기고 커서가 가지 않았다');
+    assert.ok(hb().hidden, '머리 글 칸이 열렸는데 + 머리 글 단추가 보인다');
+    assert.strictEqual(fld().nextElementSibling, X.$('#awPaEd .aw-wfs'), '머리 글 칸이 진행사항 위(세 칸 묶음 앞)가 아니다');
+    assert.deepStrictEqual([fld().querySelector('.aw-wf-h .at-lb').textContent, !!fld().querySelector('.aw-wf-h button.at-bx.aw-fx[data-awhdx]'), inp().placeholder],
+      ['머리 글', true, ''], '머리 글 칸이 세 칸과 같은 모양(라벨, ×)이 아니거나 안내 글이 있다');
+    //  쓰는 대로 저장, Enter 는 저장하고 칸에 머문다
+    input(X, '#awPaEd input[data-awhd]', '> 담당: 가상');
+    assert.deepStrictEqual(JSON.parse(X.ev("localStorage.getItem('tc_awHead:me')")), { v: 1, heads: { 'c-a': '> 담당: 가상' } }, '쓰는 대로 저장하지 않았다');
+    inp().value = '> 담당: 가상 인원  ';
+    key(X, inp(), 'Enter');
+    assert.deepStrictEqual(JSON.parse(X.ev("localStorage.getItem('tc_awHead:me')")), { v: 1, heads: { 'c-a': '> 담당: 가상 인원' } }, 'Enter 가 저장하지 않았다');
+    assert.ok(inp() && X.doc.activeElement === inp(), 'Enter 뒤에 칸을 벗어났다');
+    //  Esc: 칸에 들어올 때의 값으로(다시 들어와서 고친 뒤)
+    inp().blur(); inp().focus();
+    input(X, '#awPaEd input[data-awhd]', '고친 글');
+    key(X, inp(), 'Escape');
+    assert.strictEqual(inp().value, '> 담당: 가상 인원', 'Esc 가 들어올 때 값으로 되돌리지 않았다');
+    assert.deepStrictEqual(X.evJSON('awHeadsLoad()'), { 'c-a': '> 담당: 가상 인원' }, 'Esc 뒤 저장된 값이 들어올 때 값이 아니다');
+    assert.strictEqual(X.ev('ATT.screen'), 'wedit', '머리 글 Esc 가 편집 화면을 닫았다');
+    //  조립은 그대로: 진행사항의 [과제명] 위
+    input(X, '#awPaEd input[data-awbh]', '2');   // 0시간 빈 과제는 조립에서 빠진다
+    X.ev('awPvRender()');
+    assert.strictEqual(nfBox(X, '진행사항'), '> 담당: 가상 인원\n[알파]\n-', '머리 글이 [과제명] 위에 붙지 않았다');
+    //  다른 과제로 갔다 오면(다시 그리기) 머리 글이 있으니 칸이 보이고 단추는 숨는다
+    addTask(X, '베타'); X.$('#awAddDone').click();
+    X.$('#awPaRows [data-awpick="베타"]').click();
+    assert.ok(fld() === null && !hb().hidden, '머리 글 없는 과제에 칸이 보이거나 단추가 숨었다');
+    X.$('#awPaRows [data-awpick="알파"]').click();
+    assert.ok(fld() && inp().value === '> 담당: 가상 인원' && hb().hidden, '머리 글 있는 과제를 열 때 칸이 보이지 않거나 단추가 보인다');
+    //  다음 주에도 같은 과제면 그 머리 글
+    X.$('#awNext').click(); await tick();
+    addTask(X, '알파'); X.$('#awAddDone').click();
+    assert.ok(inp() && inp().value === '> 담당: 가상 인원', '다음 주에 머리 글이 보이지 않는다');
+    //  × : 비우고 칸을 닫고 단추가 돌아온다(단추에 초점)
+    fld().querySelector('[data-awhdx]').click();
+    assert.ok(fld() === null && !hb().hidden && X.doc.activeElement === hb(), '× 가 칸을 닫고 단추를 돌려 놓지 않았다');
+    assert.deepStrictEqual(JSON.parse(X.ev("localStorage.getItem('tc_awHead:me')")), { v: 1, heads: {} }, '× 가 머리 글을 비우지 않았다');
+    X.ev('awPvRender()');
+    assert.ok(!/담당/.test(nfBox(X, '진행사항')), '비운 머리 글이 조립에 남았다');
+  }
+  test('(B) 머리 글(W4, F21): + 머리 글 단추, 세 칸 위 한 줄 칸(라벨, ×), 쓰는 대로 저장, Enter 머묾, Esc 들어올 때 값, × 비우고 닫기, 다음 주에도 나온다', async () => {
     const X = bootBrowser();
-    try {
-      X.ev("localStorage.setItem('tc_awForm:me', 'blk')");
-      openWeekB(X);
-      assert.strictEqual(X.ev('AWE.form'), 'blk', '기억한 입력 방식으로 열지 않았다');
-      addTask(X, '알파'); X.$('#awAddDone').click();
-      const hb = X.$('#awPaEd [data-awhead]');
-      assert.strictEqual(hb.textContent, '', '빈 머리 글에 안내 글이 있다');
-      hb.click();
-      const inp = X.$('#awPaEd input.aw-hd-i');
-      assert.ok(inp && X.doc.activeElement === inp, '머리 글 입력 칸이 열리지 않았다');
-      inp.value = '> 담당: 가상 인원  ';
-      key(X, inp, 'Enter');
-      assert.strictEqual(X.$('#awPaEd [data-awhead]').textContent, '> 담당: 가상 인원');
-      assert.deepStrictEqual(JSON.parse(X.ev("localStorage.getItem('tc_awHead:me')")), { v: 1, heads: { 'c-a': '> 담당: 가상 인원' } });
-      X.$('#awPaEd [data-awhead]').click();
-      X.$('#awPaEd input.aw-hd-i').value = '고친 글';
-      key(X, X.$('#awPaEd input.aw-hd-i'), 'Escape');
-      assert.strictEqual(X.$('#awPaEd [data-awhead]').textContent, '> 담당: 가상 인원', 'Esc 가 취소하지 않았다');
-      assert.strictEqual(X.ev('ATT.screen'), 'wedit', '머리 글 Esc 가 편집 화면을 닫았다');
-      input(X, '#awPaEd input[data-awbh]', '2');   // 0시간 빈 과제는 조립에서 빠진다
-      X.ev('awPvRender()');
-      assert.strictEqual(nfBox(X, '진행사항'), '> 담당: 가상 인원\n[알파]\n-', '머리 글이 [과제명] 위에 붙지 않았다');
-      //  다음 주에도 같은 과제면 그 머리 글
-      X.$('#awNext').click(); await tick();
-      addTask(X, '알파'); X.$('#awAddDone').click();
-      assert.strictEqual(X.$('#awPaEd [data-awhead]').textContent, '> 담당: 가상 인원');
-      assert.deepStrictEqual(X.errors, []);
-    } finally { X.close(); }
+    try { await headTextCheck(X); assert.deepStrictEqual(X.errors, []); } finally { X.close(); }
+  });
+  test('변이 B10: 머리 글 Esc 가 들어올 때 값으로 되돌리지 않으면 머리 글 검사가 잡는다', async () => {
+    const bad = mutate(app, "inp.value = inp.dataset.v0 || ''; awHeadSet(inp.value);", "awHeadSet(inp.value);");
+    const X = bootBrowser(bad);
+    try { await assert.rejects(() => headTextCheck(X), /Esc 가 들어올 때 값으로 되돌리지 않았다/, '변이가 잡히지 않았다'); } finally { X.close(); }
   });
   test('(B) 임시 저장 v3: 과제별로 쓴 주는 입력 방식과 과제별 상태를 남기고, 다시 열면 과제별로 되살린다', async () => {
     const X = bootBrowser();
@@ -514,7 +546,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
   });
-  test('(A) 전체 가져오기(자유 입력): 진행사항, 차주계획, 회의내용을 칸 끝에 붙이고 미처리사항은 넣지 않는다. 시간 그대로, 누를 때마다 또 붙인다', async () => {
+  test('(A) 전체 가져오기(자유 입력): 진행사항, 차주계획, 회의내용을 칸 끝에 붙이고 미처리사항은 넣지 않는다. 시간은 그 주 시간 줄 값으로 바꾸고(더하지 않음) 없는 과제는 넣고 나머지는 그대로(F20), 누를 때마다 또 붙인다', async () => {
     const A = bootAttend(app, 'free', REPIM);
     try {
       await openA(A);
@@ -526,7 +558,14 @@ if (!JSDOM) {
       assert.strictEqual(A.ev('AWE.plan'), b.plan + '\n' + PLAN, '차주계획 끝에 붙이지 않았다');
       assert.strictEqual(A.ev('AWE.meet'), '- 지난 회의', '회의내용에 넣지 않았다');
       assert.ok(!/못 한 일|공통 미처리/.test(A.ev('AWE.prog + AWE.plan + AWE.meet')), '자유 입력인데 미처리사항을 넣었다');
-      assert.deepStrictEqual([A.evJSON('AWE.hrs'), A.evJSON('AWE.hours')], [b.hrs, b.hours], '시간을 건드렸다');
+      //  시간(F20): 이번 주 일간 합계(알파 10, 베타 4, 휴가 2)에서 알파는 지난주 시간 줄 8 로 바뀌고 델타 2 는 새로 들어온다. 베타, 휴가는 그대로
+      assert.deepStrictEqual([b.hrs, b.hours], [['알파', '베타', '휴가'], { '알파': 10, '베타': 4, '휴가': 2 }]);
+      const HRS = ['알파', '베타', '휴가', '델타'], HOURS = { '알파': 8, '베타': 4, '휴가': 2, '델타': 2 };
+      assert.deepStrictEqual([A.evJSON('AWE.hrs'), A.evJSON('awHoursFor(AWE.hrs, AWE.hours)')], [HRS, HOURS], '가져온 시간으로 바꾸고 없는 과제를 넣지 않았다');
+      assert.deepStrictEqual(A.evJSON("[].map.call(document.querySelectorAll('#awHours .aw-hr'), function(l){ return [l.querySelector('.aw-hn').textContent, l.querySelector('input').value]; })"),
+        [['알파', '8'], ['베타', '4'], ['휴가', '2'], ['델타', '2']], '과제투입시간 목록을 다시 그리지 않았다');
+      assert.strictEqual(A.$('#awHSum').textContent, '합계 16시간');
+      assert.strictEqual(nfBox(A, '과제투입시간'), '[알파] : 8\n[베타] : 4\n[휴가] : 2\n[델타] : 2\n-----\n합계 : 16', '미리보기 과제투입시간이 가져온 시간이 아니다');
       assert.deepStrictEqual([A.$('#awProg').value, A.$('#awPlan').value, A.$('#awMeet').value], [A.ev('AWE.prog'), A.ev('AWE.plan'), '- 지난 회의'], '편집 칸을 다시 그리지 않았다');
       assert.strictEqual(nfBox(A, '회의내용'), '- 지난 회의', '미리보기를 다시 그리지 않았다');
       assert.strictEqual(A.$('#awMsg').textContent, '10/19~10/24 보고 넣음');
@@ -535,10 +574,11 @@ if (!JSDOM) {
       assert.strictEqual(A.$('#awImAll').disabled, false, '넣은 뒤 단추를 껐다');
       A.$('#awImAll').click();
       assert.strictEqual(A.ev('AWE.meet'), '- 지난 회의\n- 지난 회의', '두 번째 누름이 또 붙이지 않았다');
+      assert.deepStrictEqual([A.evJSON('AWE.hrs'), A.evJSON('awHoursFor(AWE.hrs, AWE.hours)')], [HRS, HOURS], '두 번째 누름이 시간을 더했다(바꾸기여야 한다)');
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
   });
-  test('(A) 전체 가져오기(과제별): [과제명]으로 나눠 과제마다 세 칸 끝에, 없는 과제는 블록을 더하고, 머리 글은 빼고, 못 찾은 글은 맨 앞 과제 칸 끝에, 회의내용은 공통, 시간 그대로', async () => {
+  test('(A) 전체 가져오기(과제별): [과제명]으로 나눠 과제마다 세 칸 끝에, 없는 과제는 블록을 더하고, 머리 글은 빼고, 못 찾은 글은 맨 앞 과제 칸 끝에, 회의내용은 공통, 시간은 가져온 값으로 바꾸고 없는 과제는 그 시간(F20)', async () => {
     const A = bootAttend(app, 'blk', REPIM);
     try {
       await openA(A);
@@ -552,11 +592,12 @@ if (!JSDOM) {
       assert.deepStrictEqual([A.ev('AWE.view'), A.ev('AWE.cur'), A.$('#awPaEd .at-bh .at-bn') && A.$('#awPaEd .at-bh .at-bn').textContent], ['task', '알파', '알파'], '가져온 뒤 맨 앞 과제를 고르지 않았다');
       assert.deepStrictEqual(tasks(), [
         //  알파: 진행사항 끝에 지난 일(머리 글은 빠짐), 미처리사항은 공통 글(머리 앞) 다음 알파 글, 차주계획은 공통 글([모름]) 다음 알파 계획
-        ['알파', '- 연동 환경 구축\n\n- 요구사항 구현\n  - 지난 일', '공통 미처리\n- 못 한 일', '[모름]\n- 무엇\n- 알파 계획', 10],
+        //  시간(F20): 알파는 지난주 시간 줄 8 로 바뀐다(10 + 8 이 아니다). 베타, 감마, 휴가는 가져온 쪽에 없어 그대로
+        ['알파', '- 연동 환경 구축\n\n- 요구사항 구현\n  - 지난 일', '공통 미처리\n- 못 한 일', '[모름]\n- 무엇\n- 알파 계획', 8],
         ['베타', '- 회신', '', '- 베타 계획', 4],
         ['감마', '', '', '', 0], ['휴가', '', '', '', 2],
-        //  목록에 없던 과제(시간 줄에만 있던 이름)는 블록을 더한다. 시간은 가져오지 않는다(이번 주 일간 합계 0)
-        ['델타', '- 새 과제 일', '', '', 0],
+        //  목록에 없던 과제(시간 줄에만 있던 이름)는 블록을 더하고 시간은 가져온 값
+        ['델타', '- 새 과제 일', '', '', 2],
       ], '과제마다 칸 끝에 붙이지 않았거나 없는 과제를 더하지 않았다');
       assert.strictEqual(A.ev('AWE.meet'), '- 지난 회의', '회의내용에 넣지 않았다');
       assert.ok(!/담당/.test(A.ev('AWE.blk.tasks[0].prog')), '머리 글을 진행사항 글에 넣었다(조립 때 두 번 붙는다)');
@@ -565,11 +606,16 @@ if (!JSDOM) {
       assert.strictEqual(A.$('#awPaEd textarea[data-awf="todo"]').value, '공통 미처리\n- 못 한 일');
       assert.strictEqual(nfBox(A, '미처리사항'), '[알파]\n공통 미처리\n- 못 한 일');
       assert.ok(nfBox(A, '진행사항').startsWith('> 담당: 가상 인원\n[알파]\n- 연동 환경 구축'), '머리 글이 한 번만 붙지 않았다');
-      assert.strictEqual(A.$('#awPSum').textContent, '합계 16시간', '시간을 건드렸다');
+      assert.deepStrictEqual(rowsText(A).map((r) => r[1]), ['8시간', '4시간', '0시간', '2시간', '2시간'], '목록 줄의 시간을 다시 그리지 않았다');
+      assert.strictEqual(A.$('#awPSum').textContent, '합계 16시간');
+      assert.strictEqual(nfBox(A, '과제투입시간'), '[알파] : 8\n[베타] : 4\n[휴가] : 2\n[델타] : 2\n-----\n합계 : 16', '미리보기 과제투입시간이 가져온 시간이 아니다');
+      //  다시 누르면 시간은 그대로(더하지 않는다)
+      A.$('#awImAll').click();
+      assert.deepStrictEqual(A.evJSON('AWE.blk.tasks.map(function(t){ return [t.name, t.hours]; })'), [['알파', 8], ['베타', 4], ['감마', 0], ['휴가', 2], ['델타', 2]], '두 번째 누름이 시간을 더했다');
       assert.strictEqual(A.$('#awMsg').textContent, '10/19~10/24 보고 넣음');
       //  과제가 하나도 없으면 공통 글은 놓을 곳이 없다(알린다)
       A.ev("AWE.blk.tasks = []; AWE.cur = ''");
-      assert.strictEqual(A.ev("awImAllBlk({ prog: '머리 없는 글', todo: '', plan: '', meet: '' }, { hours: [], content: '' })"), true);
+      assert.strictEqual(A.ev("awImAllBlk({ prog: '머리 없는 글', todo: '', plan: '', meet: '' }, {})"), true);
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
   });
@@ -820,7 +866,7 @@ if (!JSDOM) {
     const A = bootAttend(app, 'blk', REPD);
     try { await imDailyCheck(A); assert.deepStrictEqual(A.errors, []); } finally { A.close(); }
   });
-  test('(A) 일간 보고 넣기(자유 입력): 진행사항 끝에만 붙이고 시간, 차주계획, 회의내용은 그대로', async () => {
+  test('(A) 일간 보고 넣기(자유 입력): 진행사항 끝에 붙이고 시간은 그 주 과제별 합계로 바꾸며(F20) 차주계획, 회의내용은 그대로', async () => {
     const A = bootAttend(app, 'free', REPD);
     try {
       await openA(A);
@@ -831,12 +877,15 @@ if (!JSDOM) {
       A.$('#awImAll').click();
       assert.strictEqual(A.ev('AWE.prog'), b.prog + '\n' + IMD_PROG, '진행사항 끝에 붙이지 않았다');
       assert.strictEqual(A.$('#awProg').value, A.ev('AWE.prog'));
-      assert.deepStrictEqual([A.ev('AWE.plan'), A.ev('AWE.meet'), A.evJSON('AWE.hrs'), A.evJSON('AWE.hours')], [b.plan, b.meet, b.hrs, b.hours], '진행사항 밖을 건드렸다');
+      assert.deepStrictEqual([A.ev('AWE.plan'), A.ev('AWE.meet')], [b.plan, b.meet], '차주계획이나 회의내용을 건드렸다');
+      //  10/12 주 일간 합계 알파 8, 베타 2 로 바뀌고(더하지 않음) 휴가는 그대로
+      assert.deepStrictEqual([A.evJSON('AWE.hrs'), A.evJSON('awHoursFor(AWE.hrs, AWE.hours)')], [['알파', '베타', '휴가'], { '알파': 8, '베타': 2, '휴가': 2 }], '일간 보고 시간 합계로 바꾸지 않았다');
+      assert.strictEqual(A.$('#awHSum').textContent, '합계 12시간');
       assert.strictEqual(A.$('#awMsg').textContent, '10/12~10/17 일간 보고 넣음');
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
   });
-  test('(A) 일간 보고 넣기(과제별): 과제마다 진행사항 끝, 메모는 맨 앞 과제, 목록에 없는 과제는 블록(이번 주 일간 합계), 시간과 다른 칸 그대로, 맨 앞 과제 고름', async () => {
+  test('(A) 일간 보고 넣기(과제별): 과제마다 진행사항 끝, 메모는 맨 앞 과제, 시간은 그 주 과제별 합계로 바꾸고 목록에 없는 과제는 그 시간으로 블록(F20), 다른 칸 그대로, 맨 앞 과제 고름', async () => {
     const A = bootAttend(app, 'blk', REPD);
     try {
       await openA(A);
@@ -847,10 +896,11 @@ if (!JSDOM) {
       A.ev(`awImPick('${DW}')`); await tick(40);
       A.$('#awImAll').click();
       assert.deepStrictEqual(tasks(), [
-        ['알파', '- 연동 환경 구축\n\n- 요구사항 구현\n* 대전 출장\n1. 설계\n  - 요구 정리\n2. 시험\n  - 단위 시험\n\n1. 설계\n  - 화면 시안', '', '', 10],
-        ['베타', '- 회신', '', '', 4],
+        ['알파', '- 연동 환경 구축\n\n- 요구사항 구현\n* 대전 출장\n1. 설계\n  - 요구 정리\n2. 시험\n  - 단위 시험\n\n1. 설계\n  - 화면 시안', '', '', 8],
+        ['베타', '- 회신', '', '', 2],
         ['감마', '', '', '', 0], ['휴가', '', '', '', 2],
-      ], '과제마다 진행사항 끝에 붙이지 않았거나 없는 과제를 더하지 않았거나 시간을 건드렸다');
+      ], '과제마다 진행사항 끝에 붙이지 않았거나 없는 과제를 더하지 않았거나 시간이 그 주 합계(알파 8, 베타 2)가 아니다');
+      assert.strictEqual(A.$('#awPSum').textContent, '합계 12시간', '합계를 다시 그리지 않았다');
       assert.deepStrictEqual([A.ev('AWE.view'), A.ev('AWE.cur')], ['task', '알파'], '넣은 뒤 맨 앞 과제를 고르지 않았다');
       assert.strictEqual(A.ev('AWE.meet'), '', '회의내용을 건드렸다');
       assert.strictEqual(A.$('#awMsg').textContent, '10/12~10/17 일간 보고 넣음');
@@ -891,6 +941,25 @@ if (!JSDOM) {
       A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
       A.$('#awImAll').click();
       assert.ok(/못 한 일/.test(A.ev('AWE.prog')), '변이가 미처리사항을 넣지 않았다(검사가 이 변이를 못 잡는다)');
+    } finally { A.close(); }
+  });
+  test('(U) 가져올 시간(F20): 시간 줄을 먼저, 없으면 과제투입시간 글의 [과제] : n, 0 시간은 뺀다', () => {
+    const X = bootBrowser();
+    try {
+      assert.deepStrictEqual(X.evJSON("awImHours({ hours: null, content: '[알파] : 3\\n[베타] : 0\\n[휴가] : 1.5\\n-----\\n합계 : 4.5' })"), { '알파': 3, '휴가': 1.5 }, '시간 줄이 없을 때 글에서 읽지 않았다');
+      assert.deepStrictEqual(X.evJSON("awImHours({ hours: [{ name: '알파', hours: 5 }, { name: '베타', hours: 0 }], content: '[알파] : 3' })"), { '알파': 5 }, '시간 줄을 먼저 쓰지 않았다');
+      assert.deepStrictEqual(X.evJSON("awImHours({ hours: [], content: '[감마] : 2' })"), { '감마': 2 }, '빈 시간 줄이면 글에서 읽지 않았다');
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
+  });
+  test('변이 B9: 가져온 시간을 바꾸지 않고 더하면 과제별 가져오기 시간 검사가 잡는다', async () => {
+    const bad = mutate(app, "if(t) t.hours = hs[n];", "if(t) t.hours += hs[n];");
+    const A = bootAttend(bad, 'blk', REPIM);
+    try {
+      await openA(A);
+      A.$('#awPanel [data-awtab="imp"]').click(); await tick(40);
+      A.$('#awImAll').click();
+      assert.notStrictEqual(A.ev("AWE.blk.tasks[0].hours"), 8, '변이가 시간을 더하지 않았다(검사가 이 변이를 못 잡는다)');
     } finally { A.close(); }
   });
   test('변이 B3: 못 찾은 글(공통 글)을 버리면 나누기 검사가 잡는다', () => {

@@ -620,7 +620,7 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
 
-  test('(A) 완료한 주는 DB 기록으로 열고(가져오기 없음, 회의내용 포함, 작성한 시각), 전체 가져오기는 같은 이름 칸 끝에 붙이고 시간은 그대로', async () => {
+  test('(A) 완료한 주는 DB 기록으로 열고(가져오기 없음, 회의내용 포함, 작성한 시각), 전체 가져오기는 같은 이름 칸 끝에 붙이고 시간은 그 주 값으로 바꾼다(F20)', async () => {
     const A = bootAttend();
     try {
       A.ev('__attendWinOpen(' + JSON.stringify(wpayload(MON, WROW(MON, { subject: '10월 다섯째주', content: '[알파] : 8\n[휴가] : 2\n-----\n합계 : 10', endwork: '[알파]\n&nbsp;&nbsp;- 한 일\n\n[휴가]\n-', meeting: '- 회의&nbsp;내용' }))) + ')');
@@ -643,7 +643,7 @@ if (!JSDOM) {
       assert.strictEqual(A.$('#awPlan').value, A.ev('AWE.plan'));
       assert.strictEqual(A.ev('AWE.prog'), '[알파]\n  - 한 일\n\n[휴가]\n-\n[알파]\n  - 한 일', '지난주 진행사항을 진행사항 칸 끝에 붙이지 않았다');
       assert.strictEqual(A.ev('AWE.meet'), '- 회의 내용\n- 회의', '지난주 회의내용을 회의내용 칸 끝에 붙이지 않았다');
-      assert.deepStrictEqual(hoursRows(A), [['알파', '8'], ['휴가', '2']], '가져오기가 과제투입시간을 바꿨다');
+      assert.deepStrictEqual(hoursRows(A), [['알파', '8'], ['휴가', '2']], '가져온 시간(지난주 글의 알파 8)으로 바꾸고 휴가는 그대로가 아니다(F20)');
       assert.strictEqual(A.$('#awMsg').textContent, '10/19~10/24 보고 넣음');
       assert.strictEqual(A.ev('awDirty()'), true);
       assert.deepStrictEqual(A.errors, []);
@@ -670,7 +670,7 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
 
-  test('(A) 가져오기 일간 보고(F12, 자유 입력): 이번 주가 기본, 자동 채움이 읽은 일간을 다시 읽지 않고, 같은 줄은 한 번, 진행사항 끝에만 넣는다', async () => {
+  test('(A) 가져오기 일간 보고(F12, 자유 입력): 이번 주가 기본, 자동 채움이 읽은 일간을 다시 읽지 않고, 같은 줄은 한 번, 진행사항 끝에 넣고 시간은 그 주 합계로 바꾼다(F20)', async () => {
     const A = bootAttend();
     try {
       A.ev('__attendWinOpen(' + JSON.stringify(wpayload(MON, WROW(MON, { subject: '10월 다섯째주', content: '[알파] : 8\n[휴가] : 2\n-----\n합계 : 10', endwork: '[알파]\n- 한 일', meeting: '- 회의' }))) + ')');
@@ -692,7 +692,9 @@ if (!JSDOM) {
       const b = A.evJSON('awCur()');
       A.$('#awImAll').click();
       assert.strictEqual(A.ev('AWE.prog'), b.prog + '\n' + PROG, '진행사항 끝에 붙이지 않았다');
-      assert.deepStrictEqual([A.ev('AWE.plan'), A.ev('AWE.meet'), A.evJSON('AWE.hrs'), A.evJSON('AWE.hours')], [b.plan, b.meet, b.hrs, b.hours], '진행사항 밖을 건드렸다');
+      assert.deepStrictEqual([A.ev('AWE.plan'), A.ev('AWE.meet')], [b.plan, b.meet], '차주계획이나 회의내용을 건드렸다');
+      //  시간(F20): 저장된 알파 8, 휴가 2 가 그 주 일간 합계로 바뀌고(알파 10) 베타 4 가 들어온다
+      assert.deepStrictEqual(hoursRows(A), [['알파', '10'], ['베타', '4'], ['휴가', '2']], '일간 보고 시간 합계로 바꾸지 않았다');
       assert.strictEqual(A.$('#awMsg').textContent, '10/26~10/31 일간 보고 넣음');
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
