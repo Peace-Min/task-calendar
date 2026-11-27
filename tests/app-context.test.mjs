@@ -1606,16 +1606,21 @@ if (!JSDOM) {
     // taskmgr DB 어느 테이블에도 색 컬럼이 없다. 색은 sectionColor(sectionId)이 뽑는 '앱의 초기 표시 관례'일 뿐이고,
     // 보고서에 나가지도 않는다. 그러니 편입 이후의 색은 사용자 것이다 — 어떤 DB 경로도 되돌리면 안 된다.
     //  ★ 2026-10-15 — 팔레트의 열쇠는 구분 **번호**다(CODE-TABLE-IDS §3-4). 이름을 바꿔도 색이 같고, 표에 없는 번호는 기본색.
-    test('색 소유권: 신규 편입은 구분(sectionId) 팔레트 색을 초기값으로 받는다', () => {
+    //  ★ 2026-11-26(F24): 신규 편입의 초기색은 구분 색이 아니라 내 과제들이 아직 안 쓴 팔레트 색이다(구분 색은 같은 구분끼리 다 겹쳤다).
+    test('색 소유권: 신규 편입은 내 과제들이 아직 안 쓴 팔레트 색을 초기값으로 받는다(구분이 같아도 겹치지 않는다)', () => {
       seed(THS({ categories: [] }));
-      applyRows([DBROW('u1', { section: '일반계약', sectionId: 1 }), DBROW('u2', { section: '이름바꾼선진행', sectionId: 2 }),
+      applyRows([DBROW('u1', { section: '일반계약', sectionId: 1 }), DBROW('u2', { section: '일반계약', sectionId: 1 }),
                  DBROW('u3', { section: '없는구분', sectionId: 99 })]);
-      ev("subscribeDbCat(dbCatalogById('db-u1')); subscribeDbCat(dbCatalogById('db-u2')); subscribeDbCat(dbCatalogById('db-u3'));");
       const col = id => ev("state.categories.find(function(c){return c.id==='" + id + "';}).color");
-      assert.strictEqual(col('db-u1'), '#3e5be0', '구분 1(일반계약) 초기색이 팔레트와 다르다');
-      assert.strictEqual(col('db-u1'), ev("sectionColor(1)"));
-      assert.strictEqual(col('db-u2'), '#c2770a', '구분 2(선진행)의 이름을 바꾸자 초기색이 바뀌었다(이름으로 고른다)');
-      assert.strictEqual(col('db-u3'), '#5b6b7d', '미등록 구분의 폴백 색이 바뀌었다');
+      const want = [];
+      for (const id of ['db-u1', 'db-u2', 'db-u3']) {
+        want.push(ev('pickFreeColor(state.categories)'));
+        ev("subscribeDbCat(dbCatalogById('" + id + "'))");
+      }
+      assert.deepStrictEqual(['db-u1', 'db-u2', 'db-u3'].map(col), want, '신규 편입 초기색이 아직 안 쓴 팔레트 색이 아니다');
+      assert.strictEqual(new Set(want).size, 3, '같은 구분의 두 과제가 같은 색으로 편입됐다');
+      const others = evJSON("state.categories.filter(function(c){ return c.source !== 'db'; }).map(function(c){ return c.color.toLowerCase(); })");
+      assert.ok(want.every((c) => !others.includes(c)), '편입 색이 기존 과제 색과 겹친다');
     });
 
     test('색 소유권(핵심): 이미 편입된 과제를 다시 편입해도 사용자가 고른 색이 유지된다', () => {

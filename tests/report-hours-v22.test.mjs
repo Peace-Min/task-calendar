@@ -23,6 +23,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const app = loadAppSource();
+//  앱 팔레트(PALETTE) 색 목록. 공식 과제의 처음 색이 팔레트 색인지 볼 때 쓴다(F24)
+const X_PALETTE = app.slice(app.indexOf('const PALETTE = ['), app.indexOf('];', app.indexOf('const PALETTE = ['))).match(/#[0-9a-fA-F]{6}/g).map((c) => c.toLowerCase());
 const rd = (p) => readText(new URL('../widget/' + p, import.meta.url)).replace(/\r/g, '');
 const RDB = rd('ReportDb.cs'), MAIN = rd('MainWindow.xaml.cs'), NET = rd('NetcusService.cs');
 const CDB = rd('CalendarDb.cs'), CWDB = rd('CalendarWriteDb.cs'), PDB = rd('ProjectDb.cs');
@@ -697,7 +699,8 @@ if (!JSDOM) {
     assert.strictEqual(o.e2, 'c-y', '공수 옮기기가 거절됐는데 일정을 공식 과제로 옮겼다(일정과 공수가 두 과제로 갈라진다)');
     assert.strictEqual(o.t2, 'c-y', '공수 옮기기가 거절됐는데 할 일을 공식 과제로 옮겼다');
     assert.deepStrictEqual([o.a.color, o.a.desc], ['#654321', 'A 설명'], '거절된 과제의 색이나 설명이 바뀌었다');
-    assert.strictEqual(o.toA.color, '#2e9e6b', '공수 옮기기가 거절됐는데 공식 과제의 색을 덮었다');
+    //  처음 색은 F24(2026-11-27)부터 안 쓴 팔레트 색이라 값 대신 "옛 과제 색으로 덮지 않았고 팔레트 처음 색 그대로"를 본다
+    assert.ok(o.toA.color !== o.a.color && X_PALETTE.includes(String(o.toA.color).toLowerCase()), '공수 옮기기가 거절됐는데 공식 과제의 색을 덮었다: ' + o.toA.color);
     assert.ok(!o.toA.desc, '공수 옮기기가 거절됐는데 공식 과제의 설명을 덮었다');
     //  받아들인 B: 옮기고 지웠다
     assert.ok(!o.ids.includes('c-x'), '공수 옮기기가 성공했는데 옛 과제를 지우지 않았다');

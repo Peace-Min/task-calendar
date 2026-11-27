@@ -555,6 +555,7 @@ if (!JSDOM) {
     const X = bootBrowser();
     try {
       openB(X);
+      input(X, '#atStatus', '5');   // 근무시간 확인을 보지 않는 근태(출장). 그날 근태 휴가는 8시간 기준이라 묻는다(F27)
       X.ev('window.__cap = []; Platform.report.submitDaily = function(p){ __cap.push(JSON.parse(JSON.stringify(p))); };');
       const cap = () => X.evJSON('__cap').length;
       setHours(X, 0, '2');
@@ -767,6 +768,7 @@ if (!JSDOM) {
     const X = bootBrowser();
     try {
       openB(X);
+      input(X, '#atStatus', '5');   // 근무시간 확인을 보지 않는 근태(출장). 그날 근태 휴가는 8시간 기준이라 묻는다(F27)
       X.ev('window.__cap = []; var __o = Platform.report.submitDaily; Platform.report.submitDaily = function(p){ __cap.push(JSON.parse(JSON.stringify(p))); };');
       X.ev("window.__clip = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function(t){ __clip.push(t); return Promise.resolve(); } } });");
       setHours(X, 1, '1');
@@ -1293,7 +1295,7 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
 
-  //  근무시간 확인(2026-11-16): 정근, 야근 8, 반차 4 에 초과시간을 더한 값과 과제 시간 합계가 다르면 보내기 전에 한 번 묻는다. 막지는 않는다.
+  //  근무시간 확인(2026-11-16, F27 2026-11-26): 정근, 야근, 반차, 휴가 8 에 초과시간을 더한 값과 과제 시간 합계가 다르면 보내기 전에 한 번 묻는다. 막지는 않는다.
   const cfOpen = (X) => !X.$('#confirmModal').classList.contains('hidden');
   const subs = (A) => A.posted.filter((m) => m.cmd === 'netcusSubmit').length;
   function hoursCase(A, st, ot, hs) {
@@ -1329,8 +1331,8 @@ if (!JSDOM) {
       assert.deepStrictEqual([s.status, s.overtime], ['2', 2]);
       assert.strictEqual(A.ev('ATE.sending'), true);
       A.ev("__netcusResult(false, '시험 실패')");
-      //  맞거나(반차 4, 정근 8) 보지 않는 근태(출장)는 묻지 않고 바로 보낸다
-      for (const [st, hs, n] of [['12', [4, 0, 0], 2], ['1', [5, 3, 0], 3], ['5', [3, 0, 0], 4]]) {
+      //  맞거나(반차는 휴가 4 + 일정 4 = 8, 휴가 8, 정근 8) 보지 않는 근태(출장)는 묻지 않고 바로 보낸다(F27)
+      for (const [st, hs, n] of [['12', [4, 4, 0], 2], ['6', [8, 0, 0], 3], ['1', [5, 3, 0], 4], ['5', [3, 0, 0], 5]]) {
         hoursCase(A, st, 0, hs);
         assert.ok(!cfOpen(A), `근태 ${st} 합계 ${hs.reduce((a, b) => a + b, 0)}시간에 물었다`);
         assert.strictEqual(subs(A), n, `근태 ${st} 를 바로 보내지 않았다`);
@@ -1342,6 +1344,43 @@ if (!JSDOM) {
       A.$('#confirmModal .modal-foot [data-close]').click(); await tick(300);   // 닫힘 움직임(MD_OUT) 뒤에 hidden
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
+  });
+  //  F27: 반차와 휴가도 8시간이 기준이다(반차는 휴가 4 를 과제 시간에 넣어 적는다). 초과시간 더하기는 그대로. 변이 시험이 재사용한다.
+  function hoursBase(X) {
+    const m = (st, ot, hs) => X.ev('atHoursMismatch(' + JSON.stringify({ status: st, overtime: ot, blocks: hs.map((h) => ({ hours: h })) }) + ')');
+    assert.strictEqual(m('12', 0, [4, 4]), '', '반차 휴가 4 + 일정 4 = 8 인데 물었다');
+    assert.strictEqual(m('6', 0, [8]), '', '휴가 8 인데 물었다');
+    assert.strictEqual(m('12', 0, [4]), '근무시간 8시간(근태 반차)과 과제 시간 합계 4시간이 맞지 않습니다. 그래도 보낼까요?', '반차 합계 4 에 묻지 않았다');
+    assert.strictEqual(m('6', 0, [4]), '근무시간 8시간(근태 휴가)과 과제 시간 합계 4시간이 맞지 않습니다. 그래도 보낼까요?', '휴가 합계 4 에 묻지 않았다');
+    assert.strictEqual(m('12', 2, [4, 4]), '근무시간 10시간(근태 반차, 초과 +2)과 과제 시간 합계 8시간이 맞지 않습니다. 그래도 보낼까요?', '반차 초과시간을 더하지 않았다');
+    assert.strictEqual(m('12', 2, [4, 6]), '', '반차 + 초과 2 와 합계 10 이 같은데 물었다');
+    assert.strictEqual(m('3', 0, [2]), '', '보지 않는 근태(특근)를 물었다');
+  }
+  test('(A) 근무시간 확인 기준(F27): 반차 8(휴가 4 + 일정 4), 휴가 8 이면 묻지 않고, 다르면 묻고, 초과시간은 더한다', () => {
+    const A = bootAttend();
+    try { openA(A); hoursBase(A); assert.deepStrictEqual(A.errors, []); } finally { A.close(); }
+  });
+  //  F26: [이전 보고]의 가져올 날짜 처음 값은 쓰는 날짜의 전날, [개인 일정]은 쓰는 날짜. 사람이 고른 날짜는 그 창에서 그대로. 변이 시험이 재사용한다.
+  async function prevDefault(A) {
+    stubHost(A, `{ reportDailyList: { ok: true, rows: [] } }`);
+    openA(A);
+    const D = A.ev('ATE.date'), Y = A.ev('addDays(ATE.date, -1)'), Z = A.ev('addDays(ATE.date, -3)');
+    assert.strictEqual(A.$('#atSrcDate').value, D, '개인 일정의 처음 날짜가 쓰는 날짜가 아니다');
+    A.$('[data-atsrc="prev"]').click(); await tick();
+    assert.strictEqual(A.ev('ATE.srcDate'), Y, '이전 보고의 처음 날짜가 전날이 아니다');
+    assert.strictEqual(A.$('#atSrcDate').value, Y, '날짜 칸이 전날을 보이지 않는다');
+    assert.deepStrictEqual(A.evJSON("__calls.filter(function(c){ return c[0] === 'reportDailyList'; }).map(function(c){ return c[1].from; })"), [Y], '전날 보고를 읽지 않았다');
+    A.$('[data-atsrc="cal"]').click();
+    assert.strictEqual(A.ev('ATE.srcDate'), D, '개인 일정으로 돌아왔는데 쓰는 날짜가 아니다');
+    const sd = A.$('#atSrcDate'); sd.value = Z; sd.dispatchEvent(new A.w.Event('change', { bubbles: true }));
+    A.$('[data-atsrc="prev"]').click(); await tick();
+    assert.strictEqual(A.ev('ATE.srcDate'), Z, '사람이 고른 날짜를 출처를 바꿀 때 덮었다');
+    A.$('[data-atsrc="cal"]').click();
+    assert.strictEqual(A.ev('ATE.srcDate'), Z, '사람이 고른 날짜를 개인 일정으로 돌아올 때 덮었다');
+  }
+  test('(A) 가져오기 날짜 처음 값(F26): 이전 보고는 전날, 개인 일정은 쓰는 날짜, 고른 날짜는 그대로', async () => {
+    const A = bootAttend();
+    try { await prevDefault(A); assert.deepStrictEqual(A.errors, []); } finally { A.close(); }
   });
   test('(B) 근무시간 확인은 브라우저 보내기에도 같다(정근 + 2시간이면 묻고, [보내기]면 보낸다)', async () => {
     const X = bootBrowser();
@@ -1473,6 +1512,16 @@ if (!JSDOM) {
       X.ev("atAddPick('알파')");
       assert.deepStrictEqual(names(X), ['베타', '감마', '알파'], '변이가 경로에 닿지 않았다');
     } finally { X.close(); }
+  });
+  test('변이 M10: 반차 기준을 4시간으로 되돌리면 근무시간 기준 검사가 잡는다(F27)', () => {
+    const bad = mutate(app, "const AT_WORK_HOURS = { '1': 8, '2': 8, '12': 8, '6': 8 };", "const AT_WORK_HOURS = { '1': 8, '2': 8, '12': 4, '6': 8 };");
+    const A = bootAttend(bad);
+    try { openA(A); assert.throws(() => hoursBase(A), /반차 휴가 4 \+ 일정 4 = 8 인데 물었다/); } finally { A.close(); }
+  });
+  test('변이 M11: 출처를 바꿀 때 날짜 처음 값 맞추기를 빼면 이전 보고 날짜 검사가 잡는다(F26)', async () => {
+    const bad = mutate(app, "  if(ATE.srcAuto && atIsYmd(ATE.date)) ATE.srcDate = src === 'prev' ? addDays(ATE.date, -1) : ATE.date;" + NL, '');
+    const A = bootAttend(bad);
+    try { await assert.rejects(prevDefault(A), /이전 보고의 처음 날짜가 전날이 아니다/); } finally { A.close(); }
   });
   test('변이 M8: 새로고침의 과제 목록 바꾸기를 빼면 새 과제가 목록에 나오지 않는다', () => {
     const bad = mutate(app, 'ATE.p.source = p.source; ATE.p.projects = p.projects;', 'ATE.p.source = p.source;');

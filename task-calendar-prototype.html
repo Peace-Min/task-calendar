@@ -803,6 +803,12 @@ body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none
 .modal textarea#ceName{resize:none;overflow:hidden;min-height:0;line-height:1.4;display:block}
 .ce-count{font-size:var(--fs-micro);color:var(--faint-text);text-align:right;margin-top:2px}
 .ce-fixed{font-size:var(--fs-emph);font-weight:600;color:var(--text);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+/* 과제 수정 창의 공식 과제 정보(F25): 평평한 블록, 아래 줄로 색상과 가른다 */
+.ce-info{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.ce-on{font-size:16px;font-weight:700;color:var(--text);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.ce-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:10px 0 0;font-size:13px}
+.ce-dl dt{color:var(--muted);font-weight:600;white-space:nowrap}
+.ce-dl dd{margin:0;color:var(--text);min-width:0;word-break:keep-all;overflow-wrap:anywhere}
 .cmv-after{margin-top:var(--sp-3)}
 .modal .cmv-after .check{margin:0;font-weight:400}
 /* ---------- 공용 표(dtCreate, docs/DATA-TABLE.md 3절, D4 D5 D10) ----------
@@ -4028,6 +4034,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <textarea id="ceName" rows="1" maxlength="60" autocomplete="off" spellcheck="false"></textarea>
       <div class="ce-count" id="ceCount" aria-hidden="true"></div>
       <div class="ce-fixed hidden" id="ceFixed" aria-labelledby="ceNameLb"></div>
+      <div class="ce-info hidden" id="ceInfo"></div>
       <label>색상</label>
       <div class="palette" id="cePalette" data-pal></div>
       <label for="ceDesc">메모 (선택)</label>
@@ -10756,10 +10763,10 @@ function subscribeDbCat(src, s){
   s = s || state;
   const cur = s.categories.find(c => c.id === src.id);
   // ★ 재편입(멱등 경로)에서 color는 절대 덮지 않는다(2026-07-30) — 색은 로컬 소유다.
-  //   DB에 색 컬럼 자체가 없고(전 테이블), sectionColor()는 '앱의 초기 표시 관례'일 뿐이다.
+  //   DB에 색 컬럼 자체가 없고(전 테이블), 신규 편입의 초기색도 앱이 고른다(pickFreeColor, F24).
   //   사용자가 고른 색이 편입 재실행으로 날아가면 안 된다. DB 기준으로 맞출 것은 name·dbGone뿐.
   if(cur){ Object.assign(cur, { name: src.name || '(공식 과제)', source:'db', dbGone: !!src.dbGone }); return cur; }
-  const color = (/^#[0-9a-fA-F]{6}$/.test(src.color || '')) ? src.color : sectionColor(src.sectionId);   // 신규 편입의 '초기값'
+  const color = pickFreeColor(s.categories);   // 신규 편입의 초기값: 내 과제들이 아직 안 쓴 팔레트 색(F24, 예전엔 구분 색이라 다 겹쳤다)
   const c = { id: src.id, source:'db', dbGone: !!src.dbGone, name: src.name || '(공식 과제)', color,
     desc:'', createdAt: nowIso() };
   return catGroupInsert(s, c);   // 공식 묶음 끝(추가, 공식 과제로 연결 모두, CATEGORY-GROUPS §1-7)
@@ -10815,7 +10822,7 @@ function migrateDbSubscriptions(){
   for(const id of refs){
     if(catIsSubscribed(id)) continue;
     const src = dbCatalogById(id);
-    subscribeDbCat(src || { id, name:'(공식 과제)', color:'#5b6b7d', dbGone:true });
+    subscribeDbCat(src || { id, name:'(공식 과제)', dbGone:true });
     changed = true;
   }
   return changed;
@@ -13662,6 +13669,15 @@ function renderPalette(box, color){
   ).join('') + `<input type="color" value="${sel}" title="직접 선택" aria-label="색상 직접 선택">`;
 }
 const palValue = box => (box && box.dataset.color) || PALETTE[0];
+//  새 과제의 처음 색(F24): cats(내 과제들)가 아직 안 쓴 팔레트 색 중 첫 색, 다 쓰였으면 가장 적게 쓴 색(같으면 팔레트 앞).
+//    공식 편입(subscribeDbCat)과 일반 과제 추가 창의 처음 고른 색이 같이 쓴다. 이미 있는 과제의 색은 바꾸지 않는다. 색은 내 과제 목록의 값(로컬 소유).
+function pickFreeColor(cats){
+  const n = new Map(PALETTE.map(p => [p, 0]));
+  for(const c of (cats || [])){ const k = String((c && c.color) || '').toLowerCase(); if(n.has(k)) n.set(k, n.get(k) + 1); }
+  let best = PALETTE[0];
+  for(const p of PALETTE) if(n.get(p) < n.get(best)) best = p;
+  return best;
+}
 // 긴 이름(D14): 두 줄(.cat-nm 의 line-clamp)에 들어가면 그대로, 넘치면 앞부분 … 끝 8자. 연도, 차수처럼 끝에서 갈리는 이름을 가르려고 끝을 남긴다.
 //   원래 이름은 data-full 에, 전체는 title 에 있다. 내 과제 목록과 추가 창 표가 같은 함수를 쓴다.
 //   ★ 크기를 재지 못하면(숨은 창, jsdom) 원래 이름 그대로 둔다. 창이 보이고 폭이 바뀌면 catFitWatch 가 다시 맞춘다.
@@ -13991,6 +14007,26 @@ function ceGrow(){
   taGrow(t, 2);   // +2 = 위아래 테두리(border-box)
   const cnt = document.getElementById('ceCount'); if(cnt) cnt.textContent = t.value.length + ' / 60자';
 }
+//  과제 수정 창의 공식 과제 정보(F25, 읽기 전용 평평한 블록). c = 카탈로그 행. 맨 위 줄은 이름(창에서 한 번만),
+//    아래는 사업명, 계약명, 발주처, 구분, 상태, 계약기간, 개발기간(모두 같은 글자 모양). 사업명과 계약명이 이름과 같으면 그 줄은 뺀다.
+//    빈 값은 흐린 '미정'. 값 도우미(offTrim, offDate)는 관리 화면 상세와 같다.
+function ceOffInfoHtml(c){
+  const mut = '<span class="off-mut">미정</span>';
+  const val = v => { const t = offTrim(v); return t ? esc(t) : mut; };
+  const span = (a, b) => { a = offDate(a); b = offDate(b); return (a || b) ? `<span class="off-per">${a ? esc(a) : mut} ~ ${b ? esc(b) : mut}</span>` : mut; };
+  const nm = offTrim(c.name);
+  const row = (l, v) => `<dt>${l}</dt><dd>${v}</dd>`;
+  return `<div class="ce-on">${esc(c.name)}</div>`
+    + `<dl class="ce-dl">`
+    + (offTrim(c.projectName) === nm ? '' : row('사업명', val(c.projectName)))
+    + (offTrim(c.contractName) === nm ? '' : row('계약명', val(c.contractName)))
+    + row('발주처', val(c.customer))
+    + row('구분', val(c.section))
+    + row('상태', val(c.status))
+    + row('계약기간', span(c.startDate, c.endDate))
+    + row('개발기간', span(c.devStartDate, c.devEndDate))
+    + `</dl>`;
+}
 function openCatEdit(id){
   const c = state.categories.find(x => x.id === id); if(!c) return;
   catMenuClose(false);
@@ -14000,6 +14036,10 @@ function openCatEdit(id){
   nm.classList.toggle('hidden', fixed); $('#ceCount').classList.toggle('hidden', fixed); fx.classList.toggle('hidden', !fixed);
   nm.value = fixed ? '' : c.name;
   fx.textContent = fixed ? c.name : '';
+  //  공식 과제는 이름 칸 대신 정보 블록(F25, 이름은 블록 맨 위에 한 번). 카탈로그에 없으면(dbGone) 지금처럼 이름 글자만
+  const oc = isOfficialCat(c) && !c.dbGone ? dbCatalogById(c.id) : null, inf = $('#ceInfo');
+  inf.innerHTML = oc ? ceOffInfoHtml(oc) : ''; inf.classList.toggle('hidden', !oc);
+  lb.classList.toggle('hidden', !!oc); if(oc) fx.classList.add('hidden');
   if(fixed) lb.removeAttribute('for'); else lb.setAttribute('for', 'ceName');
   $('#ceDesc').value = c.desc || '';
   renderPalette($('#cePalette'), c.color);
@@ -15389,7 +15429,7 @@ function openCatAdd(tab){
   fillCatalogFilterSelects('caCustomer', 'caSection'); caFillStatus();
   renderCaList();
   $('#caName').value = ''; $('#caDesc').value = '';
-  renderPalette($('#caPalette'), PALETTE[0]);
+  renderPalette($('#caPalette'), pickFreeColor(state.categories));   // 처음 고른 색 = 아직 안 쓴 색(F24)
   const own = (tab === 'own');
   caSetTab(own ? 'own' : 'off');
   openModal('#catAddModal');
@@ -15400,7 +15440,7 @@ function openCatAdd(tab){
 //  사람 고르기와 같은 명부(membersGet, 같은 인자). 다른 과제 보기 창이 참여자 이름을 붙이는 데 쓴다. 사람 고르기 구역(pk*)의 함수가 아니다.
 function caRosterFetch(){ return hostRequest('membersGet', { includeInactive: false }, 12000); }
 //  공식 과제 [추가]: 관문 → 편입(subscribeDbCat) → 저장 → 다시 그리기(offSubscribeFromCatalog 와 같은 길). 창은 그대로 둔다.
-//  색은 지금처럼 구분 색이 초기값이고 메모는 비어 있다(필요하면 목록의 수정에서, D12).
+//  색은 아직 안 쓴 팔레트 색이 초기값이고(pickFreeColor, F24) 메모는 비어 있다(필요하면 목록의 수정에서, D12).
 function catAddOfficial(id){
   if(guardEdit()) return false;
   const src = dbCatalogById(id); if(!src){ toast('대상 과제를 찾을 수 없습니다', 'error'); return false; }
@@ -21417,8 +21457,9 @@ const ATT = { anchor: '', screen: 'month', kind: '', rows: new Map(), from: '', 
 //    memo = 맨 위 자유 메모(과제와 상관없는 글, 시간 없음), blocks = 왼쪽 과제 블록(결정 12), showErr = 보내기를 막은 뒤(빨간 블록을 보인다).
 //    오른쪽 패널은 늘 가져오기다(일간 미리보기 탭은 없앴다, FEEDBACK-1118 항목 9).
 //    가져오기: src = 'cal' 개인 일정 | 'prev' 이전 보고(이 앱으로 보낸 그날 보고), srcDate = 가져올 날짜(처음은 보는 날짜).
+//    srcAuto = 날짜를 아직 손대지 않음: 그동안 출처를 바꾸면 처음 값으로 맞춘다(개인 일정은 보는 날짜, 이전 보고는 그 전날, F26). 날짜를 고르면 창을 다시 열 때까지 그대로.
 //    cal = 다른 날짜의 캘린더 기록(보는 날짜는 p.source 를 쓴다), prev = 읽은 그날 보고(content null = 그날 보고 없음). 둘 다 날짜 하나만 기억한다.
-const ATE = { p: null, date: '', base: null, memo: '', blocks: [], showErr: false, intra: false, src: 'cal', srcDate: '',
+const ATE = { p: null, date: '', base: null, memo: '', blocks: [], showErr: false, intra: false, src: 'cal', srcDate: '', srcAuto: true,
   opt: { event: true, todo: true, skip: true, desc: true },
   checked: new Set(), cal: { date: '', source: null, loading: false, err: '', wd: null },
   prev: { date: '', content: null, loading: false, err: '', gen: 0 },
@@ -22081,7 +22122,7 @@ function atEdOpen(raw){
 }
 //  가져오기 패널을 처음 값으로: 출처 개인 일정, 날짜는 보는 날짜, 기본 옵션, 모두 체크(창을 열 때와 [작성 취소]).
 function atImpReset(p){
-  ATE.src = 'cal'; ATE.srcDate = p.date; ATE.opt = { event: true, todo: true, skip: true, desc: true };
+  ATE.src = 'cal'; ATE.srcDate = p.date; ATE.srcAuto = true; ATE.opt = { event: true, todo: true, skip: true, desc: true };
   atCalCancel();
   atCheckAll();
 }
@@ -22625,11 +22666,12 @@ function atPanelRender(){
 function atSetSrc(src){
   if(src !== 'cal' && src !== 'prev') return;
   ATE.src = src;
+  if(ATE.srcAuto && atIsYmd(ATE.date)) ATE.srcDate = src === 'prev' ? addDays(ATE.date, -1) : ATE.date;
   atSrcLoad();
 }
 function atSetSrcDate(date){
   if(!atIsYmd(date)) { atPanelRender(); return; }
-  ATE.srcDate = date;
+  ATE.srcDate = date; ATE.srcAuto = false;
   atSrcLoad();
 }
 function atSrcLoad(force){
@@ -22772,9 +22814,10 @@ function atSubmitBlocked(){
   atMsg('보내지 않았습니다. 고칠 과제가 ' + bad.length + '개 있습니다(빨간 블록).', 'err');
   return true;
 }
-//  근무시간 확인(2026-11-16 사용자): 정근, 야근 8시간, 반차 4시간에 초과시간을 더한 값이 과제 시간 합계와 다르면 보내기 전에 한 번 묻는다.
-//    막지 않는다([보내기]면 그대로 보낸다). 끄는 설정은 없다. 그 밖의 근태(특근, 외근, 출장, 휴가, 병가, 조퇴, 지각, 지각+야근, 미기록)는 보지 않는다.
-const AT_WORK_HOURS = { '1': 8, '2': 8, '12': 4 };
+//  근무시간 확인(2026-11-16 사용자): 정근, 야근, 반차, 휴가 8시간에 초과시간을 더한 값이 과제 시간 합계와 다르면 보내기 전에 한 번 묻는다.
+//    반차는 휴가 4시간을 과제 시간에 넣어 8로 적고(보통 휴가 4, 일정 4), 휴가는 휴가 8로 적는다(F27, 2026-11-26).
+//    막지 않는다([보내기]면 그대로 보낸다). 끄는 설정은 없다. 그 밖의 근태(특근, 외근, 출장, 병가, 조퇴, 지각, 지각+야근, 미기록)는 보지 않는다.
+const AT_WORK_HOURS = { '1': 8, '2': 8, '12': 8, '6': 8 };
 //  물을 글(맞으면 ''). c = atCur() 모양. 합계는 상태 줄(atStatRender)과 같이 범위 안 시간만 센다.
 function atHoursMismatch(c){
   const base = AT_WORK_HOURS[String(c.status || '')];

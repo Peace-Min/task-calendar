@@ -376,6 +376,53 @@ if (!JSDOM) {
         assert.ok(W.$('#ceName').classList.contains('hidden') && W.$('#ceFixed').textContent === '기타', '기타 이름이 글자로만 보이지 않는다');
       });
     },
+    //  F25: 공식 과제 수정 창은 이름 칸 대신 평평한 정보 블록(맨 위 이름 한 번, 아래 사업명, 계약명, 발주처, 구분, 상태, 계약기간, 개발기간 같은 글자 모양).
+    //    이름과 같은 사업명, 계약명 줄은 뺀다. 일반 과제, 기본 과제, 카탈로그에 없는 공식 과제(dbGone)는 지금 그대로
+    async editDetail(source) {
+      const cat = CATALOG.map((r) => r.uid === '2' ? Object.assign({}, r, { project_name: '공식 둘', contract_name: '', end_date: '' }) : r);
+      await withBoot(source, async (W) => {
+        const inf = () => W.$('#ceInfo');
+        const vis = (sel) => !W.$(sel).classList.contains('hidden');
+        const rows = () => W.$$('#ceInfo dt').map((x) => x.textContent + '=' + x.nextElementSibling.textContent);
+        W.ev("openCatEdit('db-1')");
+        assert.ok(W.open('catEditModal') && vis('#ceInfo'), '공식 과제 수정 창에 정보 블록이 보이지 않는다(F25)');
+        assert.ok(!vis('#ceNameLb') && !vis('#ceFixed') && !vis('#ceName') && !vis('#ceCount'), '공식 과제인데 따로 이름 자리가 보인다');
+        assert.strictEqual(W.$('#ceInfo > .ce-on').textContent, '공식 하나');
+        assert.strictEqual(W.$('#ceInfo').children[0], W.$('#ceInfo .ce-on'), '맨 위 줄이 이름이 아니다');
+        assert.strictEqual(W.$$('#catEditModal .modal-body *').filter((x) => !x.closest('.hidden') && x.children.length === 0 && x.textContent.trim() === '공식 하나').length, 1, '이름이 한 번이 아니다');
+        assert.ok(!W.$('#ceInfo .off-dot, #ceInfo .off-st, #ceInfo [class*="pill"]'), '알약이나 상태 색이 남았다');
+        assert.deepStrictEqual(rows(), ['사업명=사업 공식 하나', '계약명=계약 1', '발주처=발주처1', '구분=일반계약', '상태=진행중', '계약기간=2026-01-01 ~ 2026-12-31', '개발기간=2026-02-01 ~ 미정'], '정보 줄이 다르다');
+        assert.ok(W.$('#ceInfo dt:nth-of-type(7) + dd .off-mut'), '빈 개발종료가 흐린 미정이 아니다');
+        assert.ok(!W.$('#ceInfo input, #ceInfo select, #ceInfo textarea, #ceInfo button'), '정보 블록에 고칠 칸이 있다(읽기 전용)');
+        //  사업명이 이름과 같으면 그 줄을 빼고, 빈 계약명은 미정
+        W.ev("closeModal('#catEditModal')"); W.ev("openCatEdit('db-2')");
+        assert.deepStrictEqual(rows().slice(0, 2), ['계약명=미정', '발주처=발주처2'], '이름과 같은 사업명 줄이 남았거나 빈 계약명이 미정이 아니다');
+        assert.strictEqual(rows()[4], '계약기간=2026-01-01 ~ 미정');
+        for (const id of ['c-p', 'c-e', 'db-g']) {
+          W.ev("closeModal('#catEditModal')");
+          W.ev(`openCatEdit('${id}')`);
+          assert.ok(!vis('#ceInfo') && inf().innerHTML === '', id + ' 수정 창에 정보 블록이 남았다');
+          assert.ok(vis('#ceNameLb'), id + ' 수정 창에 이름 머리가 없다');
+        }
+        assert.ok(vis('#ceFixed') && W.$('#ceFixed').textContent === '사라진 공식', '카탈로그에 없는 공식 과제의 이름 글자가 없다');
+      }, DATA, cat);
+    },
+    //  F24: 새 과제 처음 색(pickFreeColor). 이미 있는 과제의 색은 겹쳐도 바꾸지 않는다(다시 고르기 없음)
+    async colorPick(source) {
+      await withBoot(source, async (W) => {
+        const col = () => W.evJSON('state.categories.map(function(c){ return c.id + ":" + c.color; })');
+        assert.deepStrictEqual(col(), ['db-1:#3e5be0', 'db-2:#3e5be0', 'db-g:#3e5be0', 'c-p:#3e5be0', 'c-q:#3e5be0', 'c-v:#3e5be0', 'c-e:#3e5be0'], '이미 있는 과제의 색을 바꿨다(F24 는 새 과제만)');
+        //  안 쓴 첫 색, 다 쓰였으면 가장 적게 쓴 색(같으면 팔레트 앞), 대소문자는 같은 색
+        assert.strictEqual(W.ev("pickFreeColor([])"), '#3e5be0');
+        assert.strictEqual(W.ev("pickFreeColor([{ color: '#3E5BE0' }, { color: '#123456' }])"), '#2e9e6b', '대문자 색을 다른 색으로 셌다');
+        assert.strictEqual(W.ev("pickFreeColor(PALETTE.map(function(c){ return { color: c }; }))"), '#3e5be0', '다 한 번씩 쓰였는데 팔레트 첫 색이 아니다');
+        assert.strictEqual(W.ev("pickFreeColor(PALETTE.map(function(c){ return { color: c }; }).concat([{ color: PALETTE[0] }, { color: PALETTE[1] }]))"), W.ev('PALETTE[2]'), '다 쓰였을 때 가장 적게 쓴 색이 아니다');
+        //  다 쓰였을 때 공식 편입도 가장 적게 쓴 색
+        W.ev("state.categories.forEach(function(c, i){ c.color = PALETTE[i]; }); PALETTE.slice(7).forEach(function(p, i){ state.categories.push({ id: 'c-x' + i, name: '채움' + i, color: p, desc: '', createdAt: '' }); }); state.categories.push({ id: 'c-y', name: '하나 더', color: PALETTE[0], desc: '', createdAt: '' });");
+        W.ev("subscribeDbCat(dbCatalogById('db-3'))");
+        assert.strictEqual(W.ev("catById('db-3').color"), W.ev('PALETTE[1]'), '팔레트를 다 쓴 뒤 공식 편입이 가장 적게 쓴 색이 아니다');
+      });
+    },
     //  수정 저장: 일반 이름 바꾸기(줄바꿈은 공백, 글자 수) · 같은 이름, 빈 이름 거절 · 공식 과제는 이름을 읽지 않는다
     async editSave(source) {
       await withBoot(source, async (W) => {
@@ -506,9 +553,11 @@ if (!JSDOM) {
         assert.strictEqual(W.$('#caAdded').textContent, '이번에 1개 추가', '하단 상태가 다르다(D16)');
         assert.strictEqual(W.saves(), 1, '추가가 한 번의 저장으로 나가지 않았다');
         assert.ok(W.row('db-3'), '내 과제 목록에 새 과제 줄이 없다');
-        assert.strictEqual(W.ev("catById('db-3').color"), W.ev('sectionColor(2)'), '추가한 공식 과제의 색이 구분 색 초기값이 아니다(D12)');
+        //  F24: 처음 색은 구분 색이 아니라 아직 안 쓴 팔레트 색(내 과제는 모두 파랑이라 초록, 그다음 빨강)
+        assert.strictEqual(W.ev("catById('db-3').color"), '#2e9e6b', '추가한 공식 과제의 색이 아직 안 쓴 첫 색이 아니다(F24)');
         W.$('#caList [data-caadd="db-4"]').click();
         assert.strictEqual(W.$('#caAdded').textContent, '이번에 2개 추가');
+        assert.strictEqual(W.ev("catById('db-4').color"), '#d6494e', '두 번째로 추가한 공식 과제가 앞의 색과 겹친다(F24)');
         //  그룹 머리줄을 누르면 접힌다
         W.$('#caList .ca-g[data-casec="선진행"]').click();
         assert.ok(W.$('#caList .ca-r[data-caid="db-3"]').hidden && !rows().includes('db-3'), '그룹을 눌렀는데 접히지 않았다');
@@ -546,6 +595,9 @@ if (!JSDOM) {
         assert.ok(!/공식/.test(W.$('#caPaneOwn').textContent), '일반 탭에 공식 과제 목록이나 안내가 나온다(D15)');
         W.$('#caName').value = '   '; W.$('#caAddOwn').click();
         assert.ok(W.toasts().includes('과제 이름을 입력하세요') && W.open('catAddModal'), '빈 이름을 막지 않았다');
+        //  F24: 처음 고른 색 = 내 과제들이 아직 안 쓴 첫 색(모두 파랑을 쓰고 있다)
+        assert.strictEqual(W.ev("palValue($('#caPalette'))"), '#2e9e6b', '일반 과제 추가 창의 처음 색이 아직 안 쓴 첫 색이 아니다(F24)');
+        assert.strictEqual(W.$('#caPalette .swatch.on').dataset.color, '#2e9e6b', '처음 색 견본이 선택돼 보이지 않는다');
         W.$('#caName').value = '새 일반'; W.$('#caDesc').value = '새 메모';
         W.$('#caPalette .swatch:not(.on)').click();
         const color = W.ev("palValue($('#caPalette'))");
@@ -602,6 +654,8 @@ if (!JSDOM) {
   test('런타임⑨: 추가 창 일반 탭 — 추가 뒤 창이 닫힘, [닫기] 는 같은 자리, 빈 이름 거절', () => checks.addOwn(src));
   test('런타임⑩: 근태 창의 [내 과제 열기]는 내 과제 창만 연다(과제 추가 창 없음)', () => checks.attendEntry(src));
   test('런타임⑪: 긴 이름은 앞부분 … 끝 8자(두 줄을 넘을 때만)', () => checks.fitName(src));
+  test('런타임⑫: 공식 과제 수정 창은 이름 칸 대신 정보 블록(이름 한 번, 이름과 같은 줄 빼기), 일반, 기본, 사라진 공식 과제는 그대로(F25)', () => checks.editDetail(src));
+  test('런타임⑬: 새 과제 처음 색은 안 쓴 색(다 쓰였으면 가장 적게 쓴 색), 이미 있는 과제 색은 그대로(F24)', () => checks.colorPick(src));
 
   //  (c) 변이 — 되돌아가면 안 되는 판을 만들고 같은 검사가 잡는지 본다
   test('변이①: 빼기를 늘 확인창으로 되돌리면 런타임⑥ 이 실패한다', async () => {
@@ -643,6 +697,18 @@ if (!JSDOM) {
   test('변이⑩: 본문 스크롤에 메뉴를 닫지 않으면 런타임②b 가 실패한다', async () => {
     const bad = mutate("    if(t && t.nodeType === 1 && __catMenu.el.contains(t)) return;\n    catMenuClose(false);", "    return;", src);
     await assert.rejects(() => checks.menuPlace(bad), /스크롤했는데/);
+  });
+  test('변이⑪: 공식 편입 처음 색을 구분 색으로 되돌리면 런타임⑧ 이 실패한다(F24)', async () => {
+    const bad = mutate('  const color = pickFreeColor(s.categories);', '  const color = sectionColor(src.sectionId);', src);
+    await assert.rejects(() => checks.addOfficial(bad), /아직 안 쓴 첫 색이 아니다/);
+  });
+  test('변이⑫: 일반 과제 추가 창 처음 색을 팔레트 첫 색으로 되돌리면 런타임⑨ 가 실패한다(F24)', async () => {
+    const bad = mutate("  renderPalette($('#caPalette'), pickFreeColor(state.categories));", "  renderPalette($('#caPalette'), PALETTE[0]);", src);
+    await assert.rejects(() => checks.addOwn(bad), /처음 색이 아직 안 쓴 첫 색이 아니다/);
+  });
+  test('변이⑬: 이름과 같은 사업명 줄 빼기를 없애면 런타임⑫ 가 실패한다(F25)', async () => {
+    const bad = mutate("    + (offTrim(c.projectName) === nm ? '' : row('사업명', val(c.projectName)))", "    + row('사업명', val(c.projectName))", src);
+    await assert.rejects(() => checks.editDetail(bad), /이름과 같은 사업명 줄이 남았/);
   });
   test('변이⑧: 기본 과제 줄에도 ⋯ 를 주면 런타임② 가 실패한다', async () => {
     const bad = mutate("return catKindOf(c) === 'default' ? ''", "return false ? ''", src);

@@ -23,7 +23,7 @@
  *         처음 상태와 같아지면 키를 지운다
  *    A6   날짜 이동: › 가 호스트와 메인 창을 거쳐 같은 창에 2099-12-03 으로 돌아온다. 넘기기 전에 12-02 글을 바로 임시 저장한다
  *    A7   보내기(가로채기, 실제 전송 없음): 막는 블록(시간 범위 밖)은 보내지 않는다. 내용 있는 0시간은 막지 않고(구조 22) 근무시간 확인만 묻는다.
- *         근무시간 확인(정근, 야근 8시간, 반차 4시간 + 초과가 합계와 다름)은 [취소]면 보내지 않고 [보내기]면 보낸다. payload(kind, date, 자유 메모와 블록 조립, &nbsp; 들여쓰기,
+ *         근무시간 확인(정근, 야근, 반차, 휴가 8시간 + 초과가 합계와 다름)은 [취소]면 보내지 않고 [보내기]면 보낸다. payload(kind, date, 자유 메모와 블록 조립, &nbsp; 들여쓰기,
  *         시간 줄(과제 id, 공식 과제 uid, 내용), 빈 블록은 뺌, status 코드), 잠금, 연속 클릭 한 번,
  *         실패 회신 흉내 = 공통 안내와 창, 키 유지. 다시 보내고 __reportDailySaved 와 성공 회신 흉내 = 키 삭제, 창은 남고 쓰기 화면에 보낸 글(빈 블록 빠짐),
  *         고친 것이 없으니 닫기로 창 숨김
@@ -277,7 +277,7 @@ console.log(`근태 탭과 근태 보고 창 실동작 루프, 포트 ${OPT.port
 console.log('═'.repeat(74));
 
 let started = false, healthyAtEnd = null, cleaned = null, notReady = false;
-let tab0 = 'personal', pcalKey = '', pcalRaw0 = undefined, kind0 = 'day';
+let tab0 = 'personal', pcalKey = '', pcalRaw0 = undefined, kind0 = 'day', pinKey = '', pinRaw0 = undefined;
 
 async function main() {
   let mt;
@@ -301,6 +301,10 @@ async function main() {
   kind0 = await M.ev("ATT.kind || 'day'");   // 근태 탭 [일간][주간] 기억(결정 13). 일간 루프는 [일간]에서 돌리고 끝나면 되돌린다
   pcalKey = await M.ev('pcPrefsKey()');
   pcalRaw0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(pcalKey)}); } catch (_) { return null; } })()`);
+  //  고정 과제(핀, tc_attPin:<계정>)는 사용자 설정이다. 새 날의 처음 블록에 빈 고정 블록을 더하므로 이 루프 동안 비우고 끝나면 되돌린다(2026-11-27)
+  pinKey = await M.ev('AT_PIN_PREFIX + atWho()');
+  pinRaw0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(pinKey)}); } catch (_) { return null; } })()`);
+  await M.ev(`(function(){ try { localStorage.removeItem(${JSON.stringify(pinKey)}); AT_PIN_MEM.clear(); } catch (_) {} return 1; })()`);
   vlog('기록기:', await M.ev(INSTALL_M));
   ok('O0 메인 창 netcus 명령 차단(hpost)과 보고서 전송 가로채기 설치', await M.ev(`!!window.__atLoop && hpost !== window.__atLoop.orig.hpost`));
   started = true;
@@ -712,6 +716,7 @@ try {
       await M.ev(`(function(){ try { ATT.anchor = todayYmd(); } catch (_) {} return 1; })()`);
       await M.ev(`(function(){ ATT.kind = ${JSON.stringify(kind0)}; try { localStorage.setItem(ATT_KIND_KEY, ${JSON.stringify(kind0)}); } catch (_) {} return 1; })()`);
       await M.ev(`pcSetTab(${JSON.stringify(tab0)}); 1`);
+      if (pinKey && pinRaw0 !== undefined) await M.ev(`(function(){ try { const v = ${JSON.stringify(pinRaw0)}; if (v == null) localStorage.removeItem(${JSON.stringify(pinKey)}); else localStorage.setItem(${JSON.stringify(pinKey)}, v); } catch (_) {} return 1; })()`);
       if (pcalKey && pcalRaw0 !== undefined) await M.ev(`(function(){ try { const v = ${JSON.stringify(pcalRaw0)}; if (v == null) localStorage.removeItem(${JSON.stringify(pcalKey)}); else localStorage.setItem(${JSON.stringify(pcalKey)}, v); } catch (_) {} return 1; })()`);
       healthyAtEnd = await M.waitFor(isHealthy, 20000, 300);
       const left = { attend: (await shownAttendTargets()).length, keys: await loopKeys(M), tab: await M.ev('PCAL.tab'),
