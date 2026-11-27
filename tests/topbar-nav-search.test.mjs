@@ -99,7 +99,7 @@ const S = {
     assert.ok(!/pc-bar2|\.pc-range/.test(src), '옛 .pc-bar2 나 .pc-range 흔적이 남았다');
     const order = ['data-act="memoLine"', 'id="pcChecked"', 'id="pcRefresh"', 'id="pcChanges"', 'id="pcNew"'].map((k) => bar.indexOf(k));
     assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), '머리 줄 순서가 메모 첫 줄, 확인 시각, 새로고침, 최근 변경, 일정 등록이 아니다');
-    assert.strictEqual((bar.match(/<div class="pc-bar1">/g) || []).length, 1, '과제 화면 머리 줄이 하나가 아니다');
+    assert.strictEqual((bar.match(/<div class="scr-head pc-bar1">/g) || []).length, 1, '과제 화면 머리 줄이 하나가 아니다');
   },
   dispatch(src = app) {
     const f = (n) => extractFunction(src, n);
@@ -194,6 +194,33 @@ const S = {
     assert.ok(/internal const int SearchLimit = 200;/.test(code), '결과 상한이 200 이 아니다');
     assert.ok(/char\.IsControl/.test(ct) && /"검색어 형식이 잘못되었습니다\."/.test(ct), '제어 문자 거절 문구가 다르다');
   },
+  //  F22(2026-11-27): 과제 탭 머리 줄, 근태 주간 목록 머리 줄, 근태 월간 첫 줄이 화면 머리 줄(.scr-head) 하나를 같이 쓴다.
+  //  줄마다 높이나 단추 크기를 다시 정하지 않는다. CSS 는 줄 단위로 본다(앱 전체에 긴 정규식을 돌리지 않는다).
+  scrHead(src = app) {
+    assert.ok(extractFunction(src, 'pcBarHtml').includes('\'<div class="scr-head pc-bar1">\''), '과제 탭 머리 줄이 .scr-head 가 아니다');
+    assert.ok(extractFunction(src, 'pcBarHtml').includes('<div class="scr-titlebox"><h2 class="scr-title">전체 과제</h2><span class="scr-sub">'), '과제 탭 제목과 건수가 공용 제목(.scr-title, .scr-sub)이 아니다');
+    const aw = extractFunction(src, 'awListRender');
+    assert.ok(aw.includes('\'<div class="scr-head">\''), '주간 목록 머리 줄이 .scr-head 가 아니다');
+    assert.ok(aw.includes('<div class="scr-titlebox"><h2 class="scr-title">주간보고</h2><span class="scr-sub" id="awCnt"></span></div>'), '주간 목록 제목과 건수가 공용 제목(.scr-title, .scr-sub)이 아니다');
+    assert.ok(aw.includes('<button type="button" class="btn primary" data-awact="new"') && !/class="btn sm[^"]*" data-awact="new"/.test(aw), '주간 목록 작성이 기본 크기 주요 단추(.btn.primary)가 아니다');
+    assert.strictEqual(src.split('<div class="scr-head as-top" id="asTop">').length - 1, 1, '월간 첫 줄(#asTop)이 .scr-head 가 아니다');
+    const lines = cssOf(src).split('\n').filter((l) => l.length < 4000);
+    const rules = [];
+    for (const l of lines) for (const m of l.matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.push([m[1].trim(), m[2]]);
+    const decl = (sel) => { const r = rules.find(([s]) => s === sel); assert.ok(r, `${sel} 규칙이 없다`); return r[1]; };
+    assert.ok(/(^|;)min-height:37px(;|$)/.test(decl('.scr-head')) && /(^|;)margin-bottom:8px(;|$)/.test(decl('.scr-head')) && /align-items:center/.test(decl('.scr-head')), '.scr-head 가 37px 줄, 가운데 맞춤, 아래 8px 가 아니다');
+    assert.ok(/font-size:var\(--fs-head\)/.test(decl('.scr-title')) && /font-weight:700/.test(decl('.scr-title')), '.scr-title 이 18px 굵게가 아니다');
+    assert.ok(/(^|;)height:37px(;|$)/.test(decl('.scr-head > input[type=search]')), '머리 줄 찾기 칸이 37px 가 아니다');
+    //  줄과 그 항목에 높이, 여백, 글자 크기를 다시 정하는 규칙이 없다(아이콘 .ic 크기는 예외)
+    const ROW = /\.pc-bar1|#asTop|\.as-top|#awfQ|\.at-bar|#awCnt|#asLoad|#rptSrcSeg|#pcNew|#pcRefresh|#pcChanges|#awList\s+(?:\.scr-head|\.btn|\[data-awact)|\.scr-head\s*>?\s*\.btn/;
+    const SIZE = /(?:^|;)\s*(?:height|min-height|padding(?:-top|-bottom)?|font-size|line-height)\s*:/;
+    const bad = rules.filter(([s, d]) => s.split(',').some((p) => ROW.test(p) && !/\.ic\s*$/.test(p.trim())) && SIZE.test(d)).map(([s]) => s);
+    assert.deepStrictEqual(bad, [], '머리 줄 하나가 높이나 단추 크기를 따로 정한다: ' + bad.join(' | '));
+    //  담는 그릇의 위 여백이 셋 다 같다(탭 줄 아래 같은 y)
+    for (const sel of ['.pc-area', '.aw-listv', '.as-view']) assert.ok(/padding:10px 12px 8px/.test(decl(sel)), `${sel} 의 여백이 10px 12px 8px 가 아니다`);
+    assert.ok(lines.some((l) => l.includes('@media (max-width:760px){ .aw-listv,.as-view{padding:8px 10px} }')) && lines.some((l) => l.trim() === '.pc-area{padding:8px 10px}'), '좁은 폭(760 이하)에서 세 그릇의 여백이 같지 않다');
+    assert.ok(!/padding-top/.test(decl('.as-main')), '월간 첫 줄 아래 간격이 머리 줄(8px)과 다르다(.as-main padding-top)');
+  },
   punct(src = app) {
     const fns = ['navSync', 'navPrev', 'navNext', 'navToday', 'navSetView', 'navKey', 'navJumpValue', 'navJumpTo', 'srchShape', 'openSearch',
       'pcsGoDate', 'pcsFillSelect', 'pcsOpen', 'pcsRowHtml', 'pcsResultsHtml', 'pcsRun', 'pcsGo', 'pcBarHtml', 'pcSetView'].map((n) => extractFunction(src, n)).join('\n');
@@ -204,6 +231,12 @@ const S = {
 test('이동S①: 과제 탭에서 이동 줄과 검색을 숨기지 않고, 개인 보기 단추와 다른 사람 일정은 자리를 남기고 감춘다, 근태 탭 규칙은 그대로', () => S.css());
 test('이동S②: 상단바 이동 줄은 하나(복제 없음), 과제 화면 안 이동 줄 없음, 머리 줄 하나에 메모 첫 줄부터 일정 등록까지', () => S.oneNav());
 test('이동S④(F13): 근태 주간, 월간의 기간 단추는 숨은 이동 단추 자리 위(흐름 밖)에 겹쳐 서고, 주간 목록에는 선택 상자와 날짜 칸이 없다', () => S.perSlot());
+test('머리S(F22): 과제 탭, 근태 주간 목록, 근태 월간 첫 줄이 화면 머리 줄(.scr-head) 하나를 같이 쓰고, 줄마다 높이와 단추 크기를 다시 정하지 않는다', () => S.scrHead());
+test('변이S(F22): 찾기 칸 높이를 따로 정하거나 작성을 작은 단추로 되돌리거나 월간 첫 줄을 옛 줄로 되돌리면 머리 줄 검사가 잡는다', () => {
+  throwsBy(() => S.scrHead(mutate(app, '#awfQ{flex:1 1 180px;min-width:120px;max-width:320px}', '#awfQ{flex:1 1 180px;min-width:120px;max-width:320px;height:32px}')), /따로 정한다/);
+  throwsBy(() => S.scrHead(mutate(app, `'<button type="button" class="btn primary" data-awact="new"`, `'<button type="button" class="btn sm primary" data-awact="new"`)), /기본 크기 주요 단추/);
+  throwsBy(() => S.scrHead(mutate(app, '<div class="scr-head as-top" id="asTop">', '<div class="as-top" id="asTop">')), /#asTop/);
+});
 test('이동S③: 단추, 단축키, 연월 바로 이동, 제목과 눌림이 공통 함수 한 곳에서 탭을 보고 가른다', () => S.dispatch());
 test('검색S⑨(F15): 근태 탭 검색은 근태 모드로 열고 호스트 기존 읽기 둘을 나눠 읽는다(새 명령 없음)', () => S.attSearch());
 test('검색S④: projectCalendarSearch 는 호스트, 웹, 메인 창 스위치에 있고 따로 뜬 창 허용 목록에는 없다', () => S.hostCommand());
@@ -440,7 +473,7 @@ if (!JSDOM) {
     const btn = W.el('awFbBtn');
     assert.ok(btn.classList.contains('fb-btn') && btn.getAttribute('aria-haspopup') === 'dialog' && btn.querySelector('svg.fb-caret'), '주간 목록 보기 단추가 개인 보기와 같은 단추(.fb-btn)가 아니다');
     assert.deepStrictEqual([btn.querySelector('.pl').textContent, fbPv(W), btn.classList.contains('filtered'), W.ev('AWF.kind')], ['⚲ 보기', '전체', false, 'all'], '처음 보기가 전체가 아니다');
-    assert.ok(!W.q('#awList select, #awList input[type="date"]') && W.q('#awList .at-bar #awfQ') && W.q('#awList .at-bar [data-awact="new"]'), '목록 줄이 찾기와 작성만이 아니다(선택 상자나 날짜 칸이 남았다)');
+    assert.ok(!W.q('#awList select, #awList input[type="date"]') && W.q('#awList .scr-head #awfQ') && W.q('#awList .scr-head [data-awact="new"]'), '목록 줄이 찾기와 작성만이 아니다(선택 상자나 날짜 칸이 남았다)');
     assert.strictEqual(W.q('#asPop [data-pk="awp"]'), null, '#asPop 에 주간 기간 칸이 남았다');
     const t0 = today();
     assert.strictEqual(lastList(W)[1], W.ev('addDays(calReportPeriod(todayYmd()).mon, 7)'), '전체로 읽지 않았다');

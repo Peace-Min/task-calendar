@@ -250,11 +250,12 @@ if (!JSDOM) {
       const rows = X.evJSON("[].map.call(document.querySelectorAll('#awList .aw-row'), function(r){ return [].map.call(r.querySelectorAll('[role=cell]'), function(c){ return c.textContent; }); })");
       const per = (m) => X.ev(`awPeriodLabel('${m}')`);
       assert.deepStrictEqual(rows, [['2', '1월 첫째주', per(W1), '작성 중', '2026-10-29'], ['1', X.ev(`calWeekTitle('${W2}')`), per(W2), '작성 중', '2026-10-23']], '목록 줄이 다르다');
-      assert.strictEqual(X.$('#awList .aw-cnt').textContent, '2건');
-      //  목록 아래 안내 줄은 없고 그 말은 [작성] 의 title 에 있다. [작성]은 작은 단추(머리 세그와 같은 높이)
+      assert.strictEqual(X.$('#awList #awCnt').textContent, '2건');
+      //  목록 아래 안내 줄은 없고 그 말은 [작성] 의 title 에 있다
       assert.ok(!X.$('#awList .aw-lnote'), '목록 안내 줄이 남아 있다');
       const nb = X.$('#awList [data-awact="new"]');
-      assert.ok(nb.classList.contains('sm') && nb.classList.contains('primary') && nb.title.includes('이 앱으로 쓴 주만 보입니다'), '[작성] 이 btn sm primary 가 아니거나 title 에 안내가 없다');
+      //  F22(2026-11-27): 화면 머리 줄(.scr-head)의 기본 크기 주요 단추. 예전 기대: btn sm primary
+      assert.ok(!nb.classList.contains('sm') && nb.classList.contains('primary') && nb.title.includes('이 앱으로 쓴 주만 보입니다'), '[작성] 이 btn primary(기본 크기)가 아니거나 title 에 안내가 없다');
       X.$('#awList [data-awact="new"]').click();
       const mon = TM;
       assert.ok(shown(X, '#awEd') && !shown(X, '#awList') && !shown(X, '#atMonth'), '[작성]이 편집 화면으로 바뀌지 않았다');

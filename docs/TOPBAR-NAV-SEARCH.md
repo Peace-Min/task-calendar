@@ -402,3 +402,16 @@ LIMIT @lim;                                      -- limit + 1
 - 결과: 최근 것부터 한 줄씩(같은 날이면 주간 먼저). 제목 줄은 날짜(`2026년 11월 10일 (화)`)나 주(`제목, M/D ~ M/D`, 올해가 아니면 해 붙임)와 종류 표(`일간`, `주간`, `.s-badge`), 둘째 줄은 찾을 말이 든 첫 칸의 첫 줄(앞에 칸 이름 `진행사항:` 등, `mark` 강조).
 - 누르면 검색 창을 닫고 일간은 그날 일간 보고(근태 달력과 같은 `atOpen`), 주간은 그 주 주간 보고 편집(목록과 같은 `awOpen`)을 연다.
 - 시험: `topbar-nav-search` 검색S⑨(정적), 검색R⑨(jsdom: 메모 줄, 줄 과제명, 옛 보고 글, 주간 진행사항과 과제투입시간, 최근 것부터, 강조, 누르면 일간과 주간), 검색R⑩(브라우저), 변이R⑨, 변이S.
+
+## 15. 화면 머리 줄 하나(2026-11-27)
+
+[FEEDBACK-1126.md](FEEDBACK-1126.md) F22. 과제 탭 머리 줄, 근태 주간 목록 머리 줄, 근태 월간 첫 줄이 공용 클래스 `.scr-head` 하나를 쓴다. 일간은 머리 줄이 없어 그대로다.
+
+- `.scr-head`: 가로 줄, 가운데 맞춤, 칸 사이 8px, 넘치면 줄바꿈, 최소 높이 37px(기본 `.btn`), 아래 8px. 항목은 줄지 않고 통째로 다음 줄로 넘어간다(`:where` 로 낮춘 규칙이라 `.pc-scope`, `#awfQ`, `.as-top .rptm-msg` 는 제 규칙대로 준다). 찾기 칸은 `.scr-head > input[type=search]`(37px).
+- 제목은 `.scr-titlebox` 안의 `h2.scr-title`(18px 굵게)과 옆 작은 건수 `.scr-sub`(12px). 과제 탭은 `전체 과제` 와 `n개 과제 표시`, 주간 목록은 `주간보고` 와 `n건`(`#awCnt`). 월간 첫 줄은 제목이 없다.
+- 과제 탭: `pcBarHtml` 이 `scr-head pc-bar1`(`pc-bar1` 은 지우기와 시험이 쓰는 이름표, 모양 규칙은 없다). 옛 `.pc-titlebox`, `.pc-title`, 머리 줄 `.pc-sub` 규칙은 걷었다. 왼쪽 목록의 `.pc-sub` 는 그대로인데, 옛 머리 줄 규칙이 덮어써 보이던 글자 크기와 색(12px, muted)을 그 규칙에 옮겨 모양이 같다.
+- 주간 목록: `awListRender` 의 줄이 `.scr-head`, `작성` 은 `.btn.primary`(기본 크기, 과제 탭 `＋ 일정 등록` 과 같음). 옛 `.at-bar`, `.aw-ltitle`, `.aw-cnt` 규칙은 걷었고 `#awfQ` 는 폭 규칙만 남았다. 근태 창에서는 `#awFb`(보기 단추)가 이 줄의 찾기 앞에 선다.
+- 월간: `#asTop` 이 `scr-head as-top`. 옛 위아래 8px 여백과 밑줄, `.as-main` 의 위 10px 를 걷어 아래 간격이 다른 두 화면처럼 8px 다.
+- 같은 y: 담는 그릇 `.pc-area`, `.aw-listv`, `.as-view` 의 여백이 모두 `10px 12px 8px`, 760px 아래는 모두 `8px 10px` 이다(주간 목록과 월간에 760 규칙을 더했다).
+- 실측(브라우저 미리 보기, 과제 탭은 호스트가 없어 `pcBarHtml` 을 같은 껍데기 `.pc-main > .pc-area` 에 넣어 잼): 1600x1000 에서 세 줄 모두 y 113, 높이 37(탭 줄 아래 끝 103), 제목 18px, 단추와 찾기 칸 37px, 고르기 32px 가 줄 가운데. 800x800 에서 세 줄 y 164, 높이 37. 600x800 에서 y 208, 높이 37, 가로 넘침 0. 420x800 에서는 줄바꿈이 그대로(과제 탭 85, 근태 창 모양의 주간 목록 75, 월간 44: 좁은 폭 터치 규칙 `.seg-b{min-height:38px}` 로 고르기가 44px), 가로 넘침 0.
+- 시험: `topbar-nav-search` 머리S(F22, 정적: 세 줄의 공용 클래스, 제목과 건수, 작성 크기, `.scr-head` 37px, 줄별 높이와 단추 크기 규칙 없음(CSS 줄 단위), 그릇 여백), 변이S(F22) 셋. 바뀐 기대: 이동S②(`scr-head pc-bar1`), 이동R⑤(`#awList .scr-head`), `project-calendar-web`(`.scr-title`, `.scr-sub`), `attendance-weekly-web`(`#awCnt`, 작성 `btn primary`), `attend-summary`, `monthly-ux-v2`(`#asTop` 마크업).

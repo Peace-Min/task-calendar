@@ -2521,7 +2521,7 @@ body:not(.pc-on) #pcView{display:none !important}
 .pc-stabs .tab i{font-style:normal;font-weight:400;font-size:var(--fs-micro);color:var(--faint-text);margin-left:4px}
 .pc-stabs .tab.on i{color:var(--accent-2)}
 .pc-empty{font-size:var(--fs-meta);color:var(--muted);padding:8px 4px;margin:0}
-.pc-sub{font-size:var(--fs-micro);color:var(--faint-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-sub{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 글자와 색은 옛 머리 줄 .pc-sub 규칙이 덮어써 보이던 값 그대로(F22 에서 머리 줄은 .scr-sub 로 갈라졌다) */
 .pc-row.pc-hid .pc-name,.pc-row.pc-hid .pc-dot{opacity:.55}
 .pc-wx{flex:none;border:0;background:none;color:var(--faint-text);font:inherit;font-size:var(--fs-emph);line-height:1;width:22px;height:22px;border-radius:var(--r-sm);cursor:pointer;visibility:hidden}
 .pc-row:hover .pc-wx,.pc-row:focus-within .pc-wx{visibility:visible}
@@ -2557,13 +2557,18 @@ body:not(.pc-on) #pcView{display:none !important}
 /* 오른쪽 달력 영역 */
 .pc-area{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px 8px;position:relative}
 /* 과제 화면 안의 머리 줄은 하나다(2026-11-18). 날짜 이동과 [월간 | 주간]은 상단바의 공유 이동 줄로 올라갔고, 메모 첫 줄 표시, 확인 시각, 새로고침이 [최근 변경] 앞에 선다 */
-.pc-bar1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;margin-bottom:8px}
-/* 줄 나누기는 항목의 원래 폭으로 정해지는데, 줄어들 수 있는 항목(체크 글자 등)은 그려진 폭이 더 작아 "들어가는데 꺾인" 것처럼 보였다(loop V3). 항목을 줄이지 않고, 모자라면 통째로 줄을 넘긴다 */
-.pc-bar1 > :not(.spacer):not(.pc-titlebox):not(.pc-scope){flex:none}
-.pc-bar1 > .check{white-space:nowrap}
-.pc-titlebox{display:flex;align-items:baseline;gap:10px;min-width:0;flex:0 1 auto}
-.pc-title{font-size:var(--fs-head);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.pc-sub{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
+/* 화면 머리 줄(.scr-head, F22 2026-11-27): 과제 탭(.pc-bar1), 근태 주간 목록(#awList), 근태 월간 첫 줄(#asTop)이 같이 쓴다.
+   줄 높이 37px(기본 .btn), 제목 18px 굵게 + 옆 작은 건수(.scr-titlebox), 찾기 칸 37px, 고르기(seg)는 줄 가운데. 담는 그릇의 위 안쪽 여백(10px, 760 이하 8px)도 셋이 같아 탭 줄 아래 같은 y 에 선다.
+   줄마다 높이, 단추 크기를 다시 정하지 않는다(시험 topbar-nav-search). 실측은 docs/TOPBAR-NAV-SEARCH.md 15절 */
+.scr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;min-height:37px;margin-bottom:8px;min-width:0}
+/* 줄 나누기는 항목의 원래 폭으로 정해지는데, 줄어들 수 있는 항목(체크 글자 등)은 그려진 폭이 더 작아 "들어가는데 꺾인" 것처럼 보였다(loop V3). 항목을 줄이지 않고, 모자라면 통째로 줄을 넘긴다.
+   :where 로 낮춘 우선순위라, 줄어들어야 하는 항목(과제 목록 단추 .pc-scope, 찾기 칸, 읽은 결과 글)은 제 규칙이 이긴다 */
+.scr-head > :where(:not(.spacer):not(.scr-titlebox)){flex:none}
+.scr-head > .check{white-space:nowrap}
+.scr-head > input[type=search]{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:0 10px;color:var(--text);background:var(--panel);height:37px}
+.scr-titlebox{display:flex;align-items:baseline;gap:10px;min-width:0;flex:0 1 auto}
+.scr-title{font-size:var(--fs-head);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.scr-sub{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
 .pc-ro{display:inline-block;font-size:var(--fs-micro);font-weight:700;color:var(--warn-text);border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:3px;margin-left:6px}
 .pc-checked{font-size:var(--fs-micro);color:var(--muted);white-space:nowrap}
 .pc-checked:empty{display:none}
@@ -2838,7 +2843,6 @@ body:not(.at-nodate) .nav-per{display:none}
 @media (max-width:440px){ #pcTabs .at-sum{gap:8px;padding-left:6px} #pcTabs .at-sum b{font-size:inherit} #pcTabs .at-sum-l{display:none} }   /* 위젯 실폭: 탭 셋 옆에 두 칸이 들어가게(앞말은 title 이 말한다) */
 .at-view{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 .at-month{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px 8px}
-.at-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;margin-bottom:8px}
 .at-sum{display:flex;gap:14px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted)}
 .at-sum b{color:var(--text);font-size:var(--fs-body)}
 .at-note{flex:none;margin:0 0 8px;padding:7px 10px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--dim-bg);color:var(--muted);font-size:var(--fs-meta)}
@@ -2979,9 +2983,10 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
 /* ===== 근태 탭 취합(docs/ATTEND-SUMMARY.md, 시안 v4, v6 docs/MONTHLY-UX-V2.md 결정 14~25): 윗줄(.as-top)은 불러오기만, 그 아래 두 칸(.as-main)
    = 왼쪽 상자(늘 보임)와 오른쪽 결과 칸(.as-out: 머리 줄, 문서 미리 보기). 날짜는 글자 단추(.as-dt)와 띄움 칸 하나(.as-pop). */
 .as-view{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px 8px}
-.as-top,.as-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex:none;min-width:0}
-.as-top{padding:8px 2px;border-bottom:1px solid var(--line)}
-.as-top .seg,.as-top .btn,.as-head .seg,.as-head .btn{flex:none}
+@media (max-width:760px){ .aw-listv,.as-view{padding:8px 10px} }   /* 과제 화면(.pc-area)과 같은 여백이라 화면 머리 줄(.scr-head)이 세 화면에서 같은 y(F22) */
+.as-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex:none;min-width:0}
+.as-head .seg,.as-head .btn{flex:none}
+/* 윗줄(#asTop)은 화면 머리 줄(.scr-head)이다(F22). 옛 위아래 8px 여백과 밑줄을 걷어 과제 탭, 주간 목록 머리 줄과 같은 높이와 y 에 선다 */
 .as-sp{flex:1 1 0;min-width:0}
 .as-view input[type=date],.as-view select,.as-pop input[type=date],.aw-fb-c input[type=date]{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);background:var(--panel);height:32px}
 .as-view input[type=date],.as-pop input[type=date]{width:140px;min-width:0}
@@ -3015,7 +3020,7 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
 .aw-fb-c{display:flex;align-items:center;gap:6px;margin:8px 0 4px}
 .aw-fb-c .k{color:var(--muted);font-size:var(--fs-meta);flex:none;padding-right:2px}
 .aw-fb-c input[type=date]{flex:1 1 0;min-width:0}
-.as-main{flex:1;min-height:0;min-width:0;padding-top:10px;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:12px;align-items:stretch}
+.as-main{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:12px;align-items:stretch}
 .as-out{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
 .as-head{padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
 .as-pane{display:flex;flex-direction:column;min-width:0;flex:1;min-height:0}
@@ -3039,11 +3044,9 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
   .as-boxes{overflow:visible}
   #asDoc .rptm-pv{overflow:visible}
 }
-.aw-ltitle{font-size:var(--fs-title);padding:0 4px}
-.aw-cnt{font-size:var(--fs-meta);color:var(--muted)}
 .aw-lempty{text-align:center;padding:48px 0}
 /* 목록 머리 줄(F13): 제목, 건수, 찾기, 작성. 기간 단추는 상단바 이동 줄(근태 창에서는 찾기 앞) */
-#awfQ{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);background:var(--panel);height:32px;flex:1 1 180px;min-width:120px;max-width:320px}
+#awfQ{flex:1 1 180px;min-width:120px;max-width:320px}   /* 모양과 높이는 화면 머리 줄의 찾기 칸(.scr-head > input[type=search], F22) */
 .aw-pager{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 0 0;flex:none}
 .aw-pg{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
 /* 표 상자는 행만큼만(빈 테두리 상자를 늘이지 않는다). 행이 많으면 그 안에서 스크롤 */
@@ -3528,7 +3531,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
          날짜 상자는 화면에 두지 않고 글자 단추가 띄움 칸(#asPop) 하나를 같이 쓴다. atSumEnter 가 채운다. -->
     <div class="as-view hidden" id="atSum" role="region" aria-label="월간">
       <!-- 윗줄(시안 v4 결정 14): 데이터 불러오기만. 출처, 읽어 오기, 읽은 결과. 실적 기간 글자 단추(#asActBtn)는 F13(2026-11-26)에 상단바 이동 줄의 기간 자리(#navPer)로 옮겼다 -->
-      <div class="as-top" id="asTop">
+      <div class="scr-head as-top" id="asTop">
         <div class="seg seg-auto" id="rptSrcSeg" role="group" aria-label="내용 출처">
           <button type="button" class="seg-b active" data-rsrc="cal" aria-pressed="true" title="이 앱 근태 탭에서 쓴 주간보고를 읽습니다">캘린더</button>
           <button type="button" class="seg-b" data-rsrc="week" aria-pressed="false" title="회사 인트라넷의 주간보고를 읽습니다">인트라넷</button>
@@ -23554,12 +23557,12 @@ async function awListLoad(){
 function awListRender(){
   const box = document.getElementById('awList'); if(!box) return;
   if(!box.querySelector('#awRows')){
-    box.innerHTML = '<div class="at-bar">'
-      + '<b class="aw-ltitle">주간보고</b><span class="aw-cnt" id="awCnt"></span>'
+    box.innerHTML = '<div class="scr-head">'
+      + '<div class="scr-titlebox"><h2 class="scr-title">주간보고</h2><span class="scr-sub" id="awCnt"></span></div>'
       + '<input type="search" id="awfQ" maxlength="40" placeholder="찾기" aria-label="주간보고 찾기" title="제목, 진행사항, 차주계획, 회의내용, 과제투입시간의 과제명에서 찾습니다">'
       + '<span class="spacer"></span>'
       //  [작성] 의 title: 목록에 무엇이 있는지(이 앱으로 쓴 주만). 화면에 늘 띄우는 안내 줄은 두지 않는다(2026-10-29 UI 검토).
-      + '<button type="button" class="btn sm primary" data-awact="new" title="이 앱으로 쓴 주만 보입니다. 인트라넷에 직접 쓴 주는 인트라넷에서 확인하세요.">작성</button></div>'
+      + '<button type="button" class="btn primary" data-awact="new" title="이 앱으로 쓴 주만 보입니다. 인트라넷에 직접 쓴 주는 인트라넷에서 확인하세요.">작성</button></div>'
       + '<div id="awRows"></div>';
   }
   const q = document.getElementById('awfQ');
@@ -26595,8 +26598,8 @@ function pcBarHtml(narrow){
   const head = narrow
     ? '<button type="button" class="btn pc-scope" id="pcScope" data-act="drawer" data-fk="drawer" aria-expanded="' + !!PCAL.drawer + '" aria-haspopup="dialog" title="과제 목록 열기">'
       + '<span class="pc-scope-t">전체 과제</span><span class="pc-count">' + n + ' / ' + m + '</span>' + PC_IC.down + '</button>'
-    : '<div class="pc-titlebox"><h2 class="pc-title">전체 과제</h2><span class="pc-sub">' + shown + '개 과제 표시</span></div><span class="spacer"></span>';
-  return '<div class="pc-bar1">' + head
+    : '<div class="scr-titlebox"><h2 class="scr-title">전체 과제</h2><span class="scr-sub">' + shown + '개 과제 표시</span></div><span class="spacer"></span>';
+  return '<div class="scr-head pc-bar1">' + head
     + '<label class="check"><input type="checkbox" data-act="memoLine" data-fk="memoLine"' + (PCAL.memoLine ? ' checked' : '') + '> 메모 첫 줄 표시</label>'
     + '<span class="pc-checked" id="pcChecked" title="마지막으로 서버에서 읽은 시각. 주기 확인은 없습니다"></span>'
     + '<button type="button" class="btn icon has-label" id="pcRefresh" data-act="refresh" data-fk="refresh" title="새로고침: 서버에서 다시 읽기" aria-label="새로고침">' + ICON.refresh + '<span class="btn-label"> 새로고침</span></button>'

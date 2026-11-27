@@ -565,7 +565,7 @@ if (!JSDOM) {
     await W.click(nm);
     assert.strictEqual(W.cmds('projectCalendarLoad').length, l0, '이름을 누르자 일정을 다시 읽었다');
     assert.strictEqual(JSON.stringify(W.ev('PCAL.sel')), sel0, '이름을 누르자 표시 선택이 바뀌었다');
-    assert.ok(/^전체 과제$/.test(W.q('#pcView .pc-title').textContent) && /2개 과제 표시/.test(W.q('#pcView .pc-sub').textContent), '머리가 "전체 과제, n개 과제 표시" 가 아니다');
+    assert.ok(/^전체 과제$/.test(W.q('#pcView .pc-bar1 .scr-title').textContent) && /2개 과제 표시/.test(W.q('#pcView .pc-bar1 .scr-sub').textContent), '머리가 "전체 과제, n개 과제 표시" 가 아니다');
     assert.ok(!W.q(`#pcView input[data-uid="${P2}"]`).checked, '이름을 누르자 체크가 바뀌었다');
     await W.click('#pcView [data-act="selNone"]');
     assert.ok(/표시할 과제를 선택하세요/.test(W.el('pcView').textContent), '0개 선택 안내가 없다');

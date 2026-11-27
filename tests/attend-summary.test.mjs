@@ -41,7 +41,7 @@ function checkStatic(src) {
   //  시안 v4(docs/MONTHLY-UX-V2.md 결정 14~16, 21). 예전 기대(v2): 윗줄 한 줄에 결과 형태, 날짜 상자 둘, 출처, 읽어 오기, [서식], 주 단추, 그 아래 문서 값 둘째 줄.
   assert.ok(!/id="(asLeft|asBand|asBandH|asBandSum|asSub|asDocBar|rptmName|rptmPlanDef)"|data-atsplit="s"|class="at-split as-split"/.test(view), '없앤 왼쪽 패널, 끌개, 띠, 둘째 줄, 이름, 계획 기본값 단추가 남았다');
   //  윗줄(결정 14) = 실적 글자 단추, 출처, 읽어 오기, 읽은 결과. 날짜 상자, 결과 형태, 주 단추, [서식]은 없다
-  const top = /<div class="as-top" id="asTop">[\s\S]*?\n      <\/div>/.exec(view);
+  const top = /<div class="scr-head as-top" id="asTop">[\s\S]*?\n      <\/div>/.exec(view);
   assert.ok(top, '윗줄(#asTop)이 없다');
   //  F13(2026-11-26): 실적 글자 단추는 상단바 이동 줄의 기간 자리(#navPer)로 옮겼다. 예전 기대: 윗줄 맨 앞 asActBtn, asActTxt
   assert.deepStrictEqual([...top[0].matchAll(/ id="(\w+)"/g)].map((m) => m[1]), ['asTop', 'rptSrcSeg', 'asLoad', 'rptmSrcMsg'], '윗줄이 출처, 읽어 오기, 읽은 결과가 아니다');

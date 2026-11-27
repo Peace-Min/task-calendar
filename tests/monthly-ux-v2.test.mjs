@@ -30,7 +30,7 @@ function checkStatic(src) {
   assert.ok(view.length > 1000, '취합 화면 마크업을 찾지 못했다');
   assert.ok(!/id="asLeft"|id="asBand"|data-atsplit="s"|as-split/.test(view), '왼쪽 패널, 끌개, 문서 설정 띠가 남았다(v2 결정 1, 3)');
   //  결정 14: 윗줄에 날짜 상자, 결과 형태, 주 단추, [서식]이 없다
-  const top = /<div class="as-top" id="asTop">[\s\S]*?\n      <\/div>/.exec(view);
+  const top = /<div class="scr-head as-top" id="asTop">[\s\S]*?\n      <\/div>/.exec(view);
   //  F13(2026-11-26): 실적 글자 단추는 상단바 이동 줄의 기간 자리(#navPer)로 옮겼다(예전 기대: 윗줄에 asActBtn)
   assert.ok(top && !/<input|id="asOut"|id="rptmSave"|id="btnRptCopy"|id="asFmtBtn"|id="asActBtn"/.test(top[0]) && top[0].includes('id="asLoad"'), '윗줄이 불러오기만(출처, 읽어 오기)이 아니다');
   const navPer = src.slice(src.indexOf('<span class="nav-per" id="navPer">'), src.indexOf('<div class="seg seg-auto at-kind" id="atKindTop"'));
