@@ -7,7 +7,7 @@
 
 ---
 
-## 🆕 2026-11-26, 다음 판: 사용자 피드백 F1~F6(docs/FEEDBACK-1126.md)
+## 🆕 2026-11-26, v0.30.0: 사용자 피드백 F1~F6(docs/FEEDBACK-1126.md)
 
 브랜치 feat/feedback-1126. DB 구조 변경 없음(24 그대로).
 
@@ -33,7 +33,7 @@
 - F9, F10 주간 보고: `전체 초기화` 가 과제별에서도 보인다. 과제별에서는 과제 블록(시간 포함)을 모두 빼고 회의내용을 비우며, 자유 입력 쪽 글과 머리 글은 그대로다. 비어 있으면 꺼지고 확인 창과 되돌리기는 없다. 가져오기 탭의 주 칸은 `‹ [11/16~11/21 ▾] ›` 로, 가운데 단추가 맨 위 기간 단추와 같은 주 고르기 달력을 연다. 편집 중인 주보다 앞선 주는 모두 고를 수 있고(8주 하한 없앰) 편집 중인 주와 그 뒤는 꺼진다. ‹ › 는 한 주씩 옮기고 › 는 지난주에서 멈춘다. 기본은 지난주, 가져오기 달력은 제목을 고르지 않는다(docs/WEEKLY-BLOCKS.md W7, W12).
 - 시험: 새 tests/popup-placement.test.mjs, tests/dt-cell-clip.test.mjs. 지움 legacy-xml-prompt, loop-import-ui. 고침 att-ui, scroll-stability, pc-event-inline, peer-picker, peer-picker-org 등.
 
-## 🆕 2026-11-25, 다음 판: 회의 14, 15번 주간 보고 과제별 입력과 가져오기(docs/WEEKLY-BLOCKS.md)
+## 🆕 2026-11-25, v0.30.0: 회의 14, 15번 주간 보고 과제별 입력과 가져오기(docs/WEEKLY-BLOCKS.md)
 
 화면 기준 시안 docs/prototypes/weekly-ref-daily.html, 결정 이력 docs/FEEDBACK-1118-WEEKLY.md. DB 구조 23 에서 24(이관 조각 필요).
 
@@ -56,7 +56,7 @@
 - 임시 저장 v3: v2 에 `form`('free' | 'blk')과 과제별 상태 `blk`(`{ tasks:[{catUid, name, prog, todo, plan, hours}] }`). v1, v2 는 그대로 읽고 자유 입력으로 연다. 두 방식의 초안은 따로, 회의내용은 같이 쓴다.
 - 시험: 새 tests/weekly-blocks.test.mjs. 고침 attendance-host, attendance-weekly-web, weekly-upsert, release-sql, release-sql-sim, version-gate-host, code-ids-db, report-wiring, writing-assist, pc-event-inline, 실DB 루프 loop-attendance-weekly.
 
-## 🆕 2026-11-20, 다음 판: 근태 일간 보고 회의 피드백 7~12번(docs/FEEDBACK-1118-ATTEND.md, docs/ATTEND-DAILY-STATES.md)
+## 🆕 2026-11-20, v0.30.0: 근태 일간 보고 회의 피드백 7~12번(docs/FEEDBACK-1118-ATTEND.md, docs/ATTEND-DAILY-STATES.md)
 
 별도 세션이 코드 기준 5c842f5 에서 만든 변경분을 feat/pc-event-inline 위에 커밋 909bb6c 로 옮겨 얹었다(글자 충돌 없음, 병합 절은 FEEDBACK-1118-ATTEND.md 끝). DB 구조 변경 없음.
 
@@ -69,7 +69,7 @@
 - 상태 모델(미보고, 작성 중, 보고함, 보고 후 고치는 중)과 전이는 docs/ATTEND-DAILY-STATES.md 가 정본.
 - 시험: attend-window-reuse, attendance-web, category-list-groups, report-wiring, scroll-stability, loop-attendance 고침.
 
-## 🆕 2026-11-19, 다음 판: 과제 일정 바로 고치기, 결과, 참여자(docs/PC-EVENT-INLINE.md)
+## 🆕 2026-11-19, v0.30.0: 과제 일정 바로 고치기, 결과, 참여자(docs/PC-EVENT-INLINE.md)
 
 시안 docs/prototypes/pc-result.html, pc-people-c.html. DB 구조 22 에서 23(이관 조각 필요).
 
@@ -86,7 +86,7 @@
 - 웹: `pcDeOpen`, `pcDeSave`, `pcPatch`, 고르기 창 `pcPk*`, 칩 `pcChipsFit`, 나간 사람 끼우기 `pcRosterMerge`, 명단 창과 같이 쓰는 `pcmListHtml`, 아이콘 `ICON.pencil`.
 - 시험: 새 tests/pc-event-inline.test.mjs. 고침 project-calendar-host, project-calendar-web, release-sql, version-gate-host, 실DB 루프 loop-project-calendar.
 
-## 🆕 2026-11-19, 다음 판: 사용자 피드백 묶음(docs/FEEDBACK-1118.md)
+## 🆕 2026-11-19, v0.30.0: 사용자 피드백 묶음(docs/FEEDBACK-1118.md)
 
 DB 구조, 배포 SQL, 호스트(C#) 그대로.
 
@@ -95,7 +95,7 @@ DB 구조, 배포 SQL, 호스트(C#) 그대로.
 - 하루 시간 일정 칩: 색 점 + 투명 바탕(!important)을 없애고 종일과 같은 띠. 개인 월간 막대, 열람 창 칩, 주간 과제별 줄, 과제 탭(`.pc-ev.timed`, `.pc-edot` 삭제). 시각 접기 문턱 112 에서 103(막대 칩은 자기 내용 폭이라 89). 관심 과제 시간 일정도 회색 점선 칸이 보인다(예전엔 투명이 덮었다).
 - 사람 고르기 내 부서: 즐겨찾기, 최근에 나온 팀원도 빼지 않는다(G2 중복 제거 삭제). 다시 그린 뒤 포커스는 같은 구역(data-where) 먼저.
 
-## 🆕 2026-11-17, 다음 판(번호는 배포 때): 공용 표(dtCreate)와 코드표 폭
+## 🆕 2026-11-17, v0.30.0: 공용 표(dtCreate)와 코드표 폭
 
 docs/DATA-TABLE.md, 조사와 설계 docs/DATA-TABLE-RESEARCH.md. DB 구조, 배포 SQL, 호스트(C#) 그대로.
 

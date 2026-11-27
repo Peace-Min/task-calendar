@@ -78,7 +78,8 @@ test('(S) 위젯 주간 전송은 미처리사항(notendwork)을 실린 요청�
   const a = app.indexOf('const WidgetPlatform = {'), b = app.indexOf('const BrowserPlatform = {', a);
   assert.ok(/typeof p\.fields\.notendwork === 'string' \? \{ notendwork: p\.fields\.notendwork \} : \{\}/.test(app.slice(a, b)), 'notendwork 를 실린 요청에만 붙이지 않는다');
   const s = app.slice(app.indexOf('function awBuildSubmit(){'), app.indexOf('function awSubmitBlocked(){'));
-  assert.ok(s.includes("if(typeof c.notendwork === 'string') fields.notendwork = reportEditedBodyOut(c.notendwork, '&nbsp;');"), '보내기가 미처리사항을 과제별일 때만 싣지 않는다');
+  //  0.30.0 검토 P2-2: 빈 미처리사항은 싣지 않는다(인트라넷에서 손으로 쓴 칸을 빈 글로 덮지 않게)
+  assert.ok(s.includes("if(typeof c.notendwork === 'string' && c.notendwork.trim()) fields.notendwork = reportEditedBodyOut(c.notendwork, '&nbsp;');"), '보내기가 미처리사항을 과제별이고 글이 있을 때만 싣지 않는다');
 });
 test('(S) DB 구조 24: 정본 cal_report_weekly 의 meeting 바로 뒤에 notendwork MEDIUMTEXT NULL, 시드 24, DbGate 24, 데모 24', () => {
   const canon = readText(join(ROOT, 'db', 'deploy', 'schema-calendar.sql'));

@@ -458,6 +458,8 @@ namespace TaskCalendarWidget
             }
             _w2 = new WV.WebView2();
             _w2win.Content = _w2;
+            //  옮긴 뒤 인트라넷 폼의 첫 콤보 목록이 떨어져 뜨지 않게(WEBVIEW-MOVE-NOTIFY, 0.30.0 검토 P2-3: 이 확인용 창이 빠져 있었다)
+            _w2win.LocationChanged += (_, __) => { if (_w2 != null) WebViewMoveNotify.Notify(_w2, _host.Log); };
             _w2win.Closed += (_, __) => { try { _w2?.Dispose(); } catch { } _w2 = null; _w2win = null; };
             _w2win.Show();
             await _w2.EnsureCoreWebView2Async(_host.Env);

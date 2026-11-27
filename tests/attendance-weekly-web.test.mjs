@@ -240,6 +240,17 @@ if (!JSDOM) {
     } finally { X.close(); }
   });
 
+  //  0.30.0 배포 전 검토 P1: 말일이 일요일인 달(2027-01, 2027-02)의 끝 줄은 월~토가 모두 다음 달이라 카드가 아니다. 걸친 주(2026-11-30)는 두 달 모두
+  test('(B) 월별 카드는 월~토에 그 달 날짜가 있는 줄만(말일이 일요일인 달, 걸친 주)', () => {
+    const X = bootBrowser();
+    try {
+      const mons = (a) => X.evJSON(`(function(){ ATT.anchor = '${a}'; return awListMonth().weeks.map(function(w){ return w.mon; }); })()`);
+      assert.deepStrictEqual(mons('2027-01-15'), ['2026-12-28', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'], '2027-01 끝에 2/1 주 카드가 붙었다');
+      assert.deepStrictEqual(mons('2027-02-15'), ['2027-02-01', '2027-02-08', '2027-02-15', '2027-02-22'], '2027-02 끝에 3/1 주 카드가 붙었다');
+      assert.ok(mons('2026-11-15').includes('2026-11-30') && mons('2026-12-15').includes('2026-11-30'), '걸친 주 11/30 이 두 달에 다 있지 않다');
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
+  });
   test('(B) 목록: 임시 저장한 주가 작성 중으로(최근이 위, 번호, 제목, 기간), [작성]은 이번 주를 화면 전환으로 연다', () => {
     const X = bootBrowser();
     try {

@@ -21,7 +21,7 @@ WebView2 를 담는 창은 둘뿐이다(`widget/` 전체에서 `WebView2` 생성
 | 메인 창 `MainWindow` | XAML 의 `web` | 끌어 옮기기, 다음 모니터로, 최대화와 복원 |
 | 따로 뜨는 창 `AppWindow` | `_web` | 열람 창, 관리 창, 근태 창. 일반 Windows 테두리로 옮긴다 |
 
-회사 보고용 보조 WebView2 같은 다른 인스턴스는 없다. 근태 창이 닫힐 때 숨겨 두는 재사용 창도 같은 `AppWindow` 라 함께 덮인다.
+회사 보고용 보조 WebView2(NetcusService 의 확인용 창 _w2win)도 같은 알림을 단다(0.30.0 배포 전 검토 P2-3 에서 빠진 것을 찾아 넣음). 근태 창이 닫힐 때 숨겨 두는 재사용 창도 같은 `AppWindow` 라 함께 덮인다.
 
 ## 4. 방법
 
