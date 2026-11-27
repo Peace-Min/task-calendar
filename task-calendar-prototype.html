@@ -2829,12 +2829,12 @@ body.at-on #btnPeerPick,
 body.at-on .mm-fold-rp,body.at-on .mm-fold-pk{display:none !important}
 body:not(.at-on) #atView{display:none !important}
 /* 근태 탭도 상단바 이동 줄(.nav)을 같이 쓴다(2026-11-26 사용자). 개인의 [월간 | 주간] 자리에 [일간 | 주간 | 월간](#atKindTop)이 서고,
-   개인 보기 단추는 과제 탭처럼 자리를 남기고 감춘다. 주간 목록, 월간, 보고 화면에는 날짜 이동이 없어 이동 단추와 제목을 자리를 남기고 감춘다(body.at-nodate, 보기 단추가 움직이지 않게).
+   개인 보기 단추는 과제 탭처럼 자리를 남기고 감춘다. 월간과 보고 화면에는 날짜 이동이 없어 이동 단추와 제목을 자리를 남기고 감춘다(주간은 F23 부터 월별이라 일간처럼 보인다, body.at-nodate, 보기 단추가 움직이지 않게).
    이 달 보고 수와 초과 합계(#atMonSum)는 탭 줄 오른쪽 끝(일간 달력일 때만) */
 body.at-on #calViewSeg,body:not(.at-on) #atKindTop,body:not(.at-on) #atMonSum{display:none !important}
 body.at-on #filterbar.fb-grp{visibility:hidden}
 body.at-nodate #btnPrev,body.at-nodate #btnToday,body.at-nodate #btnNext,body.at-nodate #btnTitle{visibility:hidden}
-/* 그 자리 위에 그 화면의 기간 단추(F13, 2026-11-26: 월간 실적, 주간 목록 기간). 흐름 밖(absolute)이라 단추 글자가 바뀌어도 [일간 | 주간 | 월간] 자리와 줄 높이가 그대로다.
+/* 그 자리 위에 그 화면의 기간 단추(F13, 2026-11-26: 월간 실적. 주간 목록 기간은 F23 월별 주간보고로 걷었다). 흐름 밖(absolute)이라 단추 글자가 바뀌어도 [일간 | 주간 | 월간] 자리와 줄 높이가 그대로다.
    자리 폭은 숨은 이동 단추와 제목 폭이고 단추(136px)는 그보다 좁다. 위와 높이는 이동 단추 줄 하나(navPerPlace). 실측은 docs/TOPBAR-NAV-SEARCH.md 12절 */
 .nav-per{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;min-width:0;max-width:100%}
 .nav-per .as-dt{max-width:100%;overflow:hidden}
@@ -2988,7 +2988,7 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
 .as-head .seg,.as-head .btn{flex:none}
 /* 윗줄(#asTop)은 화면 머리 줄(.scr-head)이다(F22). 옛 위아래 8px 여백과 밑줄을 걷어 과제 탭, 주간 목록 머리 줄과 같은 높이와 y 에 선다 */
 .as-sp{flex:1 1 0;min-width:0}
-.as-view input[type=date],.as-view select,.as-pop input[type=date],.aw-fb-c input[type=date]{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);background:var(--panel);height:32px}
+.as-view input[type=date],.as-view select,.as-pop input[type=date]{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);background:var(--panel);height:32px}
 .as-view input[type=date],.as-pop input[type=date]{width:140px;min-width:0}
 .as-sep{color:var(--muted);flex:none}
 .as-top .rptm-msg{flex:0 1 auto;min-width:0}
@@ -3014,12 +3014,6 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
 .as-menu [role="menuitem"]:hover,.as-menu [role="menuitem"]:focus{background:var(--hover-bg);outline:none}
 .as-menu [role="menuitem"]:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 .as-menu kbd{margin-left:auto;color:var(--muted);font-family:inherit;font-size:var(--fs-micro)}
-/* 근태 주간 목록 보기(F14, 2026-11-26): 개인 보기 팝업(.fb-pop)과 같은 부품. 화면 기준 자리(열 때 한 번, fbPopAt)라 근태 창 목록 줄에서도 잘리지 않는다.
-   기간 고르기 [전체 | 최근 3개월 | 올해] 아래에 직접 날짜 칸 둘 */
-.fb-pop.aw-fbpop{position:fixed}
-.aw-fb-c{display:flex;align-items:center;gap:6px;margin:8px 0 4px}
-.aw-fb-c .k{color:var(--muted);font-size:var(--fs-meta);flex:none;padding-right:2px}
-.aw-fb-c input[type=date]{flex:1 1 0;min-width:0}
 .as-main{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:12px;align-items:stretch}
 .as-out{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
 .as-head{padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
@@ -3044,27 +3038,50 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
   .as-boxes{overflow:visible}
   #asDoc .rptm-pv{overflow:visible}
 }
-.aw-lempty{text-align:center;padding:48px 0}
-/* 목록 머리 줄(F13): 제목, 건수, 찾기, 작성. 기간 단추는 상단바 이동 줄(근태 창에서는 찾기 앞) */
-#awfQ{flex:1 1 180px;min-width:120px;max-width:320px}   /* 모양과 높이는 화면 머리 줄의 찾기 칸(.scr-head > input[type=search], F22) */
-.aw-pager{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 0 0;flex:none}
-.aw-pg{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
-/* 표 상자는 행만큼만(빈 테두리 상자를 늘이지 않는다). 행이 많으면 그 안에서 스크롤 */
-.aw-tblwrap{flex:0 1 auto;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r-md)}
-/* 목록 표(#awTbl, 공용 표 awTable, docs/DATA-TABLE.md 7절): 인트라넷 주간보고 목록 모양. 머리 회색 바탕, 줄 아래 선, 본문 글자 크기, 칸 안쪽 10px(칸 사이는 공용 표 기본 24px, 좁으면 12px).
-   열 폭은 열 정의(번호, 기간, 상태, 날짜는 내용 폭, 제목은 흡수 열 160~340px, 남는 폭은 오른쪽 끝)가 정한다. 제목은 지금처럼 줄을 바꿔 다 보인다 */
-#awTbl.dt{background-color:var(--panel);scrollbar-gutter:auto}
-#awTbl .dt-row{padding:8px 10px}
-#awTbl .dt-h{padding-top:7px;padding-bottom:7px;font-size:var(--fs-body);border-bottom-color:var(--line)}
-#awTbl .dt-c{font-size:var(--fs-body)}
-#awTbl .dt-body > .aw-row:nth-last-child(2){border-bottom:0}   /* 마지막 줄(맨 끝 자식은 숨은 빈 목록 줄) 아래 선은 상자 테두리와 겹친다 */
-#awTbl .aw-row{cursor:pointer}
-#awTbl .aw-no{color:var(--faint-text);font-variant-numeric:tabular-nums}
-#awTbl .dt-c.aw-ttl{font-weight:700;white-space:normal;overflow-wrap:anywhere}
-#awTbl .aw-dt{color:var(--muted)}
+/* 월별 주간보고(F23, 2026-11-27 시안 C): 그 달 달력의 줄마다 카드 하나(#awCards). 왼쪽 정보(제목, 기간, 상태), 가운데 과제별 시간 막대와 범례, 오른쪽 큰 합계.
+   막대는 그 주 합계가 100%(조각 flex-grow = 몫), 조각 사이 1px 틈, 조각 안 이름은 다 들어갈 때만(.fit, awListFit). 범례는 두 줄까지(넘치면 +n, awLegendFit).
+   가운데 칸은 최소 높이를 지켜 상태가 바뀌어도(읽는 중, 작성, 시간 없음, 막대) 카드 높이가 출렁이지 않는다. 좁으면 정보 위, 막대 아래 */
+.aw-mnav{display:flex;align-items:center;gap:6px;flex:none}
+.aw-mtitle{margin:0 6px 0 4px;flex:none}   /* 글자 모양은 공용 제목(.scr-title) */
+.aw-cards{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.aw-card{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr) minmax(84px,auto);align-items:center;gap:8px 18px;flex:none;
+  padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);cursor:pointer;min-width:0}
+.aw-card:hover{border-color:var(--line-2);background:var(--hover-bg)}
+.aw-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.aw-ci{display:flex;flex-direction:column;gap:4px;min-width:0}
+.aw-ct{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aw-cs{display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-meta);color:var(--muted)}
+.aw-cp{font-variant-numeric:tabular-nums;white-space:nowrap}
+.aw-cm{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;min-height:48px}
+.aw-cm > .btn{align-self:flex-start}
+.aw-nohr{color:var(--faint-text);font-size:var(--fs-meta)}
+.aw-bar{display:flex;gap:1px;height:22px;border-radius:4px;overflow:hidden;min-width:0}
+.aw-seg{flex:1 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--on-accent);font-size:var(--fs-micro);font-weight:600;text-shadow:0 0 2px rgba(0,0,0,.45)}
+.aw-seg.other{background:var(--line-2);color:var(--text);text-shadow:none}
+.aw-sl{white-space:nowrap;padding:0 6px;visibility:hidden}
+.aw-seg.fit .aw-sl{visibility:visible}
+.aw-lg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;min-width:0;font-size:var(--fs-meta);color:var(--muted)}
+.aw-li{display:inline-flex;align-items:center;gap:5px;max-width:180px;min-width:0}
+.aw-li[hidden],.aw-lmore[hidden]{display:none}
+.aw-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aw-lo,.aw-lmore{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.aw-lo:hover .aw-ln,.aw-lmore:hover{color:var(--accent-2);text-decoration:underline}
+.aw-dot-o{background:var(--line-2)}
+.aw-all{grid-column:1 / -1;list-style:none;margin:2px 0 0;padding:8px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 18px;font-size:var(--fs-meta);cursor:default}
+.aw-all li{display:flex;align-items:center;gap:6px;min-width:0}
+.aw-ah{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.aw-ctot{text-align:right;white-space:nowrap;color:var(--muted);font-size:var(--fs-meta)}
+.aw-ctot b{font-size:22px;color:var(--text);font-variant-numeric:tabular-nums}
+@media (max-width:700px){
+  .aw-card{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}
+  .aw-ci{grid-row:1;grid-column:1}
+  .aw-ctot{grid-row:1;grid-column:2}
+  .aw-cm{grid-row:2;grid-column:1 / -1;min-height:22px}
+}
 .aw-badge{font-size:var(--fs-micro);padding:1px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
 .aw-badge.done{color:var(--ok);border-color:var(--ok)}
 .aw-badge.draft{color:var(--warn-text);border-color:var(--warn-text)}
+.aw-badge.none{color:var(--faint-text)}
 /* [← 주간 목록]: 머리 맨 앞의 잘 보이는 단추(사용자 요청 §13.1) */
 .btn.aw-back{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 6px;font-weight:600;color:var(--text);border-color:var(--line-2);background:transparent}
 .btn.aw-back:hover{border-color:var(--accent);color:var(--accent-2)}
@@ -3388,11 +3405,10 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <button class="btn icon" id="btnNext" title="다음 달 (→)" aria-label="다음 달">▶</button>
     <button class="title-btn" id="btnTitle" title="연·월 바로 이동" aria-label="연·월 바로 이동"></button>
     <input type="month" id="jumpMonth" class="jump hidden" aria-label="연·월 선택">
-    <!-- 근태 월간 실적 단추(F13)와 주간 목록 보기 단추(F14, 2026-11-26): 이동 단추와 제목이 자리만 남기고 숨는 화면(body.at-nodate)에서 그 자리 위에 겹쳐 선다(.nav-per, 흐름 밖).
-         지금 화면 것 하나만 보인다(navPerSync). 실적은 공용 #asPop(asPopOpen), 주간 목록 보기는 개인 보기와 같은 ⚲ 보기 단추와 팝업(awFbSync, awFbOpen) -->
+    <!-- 근태 월간 실적 단추(F13): 이동 단추와 제목이 자리만 남기고 숨는 화면(body.at-nodate)에서 그 자리 위에 겹쳐 선다(.nav-per, 흐름 밖).
+         월간에서만 보인다(navPerSync). 공용 #asPop(asPopOpen). 주간 목록 보기 단추(F14)는 월별 주간보고(F23)로 걷었다 -->
     <span class="nav-per" id="navPer">
       <button type="button" class="as-dt hidden" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적</span><b id="asActTxt"></b><span class="car">▾</span></button>
-      <span class="fb-grp hidden" id="awFb"></span>
     </span>
     <!-- 근태 탭의 보기 단추(2026-11-26): 개인, 과제 탭의 [월간 | 주간] 자리에 대신 선다(한 탭에 하나만 보인다) -->
     <div class="seg seg-auto at-kind" id="atKindTop" role="group" aria-label="일간 보고, 주간보고, 월간">
@@ -11211,7 +11227,7 @@ function viewRestore(){
   }
 }
 
-//  ⚲ 보기 단추(공용 부품): 개인, 과제 탭 보기(#filterbar)와 근태 주간 목록 보기(#awFb, F14)가 같이 쓴다.
+//  ⚲ 보기 단추(공용 부품): 개인, 과제 탭 보기(#filterbar)가 쓴다(근태 주간 목록 보기 #awFb 는 월별 주간보고 F23 으로 걷었다).
 //  묶음(bar) 안에 단추가 없을 때만 만들고(팝업이 열린 채 다시 불려도 단추를 갈아 끼우지 않는다), 요약 글자와 강조만 바꾼다.
 function fbBtnEnsure(bar, id){
   if(!bar.querySelector('.fb-btn')){
@@ -11264,8 +11280,8 @@ function filterSyncPop(){
 //  자리: 버튼 아래(묶음 기준 absolute). 쓸 수 있는 폭(창 폭)이 480 미만이면 좌우 8px 만 남기고 꽉 찬 시트. 목록 높이는 열 때 한 번 정한다(검색 중 출렁이지 않게)
 //  ★ 열 때(sizeList=true)와 창 폭이 실제로 바뀐 때만 부른다(docs/POPUP-PLACEMENT.md). 고르는 동안 단추의 요약 글자가 길어져
 //    막대 크기가 바뀌어도 다시 붙이지 않는다(FEEDBACK-1126 F5). 그때 잰 창 폭을 FB.vw 에 둔다(filterPopReplace 가 본다).
-//  보기 팝업 자리(공용, 개인 보기와 근태 주간 목록 보기): 단추 아래 4px, 폭 340px(창 폭 480 미만이면 좌우 8px 만 남긴 시트), 창 오른쪽을 넘으면 당긴다.
-//  box = 팝업이 absolute 로 달린 묶음의 사각형(개인 보기), null 이면 화면 기준(position:fixed, 근태 주간 목록 보기). 반환: 잰 창 폭
+//  보기 팝업 자리(개인 보기): 단추 아래 4px, 폭 340px(창 폭 480 미만이면 좌우 8px 만 남긴 시트), 창 오른쪽을 넘으면 당긴다.
+//  box = 팝업이 absolute 로 달린 묶음의 사각형(개인 보기), null 이면 화면 기준(position:fixed). 반환: 잰 창 폭
 function fbPopAt(pop, btn, box){
   const VW = document.documentElement.clientWidth, narrow = VW < 480, o = box || { left: 0, top: 0, bottom: 0 };
   pop.classList.toggle('sheet', narrow);
@@ -11687,22 +11703,21 @@ function navSync(){
   const t = document.getElementById('btnTitle');
   if(t){ const lb = at ? atRangeLabel() : pc ? pcRangeLabel() : calTitleLabel(); if(t.textContent !== lb) t.textContent = lb; }
   fitCalTitle();
-  //  근태: [일간 | 주간 | 월간] 눌림, 날짜 이동이 없는 화면(주간 목록, 월간, 보고 화면)이면 이동 단추와 제목을 자리를 남기고 감춘다
+  //  근태: [일간 | 주간 | 월간] 눌림, 날짜 이동이 없는 화면(월간, 보고 화면)이면 이동 단추와 제목을 자리를 남기고 감춘다
   document.body.classList.toggle('at-nodate', at && !atNavDate());
-  navPerSync();   // 그 자리 위의 기간 단추(근태 월간 실적, 주간 목록 기간)
+  navPerSync();   // 그 자리 위의 기간 단추(근태 월간 실적)
   if(at) atKindSync();
   else { const sm = document.getElementById('atMonSum'); if(sm) sm.classList.add('hidden'); }   // 근태 합계는 근태 탭에서만(돌아오면 atSyncScreen 이 다시 정한다)
   const sb = document.getElementById('btnSearch');
   if(sb) sb.title = at ? '보고 검색 (일간 보고, 주간 보고)' : pc ? '과제 일정 검색 (제목, 장소, 메모)' : '검색 (제목, 메모, 과제)';
 }
-//  근태 월간과 주간 목록(F13, F14 2026-11-26): 이동 단추와 제목이 숨은 자리(#navPer)에 그 화면의 단추 하나만 보인다(월간 실적, 주간 목록 보기).
-//  보고 화면(일간 보고, 주간 보고 편집)이 열린 동안은 둘 다 숨는다(목록이 안 보인다). 근태 창은 상단바가 없어 주간 목록 보기를 목록 줄에 둔다(awListRender).
+//  근태 월간(F13): 이동 단추와 제목이 숨은 자리(#navPer)에 월간 실적 단추가 보인다. 보고 화면(일간 보고, 주간 보고 편집)이 열린 동안은 숨는다.
+//  주간은 F23(2026-11-27)부터 월별 화면이라 일간처럼 ‹ 오늘 › 제목이 보인다(F14 의 보기 단추 #awFb 는 걷었다).
 function navPerSync(){
-  const at = !ATTENDWIN && navAtOn() && ATT.screen === 'month', act = document.getElementById('asActBtn'), fb = document.getElementById('awFb');
+  const at = !ATTENDWIN && navAtOn() && ATT.screen === 'month', act = document.getElementById('asActBtn');
   if(act) act.classList.toggle('hidden', !(at && ATT.kind === 'sum'));
-  if(fb && !ATTENDWIN) fb.classList.toggle('hidden', !(at && ATT.kind === 'week'));
   navPerPlace();
-  try{ asPopSync(); if(fb && fb.classList.contains('hidden')) awFbClose(false); awFbSync(); }catch(_){}   // 부팅 중 그리기가 띄움 칸과 주간 목록 보기 상태보다 먼저 부를 수 있다
+  try{ asPopSync(); }catch(_){}   // 부팅 중 그리기가 띄움 칸 상태보다 먼저 부를 수 있다
 }
 //  기간 자리의 높이를 이동 단추 줄 하나에 맞춘다. 좁은 창(440px 아래)은 이동 줄이 두 줄(숨은 보기 단추 #filterbar 가 둘째 줄)이라
 //  위아래 끝(top 0, bottom 0)에 걸면 단추가 두 줄 가운데로 내려가 [일간 | 주간 | 월간]과 어긋난다(2026-11-26 380px 실측 18px). 탭을 바꿀 때와 창 크기가 바뀔 때.
@@ -18055,7 +18070,7 @@ function asDtSync(){
 /* ── 글자 단추 + 띄움 칸(공용 부품, docs/POPUP-PLACEMENT.md #asPop) ──────────────────────────────
  *  단추: .as-dt[data-aspk="<칸>"][aria-controls="asPop"] 를 어디에 두든 된다(월간 머리 줄, 상단바 이동 줄의 기간 자리 #navPer).
  *  띄움 칸: #asPop 하나. 칸마다 .as-pk[data-pk="<칸>"] 이 있고 연 칸만 보인다.
- *    act, date, plan = 월간 날짜 칸(시안 v4 결정 16), img = 월간 그림 칸 메뉴(시안 A, 2026-11-10). 주간 목록 기간 칸(awp, F13)은 F14 에서 ⚲ 보기 팝업(awFbOpen)으로 바꿨다.
+ *    act, date, plan = 월간 날짜 칸(시안 v4 결정 16), img = 월간 그림 칸 메뉴(시안 A, 2026-11-10). 주간 목록 기간 칸(awp, F13)은 F14 에서 ⚲ 보기 팝업으로 바꿨고 F23(월별 주간보고)에서 걷었다.
  *  asPopOpen(k, anchor?, imgId?): 연다. 같은 단추를 다시 누르면 닫는다. 열 때 한 번 단추 아래에 자리를 잡는다(스크롤해도 따라가지 않는다).
  *  asPopClose(focusBtn?): 닫는다. focusBtn 이면 연 단추로 포커스를 돌린다(Esc, 메뉴 항목 고르기).
  *  단추 누르기, 바깥 누르기, Esc 는 문서 처리기 한 곳(asPopBind)이 받는다. 메뉴 칸(.as-menu)은 열 때 고른 항목(없으면 첫 날짜 칸, 그다음 첫 항목)으로
@@ -21788,7 +21803,6 @@ function atEnterTab(){
   if(ATT.screen === 'edit' && ATE.p){ atSyncScreen(); return; }
   if(ATT.screen === 'wedit' && AWE.p){ atSyncScreen(); return; }
   ATT.screen = 'month';
-  if(ATT.kind === 'week') awfReset();   // 근태 탭에 새로 들어와 주간 목록이 뜬다: 보기는 전체부터(F14)
   atSyncScreen();
   atLoadMonth();
 }
@@ -21823,14 +21837,10 @@ async function atLoadMonth(){
   for(const x of (Array.isArray(r.rows) ? r.rows : [])){ const n = atRowNorm(x); if(n && n.date >= R.from && n.date <= R.to) ATT.rows.set(n.date, n); }
   atRenderMonth();
 }
-function atMove(delta){
-  const d = parseYmd(ATT.anchor || todayYmd());
-  ATT.anchor = ymd(new Date(d.getFullYear(), d.getMonth() + delta, 1));
-  atLoadMonth();
-}
-function atToday(){ ATT.anchor = todayYmd(); atLoadMonth(); }
-//  달 이동이 되는 화면인가: 일간 달력만(주간 목록, 월간, 보고 화면에는 달 이동이 없다)
-function atNavDate(){ return ATT.screen === 'month' && ATT.kind !== 'week' && ATT.kind !== 'sum'; }
+function atMove(delta){ atAnchorMove(delta); atLoadMonth(); }
+function atToday(){ atAnchorMove(0); atLoadMonth(); }
+//  달 이동이 되는 화면인가: 일간 달력과 월별 주간보고(F23. 둘이 같은 달 ATT.anchor 를 쓴다). 월간과 보고 화면에는 달 이동이 없다
+function atNavDate(){ return ATT.screen === 'month' && ATT.kind !== 'sum'; }
 //  상단바 이동 줄(navPrev, navNext, navToday)과 단축키가 근태 탭에서 부른다. 0 = 오늘
 function atNavMove(d){ if(!atNavDate()) return; if(d) atMove(d); else atToday(); }
 function atKeyNav(key){
@@ -21838,7 +21848,7 @@ function atKeyNav(key){
   else if(key === 'ArrowRight' || key === 'PageDown') atNavMove(1);
   else if(key === 'Home') atNavMove(0);
 }
-//  상단바 제목 글자(근태 일간): 그 달
+//  상단바 제목 글자(근태 일간, 월별 주간보고): 그 달
 function atRangeLabel(){ const R = pcMonthRange(ATT.anchor || todayYmd()); return R.y + '년 ' + (R.m + 1) + '월'; }
 //  상단바 [일간 | 주간 | 월간] 눌림. 보고 화면(일간, 주간 편집)에서는 바꾸지 않으므로 흐리게 둔다(atKindSet 과 같은 규칙)
 function atKindSync(){
@@ -23078,7 +23088,8 @@ const AW_HOURS_MAX = 168;                  // 과제투입시간 칸의 상한(�
 const AW_PTAB_KEY = 'tc_attWPanelTab';      // 주간 편집 오른쪽 패널의 마지막 탭(미리보기 | 가져오기)
 const AW_PV_DEBOUNCE_MS = 200;              // 주간 미리보기는 입력을 0.2초 모아서 다시 그린다
 //  목록(메인 창, 브라우저, 근태 창의 목록 화면). rows = 이 앱으로 작성한 주간보고 기록(DB), from, to = 읽은 범위.
-const AWL = { rows: [], from: '', to: '', loading: false, err: '', gen: 0 };
+//    ym = 다 읽은 달('YYYY-MM', 월별 화면 F23), open = 그 외를 펼친 주(월요일).
+const AWL = { rows: [], from: '', to: '', ym: '', loading: false, err: '', gen: 0, open: new Set() };
 //  편집 화면 상태. p = payload { kind:'week', mon, me, saved, projects }, base = 처음 상태(고쳤는지 판단의 기준).
 //    subj = 제목(고칠 수 없다. 주 고르기 달력에서 고른 제목, 아니면 완료한 주의 기록 제목, 아니면 calWeekTitle), picked = 주 고르기 달력에서 고른 제목.
 //    prog, plan = 진행사항, 차주계획 글(결정 14), hrs = 과제투입시간 과제명 목록, hours = 과제명 → 시간, meet = 회의내용.
@@ -23346,7 +23357,14 @@ function awProjectsAll(){
   if(!ATTENDWIN){ try{ return atNormProjectsAll(atBuildProjects()); }catch(_){} }
   return ATW.ctx.allProjects || atNormProjectsAll(ATW.ctx.projects || []);
 }
-function awProjColor(name){ const x = awProjects().find(p => p.name === name); return x ? x.color : validColor(''); }
+//  과제 색(달력과 같은 색). key(과제 id)를 주면 id 로 먼저 찾는다(이름이 같은 과제가 여럿일 때, 월별 주간보고 막대 F23)
+function awProjColor(name, key){
+  const L = awProjects();
+  let x = null;
+  if(key){ let A = L; if(!ATTENDWIN){ try{ A = atBuildProjects(); }catch(_){} } x = A.find(p => p.key === key) || null; }
+  if(!x) x = L.find(p => p.name === name) || null;
+  return x ? x.color : validColor('');
+}
 function awDraftKey(mon){ return AW_DRAFT_PREFIX + awWho() + ':' + mon; }
 //  v3(docs/WEEKLY-BLOCKS.md §3) = v2 + form('free' | 'blk', 그 주를 쓰던 입력 방식) + blk(과제별 상태 { tasks:[{catUid, name, prog, todo, plan, hours}] } 또는 null).
 //    두 입력 방식의 상태를 따로 두고 회의내용(meet)은 같이 쓴다. v1, v2 는 그대로 읽고 자유 입력으로 연다(blk null).
@@ -23438,14 +23456,18 @@ function atKindSet(kind){
   const k = kind === 'week' ? 'week' : kind === 'sum' ? 'sum' : 'day';
   if(ATT.screen !== 'month') return;   // 편집 화면에서는 바꾸지 않는다(머리 단추는 목록, 달력, 취합에만 있다)
   if(ATT.kind === 'sum' && k !== 'sum') rptMPrevReset();   // 월간을 떠난다: 큰 그림을 놓는다
-  if(k === 'week' && ATT.kind !== 'week') awfReset();   // 주간 목록에 새로 들어온다: 보기는 전체부터(F14)
   ATT.kind = k;
   if(k !== 'sum'){ try{ localStorage.setItem(ATT_KIND_KEY, k); }catch(_){} }   // 취합은 기억하지 않는다(다시 켜면 일간이나 주간으로 연다)
   atSyncScreen();
   atLoadMonth();
 }
 
-/* ── 주간 목록(§13.1) ── */
+/* ── 월별 주간보고(§13.1, F23 2026-11-27 시안 C) ──
+ *  근태 [주간]의 첫 화면은 그 달 달력의 줄마다 카드 하나다(calMonthGrid 줄, 보고 기간 월~토, 위에서 아래로). 달은 일간과 같은 ATT.anchor 이고
+ *  맨 위 이동 줄(‹ 오늘 ›, ←, →, Home)이 옮긴다. 근태 창은 이동 줄이 없어 목록 머리 줄에 같은 ‹ 오늘 › 제목을 둔다.
+ *  ★ 달이 걸친 주는 두 달에 다 나온다(docs/CALENDAR-COMMON.md 2.1). 같은 보고라 제목, 상태, 시간이 같고 달 합계는 두지 않는다.
+ *  ★ 제목: 보낸 보고나 임시 저장의 제목, 둘 다 없으면 보고 있는 달 기준 calWeekTitle(sun, y, m). 처음 쓰는 주를 카드로 열면 그 제목으로 연다(정책 2).
+ *  ★ 시간 막대: 그 주 합계가 100%, 과제는 과제 id 로 센다(이름은 보이기만), 많은 순 5개까지 따로, 나머지와 5% 미만은 회색 그 외 한 조각. */
 function awRowNorm(x){
   if(!x || typeof x !== 'object') return null;
   const ps = String(x.periodStart || '').slice(0, 10);
@@ -23455,58 +23477,81 @@ function awRowNorm(x){
            subject: s('subject'), content: s('content'), endwork: s('endwork'), plan: s('plan'), meeting: s('meeting'), composedAt: s('composedAt'),
            //  미처리사항(구조 24). null = 이 앱이 그 주 미처리사항을 다루지 않았다(자유 입력, 구조 24 전)
            notendwork: x.notendwork == null ? null : String(x.notendwork),
-           //  과제투입시간 줄(결정 14). 시간 표가 없는 DB(호스트가 hours 를 싣지 않음)면 null 이고, 그때는 글(content)에서 되살린다
+           //  과제투입시간 줄(결정 14). 시간 표가 없는 DB(호스트가 hours 를 싣지 않음)면 null 이고, 그때는 글(content)에서 되살린다. catUid = 과제 id(구조 22, 없으면 '')
            hours: Array.isArray(x.hours) ? x.hours.filter(h => h && typeof h === 'object' && h.name != null)
-             .map(h => ({ name: String(h.name), projectUid: String(h.projectUid || ''), hours: awHoursVal(h.hours) })) : null };
+             .map(h => ({ name: String(h.name), projectUid: String(h.projectUid || ''), catUid: String(h.catUid || ''), hours: awHoursVal(h.hours) })) : null };
 }
-//  목록 줄: DB 기록과 이 PC 임시 저장을 주(월요일)로 합친다. 최근이 위, 번호는 아래에서부터 1.
-//    상태: 임시 저장이 있으면 작성 중(보낸 뒤 다시 고치는 중도 작성 중), 아니면 완료. 날짜: 보고한 날, 없으면 임시 저장 날.
-function awListItems(){
-  const map = new Map();
-  for(const r of AWL.rows) map.set(r.periodStart, { mon: r.periodStart, row: r, draft: null });
-  for(const x of awDraftList()){ const it = map.get(x.mon) || { mon: x.mon, row: null, draft: null }; it.draft = x.d; map.set(x.mon, it); }
-  const items = [...map.values()].sort((a, b) => a.mon < b.mon ? 1 : a.mon > b.mon ? -1 : 0);
-  items.forEach((it, i) => {
-    it.no = items.length - i;
-    it.title = (it.draft && it.draft.subj) || (it.row && it.row.subject) || calWeekTitle(it.mon);
-    it.status = it.draft ? 'draft' : 'done';
-    const at = it.row && it.row.composedAt ? new Date(it.row.composedAt) : (it.draft && it.draft.savedAt ? new Date(it.draft.savedAt) : null);
-    it.date = at && !isNaN(at) ? ymd(at) : '';
-  });
-  return items;
+//  호스트 읽기 상한(ReportDb.ListMaxDays 400일) 안에서 나눠 읽는 한 번의 일수
+const AW_CHUNK = 380;
+//  보고 있는 달 { y, m(0부터), key 'YYYY-MM', from 첫 줄 월요일, to 끝 줄 토요일, weeks [{ sun, mon, sat }] }. 달은 일간과 같은 ATT.anchor.
+function awListMonth(){
+  const R = pcMonthRange(ATT.anchor || todayYmd()), g = calMonthGrid(R.y, R.m), weeks = [];
+  for(let r = 0; r < g.weeks; r++){ const sun = addDays(g.from, r * 7); weeks.push({ sun, mon: addDays(sun, 1), sat: addDays(sun, 6) }); }
+  return { y: R.y, m: R.m, key: R.y + '-' + pad(R.m + 1), from: weeks[0].mon, to: weeks[weeks.length - 1].sat, weeks };
 }
-//  목록 찾기(ATTEND-SUMMARY §3): 보기(기간), 글자 찾기, 쪽. 기간 판정은 보고 대상 기간(월~토)이 고른 기간과 겹치는지다.
-//  기간은 늘 전체에서 시작하고 기억하지 않는다(F14, 2026-11-26): 목록에 새로 들어올 때마다(근태 탭이나 [주간]으로 옮김, 근태 창을 새로 엶) awfReset.
-//  보고 편집에서 [목록]으로 돌아올 때는 고른 기간 그대로다. 찾기 글과 쪽은 이 창을 연 동안 기억한다.
-const AW_PAGE = 20;                        // 한 쪽 건수
-const AW_CHUNK = 380;                      // 호스트 읽기 상한(ReportDb.ListMaxDays 400일) 안에서 나눠 읽는 한 번의 일수
-const AW_KINDS = [['all', '전체'], ['m3', '최근 3개월'], ['year', '올해']];   // 보기 팝업의 기간 고르기 차례. 그 밖은 직접('custom')
-const AWF = { kind: 'all', from: '', to: '', q: '', page: 1 };
-function awfReset(){ AWF.kind = 'all'; AWF.from = ''; AWF.to = ''; AWF.page = 1; }
-function awfM3(today){   // 3개월 전 같은 날(그 달에 없는 날이면 말일)
-  const d = parseYmd(today), last = new Date(d.getFullYear(), d.getMonth() - 2, 0).getDate();
-  return ymd(new Date(d.getFullYear(), d.getMonth() - 3, Math.min(d.getDate(), last)));
+//  달 옮기기(0 = 오늘이 든 달). 일간의 atMove, atToday 와 같은 기준(ATT.anchor)이다
+function atAnchorMove(d){
+  if(!d){ ATT.anchor = todayYmd(); return; }
+  const x = parseYmd(ATT.anchor || todayYmd());
+  ATT.anchor = ymd(new Date(x.getFullYear(), x.getMonth() + d, 1));
 }
-//  고른 기간 { from, to }. 전체는 from 이 빈 문자열(처음 기록까지).
-function awfRange(){
-  const today = todayYmd();
-  if(AWF.kind === 'year') return { from: today.slice(0, 4) + '-01-01', to: today.slice(0, 4) + '-12-31' };
-  if(AWF.kind === 'all') return { from: '', to: addDays(calReportPeriod(today).mon, 7) };
-  if(AWF.kind === 'custom') return { from: AWF.from, to: AWF.to };
-  return { from: awfM3(today), to: today };
+//  근태 창 목록 머리의 ‹ 오늘 ›(근태 창에는 상단바 이동 줄이 없다). 메인 창과 브라우저는 상단바(atNavMove)가 옮긴다.
+function awListMove(d){ atAnchorMove(d); awListLoad(); }
+//  주간보고를 쓰던 주의 달(근태 창이 편집에서 목록으로 돌아갈 때). 제목이 토요일이 든 달 기준이면 그 달, 아니면 월요일이 든 달
+function awWeekAnchor(mon, subj){
+  const sat = calReportPeriod(mon).sat;
+  return String(subj || '').startsWith(Number(sat.slice(5, 7)) + '월 ') && sat.slice(5, 7) !== mon.slice(5, 7) ? sat : mon;
 }
-function awfValid(R){ return R.from === '' ? atIsYmd(R.to) : (atIsYmd(R.from) && atIsYmd(R.to) && R.from <= R.to); }
-//  목록 줄이 고른 기간과 겹치고 찾는 글을 담는가. 찾기는 제목, 진행사항, 차주계획, 회의내용, 과제투입시간의 과제명.
-function awfMatch(it, R){
-  const ps = it.row ? it.row.periodStart : it.mon, pe = it.row ? it.row.periodEnd : calReportPeriod(it.mon).sat;
-  if(R.from !== '' && pe < R.from) return false;
-  if(ps > R.to) return false;
-  const q = AWF.q.trim().toLowerCase(); if(!q) return true;
-  const r = it.row, d = it.draft, t = [it.title];
-  if(r){ t.push(r.subject, r.endwork, r.plan, r.meeting); if(r.hours) r.hours.forEach(h => t.push(h.name)); else t.push(r.content); }
-  if(d){ t.push(d.subj, d.prog, d.plan, d.meet); (d.hrs || []).forEach(h => { if(h && h.name) t.push(h.name); }); }
-  return t.some(x => String(x == null ? '' : x).toLowerCase().includes(q));
+//  그 주의 과제별 시간 [{ key, name, hours }](많은 순). 임시 저장이 있으면 그것(편집 화면이 여는 것), 아니면 보낸 기록.
+//    과제는 id 로 센다: 기록은 줄의 catUid(없으면 공식 과제 uid, 그것도 없으면 이름), 임시 저장은 과제별 catUid 나 이름으로 찾은 캘린더 과제 id.
+function awWeekTasks(row, draft, projects){
+  const keyOf = new Map();
+  for(const p of (projects || [])) if(p && !keyOf.has(p.name)) keyOf.set(p.name, String(p.key || ''));
+  const acc = new Map();
+  const add = (key, name, h) => {
+    h = awHoursVal(h); name = String(name || ''); if(!h || !name.trim()) return;
+    const k = key || keyOf.get(name) || ('n:' + name), x = acc.get(k);
+    if(x) x.hours += h; else acc.set(k, { key: k, name, hours: h });
+  };
+  if(draft){
+    if(draft.form === 'blk' && draft.blk) for(const t of draft.blk.tasks) add(t.catUid, t.name, t.hours);
+    else for(const n of (draft.hrs || [])) add('', n, (draft.hours || {})[n]);
+  } else if(row){
+    if(Array.isArray(row.hours) && row.hours.length) for(const h of row.hours) add(h.catUid || (h.projectUid ? 'db-' + h.projectUid : ''), h.name, h.hours);
+    else { const h = awParseHours(row.content); for(const n of Object.keys(h)) add('', n, h[n]); }
+  }
+  return [...acc.values()].map(x => Object.assign(x, { hours: Math.round(x.hours * 100) / 100 })).sort((a, b) => b.hours - a.hours);
 }
+//  막대 모양(순수). total = 그 주 합계, segs = 따로 그리는 과제(많은 순 AW_BAR_TOP 개까지, 몫 AW_BAR_MIN 이상), other = 나머지를 합친 회색 한 조각(없으면 null),
+//    all = 과제 전부(그 외를 펼친 목록). pct 는 그 주 합계에 대한 몫(%)이라 segs 와 other 를 더하면 100 이다.
+const AW_BAR_TOP = 5, AW_BAR_MIN = 0.05;
+function awBarModel(tasks){
+  const all = (tasks || []).filter(t => t && t.hours > 0).slice().sort((a, b) => b.hours - a.hours);
+  const total = Math.round(all.reduce((a, t) => a + t.hours, 0) * 100) / 100;
+  if(!total) return { total: 0, segs: [], other: null, all: [] };
+  const segs = [], rest = [];
+  all.forEach((t, i) => (i < AW_BAR_TOP && t.hours / total >= AW_BAR_MIN ? segs : rest).push(t));
+  const pct = h => h / total * 100;
+  const rh = Math.round(rest.reduce((a, t) => a + t.hours, 0) * 100) / 100;
+  return { total, all, segs: segs.map(t => Object.assign({}, t, { pct: pct(t.hours) })),
+           other: rest.length ? { n: rest.length, hours: rh, pct: pct(rest.reduce((a, t) => a + t.hours, 0)), tasks: rest } : null };
+}
+//  카드 하나의 상태(순수에 가깝다: 기록, 임시 저장, 과제 목록을 받는다). known = 그 달 기록을 읽었다(아직이면 상태와 막대를 비워 둔다).
+//    status 'done' 완료 | 'draft' 작성 중 | 'none' 미작성, title(정책 2, 3), fresh = 처음 쓰는 주(카드로 열면 보고 있는 달 기준 제목으로 연다).
+function awCardItem(w, M, row, draft, known, projects){
+  const has = !!(row || draft);
+  const title = (draft && draft.subj) || (row && row.subject) || (has ? calWeekTitle(w.mon) : calWeekTitle(w.sun, M.y, M.m));
+  return { mon: w.mon, sun: w.sun, title, row, draft, known, fresh: known && !has,
+           status: !known ? '' : draft ? 'draft' : row ? 'done' : 'none', bar: awBarModel(has ? awWeekTasks(row, draft, projects) : []) };
+}
+//  그 달 카드 전부. 기록은 읽은 것(AWL.rows), 임시 저장은 이 PC 것(주마다 하나).
+function awListItems(M){
+  const known = !HOST || AWL.ym === M.key, rows = new Map(), drafts = new Map(), projects = awProjects();
+  if(HOST) for(const r of AWL.rows) rows.set(r.periodStart, r);
+  for(const x of awDraftList()) drafts.set(x.mon, x.d);
+  return M.weeks.map(w => awCardItem(w, M, rows.get(w.mon) || null, drafts.get(w.mon) || null, known, projects));
+}
+const AW_ST_TEXT = { done: '완료', draft: '작성 중', none: '미작성' };
 //  보고 기록 나눠 읽기(공용: 주간보고 목록 reportWeeklyList, 근태 보고 검색의 일간 reportDailyList). 호스트 상한(ReportDb.ListMaxDays)을 넘으면
 //  to 에서 거꾸로 AW_CHUNK 일씩 나눠 읽는다. floor 가 빈 문자열이면 처음 기록까지(전체): 기록이 두 번 연달아 비는 곳까지 거슬러 간다(하한 2020-01-01).
 //  args = 요청에 더 실을 것(detail 등), norm = 행 고쳐 읽기(못 읽는 행은 null 로 뺀다). stale 은 '그 사이 다시 읽었다'를 알려 주는 함수(옛 회신을 버린다, 없어도 된다).
@@ -23534,12 +23579,13 @@ async function rptChunkRead(cmd, args, norm, floor, to, stale){
 function awRowsFetch(R, stale){
   return rptChunkRead('reportWeeklyList', null, awRowNorm, R.from ? addDays(R.from, -7) : '', R.to, stale);
 }
+//  그 달 기록 읽기: 첫 줄 월요일부터 끝 줄 토요일까지(걸친 주 포함). 다 읽으면 AWL.ym 이 그 달이 된다(그 전에는 카드의 상태와 막대를 비워 둔다).
 async function awListLoad(){
-  const R = awfRange();
-  if(!HOST || PEER || (SUBWIN && !ATTENDWIN) || !awfValid(R)){ awListRender(); return; }
+  const M = awListMonth();
+  if(!HOST || PEER || (SUBWIN && !ATTENDWIN)){ awListRender(); return; }
   const g = ++AWL.gen;
   AWL.loading = true; awListRender();
-  const f = await awRowsFetch(R, () => g !== AWL.gen);
+  const f = await awRowsFetch({ from: M.from, to: M.to }, () => g !== AWL.gen);
   if(f.stale) return;
   AWL.loading = false;
   if(f.err !== undefined){
@@ -23548,196 +23594,137 @@ async function awListLoad(){
     AWL.err = '주간보고 기록을 읽지 못했습니다.' + (e ? ' ' + e : '');
     awListRender(); return;
   }
-  AWL.err = ''; AWL.from = f.lo; AWL.to = R.to;
+  AWL.err = ''; AWL.from = f.lo; AWL.to = M.to; AWL.ym = M.key;
   AWL.rows = f.rows;
   awListRender();
 }
-//  목록 화면. 머리(제목, 건수, 찾기, 작성)는 한 번 만들고 다시 쓰지 않는다(찾기 칸의 입력과 한글 조합을 지키려고). 줄과 쪽만 다시 그린다.
-//  보기 단추(#awFb, F14 2026-11-26): 상단바 이동 줄의 기간 자리에 있고, 상단바가 없는 근태 창에서는 이 줄의 찾기 앞으로 옮긴다.
+//  목록 화면. 머리(근태 창의 ‹ 오늘 › 제목, 주간보고 n주, 작성)는 한 번 만들고 글자만 고친다. 카드는 그릴 때마다 다시 쓴다(카드에 있던 초점은 같은 주로 돌려준다).
 function awListRender(){
   const box = document.getElementById('awList'); if(!box) return;
-  if(!box.querySelector('#awRows')){
+  if(!box.querySelector('#awCards')){
     box.innerHTML = '<div class="scr-head">'
+      + (ATTENDWIN ? '<span class="aw-mnav"><button type="button" class="btn icon" data-awm="-1" title="이전 달 (←)" aria-label="이전 달">' + ICON.prev + '</button>'
+        + '<button type="button" class="btn" data-awm="0" title="오늘로 이동 (Home)">오늘</button>'
+        + '<button type="button" class="btn icon" data-awm="1" title="다음 달 (→)" aria-label="다음 달">' + ICON.next + '</button>'
+        + '<b class="scr-title aw-mtitle" id="awMTitle"></b></span>' : '')
       + '<div class="scr-titlebox"><h2 class="scr-title">주간보고</h2><span class="scr-sub" id="awCnt"></span></div>'
-      + '<input type="search" id="awfQ" maxlength="40" placeholder="찾기" aria-label="주간보고 찾기" title="제목, 진행사항, 차주계획, 회의내용, 과제투입시간의 과제명에서 찾습니다">'
       + '<span class="spacer"></span>'
       //  [작성] 의 title: 목록에 무엇이 있는지(이 앱으로 쓴 주만). 화면에 늘 띄우는 안내 줄은 두지 않는다(2026-10-29 UI 검토).
-      + '<button type="button" class="btn primary" data-awact="new" title="이 앱으로 쓴 주만 보입니다. 인트라넷에 직접 쓴 주는 인트라넷에서 확인하세요.">작성</button></div>'
-      + '<div id="awRows"></div>';
+      + '<button type="button" class="btn primary" data-awact="new" title="이번 주. 이 앱으로 쓴 주만 보입니다. 인트라넷에 직접 쓴 주는 인트라넷에서 확인하세요.">작성</button></div>'
+      + '<div id="awNote"></div><div class="aw-cards" id="awCards" role="list" aria-label="주간보고"></div>';
   }
-  const q = document.getElementById('awfQ');
-  if(ATTENDWIN){ const g = document.getElementById('awFb'); if(g && q && g.nextElementSibling !== q){ q.before(g); g.classList.remove('hidden'); } }
-  if(q && document.activeElement !== q) q.value = AWF.q;
-  awFbSync();
-  awListRows();
+  const M = awListMonth(), items = awListItems(M);
+  const mt = document.getElementById('awMTitle'); if(mt) mt.textContent = atRangeLabel();
+  const cnt = document.getElementById('awCnt');
+  if(cnt) cnt.textContent = items.some(it => it.known) ? items.filter(it => it.row || it.draft).length + '주' : '';
+  const note = document.getElementById('awNote');
+  if(note) note.innerHTML = !HOST ? '<div class="at-note">보고 기록은 서버에 연결된 위젯에서만 보입니다. 여기에는 이 PC에 임시 저장한 주만 보입니다.</div>'
+    : AWL.err ? '<div class="at-note err" role="alert">' + esc(AWL.err) + '</div>' : '';
+  const cards = document.getElementById('awCards');
+  const ae = document.activeElement, fc = ae && cards.contains(ae) ? ae.closest('.aw-card') : null, fmon = fc ? fc.dataset.awmon : '';
+  //  처음 Tab 으로 들어오는 카드: 이번 주가 이 달에 있으면 그 카드, 아니면 첫 카드(카드 사이는 위아래 화살표)
+  const tm = calReportPeriod(todayYmd()).mon, has = m => items.some(it => it.mon === m), tab = has(fmon) ? fmon : has(tm) ? tm : items[0].mon;
+  for(const k of [...AWL.open]) if(!items.some(it => it.mon === k)) AWL.open.delete(k);
+  cards.innerHTML = items.map(it => awCardHtml(it, it.mon === tab)).join('');
+  if(fc){ const c = cards.querySelector('.aw-card[data-awmon="' + tab + '"]'); if(c) try{ c.focus({ preventScroll: true }); }catch(_){} }   // 달을 옮겼으면 새 달의 처음 카드
+  awListFit();
+  if(!ATTENDWIN && navAtOn()) navSync();   // 상단바 제목(그 달)
 }
-/* ── 목록 보기(F14, 2026-11-26): 개인, 과제 탭의 ⚲ 보기 단추와 팝업을 같이 쓴다 ──
- *  단추는 fbBtnEnsure, fbBtnSet(요약: 전체, 최근 3개월, 올해, 직접이면 M/D~M/D, 전체가 아니면 강조). 팝업은 .fb-pop 모양에
- *  머리(목록에 보일 것, ×, popHeadHtml. [처음대로]는 두지 않는다, F16: [전체]가 같은 일), 기간 칸([전체 | 최근 3개월 | 올해] 고르기와 직접 날짜 칸 둘)이다.
- *  고르면 바로 거르고 팝업은 열린 채다. 자리는 열 때 한 번(fbPopAt, 화면 기준), 창 폭이 바뀐 때만 다시. Esc 와 첫, 끝 칸 Tab 은 닫고 단추로(fbPopEdgeKey),
- *  바깥 누르기와 포커스가 바깥으로 가면 닫는다(fbPopOutsideBind). 단추에서 아래 화살표면 연다. */
-const AWFB = { pop: null, vw: 0 };
-function awFbText(){
-  const k = AW_KINDS.find(x => x[0] === AWF.kind);
-  return k ? k[1] : (AWF.from ? asDtText(AWF.from) : '') + '~' + asDtText(AWF.to);
-}
-function awFbBtn(){ const g = document.getElementById('awFb'); return g ? g.querySelector('.fb-btn') : null; }
-//  단추 요약과 열린 팝업(고른 칸, 날짜 칸)을 지금 기간(AWF)에 맞춘다. 날짜 칸은 직접이면 고른 값, 최근 3개월과 올해면 그 기간, 전체면 빈칸(쓰는 중인 칸은 건드리지 않는다).
-function awFbSync(){
-  const g = document.getElementById('awFb'); if(!g) return;
-  fbBtnSet(fbBtnEnsure(g, 'awFbBtn'), awFbText(), AWF.kind !== 'all', '목록에 보일 것');
-  const p = AWFB.pop; if(!p) return;
-  p.querySelectorAll('[data-awk]').forEach(b => { const on = b.dataset.awk === AWF.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  const R = awfRange(), custom = AWF.kind === 'custom', all = AWF.kind === 'all';
-  for(const [id, v] of [['awFbFrom', custom ? AWF.from : R.from], ['awFbTo', custom ? AWF.to : all ? '' : R.to]]){
-    const e = p.querySelector('#' + id); if(e && document.activeElement !== e) e.value = v || '';
+//  카드 html. 가운데: 쓴 주는 과제별 시간 막대와 범례(그 외를 누르면 전체 목록), 쓰지 않은 주는 작성, 글만 있고 시간이 0이면 흐린 시간 없음.
+function awCardHtml(it, tab){
+  const b = it.bar, per = awPeriodLabel(it.mon), st = AW_ST_TEXT[it.status] || '';
+  const hr = h => atHoursText(h) + '시간', tip = t => esc(t.name + ' ' + hr(t.hours));
+  const col = t => awProjColor(t.name, t.key);
+  let mid = '', all = '';
+  if(it.status === 'none') mid = '<button type="button" class="btn sm" data-awwrite tabindex="-1">작성</button>';
+  else if(it.known && !b.total) mid = '<span class="aw-nohr">시간 없음</span>';
+  else if(b.total){
+    const open = AWL.open.has(it.mon), on = ' aria-expanded="' + (open ? 'true' : 'false') + '"';
+    mid = '<div class="aw-bar" role="img" aria-label="과제별 시간: ' + esc(b.segs.map(t => t.name + ' ' + hr(t.hours)).concat(b.other ? ['그 외 ' + b.other.n + '개 ' + hr(b.other.hours)] : []).join(', ')) + '">'
+      + b.segs.map(t => '<span class="aw-seg" style="flex-grow:' + t.pct.toFixed(3) + ';background:' + col(t) + '" title="' + tip(t) + '"><span class="aw-sl">' + esc(t.name) + '</span></span>').join('')
+      + (b.other ? '<span class="aw-seg other" style="flex-grow:' + b.other.pct.toFixed(3) + '" title="' + esc(b.other.tasks.map(t => t.name + ' ' + hr(t.hours)).join(', ')) + '"><span class="aw-sl">그 외 ' + b.other.n + '개</span></span>' : '')
+      + '</div><div class="aw-lg">'
+      + b.segs.map(t => '<span class="aw-li" title="' + tip(t) + '"><i class="at-dot" style="background:' + col(t) + '" aria-hidden="true"></i><span class="aw-ln">' + esc(t.name) + '</span></span>').join('')
+      + (b.other ? '<button type="button" class="aw-li aw-lo" data-awmore' + on + ' title="' + esc(b.other.tasks.map(t => t.name + ' ' + hr(t.hours)).join(', ')) + '"><i class="at-dot aw-dot-o" aria-hidden="true"></i><span class="aw-ln">그 외 ' + b.other.n + '개</span></button>' : '')
+      + '<button type="button" class="aw-lmore" data-awmore' + on + ' hidden></button></div>';
+    //  그 외를 펼친 전체 목록은 카드 한 줄을 다 쓴다(카드의 셋째 줄)
+    all = (open ? '<ul class="aw-all" aria-label="과제별 시간">' + b.all.map(t => '<li><i class="at-dot" style="background:' + col(t) + '" aria-hidden="true"></i><span class="aw-ln" title="' + esc(t.name) + '">' + esc(t.name) + '</span><span class="aw-ah">' + hr(t.hours) + '</span></li>').join('') + '</ul>' : '');
   }
+  const lab = [it.title, per, st, b.total ? hr(b.total) : ''].filter(Boolean).join(', ');
+  return '<div class="aw-card' + (it.status ? ' ' + it.status : '') + '" role="listitem" tabindex="' + (tab ? '0' : '-1') + '" data-awmon="' + it.mon + '" aria-label="' + esc(lab) + '">'
+    + '<div class="aw-ci"><b class="aw-ct" title="' + esc(it.title) + '">' + esc(it.title) + '</b>'
+    + '<span class="aw-cs"><span class="aw-cp">' + per + '</span>' + (st ? '<span class="aw-badge ' + it.status + '">' + st + '</span>' : '') + '</span></div>'
+    + '<div class="aw-cm">' + mid + '</div>'
+    + '<div class="aw-ctot">' + (b.total ? '<b>' + atHoursText(b.total) + '</b> 시간' : '') + '</div>' + all + '</div>';
 }
-function awFbOpen(){
-  const g = document.getElementById('awFb'), btn = awFbBtn(); if(!btn) return;
-  if(AWFB.pop) awFbClose(false);
-  const pop = document.createElement('div');
-  pop.className = 'fb-pop aw-fbpop'; pop.id = 'awFbPop';
-  pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '목록에 보일 것');
-  pop.innerHTML = popHeadHtml('목록에 보일 것', '', 'vp-head')
-    + '<div class="vp-sec"><div class="vp-h">기간</div>'
-    + '<div class="seg vp-seg" role="group" aria-label="기간">' + AW_KINDS.map(k => '<button type="button" class="seg-b" data-awk="' + k[0] + '">' + k[1] + '</button>').join('') + '</div>'
-    + '<div class="aw-fb-c" role="group" aria-label="직접"><span class="k">직접</span><input type="date" id="awFbFrom" aria-label="기간 시작일"><span class="as-sep">~</span><input type="date" id="awFbTo" aria-label="기간 종료일"></div></div>';
-  g.appendChild(pop);
-  AWFB.pop = pop;
-  btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', 'awFbPop');
-  awFbSync();
-  AWFB.vw = fbPopAt(pop, btn, null);
-  const f = pop.querySelector('.seg-b.active') || pop.querySelector('#awFbFrom');
-  if(f) f.focus({ preventScroll: true });
+//  그린 뒤 재는 것(창 크기가 바뀌면 다시): 막대 조각 안 이름은 다 들어갈 때만 보이고(.fit), 범례는 두 줄까지 보이고 넘치면 +n.
+function awListFit(){
+  const cards = document.getElementById('awCards'); if(!cards || !cards.offsetParent) return;
+  cards.querySelectorAll('.aw-seg').forEach(s => { const l = s.firstElementChild; s.classList.toggle('fit', !!l && l.scrollWidth <= s.clientWidth); });
+  cards.querySelectorAll('.aw-lg').forEach(awLegendFit);
 }
-function awFbClose(ret){
-  if(!AWFB.pop) return;
-  AWFB.pop.remove(); AWFB.pop = null;
-  const btn = awFbBtn();
-  if(btn){ btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-controls'); if(ret) btn.focus(); }
+function awLegendFit(lg){
+  const items = [...lg.querySelectorAll('.aw-li')], more = lg.querySelector('.aw-lmore'); if(!more) return;
+  items.forEach(i => { i.hidden = false; }); more.hidden = true;
+  const tops = [...new Set(items.map(i => i.offsetTop))].sort((a, b) => a - b);
+  if(tops.length <= 2) return;
+  const lim = tops[1];
+  let k = items.findIndex(i => i.offsetTop > lim);
+  const hide = () => { for(let i = k; i < items.length; i++) items[i].hidden = true; more.textContent = '+' + (items.length - k); };
+  more.hidden = false; hide();
+  while(k > 1 && more.offsetTop > lim){ k--; hide(); }
 }
-//  기간 고르기(전체, 최근 3개월, 올해): 바로 다시 읽는다. 팝업은 열린 채
-function awFbPick(kind){
-  if(!AW_KINDS.some(k => k[0] === kind)) return;
-  if(kind === 'all') awfReset(); else { AWF.kind = kind; AWF.page = 1; }
-  awFbSync(); awListLoad();
+//  카드를 연다. 처음 쓰는 주(기록도 임시 저장도 없다)는 보고 있는 달 기준 제목으로(정책 2), 이미 있는 주는 저장된 제목(정책 3).
+function awCardOpen(mon){
+  const M = awListMonth(), it = awListItems(M).find(x => x.mon === mon); if(!it) return;
+  awOpen(mon, it.fresh ? it.title : '');
 }
-//  직접 날짜 칸: 바꾸면 바로 직접으로 거른다. 끝을 비우면 오늘까지, 시작을 비우면 처음 기록부터.
-function awFbCustom(){
-  const p = AWFB.pop, f = p && p.querySelector('#awFbFrom'), t = p && p.querySelector('#awFbTo'); if(!f || !t) return;
-  AWF.kind = 'custom'; AWF.from = f.value; AWF.to = t.value || todayYmd(); AWF.page = 1;
-  awFbSync(); awListLoad();
-}
-function awFbBind(){
-  const g = document.getElementById('awFb'); if(!g) return;
-  g.addEventListener('click', ev => {
-    const t = ev.target;
-    if(AWFB.pop && AWFB.pop.contains(t)){
-      if(t.closest('[data-popx]')){ awFbClose(true); return; }
-      const k = t.closest('[data-awk]');
-      if(k){ awFbPick(k.dataset.awk); k.focus({ preventScroll: true }); return; }
+//  카드 누름과 키(위아래 화살표로 카드 사이, Enter 와 Space 로 열기), 그 외 펼치기, 근태 창의 ‹ 오늘 ›.
+function awListBind(box){
+  box.addEventListener('click', ev => {
+    const T = ev.target, c = s => T.closest && T.closest(s);
+    let b;
+    if((b = c('[data-awm]'))){ awListMove(parseInt(b.dataset.awm, 10) || 0); return; }
+    if((b = c('[data-awmore]'))){
+      const card = b.closest('.aw-card'), mon = card && card.dataset.awmon; if(!mon) return;
+      if(AWL.open.has(mon)) AWL.open.delete(mon); else AWL.open.add(mon);
+      awListRender();
+      const m = document.querySelector('#awCards .aw-card[data-awmon="' + mon + '"]'); if(m) try{ m.focus({ preventScroll: true }); }catch(_){}
       return;
     }
-    if(t.closest('.fb-btn')){ if(AWFB.pop) awFbClose(true); else awFbOpen(); }
+    if(c('.aw-all')) return;   // 펼친 과제별 시간 목록은 읽기만
+    if((b = c('.aw-card[data-awmon]'))) awCardOpen(b.dataset.awmon);
   });
-  g.addEventListener('change', ev => { const t = ev.target; if(AWFB.pop && t && (t.id === 'awFbFrom' || t.id === 'awFbTo')) awFbCustom(); });
-  g.addEventListener('keydown', ev => {
+  box.addEventListener('keydown', ev => {
     if(ev.isComposing || ev.keyCode === 229) return;
-    const t = ev.target;
-    if(t.classList && t.classList.contains('fb-btn') && ev.key === 'ArrowDown'){ ev.preventDefault(); ev.stopPropagation(); awFbOpen(); return; }
-    //  팝업 안의 키는 전역 단축키(Esc 로 창 닫기, 화살표 이동)로 번지지 않게 막는다
-    if(AWFB.pop && AWFB.pop.contains(t)){ if(!fbPopEdgeKey(AWFB, ev, awFbClose)) ev.stopPropagation(); }
+    const t = ev.target, card = t.closest && t.closest('.aw-card[data-awmon]');
+    if(card && t === card){
+      if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); ev.stopPropagation(); awCardOpen(card.dataset.awmon); return; }
+      if(ev.key === 'ArrowDown' || ev.key === 'ArrowUp'){
+        ev.preventDefault(); ev.stopPropagation();
+        const n = ev.key === 'ArrowDown' ? card.nextElementSibling : card.previousElementSibling;
+        if(n){ card.tabIndex = -1; n.tabIndex = 0; n.focus(); }
+        return;
+      }
+    }
+    //  근태 창은 상단바가 없어 ←, →, Home 을 여기서 받는다(메인 창과 브라우저는 전역 단축키 atKeyNav)
+    if(ATTENDWIN && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') && !ev.ctrlKey && !ev.altKey && !ev.metaKey){
+      const d = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : ev.key === 'Home' ? 0 : null;
+      if(d !== null){ ev.preventDefault(); ev.stopPropagation(); awListMove(d); }   // 전역 단축키(개인 달력 이동)로 새지 않게
+    }
   });
-  fbPopOutsideBind(AWFB, awFbBtn, awFbClose);
-  window.addEventListener('resize', () => { if(AWFB.pop && document.documentElement.clientWidth !== AWFB.vw) AWFB.vw = fbPopAt(AWFB.pop, awFbBtn(), null); });
-}
-/* 목록 표 = 공용 표(dtCreate, docs/DATA-TABLE.md 7절). 인트라넷 주간보고 목록과 같은 모양(머리 회색 바탕, 줄 아래 선, 줄 누름과 Enter 로 열기, 포커스 테두리)이고
-   열은 번호, 제목(흡수), 기간, 상태(작성 중, 완료 배지), 날짜. 머리 정렬(제목, 기간, 상태, 날짜)은 걸러진 전체 주에 먼저 하고 그다음 쪽(AW_PAGE)으로 자른다(view).
-   정렬을 바꾸면 첫 쪽으로 간다. 손 폭과 정렬은 기억하지 않는다(앱을 다시 열면 기본). 표 칸(#awTbl)은 한 번 만들어 두고 줄을 그릴 때마다 제자리에 다시 붙인다(처리기를 지킨다).
-   ★ 기존 클래스(.aw-row, .aw-no, .aw-ttl, .aw-per, .aw-st, .aw-dt, data-awmon)는 줄과 칸에 함께 붙인다(D12). */
-let __awT = null, __awTblEl = null, __awItems = [], __awAllN = 0;
-const awStText = it => it.status === 'done' ? '완료' : '작성 중';
-function awTable(){
-  if(__awT) return __awT;
-  __awTblEl = document.createElement('div');
-  __awTblEl.className = 'aw-tblwrap'; __awTblEl.id = 'awTbl';
-  __awT = dtCreate({
-    root: __awTblEl, label: '주간보고 목록', sortable: true,
-    rows: () => __awItems, id: it => it.mon,
-    view: rs => rs.slice((AWF.page - 1) * AW_PAGE, AWF.page * AW_PAGE),
-    onSort: () => { AWF.page = 1; awPagerSync(); },
-    rowClass: () => 'aw-row',
-    rowAttrs: it => `data-awmon="${it.mon}" aria-label="${esc(it.title)}, ${awPeriodLabel(it.mon)}, ${awStText(it)}"`,
-    open: mon => awOpen(mon),
-    cols: [
-      //  번호 칸 폭은 걸러지기 전 전체 주 수의 자릿수로 잰다(찾기로 걸러도 열이 출렁이지 않게)
-      { key: 'no', label: '번호', w: 'fit', resize: false, cls: 'aw-no', cell: it => String(it.no), fit: { values: () => [String(__awAllN)] }, sort: { key: it => it.no }, sortFirst: 'asc' },
-      { key: 'ttl', label: '제목', w: { fr: 1 }, grow: true, cls: 'aw-ttl', sort: 'text', text: it => it.title },
-      { key: 'per', label: '기간', w: 'fit', cls: 'aw-per', text: it => awPeriodLabel(it.mon), fit: { sample: '12/28 ~ 12/31' }, sort: { key: it => it.mon }, sortFirst: 'desc' },
-      { key: 'st', label: '상태', w: 'fit', cls: 'aw-st', text: awStText, cell: it => `<span class="aw-badge ${it.status}">${awStText(it)}</span>`,
-        fit: { values: () => ['완료', '작성 중'], html: v => `<span class="aw-badge">${esc(v)}</span>` }, sort: { key: it => it.status === 'draft' ? 0 : 1 } },
-      { key: 'dt', label: '날짜', w: 'fit', tiny: 'hide', cls: 'aw-dt', text: it => it.date, fit: { sample: '0000-00-00' },
-        sort: { key: it => it.date }, sortFirst: 'desc', sortLast: it => !it.date },
-    ],
-  });
-  return __awT;
-}
-//  쪽 넘김 줄(두 쪽 이상일 때만). 정렬을 바꾸면(첫 쪽으로) 이것만 다시 쓴다
-function awPagerHtml(){
-  const pages = Math.max(1, Math.ceil(__awItems.length / AW_PAGE));
-  if(pages <= 1) return '';
-  return '<div class="aw-pager" id="awPager">'
-    + '<button type="button" class="btn sm" data-awpage="-1"' + (AWF.page <= 1 ? ' disabled' : '') + ' aria-label="이전 쪽">‹</button>'
-    + '<span class="aw-pg" aria-live="polite">' + AWF.page + ' / ' + pages + '</span>'
-    + '<button type="button" class="btn sm" data-awpage="1"' + (AWF.page >= pages ? ' disabled' : '') + ' aria-label="다음 쪽">›</button></div>';
-}
-function awPagerSync(){ const p = document.getElementById('awPager'); if(p) p.outerHTML = awPagerHtml(); }
-function awListRows(){
-  const rowsBox = document.getElementById('awRows'); if(!rowsBox) return;
-  const R = awfRange(), valid = awfValid(R);
-  const all = valid ? awListItems() : [];
-  const items = all.filter(it => awfMatch(it, R));
-  __awItems = items; __awAllN = all.length;
-  const pages = Math.max(1, Math.ceil(items.length / AW_PAGE));
-  if(AWF.page > pages) AWF.page = pages;
-  if(AWF.page < 1) AWF.page = 1;
-  const cnt = document.getElementById('awCnt'); if(cnt) cnt.textContent = items.length + '건';
-  const note = (!HOST ? '<div class="at-note">보고 기록은 서버에 연결된 위젯에서만 보입니다. 여기에는 이 PC에 임시 저장한 주만 보입니다.</div>'
-    : AWL.err ? '<div class="at-note err" role="alert">' + esc(AWL.err) + '</div>'
-    : (AWL.loading && !items.length) ? '<div class="at-note">주간보고 기록을 읽는 중입니다.</div>' : '');
-  let html = note;
-  if(!valid) html += '<div class="at-none aw-lempty">기간을 바르게 고르세요.</div>';
-  else if(!items.length) html += '<div class="at-none aw-lempty">' + (AWF.q.trim() ? '찾는 주간보고가 없습니다.' : '작성한 주간보고가 없습니다.') + '</div>';
-  else html += '<div id="awTblSlot"></div>';
-  html += awPagerHtml();
-  rowsBox.innerHTML = html;
-  const slot = document.getElementById('awTblSlot');
-  if(slot){ const t = awTable(); slot.replaceWith(__awTblEl); t.render(); }
-}
-//  보기(awFbBind), 찾기, 쪽 이동. 기간이 바뀌면 다시 읽고, 찾기와 쪽은 읽어 둔 것에서 거른다.
-function awfBind(box){
-  awFbBind();
-  let tm = 0;
-  box.addEventListener('input', ev => {
-    if(!ev.target || ev.target.id !== 'awfQ') return;
-    AWF.q = ev.target.value; AWF.page = 1;
-    clearTimeout(tm); tm = setTimeout(awListRows, 120);
-  });
-  box.addEventListener('click', ev => {
-    const b = ev.target.closest && ev.target.closest('[data-awpage]'); if(!b || b.disabled) return;
-    AWF.page += parseInt(b.dataset.awpage, 10) || 0; awListRows();
-  });
+  window.addEventListener('resize', () => { if(box.offsetParent) awListFit(); });
 }
 //  [작성] = 이번 주(이미 목록에 있으면 그 주를 연다. 같은 주 글을 두 번 만들지 않는다, §13.1).
 function awNewWeek(){ awOpen(calReportPeriod(todayYmd()).mon); }
-//  목록의 행이나 [작성]. 위젯 메인 창은 근태 창을 주간 모드로 열고(attendOpen, kind 'week'), 브라우저와 근태 창은 그 자리에서 편집 화면으로 바꾼다.
-async function awOpen(mon){
+//  목록의 카드나 [작성]. 위젯 메인 창은 근태 창을 주간 모드로 열고(attendOpen, kind 'week'), 브라우저와 근태 창은 그 자리에서 편집 화면으로 바꾼다.
+//    picked = 처음 쓰는 주를 월별 카드로 열 때의 제목(보고 있는 달 기준, docs/CALENDAR-COMMON.md 2.1 정책 2). 주 고르기 달력에서 고른 제목과 같게 다룬다.
+async function awOpen(mon, picked){
   if(PEER || (SUBWIN && !ATTENDWIN) || !awIsMon(mon)) return;
-  if(ATTENDWIN || !HOST){ awGoWeek(mon); return; }
+  if(ATTENDWIN || !HOST){ awGoWeek(mon, picked ? { picked } : undefined); return; }
   let saved = awSavedFromCache(mon);
   if(saved === undefined) saved = await awFetchSaved(mon);
-  const r = await hostRequest('attendOpen', { payload: awBuildPayload(mon, saved) }, 20000);
+  const r = await hostRequest('attendOpen', { payload: awBuildPayload(mon, saved, picked) }, 20000);
   if(!(r && r.ok)) toast((r && typeof r.error === 'string' && r.error) || '근태 보고 창을 열지 못했습니다', 'warn');
 }
 //  목록 캐시에 그 주가 있으면 그 기록(없으면 null), 읽은 범위 밖이면 undefined.
@@ -23752,7 +23739,7 @@ async function awFetchSaved(mon){
   return (r && r.ok && Array.isArray(r.rows)) ? (r.rows.map(awRowNorm).find(x => x && x.periodStart === mon) || null) : null;
 }
 //  주간 payload. 메인 창과 브라우저는 내 달력의 과제 목록과 신원, 근태 창은 받아 둔 것(ATW.ctx)을 싣는다.
-function awBuildPayload(mon, saved){
+function awBuildPayload(mon, saved, picked){
   let me = null, projects = [], allProjects;
   if(ATTENDWIN){ me = ATW.ctx.me; projects = ATW.ctx.projects; allProjects = ATW.ctx.allProjects; }   // allProjects: 이름이 같은 과제도 모두(과제 id 찾기용)
   else {
@@ -23761,13 +23748,14 @@ function awBuildPayload(mon, saved){
            loginId: (currentUser && currentUser.loginId) ? String(currentUser.loginId) : '', name: (currentUser && currentUser.name) ? String(currentUser.name) : '' };
     projects = atBuildProjects();
   }
-  return Object.assign({ v: 1, kind: 'week', mon, me, saved: saved || null, projects, refresh: false }, Array.isArray(allProjects) ? { allProjects } : {});
+  return Object.assign({ v: 1, kind: 'week', mon, me, saved: saved || null, projects, refresh: false }, Array.isArray(allProjects) ? { allProjects } : {}, picked ? { picked: String(picked) } : {});
 }
 function awNormPayload(o){
   if(!o || typeof o !== 'object' || o.kind !== 'week' || !awIsMon(String(o.mon || ''))) return null;
   const me = o.me && typeof o.me === 'object' ? { userId: o.me.userId == null ? null : o.me.userId, loginId: String(o.me.loginId || ''), name: String(o.me.name || '') } : null;
   const saved = o.saved && typeof o.saved === 'object' ? awRowNorm(Object.assign({}, o.saved, { periodStart: o.mon })) : null;
-  return { v: 1, kind: 'week', mon: o.mon, me, saved, projects: atNormProjects(o.projects), allProjects: atNormProjectsAll(Array.isArray(o.allProjects) ? o.allProjects : o.projects), refresh: o.refresh === true };
+  return { v: 1, kind: 'week', mon: o.mon, me, saved, projects: atNormProjects(o.projects), allProjects: atNormProjectsAll(Array.isArray(o.allProjects) ? o.allProjects : o.projects), refresh: o.refresh === true,
+           picked: typeof o.picked === 'string' ? o.picked.slice(0, 40) : '' };   // 월별 카드로 처음 쓰는 주를 연 제목(awOpen)
 }
 
 /* ── 편집 화면 열기 ── */
@@ -23803,11 +23791,11 @@ function awShown(){ return ATTENDWIN ? ATW.view !== 'day' : (ATT.screen === 'wed
 //  payload 를 받아 편집 화면을 연다. 같은 주면 과제 목록만 바꾼다(왼쪽 글은 그대로).
 //    처음 상태: 완료한 주는 DB 기록, 아니면 빈 상태. 임시 저장이 있으면 안내 없이 그것으로 연다(일간 12.8 과 같다).
 //    임시 저장도 기록도 없는 주(처음 여는 주)는 두 가져오기를 한 번 해 두고 그 결과를 처음 상태로 삼는다(§13.2).
-//    opt.picked = 주 고르기 달력에서 고른 제목(그 달 달력의 몇째 줄).
+//    opt.picked = 주 고르기 달력에서 고른 제목(그 달 달력의 몇째 줄). 근태 창은 payload 의 picked(월별 카드로 처음 쓰는 주를 열었다).
 function awEdOpen(raw, opt){
   const p = awNormPayload(raw); if(!p) return;
   ATW.ctx = { me: p.me || ATW.ctx.me, projects: p.projects, allProjects: p.allProjects };
-  const picked = (opt && opt.picked) || '';
+  const picked = (opt && opt.picked) || p.picked || '';
   if(AWE.p && AWE.mon === p.mon && !picked){
     AWE.p.projects = p.projects; if(p.me) AWE.p.me = p.me;
     if(p.saved && !AWE.p.saved) AWE.p.saved = p.saved;
@@ -24832,8 +24820,10 @@ function awToList(){
   awGoList();
 }
 function awGoList(){
+  const mon = AWE.mon, subj = AWE.subj;
   awCloseEditor();
-  if(ATTENDWIN){ atwShow('wlist'); document.title = '주간보고'; }
+  //  근태 창의 목록은 쓰던 주의 달로(제목이 토요일이 든 달 기준이면 그 달). 메인 창과 브라우저는 보고 있던 달 그대로
+  if(ATTENDWIN){ if(mon) ATT.anchor = awWeekAnchor(mon, subj); atwShow('wlist'); document.title = '주간보고'; }
   else { ATT.screen = 'month'; ATT.kind = 'week'; atSyncScreen(); }
   awListLoad();
 }
@@ -24851,7 +24841,6 @@ function awWinCloseCheck(){
 }
 //  Esc: 주 고르기 달력, 과제 추가 메뉴 차례로 닫고, 그 밖이면 닫기 단추와 같다(근태 창 목록이면 창 닫기).
 function awEscape(){
-  if(AWFB.pop){ awFbClose(true); return true; }   // 주간 목록 보기 팝업만 닫는다(F14)
   if(!awShown()) return false;
   if(awGearShown()){ awGearOpen(false); const g = $('#awGear'); if(g) try{ g.focus({ preventScroll: true }); }catch(_){} return true; }
   if(AWE.im.menu){ awImSrcOpen(false); const g = $('#awImSrc'); if(g) try{ g.focus({ preventScroll: true }); }catch(_){} return true; }
@@ -24885,11 +24874,9 @@ function atwSync(){
   waReset();
   const tog = (id, show) => { const e = document.getElementById(id); if(e) e.classList.toggle('hidden', !show); };
   tog('atEd', ATW.view === 'day'); tog('awList', ATW.view === 'wlist'); tog('awEd', ATW.view === 'wedit');
-  if(ATW.view !== 'wlist') awFbClose(false);   // 목록을 떠나면 보기 팝업도 닫는다
 }
 //  근태 창이 주간 payload 를 받았다. 일간 보고를 쓰던 중이면 임시 저장을 쓰고 주간으로 바꾼다.
 function awWinOpen(o){
-  awfReset();   // 메인 창이 근태 창을 새로 열었다: 이 창의 주간 목록 보기는 전체부터(F14)
   if(ATW.view === 'day' && ATE.p){
     if(ATE.sending){ toast('근태 보고를 보내는 중입니다. 끝난 뒤에 주간보고를 여세요', 'warn'); return; }
     atDraftFlushNow(); atCloseEditor();
@@ -25014,18 +25001,12 @@ function awInit(){
   }
   const list = document.getElementById('awList');
   if(list){
-    awfBind(list);
+    awListBind(list);   // 카드, 키보드, 그 외 펼치기, 근태 창의 ‹ 오늘 ›
     list.addEventListener('click', ev => {
       const T = ev.target, c = s => T.closest && T.closest(s);
       let b;
       if((b = c('[data-atkind]'))){ atKindSet(b.dataset.atkind); return; }
       if((b = c('[data-awact="new"]')) && !b.disabled){ awNewWeek(); return; }
-      //  목록 줄 누름, Enter, Space 는 공용 표(awTable 의 open)가 받는다
-    });
-    list.addEventListener('keydown', ev => {
-      //  줄에서 Enter, Space 는 공용 표가 연다. 전역 단축키로 새지 않게 여기서 막는다
-      const r = ev.target.closest && ev.target.closest('.aw-row[data-awmon]');
-      if(r && ev.target === r && (ev.key === 'Enter' || ev.key === ' ')) ev.stopPropagation();
     });
   }
   window.addEventListener('pagehide', () => { try{ awDraftFlushNow(); }catch(_){} });

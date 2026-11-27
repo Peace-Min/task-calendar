@@ -67,7 +67,7 @@ function checkStatic(src) {
   const pop = view.slice(view.indexOf('<div class="as-pop hidden" id="asPop">'), view.indexOf('<div class="at-ed hidden" id="atEd"'));
   assert.ok(pop.length > 100 && !/role="dialog"/.test(pop.slice(0, pop.indexOf('>'))), '띄움 칸이 없거나 role=dialog 다');
   //  2026-11-10 시안 A: 같은 칸의 넷째 모드가 그림 칸 메뉴(img)다(새 팝업을 만들지 않는다)
-  //  F13 에서 더한 주간 목록 기간 칸(awp)은 F14(2026-11-26)에 ⚲ 보기 팝업(awFbOpen)으로 바꿔 지웠다. 띄움 칸은 월간 화면(#atSum) 밖(근태 탭 화면 바로 아래, 실적 단추가 상단바에 있다)
+  //  F13 에서 더한 주간 목록 기간 칸(awp)은 F14(2026-11-26)에 ⚲ 보기 팝업으로 바꿔 지웠고, 그 팝업은 F23(월별 주간보고)에서 걷었다. 띄움 칸은 월간 화면(#atSum) 밖(근태 탭 화면 바로 아래, 실적 단추가 상단바에 있다)
   assert.deepStrictEqual([...pop.matchAll(/data-pk="(\w+)"/g)].map((m) => m[1]), ['act', 'date', 'plan', 'img'], '띄움 칸 안이 실적, 작성, 계획, 그림 메뉴가 아니다');
   assert.deepStrictEqual([...pop.matchAll(/<input type="date" id="(\w+)"/g)].map((m) => m[1]), ['rptFrom', 'rptTo', 'rptmDate', 'rptmPFrom', 'rptmPTo'], '날짜 칸이 띄움 칸에 없다');
   assert.ok(/\n {4}<\/div>\n {4}<!-- 글자 단추 \+ 띄움 칸[^\n]*\n(?: {9}[^\n]*\n)*? {4}<div class="as-pop hidden" id="asPop">/.test(view), '띄움 칸이 월간 화면(#atSum) 밖에 있지 않다(주간 목록에서 안 보인다)');
@@ -84,8 +84,9 @@ function checkStatic(src) {
   for (const n of ['collectReportData', 'rptMSave', 'asWeekHeadSet']) assert.strictEqual(one(n), 1, n + ' 이 한 벌이 아니다');
   //  v6 결정 22: 기간 취합 글 함수(미리 보기, 복사 글, 복사, 탭 전환, 글꼴)는 없다
   for (const n of ['buildReport', 'buildReportText', 'buildReportHtml', 'copyReport', 'atSumOutSet', 'renderNetcusWeeklyPreview', 'syncReportFontUI', 'reportFontSet']) assert.strictEqual(one(n), 0, n + ' 이 되살아났다');
-  assert.ok(/awfMatch[\s\S]{0,400}periodEnd[\s\S]{0,200}R\.from/.test(src) && src.includes('pe < R.from') && src.includes('ps > R.to'), '목록 기간 겹침 판정이 없다');
-  assert.ok(/t\.push\(r\.subject, r\.endwork, r\.plan, r\.meeting\)/.test(src), '찾기 범위가 제목, 진행사항, 차주계획, 회의내용이 아니다');
+  //  F23(2026-11-27): 주간보고 목록은 월별 화면이다. 그 달 달력 첫 줄 월요일부터 끝 줄 토요일까지 읽고(awListMonth), 목록 기간 거르기(awfMatch)와 찾기 칸은 없다(여러 달 찾기는 F15 보고 검색)
+  assert.ok(fnText(src, 'awListLoad').includes('awRowsFetch({ from: M.from, to: M.to }') && fnText(src, 'awListMonth').includes('calMonthGrid(R.y, R.m)'), '주간보고 목록이 그 달 달력 범위를 읽지 않는다');
+  assert.ok(!/function awfMatch|function awfRange|id="awfQ"/.test(src), '걷은 목록 기간 거르기나 찾기 칸이 남았다');
   //  2026-11-03 사용자: 캘린더 기록 = 이 앱 주간보고 DB. 포함 항목 칸은 없고, 일정과 할 일을 하루 단위로 모으지 않는다.
   assert.ok(!/id="(asInc|rptSrcEvent|rptSrcTodo|rptWithDesc|rptSkipEmpty)"/.test(src), '포함 항목 칸이 되살아났다');
   for (const n of ['rptMReadApp', 'rptMFill', 'atSumLoad']) assert.ok(!fnText(src, n).includes('collectReportData'), n + ' 이 달력의 일정과 할 일을 모은다');
@@ -349,42 +350,25 @@ if (!JSDOM) {
     assert.ok(X.shown('#asDocHead') && X.shown('#asBoxes') && X.shown('#asDoc'), '다시 들어오니 문서나 상자가 숨었다');
     X.w.close();
   });
-  test('(B) 주간보고 목록: 기간은 보고 대상 기간 겹침, 찾기(진행사항, 과제명), 쪽 20건, 호스트 상한을 나눠 읽는다', async () => {
+  test('(B) 월별 주간보고(F23): 그 달 달력 범위(걸친 주 포함, 시작 쪽 한 주 더)를 한 번 읽고, 달력 줄마다 카드, 쪽 이동과 찾기 칸은 없다', async () => {
     const X = boot(app, true);
     await tick(200);
-    const today = X.ev('todayYmd()');
     const mon = X.ev('calReportPeriod(todayYmd()).mon');
     const row = (m, extra) => Object.assign({ periodStart: m, periodEnd: X.ev(`calReportPeriod('${m}').sat`), subject: '주간 ' + m, content: '', endwork: '', plan: '', meeting: '', composedAt: m + 'T01:00:00.000Z', hours: [] }, extra || {});
     const rows = [];
-    for (let i = 0; i < 25; i++) rows.push(row(X.ev(`addDays('${mon}', ${-7 * i})`), i === 3 ? { endwork: '유일한 진행사항낱말' } : i === 4 ? { hours: [{ name: '특수과제명', projectUid: '', hours: 4 }] } : {}));
+    for (let i = 0; i < 25; i++) rows.push(row(X.ev(`addDays('${mon}', ${-7 * i})`), { hours: [{ name: '특수과제명', projectUid: '', hours: 4 }] }));
     X.ev("pcSetTab('attend'); atKindSet('week');"); await tick();
     stub(X, '{ reportWeeklyList: function(p){ return { ok:true, rows: ' + JSON.stringify(rows) + '.filter(function(r){ return r.periodStart >= p.from && r.periodStart <= p.to; }) }; } }');
-    X.ev('awListLoad()'); await tick(80);
-    //  F14(2026-11-26): 처음은 전체. 기간은 상단바 ⚲ 보기 단추(#awFbBtn)가 여는 팝업(#awFbPop). 예전 기대: F13 의 #awPerBtn 과 #asPop 의 awp 칸, 그 전의 선택 상자 #awfKind
-    assert.strictEqual(X.ev('AWF.kind'), 'all', '주간 목록 처음 보기가 전체가 아니다');
-    //  최근 3개월: 약 13주
-    X.$('#awFbBtn').click(); X.$('#awFbPop [data-awk="m3"]').click(); await tick(100);
-    const n3 = X.d.querySelectorAll('#awRows .aw-row').length;
-    assert.ok(n3 >= 12 && n3 <= 15, '최근 3개월 줄 수: ' + n3);
-    X.$('#awFbPop [data-awk="all"]').click(); await tick(100);
-    assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 20, '한 쪽 20건');
-    assert.ok(X.$('#awPager'), '쪽 이동이 없다');
-    assert.strictEqual(X.$('#awCnt').textContent, '25건');
-    X.$('#awPager [data-awpage="1"]').click();
-    assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 5);
-    const q = X.$('#awfQ'); q.value = '유일한 진행사항낱말'; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
-    assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 1);
-    q.value = '특수과제명'; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
-    assert.strictEqual(X.d.querySelectorAll('#awRows .aw-row').length, 1);
-    q.value = '없는낱말'; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
-    assert.strictEqual(X.$('#awCnt').textContent, '0건');
-    //  직접 지정: 호스트 상한(400일)을 넘는 범위는 나눠 읽는다
-    q.value = ''; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); await tick(250);
-    if(!X.$('#awFbPop')){ X.$('#awFbBtn').click(); await tick(50); }
-    X.$('#awFbFrom').value = X.ev(`addDays('${today}', -900)`); X.$('#awFbFrom').dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick(100);
-    assert.strictEqual(X.ev('AWF.kind'), 'custom', '날짜 칸을 바꿨는데 직접 지정이 아니다');
-    const calls = X.ev("__calls.filter(c => c[0] === 'reportWeeklyList').slice(-3).map(c => c[1])");
-    assert.ok(calls.length >= 3 && calls.every((c) => (new Date(c.to) - new Date(c.from)) / 86400000 <= 400), '400일 안으로 나눠 읽지 않았다');
+    X.ev("ATT.anchor = todayYmd(); awListLoad()"); await tick(80);
+    const M = X.ev('JSON.stringify(awListMonth())'), m = JSON.parse(M);
+    const calls = JSON.parse(X.ev("JSON.stringify(__calls.filter(c => c[0] === 'reportWeeklyList').map(c => c[1]))"));
+    assert.deepStrictEqual(calls, [{ from: X.ev(`addDays('${m.from}', -7)`), to: m.to }], '그 달 범위를 한 번에 읽지 않았다');
+    const cards = [...X.d.querySelectorAll('#awCards .aw-card')];
+    assert.deepStrictEqual(cards.map((c) => c.dataset.awmon), m.weeks.map((w) => w.mon), '달력 줄마다 카드 하나(위에서 아래로)가 아니다');
+    const done = m.weeks.filter((w) => w.mon <= mon).length;
+    assert.strictEqual(X.$('#awCnt').textContent, done + '주');
+    assert.ok(cards.filter((c) => c.dataset.awmon <= mon).every((c) => c.querySelector('.aw-badge').textContent === '완료' && c.querySelector('.aw-ctot').textContent === '4 시간'), '기록이 있는 주가 완료와 4 시간이 아니다');
+    assert.ok(!X.$('#awPager') && !X.$('#awfQ') && !X.$('#awRows'), '쪽 이동, 찾기 칸, 옛 줄 상자가 남았다');
     X.w.close();
   });
 }

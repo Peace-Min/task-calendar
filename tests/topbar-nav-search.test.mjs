@@ -6,7 +6,7 @@
 //        개인 보기 단추(#filterbar)는 자리를 남기고 감춘다(visibility). 다른 사람 일정(#btnPeerPick)은 탭과 무관한 기능이라 과제 탭에서도 보인다.
 //        근태 탭(2026-11-26): 같은 이동 줄이 보이고 [월간 | 주간] 자리에 [일간 | 주간 | 월간](#atKindTop), 날짜 이동이 없는 화면은 이동 단추와 제목을 자리를 남기고 감춘다.
 //        F13(2026-11-26): 그 숨은 자리 위에 그 화면의 단추(#navPer: 월간 실적 #asActBtn). 흐름 밖(absolute)이라 보기 단추 자리와 줄 높이가 그대로다.
-//        F14(2026-11-26): 주간 목록은 그 자리에 개인 보기와 같은 ⚲ 보기 단추(#awFb, fbBtnEnsure)와 팝업(목록에 보일 것, fbPopAt). #asPop 의 awp 칸은 없다.
+//        F14(2026-11-26)의 주간 목록 ⚲ 보기 단추(#awFb)는 F23(2026-11-27, 월별 주간보고)에서 걷었다. 주간은 일간처럼 ‹ 오늘 › 2026년 11월 이 보이고 같은 달(ATT.anchor)을 옮긴다.
 //        F15(2026-11-26): 근태 탭에서도 검색(#btnSearch, ⋯ 의 검색)이 보이고 검색 창은 근태 모드(atsOpen, 호스트 기존 읽기 둘을 나눠 읽기)다.
 //     ② 과제 화면 안에는 이동 줄(.pc-bar2, data-act prev, next, today, view)이 없다. 머리 줄 하나에 메모 첫 줄, 확인 시각, 새로고침, 최근 변경, 일정 등록 순서.
 //     ③ 디스패치는 한 곳이다: 단추와 단축키는 navPrev, navNext, navToday, navSetView, navKey 를 거치고, 그 함수들이 탭을 보고 가른다.
@@ -18,7 +18,7 @@
 //     ① 과제 탭: 같은 상단바 DOM, 단추와 키가 과제 달력으로, 제목과 눌림은 지금 탭 상태, 탭을 오가도 섞이지 않는다, 연월 바로 이동.
 //     ② 검색 과제 모드: 제목, 탭 줄 숨김, 고르기 칸(기본값과 목록), 요청(projectUids, q), 결과 그리기(묶음, 강조, 반복 회차, 상한),
 //        옛 회신 버림, 실패 안내, 결과 누름 이동과 상세 창, 브라우저, 목록 못 읽음, 과제 0개 안내, 개인 모드로 되돌림.
-//     ③ 주간 목록 보기(F14): 들어올 때마다 전체, 팝업 구성(F16: 처음대로 없음, 머리는 제목과 ×), 고르기와 직접 날짜로 거르고 단추 글자, 전체로 돌림, Esc, 바깥, 화면 바꾸면 닫힘.
+//     ③ 월별 주간보고(F23): 주간에서 이동 단추와 제목이 보이고(at-nodate 아님) ◀ ▶ 오늘과 단축키가 그 달을 읽는다. 기간 자리에는 월간 실적 단추만.
 //     ④ 근태 보고 검색(F15): 일간 메모, 줄, 옛 글과 주간 칸에서 찾기, 최근 것부터, 누르면 그 보고, 브라우저는 결과 없음.
 //   (M) 변이: 위 검사가 실제로 무는지 원본을 고쳐 본다.
 import { test, skip, assert, loadAppSource, extractFunction, readText, extractCsMember, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
@@ -69,24 +69,17 @@ const S = {
     assert.ok(pos.every((x, i) => x > 0 && (!i || x > pos[i - 1])), '기간 단추 자리가 상단바 이동 줄의 제목 뒤, 보기 단추 앞에 없다');
     const per = nav.slice(nav.indexOf('id="navPer"'), nav.indexOf('id="atKindTop"'));
     assert.ok(/<button type="button" class="as-dt hidden" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적<\/span>/.test(per), '#asActBtn 가 기간 자리의 공용 글자 단추(.as-dt, 띄움 칸 #asPop)가 아니다');
-    //  F14: 주간 목록은 개인 보기와 같은 ⚲ 보기 단추(묶음 #awFb 안에 fbBtnEnsure 가 만든다)와 팝업(공용 머리, 자리, 바깥 닫기, 가장자리 키)
-    assert.ok(per.includes('<span class="fb-grp hidden" id="awFb"></span>'), '주간 목록 보기 묶음(#awFb, .fb-grp)이 기간 자리에 없다');
+    //  F23(2026-11-27): 주간은 월별 화면이라 기간 자리에 단추가 없다. F14 의 ⚲ 보기 단추(#awFb)와 팝업, 기간 상태(AWF), 목록 찾기 칸(#awfQ)은 걷었다(예전 기대: #awFb 묶음, AWF 처음이 전체)
+    assert.ok(!/id="awFb"|awFbOpen|awFbSync|AWFB|const AWF\b|awfReset|id="awfQ"|#awfQ/.test(src), '걷은 주간 목록 보기 단추나 기간 상태, 찾기 칸이 남았다');
     assert.ok(!/awPerBtn|awPerTxt|data-pk="awp"|data-awp=|awpFrom|awpTo|as-awp|awPerSync|awPerPick/.test(src), 'F13 의 주간 기간 글자 단추나 #asPop 의 awp 칸이 남았다');
     assert.ok(!/id="(awfKind|awfFrom|awfTo|awFilter)"|<select id="awfKind"/.test(src), '주간 목록의 선택 상자나 날짜 칸이 남았다');
-    assert.ok(extractFunction(src, 'renderFilterbar').includes("fbBtnEnsure(bar, 'fbBtn')") && extractFunction(src, 'awFbSync').includes("fbBtnEnsure(g, 'awFbBtn')"), '개인 보기와 주간 목록 보기가 같은 단추 부품(fbBtnEnsure)을 쓰지 않는다');
-    const op = extractFunction(src, 'awFbOpen');
-    assert.ok(/pop\.className = 'fb-pop aw-fbpop'/.test(op) && op.includes("popHeadHtml('목록에 보일 것', '', 'vp-head')") && op.includes('fbPopAt(pop, btn, null)'), '주간 목록 보기 팝업이 개인 보기 팝업 부품(.fb-pop, 머리, fbPopAt)이 아니다');
-    //  F16: 주간 목록 보기 창에는 처음대로가 없다([전체]가 같은 일), 개인, 과제 탭 보기 창에는 그대로
-    assert.ok(!/처음대로|data-act="reset"/.test(op) && !/data-act="reset"|\.fb-lk/.test(extractFunction(src, 'awFbSync') + extractFunction(src, 'awFbBind')), '주간 목록 보기 창(#awFbPop)에 처음대로나 그 처리가 남았다(F16)');
+    assert.ok(!per.includes('fb-grp'), '기간 자리에 보기 단추 묶음이 남았다');
     assert.ok(extractFunction(src, 'filterPopOpen').includes('data-act="reset">처음대로</button>'), '개인, 과제 탭 보기 창(#fbPop)의 처음대로가 사라졌다(F16 은 주간 목록에서만 뺀다)');
     assert.ok(extractFunction(src, 'filterPopPlace').includes('fbPopAt(pop, btn, g)'), '개인 보기 팝업이 공용 자리 함수(fbPopAt)를 쓰지 않는다');
-    const fbb = extractFunction(src, 'awFbBind');
-    assert.ok(fbb.includes('fbPopOutsideBind(AWFB, awFbBtn, awFbClose)') && fbb.includes('fbPopEdgeKey(AWFB, ev, awFbClose)') && extractFunction(src, 'bindFilterbar').includes('fbPopOutsideBind(FB,'), '주간 목록 보기가 개인 보기와 같은 바깥 닫기와 가장자리 키를 쓰지 않는다');
-    assert.ok(/const AWF = \{ kind: 'all',/.test(src) && /function awfReset\(\)\{ AWF\.kind = 'all';/.test(src), '주간 목록 보기의 처음이 전체가 아니다');
-    assert.ok(!/localStorage[^\n]*AWF|AWF[^\n]*localStorage/.test(src), '주간 목록 보기를 기억한다');
+    assert.ok(/function atNavDate\(\)\{ return ATT\.screen === 'month' && ATT\.kind !== 'sum'; \}/.test(src), '주간(월별)에서 이동 단추와 제목을 감춘다(F23 은 일간처럼 보인다)');
     assert.ok(/document\.body\.classList\.toggle\('at-nodate', at && !atNavDate\(\)\);\n  navPerSync\(\);/.test(extractFunction(src, 'navSync')), 'navSync 가 기간 단추 자리를 맞추지 않는다');
     const nps = extractFunction(src, 'navPerSync');
-    assert.ok(/ATT\.screen === 'month'/.test(nps) && /ATT\.kind === 'sum'/.test(nps) && /ATT\.kind === 'week'/.test(nps) && /asPopSync\(\)/.test(nps) && /awFbClose\(false\)/.test(nps), '기간 단추가 지금 화면(월간, 주간 목록, 보고 화면에서는 숨김)을 따르지 않거나 숨은 단추의 칸을 닫지 않는다');
+    assert.ok(/ATT\.screen === 'month'/.test(nps) && /ATT\.kind === 'sum'/.test(nps) && !/ATT\.kind === 'week'/.test(nps) && /asPopSync\(\)/.test(nps), '기간 단추가 지금 화면(월간, 보고 화면에서는 숨김)을 따르지 않거나 주간 단추가 남았다');
   },
   oneNav(src = app) {
     const head = src.slice(src.indexOf('<header class="topbar">'), src.indexOf('</header>'));
@@ -212,7 +205,7 @@ const S = {
     assert.ok(/font-size:var\(--fs-head\)/.test(decl('.scr-title')) && /font-weight:700/.test(decl('.scr-title')), '.scr-title 이 18px 굵게가 아니다');
     assert.ok(/(^|;)height:37px(;|$)/.test(decl('.scr-head > input[type=search]')), '머리 줄 찾기 칸이 37px 가 아니다');
     //  줄과 그 항목에 높이, 여백, 글자 크기를 다시 정하는 규칙이 없다(아이콘 .ic 크기는 예외)
-    const ROW = /\.pc-bar1|#asTop|\.as-top|#awfQ|\.at-bar|#awCnt|#asLoad|#rptSrcSeg|#pcNew|#pcRefresh|#pcChanges|#awList\s+(?:\.scr-head|\.btn|\[data-awact)|\.scr-head\s*>?\s*\.btn/;
+    const ROW = /\.pc-bar1|#asTop|\.as-top|\.aw-mnav|\.aw-mtitle|\.at-bar|#awCnt|#asLoad|#rptSrcSeg|#pcNew|#pcRefresh|#pcChanges|#awList\s+(?:\.scr-head|\.btn|\[data-awact)|\.scr-head\s*>?\s*\.btn/;
     const SIZE = /(?:^|;)\s*(?:height|min-height|padding(?:-top|-bottom)?|font-size|line-height)\s*:/;
     const bad = rules.filter(([s, d]) => s.split(',').some((p) => ROW.test(p) && !/\.ic\s*$/.test(p.trim())) && SIZE.test(d)).map(([s]) => s);
     assert.deepStrictEqual(bad, [], '머리 줄 하나가 높이나 단추 크기를 따로 정한다: ' + bad.join(' | '));
@@ -233,7 +226,7 @@ test('이동S②: 상단바 이동 줄은 하나(복제 없음), 과제 화면 �
 test('이동S④(F13): 근태 주간, 월간의 기간 단추는 숨은 이동 단추 자리 위(흐름 밖)에 겹쳐 서고, 주간 목록에는 선택 상자와 날짜 칸이 없다', () => S.perSlot());
 test('머리S(F22): 과제 탭, 근태 주간 목록, 근태 월간 첫 줄이 화면 머리 줄(.scr-head) 하나를 같이 쓰고, 줄마다 높이와 단추 크기를 다시 정하지 않는다', () => S.scrHead());
 test('변이S(F22): 찾기 칸 높이를 따로 정하거나 작성을 작은 단추로 되돌리거나 월간 첫 줄을 옛 줄로 되돌리면 머리 줄 검사가 잡는다', () => {
-  throwsBy(() => S.scrHead(mutate(app, '#awfQ{flex:1 1 180px;min-width:120px;max-width:320px}', '#awfQ{flex:1 1 180px;min-width:120px;max-width:320px;height:32px}')), /따로 정한다/);
+  throwsBy(() => S.scrHead(mutate(app, '.aw-mtitle{margin:0 6px 0 4px;flex:none}', '.aw-mtitle{margin:0 6px 0 4px;flex:none;font-size:15px}')), /따로 정한다/);   // F23: 근태 창 목록 머리의 달 제목(예전: 찾기 칸 #awfQ 높이)
   throwsBy(() => S.scrHead(mutate(app, `'<button type="button" class="btn primary" data-awact="new"`, `'<button type="button" class="btn sm primary" data-awact="new"`)), /기본 크기 주요 단추/);
   throwsBy(() => S.scrHead(mutate(app, '<div class="scr-head as-top" id="asTop">', '<div class="as-top" id="asTop">')), /#asTop/);
 });
@@ -248,7 +241,7 @@ test('변이S: 숨김 규칙을 되살리거나 이동 단추를 화면 안에 �
   throwsBy(() => S.css(mutate(app, 'body.pc-on #filterbar.fb-grp{visibility:hidden}', 'body.pc-on #filterbar.fb-grp{display:none}')), /자리를 남기고|display:none/);
   throwsBy(() => S.oneNav(mutate(app, "    + '<label class=\"check\"><input type=\"checkbox\" data-act=\"memoLine\"", "    + '<button type=\"button\" class=\"btn\" data-act=\"prev\">이전</button>' + '<label class=\"check\"><input type=\"checkbox\" data-act=\"memoLine\"")), /이동 줄/);
   throwsBy(() => S.perSlot(mutate(app, '.nav-per{position:absolute;left:0;top:0;height:100%;', '.nav-per{position:static;left:0;top:0;height:100%;')), /흐름 밖/);
-  throwsBy(() => S.perSlot(mutate(app, "const AWF = { kind: 'all',", "const AWF = { kind: 'm3',")), /처음이 전체/);
+  throwsBy(() => S.perSlot(mutate(app, "function atNavDate(){ return ATT.screen === 'month' && ATT.kind !== 'sum'; }", "function atNavDate(){ return ATT.screen === 'month' && ATT.kind !== 'sum' && ATT.kind !== 'week'; }")), /주간\(월별\)/);
   throwsBy(() => S.attSearch(mutate(app, "  if(atOn()){ atsOpen(); return; }   // 근태 탭: 일간, 주간 보고 검색(F15)\n", '')), /근태 모드/);
   throwsBy(() => S.css(mutate(app, 'body.at-on #btnPeerPick,\nbody.at-on .mm-fold-rp', 'body.at-on #btnSearch,body.at-on #btnPeerPick,\nbody.at-on .mm-fold-rp')), /근태 탭/);
   throwsBy(() => S.perSlot(mutate(app, '  navPerSync();   // 그 자리 위의 기간 단추', '  //')), /navSync/);
@@ -419,14 +412,17 @@ if (!JSDOM) {
     jump.value = '2031-03'; jump.dispatchEvent(new W.w.Event('change', { bubbles: true })); await settle();
     assert.strictEqual(W.ev('ATT.anchor'), '2031-03-01', '연월 바로 이동이 근태 달력으로 가지 않았다');
     assert.strictEqual(W.el('btnTitle').textContent, '2031년 3월');
-    //  [주간]: 주간 목록. 이동 단추와 제목은 자리를 남기고 감추고(보기 단추가 움직이지 않게), 단추를 눌러도 근태 달이 바뀌지 않는다. 합계는 숨김
+    //  [주간]: 월별 주간보고(F23). 이동 단추와 제목이 일간처럼 보이고 같은 달(ATT.anchor)을 옮긴다(예전 기대: 감추고 옮기지 않음). 합계는 숨김
     await W.click('#atKindTop [data-atkind="week"]');
     assert.deepStrictEqual(kinds(W), ['일간', '주간*', '월간']);
-    assert.ok(W.doc.body.classList.contains('at-nodate'), '주간 목록인데 이동 단추와 제목을 감추지 않았다');
+    assert.ok(!W.doc.body.classList.contains('at-nodate'), '월별 주간보고인데 이동 단추와 제목을 감춘다');
+    assert.strictEqual(W.el('btnTitle').textContent, '2031년 3월', '주간의 제목이 일간과 같은 달이 아니다');
     assert.ok(!W.el('awList').classList.contains('hidden') && W.el('atMonth').classList.contains('hidden'), '[주간]이 주간 목록을 보이지 않는다');
     assert.ok(W.el('atMonSum').classList.contains('hidden'), '주간 목록에 이 달 합계가 보인다');
     W.ev('navNext()'); await settle();
-    assert.strictEqual(W.ev('ATT.anchor'), '2031-03-01', '주간 목록에서 이동 디스패치가 근태 달을 옮겼다');
+    assert.deepStrictEqual([W.ev('ATT.anchor'), W.el('btnTitle').textContent], ['2031-04-01', '2031년 4월'], '주간에서 이동 디스패치가 근태 달을 옮기지 않았다');
+    await W.key('ArrowLeft');
+    assert.strictEqual(W.ev('ATT.anchor'), '2031-03-01', '주간에서 ← 가 지난달로 옮기지 않았다');
     //  [월간]
     await W.click('#atKindTop [data-atkind="sum"]');
     assert.deepStrictEqual(kinds(W), ['일간', '주간', '월간*']);
@@ -441,103 +437,57 @@ if (!JSDOM) {
     assert.ok(!W.doc.body.classList.contains('at-nodate'), '개인 탭에 근태 감춤이 남았다');
     assert.strictEqual(W.el('btnTitle').textContent, W.ev('calTitleLabel()'), '개인 탭 제목이 근태 것이다');
     assert.strictEqual(W.ev('JSON.stringify(view)'), view0, '근태 탭의 일이 개인 달력을 옮겼다');
-    //  주간 목록을 기억한 채 근태 탭에 들어오면 처음부터 이동 단추가 감춰진다
+    //  주간을 기억한 채 근태 탭에 들어오면 처음부터 이동 단추와 제목이 보이는 주간 상태
     W.ev("ATT.kind = 'week'"); await W.click('#pcTabAttend');
-    assert.ok(W.doc.body.classList.contains('at-nodate') && kinds(W).join() === '일간,주간*,월간', '주간으로 들어왔는데 상단바가 주간 상태가 아니다');
+    assert.ok(!W.doc.body.classList.contains('at-nodate') && kinds(W).join() === '일간,주간*,월간', '주간으로 들어왔는데 상단바가 주간 상태가 아니다');
   }));
 
   //  F13(2026-11-26): 근태 월간은 숨은 이동 단추 자리에 실적 단추(공용 띄움 칸 #asPop).
-  //  F14(2026-11-26): 주간 목록은 그 자리에 개인 보기와 같은 ⚲ 보기 단추와 팝업(목록에 보일 것). 들어올 때마다 전체, 기억하지 않는다
-  const md = (v) => (+v.slice(5, 7)) + '/' + (+v.slice(8, 10));
+  //  F23(2026-11-27): 주간은 월별 화면이라 그 자리가 비고(예전 F14: ⚲ 보기 단추와 목록에 보일 것 팝업) 이동 단추와 제목이 보이며 ◀ ▶ 가 그 달을 읽는다
   const shownCls = (W, id) => !W.el(id).classList.contains('hidden');
   const popK = (W) => (W.el('asPop').classList.contains('hidden') ? [] : W.qa('#asPop [data-pk]').filter((e) => !e.classList.contains('hidden')).map((e) => e.dataset.pk));
   const lastList = (W) => { const c = W.cmds('reportWeeklyList'); const x = c[c.length - 1]; return x ? [x.from, x.to] : null; };
-  const change = async (W, id, v) => { const e = W.el(id); e.value = v; e.dispatchEvent(new W.w.Event('change', { bubbles: true })); await settle(); };
-  const fbPv = (W) => W.q('#awFb .fb-btn .pv').textContent;
-  const fbOn = (W) => W.qa('#awFbPop [data-awk]').filter((b) => b.classList.contains('active') && b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.awk);
-  const keyOn = async (W, el, k) => { el.dispatchEvent(new W.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); await settle(); };
-  //  주간 목록 보기 흐름(변이 시험이 고친 원본으로도 돌린다)
-  async function weekFilterFlow(W) {
+  //  주간과 월간의 이동 줄 흐름(변이 시험이 고친 원본으로도 돌린다)
+  async function weekMonthFlow(W) {
     W.ev("try{ localStorage.removeItem('tc_attKind'); }catch(_){}");
     await W.click('#pcTabAttend');
     const per = W.el('navPer');
     assert.ok(per.parentNode === W.q('header.topbar .nav') && W.w.getComputedStyle(per).position === 'absolute', '기간 자리가 상단바 이동 줄 안의 흐름 밖 칸이 아니다');
-    assert.ok(!shownCls(W, 'asActBtn') && !shownCls(W, 'awFb'), '일간인데 기간 자리 단추가 보인다');
+    assert.ok(!shownCls(W, 'asActBtn') && !W.el('awFb'), '일간인데 기간 자리 단추가 보이거나 걷은 주간 보기 단추가 남았다');
     //  보기 단추 앞 형제(이동 단추와 제목)는 어느 화면에서나 display 그대로(자리 유지), 기간 자리 단추는 흐름 밖이라 자리를 차지하지 않는다
     const flow = () => [...W.q('header.topbar .nav').children].filter((e) => W.w.getComputedStyle(e).position !== 'absolute' && W.w.getComputedStyle(e).display !== 'none').map((e) => e.id);
     const flowDay = flow();
-    //  주간 목록: ⚲ 보기 전체(강조 없음), 전체 기간으로 읽는다
+    //  주간: 이동 단추와 제목이 보이고(at-nodate 아님) 그 달 범위를 읽는다. 목록 머리 줄은 제목, 건수, 작성뿐(찾기 칸, 선택 상자, 날짜 칸 없음)
     await W.click('#atKindTop [data-atkind="week"]');
     assert.deepStrictEqual(flow(), flowDay, '주간으로 바꾸니 이동 줄의 흐름 안 칸이 바뀌었다(보기 단추가 움직인다)');
-    assert.ok(shownCls(W, 'awFb') && !shownCls(W, 'asActBtn') && per.contains(W.el('awFbBtn')), '주간 목록인데 보기 단추가 상단바 기간 자리에 없다');
-    const btn = W.el('awFbBtn');
-    assert.ok(btn.classList.contains('fb-btn') && btn.getAttribute('aria-haspopup') === 'dialog' && btn.querySelector('svg.fb-caret'), '주간 목록 보기 단추가 개인 보기와 같은 단추(.fb-btn)가 아니다');
-    assert.deepStrictEqual([btn.querySelector('.pl').textContent, fbPv(W), btn.classList.contains('filtered'), W.ev('AWF.kind')], ['⚲ 보기', '전체', false, 'all'], '처음 보기가 전체가 아니다');
-    assert.ok(!W.q('#awList select, #awList input[type="date"]') && W.q('#awList .scr-head #awfQ') && W.q('#awList .scr-head [data-awact="new"]'), '목록 줄이 찾기와 작성만이 아니다(선택 상자나 날짜 칸이 남았다)');
-    assert.strictEqual(W.q('#asPop [data-pk="awp"]'), null, '#asPop 에 주간 기간 칸이 남았다');
-    const t0 = today();
-    assert.strictEqual(lastList(W)[1], W.ev('addDays(calReportPeriod(todayYmd()).mon, 7)'), '전체로 읽지 않았다');
-    //  열기: 단추 아래 팝업(목록에 보일 것, ×, 처음대로 없음 F16), 기간 칸 [전체 | 최근 3개월 | 올해] 에 전체가 눌림, 직접 날짜 칸 둘은 빈칸
-    await W.click('#awFbBtn');
-    const pop = W.el('awFbPop');
-    assert.ok(pop && W.el('awFb').contains(pop) && pop.classList.contains('fb-pop') && btn.getAttribute('aria-expanded') === 'true', '보기 팝업이 열리지 않았다');
-    assert.deepStrictEqual([pop.querySelector('.pop-head b').textContent, [...pop.querySelector('.pop-head-r').children].map((e) => e.hasAttribute('data-popx')), pop.querySelector('[data-act="reset"]'), /처음대로/.test(pop.textContent), pop.querySelector('.vp-h').textContent],
-      ['목록에 보일 것', [true], null, false, '기간'], '팝업 머리(목록에 보일 것, × 만, 처음대로 없음 F16)와 기간 칸이 아니다');
-    assert.deepStrictEqual(W.qa('#awFbPop [data-awk]').map((b) => b.textContent), ['전체', '최근 3개월', '올해'], '기간 고르기가 [전체 | 최근 3개월 | 올해] 가 아니다');
-    assert.deepStrictEqual([fbOn(W), W.el('awFbFrom').value, W.el('awFbTo').value, W.doc.activeElement === W.q('#awFbPop [data-awk="all"]')], [['all'], '', '', true], '열 때 고른 칸, 빈 날짜 칸, 포커스가 다르다');
-    assert.strictEqual(pop.style.position || W.w.getComputedStyle(pop).position, 'fixed', '보기 팝업이 화면 기준 자리가 아니다');
-    //  최근 3개월: 바로 거르고 팝업은 열린 채, 단추 글자와 강조, 날짜 칸은 그 기간, 다시 읽음
-    const n0 = W.cmds('reportWeeklyList').length;
-    await W.click('#awFbPop [data-awk="m3"]');
-    const m3 = W.ev('awfM3(todayYmd())');
-    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W), btn.classList.contains('filtered'), fbOn(W), !!W.el('awFbPop'), W.el('awFbFrom').value, W.el('awFbTo').value],
-      ['m3', '최근 3개월', true, ['m3'], true, m3, t0], '최근 3개월을 고른 뒤 상태가 다르다');
-    assert.ok(W.cmds('reportWeeklyList').length > n0 && lastList(W)[1] === t0, '최근 3개월로 다시 읽지 않았다');
-    await W.click('#awFbPop [data-awk="year"]');
-    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W), lastList(W)[1]], ['year', '올해', t0.slice(0, 4) + '-12-31'], '올해를 골랐는데 글자나 읽기가 다르다');
-    //  직접: 날짜 칸을 바꾸면 바로 직접(고른 칸 없음), 단추는 M/D~M/D
-    await change(W, 'awFbFrom', '2026-03-02'); await change(W, 'awFbTo', '2026-04-30');
-    assert.deepStrictEqual([W.ev('AWF.kind'), fbOn(W), fbPv(W), !!W.el('awFbPop')], ['custom', [], '3/2~4/30', true], '직접 날짜가 바로 직접으로 걸러지지 않았다');
-    assert.deepStrictEqual(lastList(W), ['2026-02-23', '2026-04-30'], '직접 고른 기간으로 다시 읽지 않았다');
-    //  [전체]: 전체, 강조 없음(처음대로가 하던 일, F16)
-    await W.click('#awFbPop [data-awk="all"]');
-    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W), btn.classList.contains('filtered'), fbOn(W), W.el('awFbFrom').value, W.el('awFbTo').value], ['all', '전체', false, ['all'], '', ''], '[전체]가 전체로 돌리지 않았다');
-    //  Esc: 팝업만 닫고 단추로(근태 목록은 그대로)
-    await keyOn(W, W.el('awFbTo'), 'Escape');
-    assert.deepStrictEqual([!!W.el('awFbPop'), W.doc.activeElement === btn, W.ev('ATT.kind'), btn.getAttribute('aria-expanded')], [false, true, 'week', 'false'], 'Esc 가 팝업을 닫고 단추로 돌아가지 않았다');
-    //  단추에서 아래 화살표로 연다, 바깥을 누르면 닫힌다
-    await keyOn(W, btn, 'ArrowDown');
-    assert.ok(W.el('awFbPop'), '아래 화살표로 열리지 않았다');
-    W.el('awList').dispatchEvent(new W.w.Event('pointerdown', { bubbles: true })); await settle();
-    assert.strictEqual(W.el('awFbPop'), null, '바깥을 눌러도 닫히지 않았다');
-    //  최근 3개월을 고른 채 월간으로: 팝업은 닫히고 실적 단추가 그 자리에
-    await W.click('#awFbBtn'); await W.click('#awFbPop [data-awk="m3"]');
+    assert.ok(!W.doc.body.classList.contains('at-nodate') && !shownCls(W, 'asActBtn'), '주간인데 이동 단추가 숨거나 기간 자리 단추가 보인다');
+    assert.ok(!W.q('#awList select, #awList input') && W.q('#awList .scr-head [data-awact="new"]') && !W.q('#awList .aw-mnav'), '목록 머리 줄에 찾기 칸, 선택 상자, 날짜 칸이나 근태 창용 이동 단추가 있다');
+    const M = (d) => W.ev(`(function(){ var R = pcMonthRange('${d}'), g = calMonthGrid(R.y, R.m); return JSON.stringify([addDays(addDays(g.from, 1), -7), g.to]); })()`);
+    const a0 = W.ev('ATT.anchor');
+    assert.deepStrictEqual(lastList(W), JSON.parse(M(a0)), '주간이 그 달 범위로 읽지 않았다');
+    await W.click('#btnNext');
+    const a1 = W.ev('ATT.anchor');
+    assert.deepStrictEqual([lastList(W), W.el('btnTitle').textContent], [JSON.parse(M(a1)), monthTitle(W, a1)], '▶ 뒤 주간이 다음 달을 읽지 않았다');
+    await W.click('#btnToday');
+    assert.strictEqual(W.ev('ATT.anchor'), today());
+    //  월간: 실적 단추가 그 자리에
     await W.click('#atKindTop [data-atkind="sum"]');
-    assert.strictEqual(W.el('awFbPop'), null, '화면을 바꿨는데 보기 팝업이 남았다');
     assert.deepStrictEqual(flow(), flowDay, '월간으로 바꾸니 이동 줄의 흐름 안 칸이 바뀌었다');
-    assert.ok(shownCls(W, 'asActBtn') && !shownCls(W, 'awFb') && per.contains(W.el('asActBtn')) && !W.el('atSum').contains(W.el('asActBtn')), '월간인데 실적 단추가 상단바 기간 자리에 없다');
+    assert.ok(shownCls(W, 'asActBtn') && per.contains(W.el('asActBtn')) && !W.el('atSum').contains(W.el('asActBtn')) && W.doc.body.classList.contains('at-nodate'), '월간인데 실적 단추가 상단바 기간 자리에 없다');
     await W.click('#asActBtn');
     assert.ok(popK(W).join() === 'act' && W.q('#asPop [data-pk="act"]').contains(W.el('rptFrom')) && W.el('asActBtn').getAttribute('aria-expanded') === 'true', '실적 단추가 실적 칸을 열지 않는다');
     await W.click('#asActBtn');
     assert.deepStrictEqual(popK(W), [], '실적 단추를 다시 눌러도 닫히지 않았다');
-    //  주간 목록에 다시 들어오면 전체부터(기억하지 않는다)
-    await W.click('#atKindTop [data-atkind="week"]');
-    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W)], ['all', '전체'], '주간 목록에 다시 들어왔는데 보기가 전체가 아니다');
-    //  탭을 옮겼다 와도 전체부터
-    await W.click('#awFbBtn'); await W.click('#awFbPop [data-awk="year"]');
     await W.click('#pcTabPersonal');
     assert.strictEqual(W.w.getComputedStyle(per).display, 'none', '개인 탭에서 기간 자리가 보인다');
-    assert.strictEqual(W.el('awFbPop'), null, '탭을 바꿨는데 보기 팝업이 남았다');
     await W.click('#pcTabAttend');
-    assert.deepStrictEqual([W.ev('ATT.kind'), W.ev('AWF.kind'), fbPv(W)], ['week', 'all', '전체'], '근태 탭에 다시 들어왔는데 주간 목록 보기가 전체가 아니다');
-    //  일간으로 돌아오면 둘 다 숨는다
     await W.click('#atKindTop [data-atkind="day"]');
-    assert.ok(!shownCls(W, 'asActBtn') && !shownCls(W, 'awFb'), '일간인데 기간 자리 단추가 남았다');
+    assert.ok(!shownCls(W, 'asActBtn'), '일간인데 기간 자리 단추가 남았다');
   }
-  test('이동R⑤(F13, F14): 주간 목록 보기(⚲ 보기 단추, 목록에 보일 것 팝업, 들어올 때마다 전체, 고르기와 직접 날짜로 거름, 전체로 돌림(F16 처음대로 없음), Esc, 바깥), 월간 실적 단추는 상단바에서 연다, 보기 단추 자리는 그대로', () => withBoot({}, weekFilterFlow));
-  test('변이R⑤(F14): 주간 목록에 다시 들어올 때 전체로 돌리지 않으면 보기 흐름 시험이 잡는다', async () => {
-    const bad = mutate(app, "  if(k === 'week' && ATT.kind !== 'week') awfReset();   // 주간 목록에 새로 들어온다: 보기는 전체부터(F14)\n", '');
-    await assert.rejects(withBoot({ src: bad }, weekFilterFlow), /다시 들어왔는데 보기가 전체가 아니다/);
+  test('이동R⑤(F13, F23): 주간은 월별이라 이동 단추와 제목이 보이고 ◀ ▶ 오늘이 그 달을 읽는다, 월간 실적 단추는 상단바에서 연다, 보기 단추 자리는 그대로', () => withBoot({}, weekMonthFlow));
+  test('변이R⑤(F23): 주간에서 달을 옮겨도 다시 읽지 않으면 흐름 시험이 잡는다', async () => {
+    const bad = mutate(app, "  if(ATT.kind === 'week'){ awListLoad(); return; }   // [주간]이면 달력 대신 주간 목록\n", "  if(ATT.kind === 'week'){ awListRender(); return; }\n");
+    await assert.rejects(withBoot({ src: bad }, weekMonthFlow), /그 달 범위로 읽지 않았다|다음 달을 읽지 않았다/);
   });
 
   test('이동R②: 단추는 지금 탭의 달력으로, 제목과 눌림은 지금 탭 상태, 탭을 오가도 섞이지 않는다', () => withBoot({}, async (W) => {

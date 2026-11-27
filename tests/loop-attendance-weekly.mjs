@@ -7,7 +7,7 @@
  *
  *  케이스:
  *    O0   전제: 로그인, conn ok, bootOk, 새 빌드(awOpen, ATTENDWIN_CMD 의 reportWeeklyList), 지난 실행 잔재(tc_attWDraft:*:2099-*, 떠 있는 근태 창) 정리
- *    W1   [일간][주간]: 근태 탭 머리의 [주간]을 누르면 목록(#awList)이 보이고 reportWeeklyList(52주, 읽기만)를 성공으로 읽는다. tc_attKind 기억
+ *    W1   [일간][주간]: 근태 탭 머리의 [주간]을 누르면 월별 주간보고(#awList, F23)가 보이고 그 달 범위 reportWeeklyList(읽기만)를 성공으로 읽는다. tc_attKind 기억
  *    W2   열기: 메인 창 awOpen(2099-12-07) 이 그 주의 기록을 읽고(reportWeeklyList 하루) attendOpen(kind week). 근태 창이 주간 편집만 보이고
  *         처음 여는 주라 두 가져오기를 한 번 해 둔다(2099 라 기록 없음 안내), 고친 것 없음
  *    W3   편집(결정 14): 진행사항, 차주계획은 자유 글, 과제투입시간은 따로 움직이는 목록([+ 과제 추가], 숫자 칸, 합계), 회의내용, 미리보기(인트라넷 폼 모양) = 조립 글
@@ -311,9 +311,11 @@ async function main() {
   ok('W1 주간 목록이 보이고 달력은 숨김', (await shown(M, 'awList')) && !(await shown(M, 'atMonth')));
   ok('W1 [주간]을 기억한다(tc_attKind)', (await M.ev(`localStorage.getItem('tc_attKind')`)) === 'week');
   const L1 = (await sinceM(m1)).filter((x) => x.req === 'reportWeeklyList');
-  ok('W1 reportWeeklyList(52주)를 성공으로 읽었다', got1 && L1.some((x) => x.ok === true) && (await M.ev('AWL.err')) === '', JSON.stringify(L1));
-  ok('W1 목록 줄 = 기록과 임시 저장의 주(번호, 제목, 기간, 상태, 날짜 다섯 칸)', await M.ev(`(function(){ const r = document.querySelectorAll('#awList .aw-row'); return r.length === awListItems().length && [].every.call(r, function(x){ return x.querySelectorAll('[role=cell]').length === 5; }); })()`));
-  ok('W1 목록 아래 안내 줄이 없고 그 말은 [작성] 의 title, [작성]은 작은 단추', await M.ev(`(function(){ const b = document.querySelector('#awList [data-awact="new"]'); return !document.querySelector('#awList .aw-lnote') && !!b && b.classList.contains('sm') && b.title.indexOf('이 앱으로 쓴 주만') === 0; })()`));
+  ok('W1 reportWeeklyList(그 달, 걸친 주 포함)를 성공으로 읽었다', got1 && L1.some((x) => x.ok === true) && (await M.ev('AWL.err')) === '', JSON.stringify(L1));
+  //  F23(2026-11-27): 목록 표 대신 그 달 달력 줄마다 카드(제목, 기간, 상태). 예전 기대: 표 줄 다섯 칸(번호, 제목, 기간, 상태, 날짜)
+  ok('W1 카드 = 그 달 달력 줄마다 하나(제목, 기간, 상태)', await M.ev(`(function(){ const c = document.querySelectorAll('#awCards .aw-card'), W = awListMonth().weeks; return c.length === W.length && [].every.call(c, function(x, i){ return x.dataset.awmon === W[i].mon && !!x.querySelector('.aw-ct') && !!x.querySelector('.aw-cp') && !!x.querySelector('.aw-badge'); }); })()`));
+  ok('W1 맨 위 이동 줄이 보이고(at-nodate 아님) 제목이 그 달, 보기 단추와 찾기 칸은 없다', await M.ev(`!document.body.classList.contains('at-nodate') && document.getElementById('btnTitle').textContent === atRangeLabel() && !document.getElementById('awFb') && !document.getElementById('awfQ')`));
+  ok('W1 목록 아래 안내 줄이 없고 그 말은 [작성] 의 title, [작성]은 기본 크기 주요 단추(F22)', await M.ev(`(function(){ const b = document.querySelector('#awList [data-awact="new"]'); return !document.querySelector('#awList .aw-lnote') && !!b && !b.classList.contains('sm') && b.classList.contains('primary') && b.title.indexOf('이 앱으로 쓴 주만') >= 0; })()`));
 
   /* ── W2 열기 ── */
   head('W2 열기: awOpen(2099-12-07) 이 근태 창을 주간 모드로 연다. 처음 여는 주라 두 가져오기를 해 둔다');
@@ -366,12 +368,13 @@ async function main() {
   const got4 = await A.waitFor(`localStorage.getItem(${JSON.stringify(KEY)}) !== null`, 2500, 100);
   const s4 = await storedIn(M, KEY);
   ok('W4 키가 생겼고 값 = {v:3, form free, prog, plan, hrs, hours, meet}', got4 && !!s4 && s4.v === 3 && s4.form === 'free' && s4.prog === LIST.prog && s4.plan === LIST.plan && same(s4.hrs, [P[0], P[1]]) && s4.meet === MEET, JSON.stringify(s4));
-  //  목록에는 기간 고르기가 있다(기본 전체, F14). 2099 주는 전체 읽기(다음 주까지) 밖이라 [직접 지정]으로 2099년 12월을 고른 뒤 보고 원래 기간으로 되돌린다
-  const awf4 = await M.J('Object.assign({}, AWF)');
-  await M.ev(`(function(){ AWF.kind = 'custom'; AWF.from = '2099-12-01'; AWF.to = '2099-12-31'; AWF.q = ''; AWF.page = 1; awListRender(); return 1; })()`);
-  const b4 = await M.J(`(function(){ const r = document.querySelector('#awList .aw-row[data-awmon="${W}"] .aw-badge'); return r ? { t: r.textContent, draft: r.classList.contains('draft') } : null; })()`);
-  await M.ev(`(function(){ Object.assign(AWF, ${JSON.stringify(awf4)}); awListRender(); return 1; })()`);
-  ok('W4 메인 창 목록(기간 2099년 12월)에 그 주가 작성 중', !!b4 && b4.t === '작성 중' && b4.draft, JSON.stringify(b4));
+  //  목록은 월별(F23, 달은 일간과 같은 ATT.anchor). 2099 주를 보려고 2099년 12월로 옮겨 읽고(읽기만) 본 뒤 원래 달로 되돌린다
+  const anc4 = await M.ev(`ATT.anchor || ''`);
+  await M.ev(`(function(){ ATT.anchor = '2099-12-01'; awListLoad(); return 1; })()`);
+  await M.waitFor(`!AWL.loading && AWL.ym === '2099-12'`, 15000);
+  const b4 = await M.J(`(function(){ const r = document.querySelector('#awCards .aw-card[data-awmon="${W}"] .aw-badge'); return r ? { t: r.textContent, draft: r.classList.contains('draft') } : null; })()`);
+  await M.ev(`(function(){ ATT.anchor = ${JSON.stringify(String(anc4 || ''))}; awListLoad(); return 1; })()`);
+  ok('W4 메인 창 목록(2099년 12월)에 그 주 카드가 작성 중', !!b4 && b4.t === '작성 중' && b4.draft, JSON.stringify(b4));
 
   /* ── W5 이동 ── */
   head('W5 이동: › 로 다음 주(그 주 기록 읽기), ‹ 로 돌아오면 글이 그대로, 주 고르기 달력');

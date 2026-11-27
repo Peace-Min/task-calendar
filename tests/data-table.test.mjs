@@ -382,39 +382,13 @@ if (!JSDOM) {
     });
   });
 
-  test('data-table 2차: 근태 주간보고 목록은 공용 표이고 정렬은 쪽으로 자르기 전에 전체에 한다(정렬을 바꾸면 첫 쪽)', async () => {
+  //  F23(2026-11-27): 근태 주간보고 목록은 월별 카드 화면(docs/TOPBAR-NAV-SEARCH.md 16절)이라 공용 표(#awTbl, awTable)와 쪽 이동을 걷었다.
+  //  예전 기대: 공용 표, 정렬은 쪽으로 자르기 전에 전체, 정렬을 바꾸면 첫 쪽
+  test('data-table 2차: 근태 주간보고 목록은 공용 표를 쓰지 않는다(F23 월별 카드)', async () => {
     await withApp(async (W) => {
-      const mon = W.ev('calReportPeriod(todayYmd()).mon');
-      //  최근 주가 T24, 가장 옛 주가 T00(기본 순서 = 최근이 위)
-      W.ev(`(function(){ var rows = []; for(var i = 0; i < 25; i++){ var m = addDays('${mon}', -7 * i), k = 24 - i;
-        rows.push(awRowNorm({ periodStart: m, periodEnd: calReportPeriod(m).sat, subject: 'T' + (k < 10 ? '0' : '') + k, content: '', endwork: '', plan: '', meeting: '', composedAt: m + 'T01:00:00.000Z', hours: [] })); }
-        AWL.rows = rows; AWF.kind = 'all'; AWF.page = 1; AWF.q = ''; awListRender(); })()`);
-      const tbl = W.d.getElementById('awTbl');
-      assert.ok(tbl && tbl.classList.contains('dt') && tbl.classList.contains('aw-tblwrap'), '주간보고 목록이 공용 표가 아니다');
-      const titles = () => [...W.d.querySelectorAll('#awList .aw-row')].map((r) => r.querySelector('.aw-ttl').textContent);
-      const T = (a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => { const k = a < b ? a + i : a - i; return 'T' + String(k).padStart(2, '0'); });
-      assert.deepStrictEqual(titles(), T(24, 5), '기본 첫 쪽이 최근 20주가 아니다');
-      assert.deepStrictEqual([...tbl.querySelectorAll('.dt-h .sort-h[data-sort]')].map((b) => b.dataset.sort), ['no', 'ttl', 'per', 'st', 'dt'], '머리 정렬 열이 번호, 제목, 기간, 상태, 날짜가 아니다');
-      const r0 = W.d.querySelector('#awList .aw-row');
-      assert.ok(r0.tabIndex === 0 && r0.dataset.awmon && r0.querySelectorAll('[role="cell"]').length === 5, '줄이 열기 줄(tabindex, data-awmon, 다섯 칸)이 아니다');
-      W.$ = (s) => W.d.querySelector(s);
-      W.$('#awPager [data-awpage="1"]').click();
-      assert.strictEqual(W.ev('AWF.page'), 2);
-      tbl.querySelector('.dt-h .sort-h[data-sort="ttl"]').click();
-      assert.strictEqual(W.ev('AWF.page'), 1, '정렬을 바꿨는데 첫 쪽으로 가지 않았다');
-      assert.deepStrictEqual(titles(), T(0, 19), '제목 오름 정렬이 전체가 아니라 한 쪽 안에서만 됐다');
-      assert.strictEqual(W.$('#awPager .aw-pg').textContent, '1 / 2', '쪽 표시가 첫 쪽이 아니다');
-      W.$('#awPager [data-awpage="1"]').click();
-      assert.deepStrictEqual(titles(), T(20, 24), '정렬한 둘째 쪽이 나머지 다섯이 아니다');
-      //  날짜는 최근부터
-      W.d.getElementById('awTbl').querySelector('.dt-h .sort-h[data-sort="dt"]').click();
-      assert.deepStrictEqual(titles(), T(24, 5), '날짜 정렬이 최근부터가 아니다');
-      //  번호(오래된 주부터 1): 첫 클릭은 오름(1부터, 기본 화면의 반대), 두 번째는 내림(= 기본 순서)
-      const noBtn = () => W.d.getElementById('awTbl').querySelector('.dt-h .sort-h[data-sort="no"]');
-      noBtn().click();
-      assert.deepStrictEqual(titles(), T(0, 19), '번호 첫 클릭이 1부터(오래된 주부터)가 아니다');
-      noBtn().click();
-      assert.deepStrictEqual(titles(), T(24, 5), '번호 두 번째 클릭이 큰 번호부터가 아니다');
+      W.ev("AWL.rows = []; awListRender();");
+      assert.ok(!W.d.getElementById('awTbl') && W.d.getElementById('awCards') && !W.d.querySelector('#awList .dt'), '주간보고 목록에 공용 표가 남았거나 카드 상자가 없다');
+      assert.ok(!/function awTable\(|__awTblEl/.test(app), '주간보고 목록 표 함수가 남았다');
     });
   });
 }
@@ -584,7 +558,8 @@ if (JSDOM) {
     E.root.querySelector('.dt-h [role="columnheader"]').click();
     assert.deepStrictEqual(ids(E), ['a', 'b', 'c', 'd', 'e', 'f'], '정렬을 끈 표의 머리 누름이 정렬했다');
     //  앱: 켠 표는 과제 추가, 관심 과제 추가, 관리 목록, 주간보고 목록. 내 과제와 공식 과제로 연결은 끔
-    for (const fn of ['caAddTable', 'caWatchTable', 'offTable', 'awTable']) assert.match(extractFunction(app, fn), /sortable: true/, fn + ' 에 정렬이 켜지지 않았다');
+    for (const fn of ['caAddTable', 'caWatchTable', 'offTable'])   // awTable 은 F23 에서 걷었다
+    assert.match(extractFunction(app, fn), /sortable: true/, fn + ' 에 정렬이 켜지지 않았다');
     for (const fn of ['catTable', 'rlTable']) assert.ok(!/sortable/.test(extractFunction(app, fn)), fn + ' 에 정렬이 켜졌다');
     for (const fn of ['catTable', 'rlTable']) assert.match(extractFunction(app, fn), /growMin: DT_GROW_MIN, growMax: Infinity/, fn + ' 가 지금 모양(상한 없는 흡수 열)이 아니다');
   });
