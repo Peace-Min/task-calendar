@@ -582,12 +582,12 @@ if (!JSDOM) {
       assert.deepStrictEqual(W.last('projectCalendarLoad').projectUids, [P2], '옛 solo 값이 보이는 과제를 바꿨다(체크만 본다)');
       assert.ok(!('solo' in W.ev('PCAL')), 'PCAL 에 solo 상태가 있다');
       await W.load([]);
-      const formProj = async () => { await W.click('#pcView [data-act="new"]'); const v = W.el('pcfProj').value, h = W.el('pcfProjHint').textContent; W.ev("closeModal('#pcFormModal')"); W.clock.advance(500); await settle(); return [v, h]; };
-      assert.deepStrictEqual(await formProj(), [P2, ''], '체크한 과제가 하나(쓸 수 있음)인데 폼에 그 과제가 골라져 있지 않다');
+      const formProj = async () => { await W.click('#pcView [data-act="new"]'); const sel = W.el('pcfProj'), v = sel.value, h = sel.options[sel.selectedIndex].textContent; W.ev("closeModal('#pcFormModal')"); W.clock.advance(500); await settle(); return [v, h]; };
+      assert.strictEqual((await formProj())[0], P2, '체크한 과제가 하나(쓸 수 있음)인데 폼에 그 과제가 골라져 있지 않다');
       await W.click(`#pcView input[data-uid="${P1}"]`); await W.load([]);
       const two = await formProj();
       assert.strictEqual(two[0], '', '체크한 과제가 둘인데 하나를 미리 골랐다');
-      assert.ok(/고르세요/.test(two[1]));
+      assert.strictEqual(two[1], '과제를 선택하세요');
       await W.click(`#pcView input[data-uid="${P1}"]`); await W.click(`#pcView input[data-uid="${P2}"]`); await W.click(`#pcView input[data-uid="${P3}"]`); await W.load([]);
       assert.deepStrictEqual(J(W.ev('PCAL.sel')), [P3]);
       assert.strictEqual((await formProj())[0], '', '읽기 전용 과제 하나만 체크했는데 그 과제를 골랐다');

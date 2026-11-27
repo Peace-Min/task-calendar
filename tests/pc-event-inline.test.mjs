@@ -206,9 +206,9 @@ const W0 = {
     assert.ok(!/placeholder/.test(det), '상세 창 칸에 안내 글이 있다');
     assert.ok(/<textarea id="pcfResult" rows="2" maxlength="2000"><\/textarea>/.test(app), '수정 창에 결과 칸(2,000자)이 없다');
     assert.ok(/<div class="pcd-ppl" id="pcfPpl"/.test(app), '수정 창에 참여자 칸이 없다');
-    //  참여자는 2026-11-27(F18)부터 제목 아래 과제, 참여자 상자로 올라갔다(W0.props). 결과는 그대로 메모 아래
+    //  참여자는 2026-11-27(F19)부터 제목 바로 아래(checkLayout). 결과는 그대로 메모 아래
     const iM = app.indexOf('id="pcfMemo"'), iR = app.indexOf('id="pcfResult"'), iP = app.indexOf('id="pcfPpl"');
-    assert.ok(iM > 0 && iR > iM && iP > 0 && iP < iM, '수정 창의 순서가 참여자(위 상자), 메모, 결과가 아니다');
+    assert.ok(iM > 0 && iR > iM && iP > 0 && iP < iM, '수정 창의 순서가 참여자(제목 아래), 메모, 결과가 아니다');
   },
   icon(app = src) {
     assert.ok(/\n  pencil:\s+svgIc\('<path d="M4 20h4L19 9l-4-4L4 16z"\/><path d="M13\.5 6\.5l4 4"\/>'\),/.test(app), 'ICON.pencil 이 앱 선 굵기 규칙(svgIc 기본)으로 없다');
@@ -246,54 +246,67 @@ test('결과W④: 등록, 수정 창 참여자 칸은 다른 입력 칸과 같�
   assert.ok(!/placeholder/.test(mk[0]), '참여자 상자에 안내 글이 있다');
   assert.ok(/ctx === 'form' \? 'pcfPplBox' : 'pcdPpl'/.test(extractFunction(src, 'pcPkAnchor')), '등록 창 고르기 창이 상자 전체 폭에 붙지 않는다');
 });
-//  2026-11-27 사용자(FEEDBACK-1126 F18, 시안 C): 참여자가 여전히 잘 안 보였다. 제목 바로 아래 옅은 상자 하나에 왼쪽 라벨 두 줄(과제, 참여자).
-//  마크업 순서가 곧 화면 순서이자 Tab 순서다(복제하지 않고 옮김). 변이 시험이 같은 검사기를 쓴다
-const PROPS_ORDER = ['pcfTitle', 'pcfProps', 'pcfProj', 'pcfPplLb', 'pcfPplBox', 'pcfPpl', 'pcfPplN', 'pcfPplBtn', 'pcfPplIds', 'pcfProjHint',
-  'pcfStart', 'pcfEnd', 'pcfAllDay', 'pcfST', 'pcfET', 'pcfRecur', 'pcfLoc', 'pcfMemo', 'pcfResult'];
-function checkProps(app = src) {
-  const form = /<div class="overlay hidden" id="pcFormModal">([\s\S]*?)\n<\/div>\n/.exec(app);
-  assert.ok(form, '#pcFormModal 마크업이 없다');
-  const f = form[1];
-  for (const id of PROPS_ORDER) assert.strictEqual(app.split(`id="${id}"`).length - 1, 1, `#${id} 가 한 번만 있지 않다(옮기지 않고 복제했다)`);
-  const at = PROPS_ORDER.map((id) => f.indexOf(`id="${id}"`));
-  for (let i = 1; i < at.length; i++) assert.ok(at[i - 1] >= 0 && at[i] > at[i - 1], `등록 창 순서가 어긋났다: #${PROPS_ORDER[i - 1]} 다음에 #${PROPS_ORDER[i]} 가 와야 한다`);
-  const box = /<div class="pcf-full pcf-props" id="pcfProps">\n([\s\S]*?)\n {8}<\/div>\n {8}<div class="qa-hint pcf-full" id="pcfProjHint"><\/div>\n {8}<label class="pcf-f">시작일/.exec(f);
-  assert.ok(box, '제목 다음 과제, 참여자 상자(#pcfProps) 바로 아래에 안내 글, 그 아래 시작일이 아니다');
-  const rows = box[1].split('\n').map((l) => l.trim());
-  assert.strictEqual(rows.length, 2, '상자 안이 두 줄(과제, 참여자)이 아니다');
-  assert.ok(/^<div class="pcf-prop"><label class="pcf-prop-lb" for="pcfProj">과제<\/label><select id="pcfProj" aria-describedby="pcfProjHint"><\/select><\/div>$/.test(rows[0]), '첫 줄이 왼쪽 라벨 과제와 과제 고르기가 아니다');
-  assert.ok(/^<div class="pcf-prop pcf-ppl-f"><span class="pcf-prop-lb" id="pcfPplLb">참여자<\/span><div class="pcf-ppl" id="pcfPplBox">/.test(rows[1]), '둘째 줄이 왼쪽 라벨 참여자와 참여자 상자가 아니다');
-  assert.ok(/aria-labelledby="pcfPplLb"/.test(rows[1]), '참여자 칩 줄이 라벨(#pcfPplLb)을 이름으로 쓰지 않는다');
-  //  CSS: 옅은 상자, 두 줄이 같은 열 틀(라벨 열 폭 같음), 좁은 창에서 바꾸는 규칙 없음
-  const props = /\n\.pcf-props\{([^}]*)\}/.exec(app);
-  assert.ok(props, '상자 규칙(.pcf-props)이 없다');
-  for (const d of ['background:var(--hover-bg)', 'border:1px solid var(--line)', 'border-radius:var(--r-md)']) assert.ok(props[1].includes(d), `상자에 ${d} 가 없다`);
-  //  줄 단위로 본다(앱에 80만 자짜리 줄이 있어 앞을 비워 둔 정규식은 줄 길이 제곱으로 느려진다)
-  const colCss = app.split('\n').filter((l) => l.length < 4000 && /\.pcf-(?:prop|ppl-f)\b[^{]*\{[^}]*grid-template-columns/.test(l));
-  assert.strictEqual(colCss.length, 1, '라벨 열 규칙이 하나가 아니다(좁은 창이나 줄마다 라벨 열이 달라진다)');
-  assert.ok(/^\.pcf-prop\{[^}]*grid-template-columns:\d+px minmax\(0,1fr\)/.test(colCss[0].trim()), '두 줄이 같은 고정 라벨 열을 쓰지 않는다');
-  assert.ok(!/\.pcf-prop-lb[^{\n]*\{[^}]*(display:block|width:100%)/.test(app), '라벨이 칸 위로 올라가는 규칙이 있다');
-  //  사람 수는 칩 폭을 재기 전에 적는다(같은 상자 안)
+//  2026-11-27 사용자(FEEDBACK-1126 F19, 시안 A): F18 의 상자(시안 C)는 고른 시안이 아니었다. 상자 없이 다른 칸과 같은 위 라벨 모양으로
+//  제목, 참여자, 시작일과 종료일, 과제, 종일과 시각, 반복, 장소, 메모, 결과. 설명 문구(과제 아래 안내 글, 바닥 공유 안내)는 없다.
+//  마크업 순서가 곧 화면 순서이자 Tab 순서다(복제하지 않고 옮김). 변이 시험이 같은 검사기를 쓴다.
+//  앱에 80만 자짜리 줄이 있어 앞을 비워 둔 정규식은 줄 길이 제곱으로 느려진다. 줄 단위로 본다
+const FORM_ORDER = ['pcfTitle', 'pcfPplLb', 'pcfPplBox', 'pcfPpl', 'pcfPplN', 'pcfPplBtn', 'pcfPplIds', 'pcfStart', 'pcfEnd', 'pcfProj',
+  'pcfAllDay', 'pcfST', 'pcfET', 'pcfRecur', 'pcfLoc', 'pcfMemo', 'pcfResult'];
+function checkLayout(app = src) {
+  const lines = app.split('\n');
+  const i0 = lines.indexOf('<div class="overlay hidden" id="pcFormModal">');
+  assert.ok(i0 >= 0, '#pcFormModal 마크업이 없다');
+  const i1 = lines.indexOf('</div>', i0);
+  const f = lines.slice(i0, i1 + 1).join('\n');
+  for (const id of FORM_ORDER) assert.strictEqual(app.split(`id="${id}"`).length - 1, 1, `#${id} 가 한 번만 있지 않다(옮기지 않고 복제했다)`);
+  const at = FORM_ORDER.map((id) => f.indexOf(`id="${id}"`));
+  for (let i = 1; i < at.length; i++) assert.ok(at[i - 1] >= 0 && at[i] > at[i - 1], `등록 창 순서가 어긋났다: #${FORM_ORDER[i - 1]} 다음에 #${FORM_ORDER[i]} 가 와야 한다`);
+  //  제목 다음 줄부터 글자 그대로: 참여자(위 라벨, 칸), 시작일, 종료일, 과제(위 라벨), 종일 묶음
+  const fl = f.split('\n').map((l) => l.trim());
+  const t = fl.findIndex((l) => l.includes('id="pcfTitle"'));
+  assert.ok(/^<label class="pcf-f pcf-full">제목<input /.test(fl[t]), '제목 칸이 위 라벨 모양이 아니다');
+  assert.strictEqual(fl[t + 1], '<div class="pcf-f pcf-full pcf-ppl-f"><span class="pcf-memo-lb"><span id="pcfPplLb">참여자</span></span>', '제목 바로 아래가 위 라벨 참여자가 아니다');
+  assert.ok(fl[t + 2].startsWith('<div class="pcf-ppl" id="pcfPplBox">') && fl[t + 2].endsWith('</div><input type="hidden" id="pcfPplIds" value="">'), '참여자 라벨 아래 줄이 참여자 칸이 아니다');
+  assert.ok(fl[t + 2].includes('aria-labelledby="pcfPplLb"'), '참여자 칩 줄이 라벨(#pcfPplLb)을 이름으로 쓰지 않는다');
+  assert.strictEqual(fl[t + 3], '</div>');
+  assert.strictEqual(fl[t + 4], '<label class="pcf-f">시작일<input type="date" id="pcfStart"></label>', '참여자 아래가 시작일이 아니다');
+  assert.strictEqual(fl[t + 5], '<label class="pcf-f">종료일<input type="date" id="pcfEnd"></label>', '시작일 옆이 종료일이 아니다');
+  assert.strictEqual(fl[t + 6], '<label class="pcf-f pcf-full">과제<select id="pcfProj"></select></label>', '종료일 아래가 위 라벨 과제가 아니다(안내 글이 이어지거나 다른 칸이 끼었다)');
+  assert.strictEqual(fl[t + 7], '<div class="pcf-full qa-tblock" id="pcfWhen">', '과제 아래가 종일, 시각 묶음이 아니다');
+  //  위 라벨 모양: .pcf-f 가 세로로 쌓고, 참여자 줄에만 따로 가로 배치를 주는 규칙이 없다
+  assert.ok(lines.some((l) => l.startsWith('.modal .pcf-f{display:flex;flex-direction:column;')), '칸 묶음(.pcf-f)이 라벨을 위에 두지 않는다');
+  const side = lines.filter((l) => l.length < 4000 && /\.pcf-ppl-f\b[^{]*\{[^}]*(grid|flex-direction:row|display:flex)/.test(l));
+  assert.deepStrictEqual(side, [], '참여자 라벨을 칸 옆에 두는 규칙이 있다');
+  //  F18 상자와 설명 문구는 없다
+  for (const k of ['pcfProps', 'pcf-props', 'pcf-prop', 'pcfProjHint', 'aria-describedby="pcfProj', 'pcf-share']) assert.ok(!app.includes(k), `${k} 가 남아 있다(F18 상자나 설명 문구)`);
+  for (const k of ['저장할 과제를 고르세요', '과제는 바꿀 수 없습니다']) assert.ok(!app.includes(k), `과제 안내 글 "${k}" 가 남아 있다`);
+  //  바닥: 단추 둘이 오른쪽(빈 칸 하나 뒤), 글 없음
+  const ft = fl.findIndex((l) => l === '<div class="qa-foot">');
+  assert.deepStrictEqual(fl.slice(ft + 1, ft + 5), ['<span class="spacer"></span>', '<button type="button" class="btn" data-close>취소</button>',
+    '<button type="button" class="btn primary pc-w" id="pcfSave">저장</button>', '</div>'], '바닥이 빈 칸 하나와 취소, 저장 단추가 아니다(설명 글이 있거나 단추가 오른쪽이 아니다)');
+  //  사람 수는 칩 폭을 재기 전에 적는다(같은 칸 안)
   const pp = extractFunction(app, 'pcFormPplPaint');
   assert.ok(pp.indexOf("getElementById('pcfPplN')") > 0 && pp.indexOf("getElementById('pcfPplN')") < pp.indexOf('pcChipsPaint(el, list)'), '사람 수를 칩 폭을 잰 뒤에 적는다(+n 이 넘친다)');
 }
-test('결과W④b: 등록, 수정 창은 제목 바로 아래 옅은 상자에 왼쪽 라벨 두 줄(과제, 참여자, 같은 라벨 열), 안내 글은 상자 바로 아래, 그다음 시작일(마크업 순서 = 화면 순서 = Tab 순서)', () => checkProps());
-test('결과W④c: 변이: 시작일을 상자 위로, 참여자를 메모 아래로, 줄마다 다른 라벨 열, 사람 수를 칩 뒤에 적기, 상자 바탕 빼기를 모두 잡는다', () => {
+test('결과W④b: 등록, 수정 창은 상자 없이 위 라벨 칸으로 제목, 참여자, 시작일과 종료일, 과제, 종일 순(마크업 순서 = 화면 순서 = Tab 순서), 과제 안내 글과 바닥 설명 글 없음', () => checkLayout());
+test('결과W④c: 변이: 과제를 참여자 위로, 시작일을 참여자 위로, 안내 글 되살리기(마크업, 스크립트), 바닥 설명 글 되살리기, 참여자 라벨을 옆으로, 사람 수를 칩 뒤에 적기, 복제를 모두 잡는다', () => {
   const m = (a, b, base = src) => { const o = base.replace(a, b); assert.notStrictEqual(o, base, '변이 준비 실패: ' + a.slice(0, 60)); return o; };
+  const projLb = '        <label class="pcf-f pcf-full">과제<select id="pcfProj"></select></label>\n';
+  const pplHead = '        <div class="pcf-f pcf-full pcf-ppl-f">';
+  assert.throws(() => checkLayout(m(pplHead, projLb + pplHead, m(projLb, ''))), /순서가 어긋났다/);
   const startLb = '        <label class="pcf-f">시작일<input type="date" id="pcfStart"></label>\n';
-  const startUp = m('        <div class="pcf-full pcf-props" id="pcfProps">', startLb + '        <div class="pcf-full pcf-props" id="pcfProps">', m(startLb, ''));
-  assert.throws(() => checkProps(startUp), /순서가 어긋났다/);
-  const pplRow = /\n {10}<div class="pcf-prop pcf-ppl-f">[^\n]*/.exec(src)[0];
-  const pplDown = m('          <textarea id="pcfResult" rows="2" maxlength="2000"></textarea>\n', '          <textarea id="pcfResult" rows="2" maxlength="2000"></textarea>\n' + pplRow.slice(1) + '\n', m(pplRow, ''));
-  assert.throws(() => checkProps(pplDown), /순서가 어긋났다/);
-  assert.throws(() => checkProps(m('\n.pcf-prop{', '\n.pcf-prop.pcf-ppl-f{grid-template-columns:64px minmax(0,1fr)}\n.pcf-prop{')), /라벨 열 규칙/);
-  assert.throws(() => checkProps(m('@media (max-width:440px){\n  .pcf-grid{grid-template-columns:1fr}', '@media (max-width:440px){\n  .pcf-grid{grid-template-columns:1fr}\n  .pcf-prop{grid-template-columns:1fr}')), /라벨 열 규칙/);
+  assert.throws(() => checkLayout(m(pplHead, startLb + pplHead, m(startLb, ''))), /순서가 어긋났다/);
+  assert.throws(() => checkLayout(m(projLb, projLb + '        <div class="qa-hint pcf-full" id="pcfProjHint"></div>\n')), /과제 아래가 종일/);
+  assert.throws(() => checkLayout(m('<select id="pcfProj"></select>', '<select id="pcfProj" aria-describedby="pcfProjHint"></select>')), /위 라벨 과제/);
+  assert.throws(() => checkLayout(m("  if(e){\n    const p = pcProj(e.projectUid);", "  if(e){\n    $id('pcfProjHint').textContent = '과제는 바꿀 수 없습니다.';\n    const p = pcProj(e.projectUid);")), /pcfProjHint/);
+  assert.throws(() => checkLayout(m('      <span class="spacer"></span>\n      <button type="button" class="btn" data-close>취소</button>\n      <button type="button" class="btn primary pc-w" id="pcfSave">',
+    '      <span class="pcf-note">이 과제를 내 과제에 넣은 사람 모두에게 보입니다</span>\n      <button type="button" class="btn" data-close>취소</button>\n      <button type="button" class="btn primary pc-w" id="pcfSave">')), /바닥이/);
+  assert.throws(() => checkLayout(m('\n.pcf-ppl{', '\n.pcf-ppl-f{display:grid;grid-template-columns:52px minmax(0,1fr)}\n.pcf-ppl{')), /칸 옆에/);
   const pp = extractFunction(src, 'pcFormPplPaint');
   const late = pp.replace(/(  const n = document\.getElementById\('pcfPplN'\);[^\n]*\n)(  pcChipsPaint\(el, list\);\n)/, '$2$1');
   assert.notStrictEqual(late, pp, '변이 준비 실패: 사람 수와 칩 그리기 순서');
-  assert.throws(() => checkProps(src.replace(pp, late)), /사람 수를 칩 폭을 잰 뒤/);
-  assert.throws(() => checkProps(m('background:var(--hover-bg);border:1px solid var(--line)', 'border:1px solid var(--line)')), /--hover-bg/);
-  assert.throws(() => checkProps(src.replace('id="pcfPplIds" value="">', 'id="pcfPplIds" value=""><input type="hidden" id="pcfPplIds" value="">')), /한 번만/);
+  assert.throws(() => checkLayout(src.replace(pp, late)), /사람 수를 칩 폭을 잰 뒤/);
+  assert.throws(() => checkLayout(src.replace('id="pcfPplIds" value="">', 'id="pcfPplIds" value=""><input type="hidden" id="pcfPplIds" value="">')), /한 번만/);
 });
 //  2026-11-26 사용자: 메모, 결과를 열면 다른 데를 눌러도 빠져나가지 못했다. 초점을 잃으면 저장하고 닫는다(docs/PC-EVENT-INLINE.md 3.3)
 test('결과W⑤: 상세 창 닫기가 고친 글 저장을 먼저 하고(closeOverlay 의 바쁨 검사보다 앞), 다른 연필을 흐리게 막지 않는다', () => {
@@ -785,7 +798,7 @@ if (!JSDOM) {
     assert.strictEqual(W.cmds('projectCalendarCopy').length, 0, '초점만 옮겼는데 바닥 단추 일을 했다');
   }));
 
-  test('화면⑮: 등록 창 참여자 상자는 과제 전 흐리고(단추도 막힘), 과제를 고르면 단추, 상자, Enter 가 고르기 창을 열고, 라벨 줄 오른쪽에 사람 수(0명이면 빈 글)', async () => {
+  test('화면⑮: 등록 창 참여자 상자는 과제 전 흐리고(단추도 막힘), 과제를 고르면 단추, 상자, Enter 가 고르기 창을 열고, 칸 안 오른쪽에 사람 수(0명이면 빈 글)', async () => {
     const W = await boot();
     try {
       await W.click('#pcTabProject');
@@ -811,7 +824,7 @@ if (!JSDOM) {
       W.q('#pcPkBox input[data-pk="c2"]').click(); await settle();
       await W.key(W.el('pcPkQ'), 'Escape');
       assert.ok(!W.el('pcPk') && !box.classList.contains('open'), 'Esc 가 고르기 창을 닫지 않았다');
-      assert.strictEqual(W.el('pcfPplN').textContent, '2명', '라벨 줄의 사람 수가 고른 수가 아니다');
+      assert.strictEqual(W.el('pcfPplN').textContent, '2명', '칸 안 사람 수가 고른 수가 아니다');
       //  Enter(칩 줄에 초점)
       await W.key(W.el('pcfPpl'), 'Enter');
       assert.ok(W.el('pcPk'), 'Enter 가 고르기 창을 열지 않았다');
@@ -823,47 +836,49 @@ if (!JSDOM) {
     } finally { W.close(); }
   });
 
-  //  F18(2026-11-27): 제목 아래 과제, 참여자 상자. 화면(DOM) 순서와 Tab 이 닿는 칸의 순서가 제목, 과제, 참여자, 시작일
+  //  F19(2026-11-27, 시안 A): 상자 없이 위 라벨 칸. 화면(DOM) 순서와 Tab 이 닿는 칸의 순서가 제목, 참여자, 시작일, 종료일, 과제
   const domOrder = (W, ids) => ids.map((id) => W.el(id)).every((e, i, a) => e && (i === 0 || (a[i - 1].compareDocumentPosition(e) & W.w.Node.DOCUMENT_POSITION_FOLLOWING)));
   const tabbable = (W) => W.qa('#pcFormModal .qa-body input:not([type=hidden]), #pcFormModal .qa-body select, #pcFormModal .qa-body textarea, #pcFormModal .qa-body [tabindex="0"]')
     .filter((e) => !e.disabled && e.tabIndex >= 0).map((e) => e.id);
-  test('화면⑯: 등록 창은 제목 아래 상자 하나에 과제, 참여자 두 줄(왼쪽 라벨), 안내 글은 상자 바로 아래, Tab 순서가 제목, 과제, 참여자, 시작일이고 참여자는 과제 전 꺼짐', async () => {
+  test('화면⑯: 등록 창은 제목, 참여자, 시작일, 종료일, 과제, 종일 순의 위 라벨 칸(상자, 안내 글, 바닥 설명 글 없음), Tab 은 과제 전 제목, 시작일, 종료일, 과제이고 과제를 고르면 참여자가 제목 다음', async () => {
     const W = await boot();
     try {
       await W.click('#pcTabProject');
       await W.reply('projectCalendarBootstrap', { ok: true, data: { projects: PROJECTS.concat([{ projectUid: P2, name: '가상 과제 감마', color: '#1f9d6b', active: true, writable: true, members: 2 }]), limits: { title: 200, location: 200, memo: 8000, result: 2000 } } });
       await W.reply('pcWatchList', { ok: true, data: { projects: [], max: 50 } });
       W.ev('pcOpenForm({})'); await settle();
-      const box = W.el('pcfProps');
-      assert.ok(domOrder(W, ['pcfTitle', 'pcfProps', 'pcfProjHint', 'pcfStart', 'pcfEnd', 'pcfMemo', 'pcfResult']), '화면 순서가 제목, 상자, 안내 글, 시작일, 종료일 … 메모, 결과가 아니다');
-      assert.strictEqual(W.el('pcfTitle').closest('label').nextElementSibling, box, '상자가 제목 바로 아래가 아니다');
-      assert.strictEqual(box.nextElementSibling, W.el('pcfProjHint'), '안내 글이 상자 바로 아래가 아니다');
-      assert.ok(W.el('pcfProjHint').textContent.length > 0, '과제를 고르지 않았는데 안내 글이 비었다');
-      const rows = [...box.children];
-      assert.deepStrictEqual(rows.map((r) => r.firstElementChild.textContent), ['과제', '참여자'], '상자 안 두 줄의 왼쪽 라벨이 과제, 참여자가 아니다');
-      assert.ok(rows[0].contains(W.el('pcfProj')) && rows[1].contains(W.el('pcfPplBox')) && rows[1].contains(W.el('pcfPplN')), '줄마다 칸이 라벨 옆에 있지 않다');
-      assert.strictEqual(W.el('pcfProj').labels[0].textContent, '과제', '과제 고르기의 라벨이 상자 줄 라벨이 아니다');
+      assert.ok(domOrder(W, ['pcfTitle', 'pcfPplLb', 'pcfPplBox', 'pcfStart', 'pcfEnd', 'pcfProj', 'pcfAllDay', 'pcfST', 'pcfRecur', 'pcfLoc', 'pcfMemo', 'pcfResult']), '화면 순서가 제목, 참여자, 시작일, 종료일, 과제, 종일 … 메모, 결과가 아니다');
+      const ppl = W.el('pcfPplLb').closest('.pcf-f');
+      assert.strictEqual(W.el('pcfTitle').closest('label').nextElementSibling, ppl, '참여자가 제목 바로 아래가 아니다');
+      assert.ok(ppl.firstElementChild.contains(W.el('pcfPplLb')) && ppl.firstElementChild.nextElementSibling === W.el('pcfPplBox'), '참여자 라벨이 칸 위 줄이 아니다');
+      assert.ok(W.el('pcfPplBox').contains(W.el('pcfPplN')), '사람 수가 칸 안에 없다');
+      const proj = W.el('pcfProj').closest('label');
+      assert.strictEqual(W.el('pcfEnd').closest('label').nextElementSibling, proj, '과제가 종료일 바로 아래가 아니다');
+      assert.strictEqual(proj.nextElementSibling, W.el('pcfWhen'), '과제 아래에 다른 것(안내 글)이 끼었다');
+      assert.strictEqual(proj.firstChild.textContent, '과제', '과제 라벨이 칸 위에 있지 않다');
+      assert.ok(!W.el('pcfProps') && !W.el('pcfProjHint') && !W.q('#pcFormModal .pcf-share') && !W.el('pcfProj').hasAttribute('aria-describedby'), 'F18 상자나 안내 글이 남아 있다');
+      assert.ok(!/저장할 과제를 고르세요|넣은 사람 모두에게/.test(W.q('#pcFormModal').textContent), '창에 설명 글이 보인다');
+      assert.deepStrictEqual([...W.q('#pcFormModal .qa-foot').children].map((e) => e.className), ['spacer', 'btn', 'btn primary pc-w'], '바닥이 빈 칸과 취소, 저장 단추가 아니다');
       assert.strictEqual(W.el('pcfPpl').getAttribute('aria-labelledby'), 'pcfPplLb');
       //  과제 전: 참여자는 꺼져 Tab 이 건너뛴다
       assert.ok(W.el('pcfPplBox').classList.contains('off') && W.el('pcfPplBtn').disabled, '과제 전 참여자가 켜져 있다');
-      assert.deepStrictEqual(tabbable(W).slice(0, 3), ['pcfTitle', 'pcfProj', 'pcfStart'], '과제 전 Tab 순서가 제목, 과제, 시작일이 아니다');
+      assert.deepStrictEqual(tabbable(W).slice(0, 5), ['pcfTitle', 'pcfStart', 'pcfEnd', 'pcfProj', 'pcfAllDay'], '과제 전 Tab 순서가 제목, 시작일, 종료일, 과제, 종일이 아니다');
       const sel = W.el('pcfProj'); sel.value = P1; sel.dispatchEvent(new W.w.Event('change', { bubbles: true })); await settle();
       assert.ok(!W.el('pcfPplBox').classList.contains('off') && !W.el('pcfPplBtn').disabled, '과제를 골랐는데 참여자가 꺼져 있다');
-      assert.deepStrictEqual(tabbable(W).slice(0, 4), ['pcfTitle', 'pcfProj', 'pcfPpl', 'pcfStart'], 'Tab 순서가 제목, 과제, 참여자, 시작일이 아니다');
+      assert.deepStrictEqual(tabbable(W).slice(0, 5), ['pcfTitle', 'pcfPpl', 'pcfStart', 'pcfEnd', 'pcfProj'], 'Tab 순서가 제목, 참여자, 시작일, 종료일, 과제가 아니다');
       await W.click('#pcfPplBtn');
-      assert.ok(W.el('pcPk'), '상자로 옮긴 뒤 단추가 고르기 창을 열지 않았다');
+      assert.ok(W.el('pcPk'), '옮긴 뒤 단추가 고르기 창을 열지 않았다');
     } finally { W.close(); }
   });
-  test('화면⑰: 수정 창도 같은 상자에 지금 과제(잠김)와 참여자 칩, 사람 수가 그대로 들어온다', () => withDetail([EV(1, { members: [MEM('k1', '김연구'), MEM('p1', '박시험', { sort: 30 })] })], async (W) => {
+  test('화면⑰: 수정 창도 같은 칸 순서에 지금 과제(잠김, 안내 글 없음)와 참여자 칩, 사람 수가 그대로 들어온다', () => withDetail([EV(1, { members: [MEM('k1', '김연구'), MEM('p1', '박시험', { sort: 30 })] })], async (W) => {
     await W.click('#pcDetailFoot [data-act="edit"]');
-    const box = W.el('pcfProps');
-    assert.ok(box.contains(W.el('pcfProj')) && box.contains(W.el('pcfPpl')), '수정 창의 과제, 참여자가 상자 안에 없다');
+    assert.ok(domOrder(W, ['pcfTitle', 'pcfPplBox', 'pcfStart', 'pcfEnd', 'pcfProj', 'pcfAllDay']), '수정 창 순서가 제목, 참여자, 시작일, 종료일, 과제, 종일이 아니다');
     assert.ok(W.el('pcfProj').disabled && W.el('pcfProj').value === P1, '수정 창의 과제가 지금 과제로 잠기지 않았다');
+    assert.ok(!W.el('pcfProjHint') && !/과제는 바꿀 수 없습니다/.test(W.q('#pcFormModal').textContent), '수정 창에 과제 안내 글이 있다');
     assert.deepStrictEqual(W.qa('#pcfPpl .pcd-pc').map((c) => c.textContent), ['김연구', '박시험'], '수정 창의 참여자 칩이 지금 참여자가 아니다');
     assert.strictEqual(W.el('pcfPplN').textContent, '2명');
     assert.strictEqual(W.el('pcfTitle').value, '연동 시험 1');
     assert.ok(!W.el('pcfPplBox').classList.contains('off'), '수정 창의 참여자가 꺼져 있다');
-    assert.strictEqual(box.nextElementSibling, W.el('pcfProjHint'));
-    assert.deepStrictEqual(tabbable(W).slice(0, 3), ['pcfTitle', 'pcfPpl', 'pcfStart'], '수정 창 Tab 순서가 제목, 참여자(과제는 잠김), 시작일이 아니다');
+    assert.deepStrictEqual(tabbable(W).slice(0, 4), ['pcfTitle', 'pcfPpl', 'pcfStart', 'pcfEnd'], '수정 창 Tab 순서가 제목, 참여자, 시작일, 종료일(과제는 잠김)이 아니다');
   }));
 }

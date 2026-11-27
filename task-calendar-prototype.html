@@ -2722,16 +2722,9 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
 .pcf-memo-lb{display:flex;justify-content:space-between;align-items:baseline}
 .modal .pcf-f label{margin:0 !important;font-weight:400 !important;font-size:inherit !important;color:inherit !important}   /* 장소, 메모 칸의 안쪽 라벨(.modal label 의 위 여백 16px 을 끈다) */
 .pcf-count{font-variant-numeric:tabular-nums}
-/* 과제와 참여자 속성 줄(FEEDBACK-1126 F18, 시안 C): 제목 바로 아래 옅은 상자 하나에 왼쪽 라벨 두 줄. 두 줄이 같은 열 틀을 써서 라벨 열 폭이 같고,
-   좁은 창(아래 시트)에서도 라벨은 왼쪽에 남는다. 사람 수(n명)는 참여자 칸 안 오른쪽, 사람 더하기 단추 앞(0명이면 숨김). 안내 글(#pcfProjHint)은 상자 바로 아래 */
-.pcf-props{display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--hover-bg);border:1px solid var(--line);border-radius:var(--r-md)}
-.pcf-prop{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:10px;align-items:center;min-width:0}
-.modal .pcf-prop-lb{margin:0;font-size:var(--fs-meta);font-weight:400;color:var(--muted);white-space:nowrap}
-.pcf-prop > select{min-width:0}
+/* 참여자 칸의 사람 수(n명)는 칸 안 오른쪽, 사람 더하기 단추 앞(0명이면 숨김) */
 .pcf-ppl-n{flex:none;padding-left:6px;font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
 .pcf-ppl-n:empty{display:none}
-#pcfProjHint{margin-top:-6px}
-#pcfProjHint:empty{display:none}
 /* 등록, 수정 창의 참여자 칸(2026-11-26): 다른 입력 칸과 같은 테두리, 모서리, 바탕의 한 줄 상자(36px). 칩은 상세 창과 같은 칩과 +n(가로 스크롤 없음),
    오른쪽 끝에 사람 더하기 단추. 상자, 단추, Enter, Space 가 고르기 창을 연다. 과제를 고르기 전에는 흐린 입력 칸(disabled)과 같은 모양 */
 .pcf-ppl{display:flex;align-items:center;min-width:0;border:1px solid var(--ctl-border);border-radius:var(--r-sm);background:var(--panel);overflow:hidden;cursor:pointer}
@@ -2751,7 +2744,6 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
 .pcf-ppl-ib .ic{width:16px;height:16px}
 .pcf-err{color:var(--danger-text);font-size:var(--fs-meta);margin-top:10px;line-height:1.5}
 .pcf-err:empty{display:none}
-.pcf-share{font-size:var(--fs-micro);color:var(--muted);margin-right:auto;line-height:1.4}
 .pcf-cf{border:1px solid var(--ovl-dot);background:var(--ovl-bg);color:var(--ovl-ink);border-radius:var(--r-md);padding:10px 12px;margin:2px 0 12px;font-size:var(--fs-body);line-height:1.55}   /* 앰버(시간 겹침과 같은 경고 토큰, 테마마다 다시 정의된다) */
 .pcf-cf b{display:block;margin-bottom:2px}
 .pcf-cf-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
@@ -5281,13 +5273,12 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <div id="pcfConflict"></div>
       <div class="pcf-grid">
         <label class="pcf-f pcf-full">제목<input type="text" id="pcfTitle" maxlength="200" placeholder="일정 제목" autocomplete="off"></label>
-        <div class="pcf-full pcf-props" id="pcfProps">
-          <div class="pcf-prop"><label class="pcf-prop-lb" for="pcfProj">과제</label><select id="pcfProj" aria-describedby="pcfProjHint"></select></div>
-          <div class="pcf-prop pcf-ppl-f"><span class="pcf-prop-lb" id="pcfPplLb">참여자</span><div class="pcf-ppl" id="pcfPplBox"><div class="pcd-ppl" id="pcfPpl" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pcfPplLb"></div><span class="pcf-count pcf-ppl-n" id="pcfPplN"></span><button type="button" class="pcf-ppl-ib" id="pcfPplBtn" tabindex="-1" aria-label="참여자 고르기" title="참여자 고르기" aria-haspopup="dialog"></button></div><input type="hidden" id="pcfPplIds" value=""></div>
+        <div class="pcf-f pcf-full pcf-ppl-f"><span class="pcf-memo-lb"><span id="pcfPplLb">참여자</span></span>
+          <div class="pcf-ppl" id="pcfPplBox"><div class="pcd-ppl" id="pcfPpl" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pcfPplLb"></div><span class="pcf-count pcf-ppl-n" id="pcfPplN"></span><button type="button" class="pcf-ppl-ib" id="pcfPplBtn" tabindex="-1" aria-label="참여자 고르기" title="참여자 고르기" aria-haspopup="dialog"></button></div><input type="hidden" id="pcfPplIds" value="">
         </div>
-        <div class="qa-hint pcf-full" id="pcfProjHint"></div>
         <label class="pcf-f">시작일<input type="date" id="pcfStart"></label>
         <label class="pcf-f">종료일<input type="date" id="pcfEnd"></label>
+        <label class="pcf-f pcf-full">과제<select id="pcfProj"></select></label>
         <div class="pcf-full qa-tblock" id="pcfWhen">
           <label class="qa-chk"><input type="checkbox" id="pcfAllDay"> 종일</label>
           <div class="qa-trow2" id="pcfTimeRow">
@@ -5311,7 +5302,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <div class="pcf-err" id="pcfErr" role="alert"></div>
     </div>
     <div class="qa-foot">
-      <span class="pcf-share">이 과제를 내 과제에 넣은 사람 모두에게 보입니다</span>
+      <span class="spacer"></span>
       <button type="button" class="btn" data-close>취소</button>
       <button type="button" class="btn primary pc-w" id="pcfSave">저장</button>
     </div>
@@ -27310,13 +27301,11 @@ function pcOpenForm(opt){
     const p = pcProj(e.projectUid);
     sel.innerHTML = '<option value="' + esc(e.projectUid) + '">' + esc(p ? p.name : '') + '</option>';
     sel.value = e.projectUid; sel.disabled = true;
-    $id('pcfProjHint').textContent = '과제는 바꿀 수 없습니다. 잘못 골랐으면 맞는 과제에 새로 만들고 이 일정을 지웁니다.';
   } else {
     sel.innerHTML = '<option value="">과제를 선택하세요</option>' + PCAL.projects.filter(p => p.writable).map(p => '<option value="' + esc(p.projectUid) + '">' + esc(p.name) + '</option>').join('');
     sel.disabled = false;
     const want = (o.projectUid && (pcProj(o.projectUid) || {}).writable) ? o.projectUid : one;
     sel.value = want;
-    $id('pcfProjHint').textContent = want ? '' : '저장할 과제를 고르세요. 종료된 과제는 목록에 없습니다.';
   }
   const d0 = o.date || PCAL.anchor || todayYmd();
   pcFormFill(e || { title: '', startDate: d0, endDate: d0, startTime: null, endTime: null, location: '', memo: '', result: '', members: [], recurFreq: null }, !e);
@@ -27462,7 +27451,7 @@ async function pcSaveForm(){
     const rg = pcRange();
     //  반복 일정은 시작일이 지금 범위보다 앞이어도 회차가 보일 수 있다. 시작일이 범위 뒤일 때만 옮긴다.
     if(saved.startDate && !(saved.startDate <= rg.to && (saved.recurFreq || saved.endDate >= rg.from))) PCAL.anchor = saved.startDate;
-    toast(d.unchanged ? '바뀐 것이 없어 저장하지 않았습니다.' : (F.mode === 'edit' ? '수정했습니다.' : '등록했습니다. 이 과제를 내 과제에 넣은 사람 모두에게 보입니다.'), d.unchanged ? 'info' : 'success');
+    toast(d.unchanged ? '바뀐 것이 없어 저장하지 않았습니다.' : (F.mode === 'edit' ? '수정했습니다.' : '등록했습니다.'), d.unchanged ? 'info' : 'success');
     pcRender();
     pcLoad();   // 저장 직후 확인(기획 §5.6): 남이 그 사이 바꾼 것도 함께 들어온다
     return;
