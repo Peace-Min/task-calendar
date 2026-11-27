@@ -18,7 +18,7 @@
 //     ① 과제 탭: 같은 상단바 DOM, 단추와 키가 과제 달력으로, 제목과 눌림은 지금 탭 상태, 탭을 오가도 섞이지 않는다, 연월 바로 이동.
 //     ② 검색 과제 모드: 제목, 탭 줄 숨김, 고르기 칸(기본값과 목록), 요청(projectUids, q), 결과 그리기(묶음, 강조, 반복 회차, 상한),
 //        옛 회신 버림, 실패 안내, 결과 누름 이동과 상세 창, 브라우저, 목록 못 읽음, 과제 0개 안내, 개인 모드로 되돌림.
-//     ③ 주간 목록 보기(F14): 들어올 때마다 전체, 팝업 구성, 고르기와 직접 날짜로 거르고 단추 글자, 처음대로, Esc, 바깥, 화면 바꾸면 닫힘.
+//     ③ 주간 목록 보기(F14): 들어올 때마다 전체, 팝업 구성(F16: 처음대로 없음, 머리는 제목과 ×), 고르기와 직접 날짜로 거르고 단추 글자, 전체로 돌림, Esc, 바깥, 화면 바꾸면 닫힘.
 //     ④ 근태 보고 검색(F15): 일간 메모, 줄, 옛 글과 주간 칸에서 찾기, 최근 것부터, 누르면 그 보고, 브라우저는 결과 없음.
 //   (M) 변이: 위 검사가 실제로 무는지 원본을 고쳐 본다.
 import { test, skip, assert, loadAppSource, extractFunction, readText, extractCsMember, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
@@ -75,7 +75,10 @@ const S = {
     assert.ok(!/id="(awfKind|awfFrom|awfTo|awFilter)"|<select id="awfKind"/.test(src), '주간 목록의 선택 상자나 날짜 칸이 남았다');
     assert.ok(extractFunction(src, 'renderFilterbar').includes("fbBtnEnsure(bar, 'fbBtn')") && extractFunction(src, 'awFbSync').includes("fbBtnEnsure(g, 'awFbBtn')"), '개인 보기와 주간 목록 보기가 같은 단추 부품(fbBtnEnsure)을 쓰지 않는다');
     const op = extractFunction(src, 'awFbOpen');
-    assert.ok(/pop\.className = 'fb-pop aw-fbpop'/.test(op) && op.includes("popHeadHtml('목록에 보일 것', '<button type=\"button\" class=\"fb-lk\" data-act=\"reset\">처음대로</button>', 'vp-head')") && op.includes('fbPopAt(pop, btn, null)'), '주간 목록 보기 팝업이 개인 보기 팝업 부품(.fb-pop, 머리, 처음대로, fbPopAt)이 아니다');
+    assert.ok(/pop\.className = 'fb-pop aw-fbpop'/.test(op) && op.includes("popHeadHtml('목록에 보일 것', '', 'vp-head')") && op.includes('fbPopAt(pop, btn, null)'), '주간 목록 보기 팝업이 개인 보기 팝업 부품(.fb-pop, 머리, fbPopAt)이 아니다');
+    //  F16: 주간 목록 보기 창에는 처음대로가 없다([전체]가 같은 일), 개인, 과제 탭 보기 창에는 그대로
+    assert.ok(!/처음대로|data-act="reset"/.test(op) && !/data-act="reset"|\.fb-lk/.test(extractFunction(src, 'awFbSync') + extractFunction(src, 'awFbBind')), '주간 목록 보기 창(#awFbPop)에 처음대로나 그 처리가 남았다(F16)');
+    assert.ok(extractFunction(src, 'filterPopOpen').includes('data-act="reset">처음대로</button>'), '개인, 과제 탭 보기 창(#fbPop)의 처음대로가 사라졌다(F16 은 주간 목록에서만 뺀다)');
     assert.ok(extractFunction(src, 'filterPopPlace').includes('fbPopAt(pop, btn, g)'), '개인 보기 팝업이 공용 자리 함수(fbPopAt)를 쓰지 않는다');
     const fbb = extractFunction(src, 'awFbBind');
     assert.ok(fbb.includes('fbPopOutsideBind(AWFB, awFbBtn, awFbClose)') && fbb.includes('fbPopEdgeKey(AWFB, ev, awFbClose)') && extractFunction(src, 'bindFilterbar').includes('fbPopOutsideBind(FB,'), '주간 목록 보기가 개인 보기와 같은 바깥 닫기와 가장자리 키를 쓰지 않는다');
@@ -441,12 +444,12 @@ if (!JSDOM) {
     assert.strictEqual(W.q('#asPop [data-pk="awp"]'), null, '#asPop 에 주간 기간 칸이 남았다');
     const t0 = today();
     assert.strictEqual(lastList(W)[1], W.ev('addDays(calReportPeriod(todayYmd()).mon, 7)'), '전체로 읽지 않았다');
-    //  열기: 단추 아래 팝업(목록에 보일 것, 처음대로 꺼짐, ×), 기간 칸 [전체 | 최근 3개월 | 올해] 에 전체가 눌림, 직접 날짜 칸 둘은 빈칸
+    //  열기: 단추 아래 팝업(목록에 보일 것, ×, 처음대로 없음 F16), 기간 칸 [전체 | 최근 3개월 | 올해] 에 전체가 눌림, 직접 날짜 칸 둘은 빈칸
     await W.click('#awFbBtn');
     const pop = W.el('awFbPop');
     assert.ok(pop && W.el('awFb').contains(pop) && pop.classList.contains('fb-pop') && btn.getAttribute('aria-expanded') === 'true', '보기 팝업이 열리지 않았다');
-    assert.deepStrictEqual([pop.querySelector('.pop-head b').textContent, pop.querySelector('[data-act="reset"]').disabled, !!pop.querySelector('[data-popx]'), pop.querySelector('.vp-h').textContent],
-      ['목록에 보일 것', true, true, '기간'], '팝업 머리(목록에 보일 것, 처음대로, ×)와 기간 칸이 아니다');
+    assert.deepStrictEqual([pop.querySelector('.pop-head b').textContent, [...pop.querySelector('.pop-head-r').children].map((e) => e.hasAttribute('data-popx')), pop.querySelector('[data-act="reset"]'), /처음대로/.test(pop.textContent), pop.querySelector('.vp-h').textContent],
+      ['목록에 보일 것', [true], null, false, '기간'], '팝업 머리(목록에 보일 것, × 만, 처음대로 없음 F16)와 기간 칸이 아니다');
     assert.deepStrictEqual(W.qa('#awFbPop [data-awk]').map((b) => b.textContent), ['전체', '최근 3개월', '올해'], '기간 고르기가 [전체 | 최근 3개월 | 올해] 가 아니다');
     assert.deepStrictEqual([fbOn(W), W.el('awFbFrom').value, W.el('awFbTo').value, W.doc.activeElement === W.q('#awFbPop [data-awk="all"]')], [['all'], '', '', true], '열 때 고른 칸, 빈 날짜 칸, 포커스가 다르다');
     assert.strictEqual(pop.style.position || W.w.getComputedStyle(pop).position, 'fixed', '보기 팝업이 화면 기준 자리가 아니다');
@@ -463,9 +466,9 @@ if (!JSDOM) {
     await change(W, 'awFbFrom', '2026-03-02'); await change(W, 'awFbTo', '2026-04-30');
     assert.deepStrictEqual([W.ev('AWF.kind'), fbOn(W), fbPv(W), !!W.el('awFbPop')], ['custom', [], '3/2~4/30', true], '직접 날짜가 바로 직접으로 걸러지지 않았다');
     assert.deepStrictEqual(lastList(W), ['2026-02-23', '2026-04-30'], '직접 고른 기간으로 다시 읽지 않았다');
-    //  처음대로: 전체, 강조 없음, 처음대로 꺼짐
-    await W.click('#awFbPop [data-act="reset"]');
-    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W), btn.classList.contains('filtered'), W.el('awFbPop').querySelector('[data-act="reset"]').disabled, fbOn(W)], ['all', '전체', false, true, ['all']], '처음대로가 전체로 돌리지 않았다');
+    //  [전체]: 전체, 강조 없음(처음대로가 하던 일, F16)
+    await W.click('#awFbPop [data-awk="all"]');
+    assert.deepStrictEqual([W.ev('AWF.kind'), fbPv(W), btn.classList.contains('filtered'), fbOn(W), W.el('awFbFrom').value, W.el('awFbTo').value], ['all', '전체', false, ['all'], '', ''], '[전체]가 전체로 돌리지 않았다');
     //  Esc: 팝업만 닫고 단추로(근태 목록은 그대로)
     await keyOn(W, W.el('awFbTo'), 'Escape');
     assert.deepStrictEqual([!!W.el('awFbPop'), W.doc.activeElement === btn, W.ev('ATT.kind'), btn.getAttribute('aria-expanded')], [false, true, 'week', 'false'], 'Esc 가 팝업을 닫고 단추로 돌아가지 않았다');
@@ -498,7 +501,7 @@ if (!JSDOM) {
     await W.click('#atKindTop [data-atkind="day"]');
     assert.ok(!shownCls(W, 'asActBtn') && !shownCls(W, 'awFb'), '일간인데 기간 자리 단추가 남았다');
   }
-  test('이동R⑤(F13, F14): 주간 목록 보기(⚲ 보기 단추, 목록에 보일 것 팝업, 들어올 때마다 전체, 고르기와 직접 날짜로 거름, 처음대로, Esc, 바깥), 월간 실적 단추는 상단바에서 연다, 보기 단추 자리는 그대로', () => withBoot({}, weekFilterFlow));
+  test('이동R⑤(F13, F14): 주간 목록 보기(⚲ 보기 단추, 목록에 보일 것 팝업, 들어올 때마다 전체, 고르기와 직접 날짜로 거름, 전체로 돌림(F16 처음대로 없음), Esc, 바깥), 월간 실적 단추는 상단바에서 연다, 보기 단추 자리는 그대로', () => withBoot({}, weekFilterFlow));
   test('변이R⑤(F14): 주간 목록에 다시 들어올 때 전체로 돌리지 않으면 보기 흐름 시험이 잡는다', async () => {
     const bad = mutate(app, "  if(k === 'week' && ATT.kind !== 'week') awfReset();   // 주간 목록에 새로 들어온다: 보기는 전체부터(F14)\n", '');
     await assert.rejects(withBoot({ src: bad }, weekFilterFlow), /다시 들어왔는데 보기가 전체가 아니다/);

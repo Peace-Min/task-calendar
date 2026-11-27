@@ -14,7 +14,7 @@
 //       옛 시험 가운데 새 계약과 어긋난 것(M2 기호 우선, L2 늘 읽는 번호, 본문 Enter 들여쓰기 잇기, 이어 쓰기 줄 Tab 은 자식 등)은 새 계약으로 고쳐 두었다.
 // 생략 규약: jsdom 이 없으면 (B)는 등록되지 않고 skip(판정 없음)으로 계수된다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const app = loadAppSource();
 const CORE_A = '/* ----- wa-core 시작', CORE_B = '/* ----- wa-core 끝 ----- */';
@@ -792,4 +792,87 @@ if (!JSDOM) {
       try { await assert.rejects(() => checkImport(X), assert.AssertionError); } finally { X.close(); }
     });
   }
+  // ══ F17: 코드로 고친 뒤 커서 줄 보이기(waReveal) ══════════════════════
+  //  jsdom 은 배치를 하지 않으니 거울 표시 글자의 자리와 칸, 스크롤 상자의 크기를 꾸며 셈을 본다
+  test('(B) F17 구조: waEdit 끝에 waReveal, waEditAside 는 스크롤을 건드리지 않는다(keep), 거울은 하나를 두고 칸 뒤에 붙였다 뗀다(body 는 근태 창 허용 목록에 숨는다)', () => {
+    const fn = (name) => extractFunction(app, name);
+    assert.ok(/ta\.setSelectionRange\(op\.selS, op\.selE\);\n  if\(!keep\) waReveal\(ta\);\n  return true;/.test(fn('waEdit')), 'waEdit 가 고친 뒤 waReveal 을 부르지 않는다');
+    assert.ok(fn('waEditAside').includes('waEdit(ta, op, true)') && !fn('waEditAside').includes('waReveal'), 'waEditAside 가 커서 줄 보이기를 끄지 않는다');
+    const cl = fn('waCaretLine');
+    assert.ok(/__waMirror \|\| \(__waMirror = document\.createElement\('wa-mirror'\)\)/.test(cl) && cl.includes('ta.after(m)') && !cl.includes('document.body') && cl.includes('m.remove()') && cl.includes('ta.value.slice(0, ta.selectionEnd)') && cl.includes('white-space:pre-wrap'), '거울 요소가 하나를 두고 붙였다 떼는 모양이 아니다');
+  });
+  //  꾸민 배치: 칸(줄 높이 20, 위 테두리 1, 좌우 여백 5, 폭 300), 바깥 스크롤 상자(위 100, 높이 200). mk = 거울 표시 글자의 offsetTop
+  function revealRig(X, o) {
+    const w = X.w, d = X.doc;
+    const def = (el, k, v) => Object.defineProperty(el, k, { configurable: true, writable: true, value: v });
+    const sc = d.createElement('div'); sc.style.overflowY = 'auto';
+    const ta = d.createElement('textarea'); ta.style.cssText = 'line-height:20px;border-top:1px solid;padding:0 5px;overflow-y:' + (o.self ? 'auto' : 'hidden');
+    ta.value = 'a\n'.repeat(40); sc.appendChild(ta); d.body.appendChild(sc);
+    ta.setSelectionRange(o.at, o.at);
+    def(sc, 'scrollHeight', 2000); def(sc, 'clientHeight', 200); def(sc, 'clientTop', 0); def(sc, 'scrollTop', o.scTop || 0);
+    def(sc, 'getBoundingClientRect', () => ({ top: 100, bottom: 300, left: 0, right: 300, height: 200, width: 300 }));
+    def(ta, 'scrollHeight', o.self ? 800 : 820); def(ta, 'clientHeight', o.self ? 100 : 820); def(ta, 'clientWidth', 300); def(ta, 'scrollTop', o.taTop || 0);
+    def(ta, 'getBoundingClientRect', () => ({ top: o.rTop, bottom: o.rTop + 100, left: 0, right: 300, height: 100, width: 300 }));
+    const seen = [];
+    const P = w.HTMLSpanElement.prototype;
+    Object.defineProperty(P, 'offsetTop', { configurable: true, get() { seen.push([this.parentNode.textContent.length, this.parentNode.style.width, this.parentNode.previousSibling === ta]); return o.mk; } });
+    Object.defineProperty(P, 'offsetHeight', { configurable: true, get() { return 16; } });
+    const n0 = sc.children.length;
+    X.w.waReveal(ta);
+    delete P.offsetTop; delete P.offsetHeight;
+    const r = { ta: ta.scrollTop, sc: sc.scrollTop, seen, left: sc.children.length - n0 };
+    sc.remove();
+    return r;
+  }
+  test('(B) F17 셈: 칸 자체 스크롤은 칸을, 늘어나는 칸은 바깥 상자를, 커서 줄이 보이는 만큼만 움직이고 이미 보이면 그대로, 거울은 남지 않는다', () => {
+    const X = boot();
+    try {
+      //  과제별 칸처럼 칸이 스크롤: 커서 줄 위 300(표시 글자 302 + 8 - 10), 아래 320 + 여유 4 - 칸 높이 100 = 224. 그 뒤 화면 y 227 은 상자 안이라 상자는 그대로
+      let r = revealRig(X, { self: true, at: 30, mk: 302, rTop: 150 });
+      assert.deepStrictEqual([r.ta, r.sc], [224, 0], '칸 안 스크롤이 커서 줄을 따라가지 않았다');
+      assert.deepStrictEqual(r.seen, [[31, '290px', true]], '거울이 칸 바로 뒤에서 커서까지의 글(+표시 글자), 칸 글 폭(300 - 여백 10)으로 재지 않았다');
+      assert.strictEqual(r.left, 0, '거울 요소가 칸 옆에 남았다');
+      //  칸 안에서 이미 보임: 칸 스크롤 그대로
+      r = revealRig(X, { self: true, at: 5, mk: 62, taTop: 40, rTop: 150 });
+      assert.deepStrictEqual([r.ta, r.sc], [40, 0], '이미 보이는 커서 줄인데 칸을 움직였다');
+      //  칸보다 위: 위쪽 여유 4 를 두고 올린다
+      r = revealRig(X, { self: true, at: 5, mk: 22, taTop: 200, rTop: 150 });
+      assert.deepStrictEqual([r.ta, r.sc], [16, 0], '칸 위로 벗어난 커서 줄로 올라가지 않았다');
+      //  자유 입력, 일간 칸처럼 늘어나는 칸: 화면 y 150 + 1 + 600 = 751, 줄 끝 771 + 4 - 상자 끝 300 = 475 만큼 내린다
+      r = revealRig(X, { self: false, at: 30, mk: 602, rTop: 150 });
+      assert.deepStrictEqual([r.ta, r.sc], [0, 475], '바깥 스크롤 상자가 커서 줄을 따라가지 않았다');
+      //  이미 보임: 그대로
+      r = revealRig(X, { self: false, at: 3, mk: 52, rTop: 150, scTop: 30 });
+      assert.deepStrictEqual([r.ta, r.sc], [0, 30], '이미 보이는 커서 줄인데 바깥 상자를 움직였다');
+      //  상자 위로 벗어남: 화면 y -400 + 1 + 10 = -389, 600 - (100 - (-393)) = 107
+      r = revealRig(X, { self: false, at: 1, mk: 12, rTop: -400, scTop: 600 });
+      assert.deepStrictEqual([r.ta, r.sc], [0, 107], '바깥 상자 위로 벗어난 커서 줄로 올라가지 않았다');
+      assert.strictEqual(X.doc.querySelectorAll('wa-mirror').length, 0, '거울 요소가 남았다');
+      assert.deepStrictEqual(X.errors, []);
+    } finally { X.close(); }
+  });
+  //  키로 고친 뒤 waReveal 이 그 칸으로 한 번 불리고, waEditAside 는 부르지 않는다(변이 시험이 고친 원본으로도 돌린다)
+  async function revealFlow(X) {
+    openDay(X);
+    X.ev('window.__rv = []; const __o = waReveal; waReveal = function(t){ __rv.push(t.dataset.bt != null ? "bt" + t.dataset.bt : t.id || t.tagName); return __o(t); };');
+    const ta = blk(X, 0);
+    caret(ta, ta.value.length); key(X, ta, 'Enter');
+    assert.strictEqual(ta.value, '- 한 일\n- 두 일\n- ', 'Enter 가 작성 보조로 가지 않았다');
+    assert.deepStrictEqual(X.evJSON('__rv'), ['bt0'], 'Enter 로 고친 뒤 커서 줄 보이기(waReveal)를 부르지 않았다');
+    caret(ta, 0); key(X, ta, 'Tab');
+    assert.deepStrictEqual(X.evJSON('__rv'), ['bt0', 'bt0'], '수준 키로 고친 뒤 커서 줄 보이기를 부르지 않았다');
+    X.ev('window.__rv.length = 0; waEditAside(document.querySelector(\'#atBlocks textarea[data-bt="1"]\'), { from: 0, to: 0, text: "x", selS: 1, selE: 1 });');
+    assert.deepStrictEqual(X.evJSON('__rv'), [], 'waEditAside 가 커서 줄 보이기를 불렀다(목록 스크롤을 돌려놓는 길)');
+    assert.deepStrictEqual(X.errors, []);
+  }
+  test('(B) F17: 일간 칸 Enter, 수준 키는 고친 뒤 커서 줄 보이기를 부르고, 초점 없는 본문 고치기(waEditAside)는 부르지 않는다', async () => {
+    const X = boot();
+    try { await revealFlow(X); } finally { X.close(); }
+  });
+  test('변이: waEdit 에서 waReveal 부르기를 빼면 F17 시험이 잡는다', async () => {
+    const find = '  if(!keep) waReveal(ta);\n', a = app.indexOf(find);
+    assert.ok(a > 0 && a === app.lastIndexOf(find), '변이 앵커가 없거나 여럿이다');
+    const X = boot(null, app.slice(0, a) + app.slice(a + find.length));
+    try { await assert.rejects(() => revealFlow(X), /커서 줄 보이기\(waReveal\)를 부르지 않았다/); } finally { X.close(); }
+  });
 }

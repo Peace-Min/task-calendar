@@ -2722,6 +2722,16 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
 .pcf-memo-lb{display:flex;justify-content:space-between;align-items:baseline}
 .modal .pcf-f label{margin:0 !important;font-weight:400 !important;font-size:inherit !important;color:inherit !important}   /* 장소, 메모 칸의 안쪽 라벨(.modal label 의 위 여백 16px 을 끈다) */
 .pcf-count{font-variant-numeric:tabular-nums}
+/* 과제와 참여자 속성 줄(FEEDBACK-1126 F18, 시안 C): 제목 바로 아래 옅은 상자 하나에 왼쪽 라벨 두 줄. 두 줄이 같은 열 틀을 써서 라벨 열 폭이 같고,
+   좁은 창(아래 시트)에서도 라벨은 왼쪽에 남는다. 사람 수(n명)는 참여자 칸 안 오른쪽, 사람 더하기 단추 앞(0명이면 숨김). 안내 글(#pcfProjHint)은 상자 바로 아래 */
+.pcf-props{display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--hover-bg);border:1px solid var(--line);border-radius:var(--r-md)}
+.pcf-prop{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:10px;align-items:center;min-width:0}
+.modal .pcf-prop-lb{margin:0;font-size:var(--fs-meta);font-weight:400;color:var(--muted);white-space:nowrap}
+.pcf-prop > select{min-width:0}
+.pcf-ppl-n{flex:none;padding-left:6px;font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
+.pcf-ppl-n:empty{display:none}
+#pcfProjHint{margin-top:-6px}
+#pcfProjHint:empty{display:none}
 /* 등록, 수정 창의 참여자 칸(2026-11-26): 다른 입력 칸과 같은 테두리, 모서리, 바탕의 한 줄 상자(36px). 칩은 상세 창과 같은 칩과 +n(가로 스크롤 없음),
    오른쪽 끝에 사람 더하기 단추. 상자, 단추, Enter, Space 가 고르기 창을 연다. 과제를 고르기 전에는 흐린 입력 칸(disabled)과 같은 모양 */
 .pcf-ppl{display:flex;align-items:center;min-width:0;border:1px solid var(--ctl-border);border-radius:var(--r-sm);background:var(--panel);overflow:hidden;cursor:pointer}
@@ -5271,10 +5281,13 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <div id="pcfConflict"></div>
       <div class="pcf-grid">
         <label class="pcf-f pcf-full">제목<input type="text" id="pcfTitle" maxlength="200" placeholder="일정 제목" autocomplete="off"></label>
+        <div class="pcf-full pcf-props" id="pcfProps">
+          <div class="pcf-prop"><label class="pcf-prop-lb" for="pcfProj">과제</label><select id="pcfProj" aria-describedby="pcfProjHint"></select></div>
+          <div class="pcf-prop pcf-ppl-f"><span class="pcf-prop-lb" id="pcfPplLb">참여자</span><div class="pcf-ppl" id="pcfPplBox"><div class="pcd-ppl" id="pcfPpl" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pcfPplLb"></div><span class="pcf-count pcf-ppl-n" id="pcfPplN"></span><button type="button" class="pcf-ppl-ib" id="pcfPplBtn" tabindex="-1" aria-label="참여자 고르기" title="참여자 고르기" aria-haspopup="dialog"></button></div><input type="hidden" id="pcfPplIds" value=""></div>
+        </div>
+        <div class="qa-hint pcf-full" id="pcfProjHint"></div>
         <label class="pcf-f">시작일<input type="date" id="pcfStart"></label>
         <label class="pcf-f">종료일<input type="date" id="pcfEnd"></label>
-        <label class="pcf-f pcf-full">과제<select id="pcfProj" aria-describedby="pcfProjHint"></select></label>
-        <div class="qa-hint pcf-full" id="pcfProjHint"></div>
         <div class="pcf-full qa-tblock" id="pcfWhen">
           <label class="qa-chk"><input type="checkbox" id="pcfAllDay"> 종일</label>
           <div class="qa-trow2" id="pcfTimeRow">
@@ -5293,10 +5306,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         </div>
         <div class="pcf-f pcf-full"><span class="pcf-memo-lb"><label for="pcfResult">결과</label><span class="pcf-count" id="pcfResCount">0 / 2,000자</span></span>
           <textarea id="pcfResult" rows="2" maxlength="2000"></textarea>
-        </div>
-        <div class="pcf-f pcf-full pcf-ppl-f"><span class="pcf-memo-lb"><span id="pcfPplLb">참여자</span><span class="pcf-count" id="pcfPplN"></span></span>
-          <div class="pcf-ppl" id="pcfPplBox"><div class="pcd-ppl" id="pcfPpl" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pcfPplLb"></div><button type="button" class="pcf-ppl-ib" id="pcfPplBtn" tabindex="-1" aria-label="참여자 고르기" title="참여자 고르기" aria-haspopup="dialog"></button></div>
-          <input type="hidden" id="pcfPplIds" value="">
         </div>
       </div>
       <div class="pcf-err" id="pcfErr" role="alert"></div>
@@ -23570,7 +23579,7 @@ function awListRender(){
 }
 /* ── 목록 보기(F14, 2026-11-26): 개인, 과제 탭의 ⚲ 보기 단추와 팝업을 같이 쓴다 ──
  *  단추는 fbBtnEnsure, fbBtnSet(요약: 전체, 최근 3개월, 올해, 직접이면 M/D~M/D, 전체가 아니면 강조). 팝업은 .fb-pop 모양에
- *  머리(목록에 보일 것, [처음대로], ×, popHeadHtml), 기간 칸([전체 | 최근 3개월 | 올해] 고르기와 직접 날짜 칸 둘)이다.
+ *  머리(목록에 보일 것, ×, popHeadHtml. [처음대로]는 두지 않는다, F16: [전체]가 같은 일), 기간 칸([전체 | 최근 3개월 | 올해] 고르기와 직접 날짜 칸 둘)이다.
  *  고르면 바로 거르고 팝업은 열린 채다. 자리는 열 때 한 번(fbPopAt, 화면 기준), 창 폭이 바뀐 때만 다시. Esc 와 첫, 끝 칸 Tab 은 닫고 단추로(fbPopEdgeKey),
  *  바깥 누르기와 포커스가 바깥으로 가면 닫는다(fbPopOutsideBind). 단추에서 아래 화살표면 연다. */
 const AWFB = { pop: null, vw: 0 };
@@ -23579,13 +23588,12 @@ function awFbText(){
   return k ? k[1] : (AWF.from ? asDtText(AWF.from) : '') + '~' + asDtText(AWF.to);
 }
 function awFbBtn(){ const g = document.getElementById('awFb'); return g ? g.querySelector('.fb-btn') : null; }
-//  단추 요약과 열린 팝업(고른 칸, [처음대로], 날짜 칸)을 지금 기간(AWF)에 맞춘다. 날짜 칸은 직접이면 고른 값, 최근 3개월과 올해면 그 기간, 전체면 빈칸(쓰는 중인 칸은 건드리지 않는다).
+//  단추 요약과 열린 팝업(고른 칸, 날짜 칸)을 지금 기간(AWF)에 맞춘다. 날짜 칸은 직접이면 고른 값, 최근 3개월과 올해면 그 기간, 전체면 빈칸(쓰는 중인 칸은 건드리지 않는다).
 function awFbSync(){
   const g = document.getElementById('awFb'); if(!g) return;
   fbBtnSet(fbBtnEnsure(g, 'awFbBtn'), awFbText(), AWF.kind !== 'all', '목록에 보일 것');
   const p = AWFB.pop; if(!p) return;
   p.querySelectorAll('[data-awk]').forEach(b => { const on = b.dataset.awk === AWF.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  const r = p.querySelector('[data-act="reset"]'); if(r) r.disabled = AWF.kind === 'all';
   const R = awfRange(), custom = AWF.kind === 'custom', all = AWF.kind === 'all';
   for(const [id, v] of [['awFbFrom', custom ? AWF.from : R.from], ['awFbTo', custom ? AWF.to : all ? '' : R.to]]){
     const e = p.querySelector('#' + id); if(e && document.activeElement !== e) e.value = v || '';
@@ -23597,7 +23605,7 @@ function awFbOpen(){
   const pop = document.createElement('div');
   pop.className = 'fb-pop aw-fbpop'; pop.id = 'awFbPop';
   pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '목록에 보일 것');
-  pop.innerHTML = popHeadHtml('목록에 보일 것', '<button type="button" class="fb-lk" data-act="reset">처음대로</button>', 'vp-head')
+  pop.innerHTML = popHeadHtml('목록에 보일 것', '', 'vp-head')
     + '<div class="vp-sec"><div class="vp-h">기간</div>'
     + '<div class="seg vp-seg" role="group" aria-label="기간">' + AW_KINDS.map(k => '<button type="button" class="seg-b" data-awk="' + k[0] + '">' + k[1] + '</button>').join('') + '</div>'
     + '<div class="aw-fb-c" role="group" aria-label="직접"><span class="k">직접</span><input type="date" id="awFbFrom" aria-label="기간 시작일"><span class="as-sep">~</span><input type="date" id="awFbTo" aria-label="기간 종료일"></div></div>';
@@ -23615,7 +23623,7 @@ function awFbClose(ret){
   const btn = awFbBtn();
   if(btn){ btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-controls'); if(ret) btn.focus(); }
 }
-//  기간 고르기(전체, 최근 3개월, 올해. [처음대로]는 전체): 바로 다시 읽는다. 팝업은 열린 채
+//  기간 고르기(전체, 최근 3개월, 올해): 바로 다시 읽는다. 팝업은 열린 채
 function awFbPick(kind){
   if(!AW_KINDS.some(k => k[0] === kind)) return;
   if(kind === 'all') awfReset(); else { AWF.kind = kind; AWF.page = 1; }
@@ -23635,8 +23643,6 @@ function awFbBind(){
       if(t.closest('[data-popx]')){ awFbClose(true); return; }
       const k = t.closest('[data-awk]');
       if(k){ awFbPick(k.dataset.awk); k.focus({ preventScroll: true }); return; }
-      const lk = t.closest('.fb-lk');
-      if(lk && !lk.disabled && lk.dataset.act === 'reset'){ awFbPick('all'); const a = AWFB.pop.querySelector('[data-awk="all"]'); if(a) a.focus({ preventScroll: true }); }   // 누른 단추가 꺼지니 포커스는 고른 칸으로
       return;
     }
     if(t.closest('.fb-btn')){ if(AWFB.pop) awFbClose(true); else awFbOpen(); }
@@ -25475,8 +25481,60 @@ function waTarget(){
 function waBodies(ed){ return ed ? Array.from(ed.querySelectorAll(WA_BODY_SEL)).filter(t => waVis(t) && !t.disabled) : []; }
 const waSel = ta => [ta.selectionStart, ta.selectionEnd];
 
-//  execCommand 로 고쳐 한 번의 Ctrl+Z 로 되돌릴 수 있게 한다(번호 다시 매기기도 같은 한 번에 든다). 못 하면 setRangeText 와 input 알림
-function waEdit(ta, op){
+/* 커서 줄 보이기(F17, 2026-11-27): 코드로 넣은 글(waEdit)은 브라우저가 커서 쪽으로 스크롤해 주지 않는다.
+ *  커서 줄 위치는 거울 요소(__waMirror, 하나를 두고 잴 때만 칸 바로 뒤에 붙였다 뗀다. body 에 달면 근태 창 허용 목록 규칙에 숨어 못 잰다)로 잰다. 칸의 글꼴, 줄 높이, 안쪽 여백, 글 폭, 줄바꿈 규칙을 옮기고
+ *  커서(selectionEnd)까지의 글 뒤에 표시 글자를 두어 그 높이를 읽는다(줄바꿈과 접힘이 칸과 같다).
+ *  먼저 칸 자체가 스크롤하면(과제별 칸처럼 높이 고정, overflow auto) 칸을, 그다음 가장 가까운 스크롤 상자(#awScroll, .at-list)를 커서 줄이 보이는 만큼만 움직인다.
+ *  이미 보이면 안 움직인다. 늘어나는 칸(atGrow)은 input 처리에서 이미 늘어난 뒤에 잰다(execCommand 와 input 알림은 같은 흐름에서 처리기를 부른다). */
+const WA_MIRROR_CSS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant', 'fontStretch', 'lineHeight', 'letterSpacing', 'wordSpacing', 'textTransform', 'textIndent', 'tabSize',
+  'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'wordWrap', 'overflowWrap', 'wordBreak', 'direction'];
+const WA_REVEAL_PAD = 4;
+let __waMirror = null;
+//  커서 줄의 위, 높이(칸 안쪽 여백 위쪽 끝 기준, 칸 스크롤 0 일 때). 못 재면 null
+function waCaretLine(ta){
+  const cs = getComputedStyle(ta);
+  const m = __waMirror || (__waMirror = document.createElement('wa-mirror'));
+  const s = m.style;
+  s.cssText = 'display:block;position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;height:auto;overflow:hidden;border:0;margin:0;box-sizing:content-box;white-space:pre-wrap';
+  for(const k of WA_MIRROR_CSS) s[k] = cs[k];
+  const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+  s.width = Math.max(0, ta.clientWidth - pl - pr) + 'px';
+  m.textContent = ta.value.slice(0, ta.selectionEnd);
+  const mk = document.createElement('span'); mk.textContent = '​'; m.appendChild(mk);
+  ta.after(m);
+  const top = mk.offsetTop, h = mk.offsetHeight, lh = parseFloat(cs.lineHeight);
+  m.remove(); m.textContent = '';
+  const H = lh > 0 ? lh : h;
+  return H > 0 ? { top: top + h / 2 - H / 2, h: H } : null;
+}
+//  가장 가까운 스크롤 상자(세로로 넘치고 overflow-y 가 auto, scroll). 없으면 null
+function waScroller(el){
+  for(let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement){
+    const o = getComputedStyle(p).overflowY;
+    if((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+}
+function waReveal(ta){
+  if(!ta || !ta.isConnected) return;
+  const c = waCaretLine(ta); if(!c) return;
+  const M = WA_REVEAL_PAD, cs = getComputedStyle(ta);
+  //  (1) 칸 자체 스크롤: 칸 안 보이는 창은 [scrollTop, scrollTop + clientHeight](안쪽 여백 위쪽 끝 기준)
+  if((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && ta.scrollHeight > ta.clientHeight){
+    if(c.top - M < ta.scrollTop) ta.scrollTop = Math.max(0, c.top - M);
+    else if(c.top + c.h + M > ta.scrollTop + ta.clientHeight) ta.scrollTop = c.top + c.h + M - ta.clientHeight;
+  }
+  //  (2) 바깥 스크롤 상자: 화면 좌표로 커서 줄과 상자의 보이는 창을 대어 본다
+  const sc = waScroller(ta); if(!sc) return;
+  const r = ta.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+  const y0 = r.top + (parseFloat(cs.borderTopWidth) || 0) + c.top - ta.scrollTop, y1 = y0 + c.h;
+  const v0 = sr.top + sc.clientTop, v1 = v0 + sc.clientHeight;
+  if(y0 - M < v0) sc.scrollTop -= v0 - (y0 - M);
+  else if(y1 + M > v1) sc.scrollTop += (y1 + M) - v1;
+}
+//  execCommand 로 고쳐 한 번의 Ctrl+Z 로 되돌릴 수 있게 한다(번호 다시 매기기도 같은 한 번에 든다). 못 하면 setRangeText 와 input 알림.
+//  고친 뒤 커서 줄이 보이게 한다(waReveal, F17). keep = 스크롤을 건드리지 않는다(waEditAside: 초점 없는 본문을 고치고 목록 스크롤을 돌려놓는다)
+function waEdit(ta, op, keep){
   if(!op) return false;
   ta.setSelectionRange(op.from, op.to);
   let ok = false;
@@ -25489,6 +25547,7 @@ function waEdit(ta, op){
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   }
   ta.setSelectionRange(op.selS, op.selE);
+  if(!keep) waReveal(ta);
   return true;
 }
 //  초점이 없는 본문을 고칠 때: 잠깐 초점을 옮겨 고치고, 초점과 선택, 목록 스크롤을 그대로 돌려놓는다
@@ -25499,7 +25558,7 @@ function waEditAside(ta, op){
   WAS.quiet = true;
   try{
     if(prev !== ta) ta.focus({ preventScroll: true });
-    waEdit(ta, op);
+    waEdit(ta, op, true);
     if(prev && prev !== ta && prev.focus){
       prev.focus({ preventScroll: true });
       if(ps != null) try{ prev.setSelectionRange(ps, pe); }catch(_){}
@@ -27208,8 +27267,9 @@ function pcFormPplPaint(){
   if(box){ box.classList.toggle('off', !on); box.classList.toggle('open', open); }
   if(btn){ btn.disabled = !on; btn.setAttribute('aria-expanded', String(open)); }
   const list = open ? pcPkChosen(PCAL.pk) : (F ? pcMemberSort(F.members, PCAL.roster[pu]) : []);
-  pcChipsPaint(el, list);
+  //  사람 수는 칩 줄과 같은 상자 안(F18)이라 칩 폭을 재기 전에 적는다(+n 이 사람 수 자리만큼 줄어든 폭으로 계산된다)
   const n = document.getElementById('pcfPplN'); if(n) n.textContent = list.length ? list.length + '명' : '';
+  pcChipsPaint(el, list);
   //  창 닫기 확인(formSnapshot 은 input 값만 본다)이 참여자 변경도 잡게 고른 사람을 숨은 칸에 적는다. 순서와 무관하게 같은 값이 되게 정렬한다
   const ids = document.getElementById('pcfPplIds');
   if(ids) ids.value = F ? (F.members || []).map(m => m.loginId).sort().join(',') : '';

@@ -49,7 +49,7 @@ test('(S) §2: 비모달 팝업(role=dialog, aria-modal 없음)은 정해진 것
   assert.ok(app.includes('<button type="button" class="btn sm" id="atAddDone">닫기</button>') && app.includes('<button type="button" class="btn sm" id="awAddDone">닫기</button>'), '과제 추가 메뉴의 [닫기] 가 바뀌었다');
   //  나머지는 공용 머리줄 × 를 쓴다
   assert.ok(/popHeadHtml\('달력에 보일 것', '<button type="button" class="fb-lk" data-act="reset">처음대로<\/button>', 'vp-head'\)/.test(extractFunction(app, 'filterPopOpen')), '개인 보기 팝업 머리줄이 공용 함수가 아니다');
-  assert.ok(/popHeadHtml\('목록에 보일 것', '<button type="button" class="fb-lk" data-act="reset">처음대로<\/button>', 'vp-head'\)/.test(extractFunction(app, 'awFbOpen')), '근태 주간 목록 보기 팝업(F14) 머리줄이 공용 함수가 아니다');
+  assert.ok(/popHeadHtml\('목록에 보일 것', '', 'vp-head'\)/.test(extractFunction(app, 'awFbOpen')), '근태 주간 목록 보기 팝업(F14) 머리줄이 공용 함수가 아니다');
   assert.ok(extractFunction(app, 'caWhoOpen').includes("popHeadHtml('참여자', '', 'vp-head')"), '참여자 팝업에 제목 "참여자" 머리줄이 없다');
   assert.ok(extractFunction(app, 'pkEnsure').includes("popHeadEl('사람 고르기')"), '사람 고르기 팝업에 머리줄이 없다');
   assert.ok(extractFunction(app, 'awWpRender').includes("popHeadHtml('주 고르기', '')"), '주 고르기 달력(맨 위와 가져오기 공용, awWpRender)에 머리줄이 없다');
