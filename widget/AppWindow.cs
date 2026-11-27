@@ -151,6 +151,7 @@ namespace TaskCalendarWidget
             SourceInitialized += (_, _) => SetDark(_dark);
             Loaded += async (_, _) => await InitAsync();
             StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) _shownState = WindowState; };
+            LocationChanged += (_, _) => WebViewMoveNotify.Notify(_web, _host.WinLog);   // 옮긴 뒤 첫 콤보 목록이 떨어져 뜨지 않게(WEBVIEW-MOVE-NOTIFY)
             //  앞으로 올 때마다 웹에 알린다(열람 창: 메인 창에서 방금 고친 내 일정이 겹에 반영된다. 웹이 peerMine 을 다시 묻는다).
             Activated += (_, _) => { if (Kind.ActivatedFn.Length > 0) Js("window." + Kind.ActivatedFn + " && window." + Kind.ActivatedFn + "()"); };
             Closing += (_, e) =>
