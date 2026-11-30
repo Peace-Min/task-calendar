@@ -22,7 +22,7 @@
 //   (M) 변이: 빈 내용 `-` 빼기, 과제투입시간이 진행사항을 따라가지 않게 하기, 진행사항 없음 막기 빼기, 임시 저장 지우기 조건 빼기를 같은 검사가 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. chrome.webview.postMessage 와 hostRequest 를 가로채 보기만 한다.
 // 생략 규약: jsdom 이 없으면 (U)(B)(W)(A)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
 
 const app = loadAppSource();
 function mutate(text, find, repl) {
@@ -77,13 +77,15 @@ if (!JSDOM) {
        `이 파일의 test( 호출 ${countTestsBelow(import.meta.url, 'if (!JSDOM) {')}곳이 등록되지 않았다(정적 계수)`);
 } else {
   const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
-  function boot(src, url, host) {
+  //  today = 창의 오늘(돌린 날에 기대지 않게 고정한다)
+  function boot(src, url, host, today = PIN_MONTH_END) {
     const posted = [], errors = [];
     const vc = new jsdomMod.VirtualConsole();
     vc.on('jsdomError', (e) => { const s = String(e && (e.stack || e.message) || e); if (!/Not implemented/.test(s)) errors.push(s); });
     const dom = new JSDOM(src, {
       runScripts: 'dangerously', pretendToBeVisual: true, url, virtualConsole: vc,
       beforeParse(win) {
+        pinToday(win, today);
         if (host) win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posted.push(o || { raw: String(m) }); }, addEventListener() {}, removeEventListener() {} } };
         if (typeof win.crypto === 'undefined') win.crypto = { randomUUID: () => 'x-' + Math.random().toString(36).slice(2), getRandomValues: (a) => a };
         win.scrollTo = () => {};
@@ -103,6 +105,7 @@ if (!JSDOM) {
       return Promise.resolve(r === undefined ? { ok:false, error:'시험: 회신 없음' } : JSON.parse(JSON.stringify(r))); };`);
   const input = (X, sel, v) => { const e = X.$(sel); e.value = v; e.dispatchEvent(new X.w.Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
   const blur = (X, sel) => X.$(sel).dispatchEvent(new X.w.FocusEvent('focusout', { bubbles: true }));
+  const md = (ds) => `${Number(ds.slice(5, 7))}/${Number(ds.slice(8, 10))}`;   // '2026-11-23' 을 '11/23' 으로(기간 단추 글)
   const shown = (X, sel) => { const e = X.$(sel); return !!e && !e.classList.contains('hidden'); };
   const esc = (X) => X.doc.dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   const clearDrafts = (X) => X.ev("(function(){ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k && (k.indexOf('tc_attWDraft:')===0 || k.indexOf('tc_attDraft:')===0 || k==='tc_attKind')) localStorage.removeItem(k); } })()");
@@ -117,8 +120,8 @@ if (!JSDOM) {
   const NAMES = CATS.map((c) => c.name);
   const stateFor = () => ({ categories: CATS, entries: [], todos: [], rooms: [], attendance: {}, taskHours: {}, reportMarker: '-', reportMarkerCustom: '', reportIndent: 2 });
   const MON = '2026-10-26', SAT = '2026-10-31';   // 회사 보고 기간 = 10/26(월) ~ 10/31(토). 10월 달력 다섯째 줄, 월요일이 든 달 = 10월
-  function bootBrowser() {
-    const X = boot(app, 'https://tcapp.local/', false);
+  function bootBrowser(today) {
+    const X = boot(app, 'https://tcapp.local/', false, today);
     X.T = X.ev('todayYmd()');
     X.ev('state = ' + JSON.stringify(stateFor()) + ';');
     clearDrafts(X);
@@ -251,8 +254,8 @@ if (!JSDOM) {
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
-  test('(B) 목록: 임시 저장한 주가 작성 중으로(최근이 위, 번호, 제목, 기간), [작성]은 이번 주를 화면 전환으로 연다', () => {
-    const X = bootBrowser();
+  for (const today of [PIN_MONTH_END, PIN_MONTH_START]) test(`(B) 목록: 임시 저장한 주가 작성 중으로(최근이 위, 번호, 제목, 기간), [작성]은 이번 주를 화면 전환으로 연다(오늘 ${today})`, () => {
+    const X = bootBrowser(today);
     try {
       //  날짜는 오늘에서 센다(이번 주는 비워 두고 지난주와 그 전 주에 임시 저장). 남의 계정 키는 목록에 나오지 않는다
       const TM = X.ev('calReportPeriod(todayYmd()).mon'), W1 = X.ev(`addDays('${TM}', -7)`), W2 = X.ev(`addDays('${TM}', -14)`);
@@ -305,7 +308,7 @@ if (!JSDOM) {
       assert.ok(!X.$('#awEd [id*="Copy"], #awEd [data-copy]'), '복사 단추가 있다');
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; })"), ['미리보기', '가져오기']);
       //  가져오기(W7): 왼쪽 출처 글자 단추와 두 줄 메뉴(F12), 주 칸 ‹ [기간 ▾] ›(맨 위와 같은 주 고르기, F10)와 바닥 [← 전체 가져오기] 하나. 출처 세그, 칸별 넣기 단추, 옛 단추 두 개는 없다
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; })"), ['주간 보고 ▾', '✓주간 보고', '✓일간 보고', '‹', '11/16~11/21 ▾', '›', '← 전체 가져오기']);
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; })"), ['주간 보고 ▾', '✓주간 보고', '✓일간 보고', '‹', `${md(W1)}~${md(X.ev(`addDays('${W1}', 5)`))} ▾`, '›', '← 전체 가져오기']);
       assert.ok(!shown(X, '#awImSrcMenu'), '출처 메뉴가 처음부터 열려 있다');
       assert.ok(!X.$('[data-awsrc]') && !X.$('[data-awins]') && !X.$('#awImpFoot'), '출처 세그나 칸별 넣기 단추가 남아 있다');
       assert.ok(!X.$('#awImpDaily') && !X.$('#awImpPlan') && !X.$('#awImp .aw-ibtn'), '옛 가져오기 단추가 남아 있다');

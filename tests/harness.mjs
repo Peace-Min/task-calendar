@@ -132,6 +132,22 @@ export async function importOptional(spec) {
   }
 }
 
+// ── jsdom 창의 오늘 고정 ────────────────────────────────────────────
+// 앱은 todayYmd() 를 창의 Date 로 센다. 그대로 두면 시험이 돌린 날에 기대어, 월말(다음 날이 다른 달)에만
+// 깨지는 시험이 생긴다(2026-11-30). beforeParse(win) 안에서 pinToday(win, 날짜) 를 불러 창의 시계를
+// 그 날짜 hms 에서 출발시킨다. 시계는 실제 시간만큼 흐르므로 setTimeout 과 경과 시간 계산은 그대로다.
+// 월말과 월초 두 판을 같이 돌려야 하는 시험은 PIN_MONTH_END, PIN_MONTH_START 를 차례로 넘긴다.
+export const PIN_MONTH_END = '2026-11-30';     // 월요일, 다음 날이 12월
+export const PIN_MONTH_START = '2026-12-01';   // 화요일, 앞날이 11월
+export function pinToday(win, ymd, hms = '09:00:00') {
+  const RD = win.Date, base = new RD(`${ymd}T${hms}`).getTime(), t0 = RD.now();
+  if (Number.isNaN(base)) throw new Error('pinToday: 날짜가 이상하다 ' + ymd);
+  const now = () => base + (RD.now() - t0);
+  function PD(...a) { if (!new.target) return new RD(now()).toString(); return a.length ? new RD(...a) : new RD(now()); }
+  PD.prototype = RD.prototype; PD.now = now; PD.UTC = RD.UTC; PD.parse = RD.parse;
+  win.Date = PD;
+}
+
 // ── jsdom 부팅 한 곳 ────────────────────────────────────────────────
 // 여러 시험 파일이 같은 다섯 줄(JSDOM 만들기 → eval → 창구 호출 → JSON 왕복)을 각자 적어 두고 있었다.
 // 사본은 반드시 낡는다 — 한쪽만 runScripts 옵션이 바뀌면 그 파일만 다른 realm 에서 돌게 된다.

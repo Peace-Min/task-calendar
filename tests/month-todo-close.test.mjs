@@ -10,7 +10,7 @@
 //       §2 팝업마다(#fbPop, #peerPicker, #awWCal, #pcPop, #pcDrawer, #caWhoPop) 머리줄 × 가 있고, 누르면 닫히고, 포커스는 연 단추로, 고른 상태는 그대로.
 //   (M) 변이: 칸 안에서 할 일을 일정보다 먼저 놓거나, × 를 받는 갈래를 빼면 위 시험이 실패한다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다(호스트 postMessage 는 시험 안에서 버리거나 가짜로 답한다).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
 
 const app = loadAppSource();
 const css = app.slice(0, app.indexOf('</style>'));
@@ -77,14 +77,16 @@ if (!JSDOM) {
 } else {
   const settle = () => new Promise((r) => setTimeout(r, 40));
   const quiet = () => new jsdomMod.VirtualConsole();
-  //  개인 탭 창. host = 호스트(chrome.webview) 흉내 여부. 보낸 글은 posts 에 모으고 아무 데도 보내지 않는다
-  function bootPlain(src, host) {
+  //  개인 탭 창. host = 호스트(chrome.webview) 흉내 여부. 보낸 글은 posts 에 모으고 아무 데도 보내지 않는다.
+  //  today = 창의 오늘(돌린 날에 기대지 않게 고정한다)
+  function bootPlain(src, host, today = PIN_MONTH_END) {
     const posts = [], errors = [];
     const vc = quiet();
     vc.on('jsdomError', (e) => { const s = String(e && (e.stack || e.message) || e); if (!/Not implemented/.test(s)) errors.push(s); });
     const { window: w } = new JSDOM(src, {
       runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/', virtualConsole: vc,
       beforeParse(win) {
+        pinToday(win, today);
         if (host) win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posts.push(o || {}); }, addEventListener() {}, removeEventListener() {} } };
         if (typeof win.crypto === 'undefined') win.crypto = { randomUUID: () => 'u-' + Math.random().toString(36).slice(2), getRandomValues: (a) => a };
         win.scrollTo = () => {};
@@ -99,10 +101,13 @@ if (!JSDOM) {
   const CAT = (id, name) => ({ id, name, color: '#3e5be0', desc: '', createdAt: '2026-09-01T00:00:00Z' });
   const ENT = (id, date, o) => Object.assign({ id, date, title: '일정 ' + id, categoryId: 'c-a', allDay: true, startTime: '', endTime: '', endDate: '', memo: '', location: '', recur: null, recurExcept: [], createdAt: '2026-09-01T00:00:00Z' }, o || {});
   const TODO = (id, due, n, o) => Object.assign({ id, text: '할 일 ' + id, done: false, categoryId: 'c-a', due, endDate: '', prio: 'normal', completedAt: '', note: '', dayNotes: {}, createdAt: `2026-09-01T00:00:0${n}Z`, updatedAt: '2026-09-01T00:00:00Z' }, o || {});
-  //  T = 오늘, N = 같은 주 옆 날(토요일이면 앞날). 여러 날 일정 eM 이 T 와 N 을 덮는다.
+  //  T = 오늘, N = 같은 주, 같은 달 옆 날(토요일이거나 다음 날이 다른 달이면 앞날). 여러 날 일정 eM 이 T 와 N 을 덮는다.
+  //  N 이 다른 달이면 selectDate(N) 이 그 달로 화면을 옮겨 T 칸이 사라진다(앱의 정해진 동작, 2026-11-30 에 깨졌던 까닭).
   //  T: 일정 둘(종일 eA, 09:00 eB)과 할 일 여섯. N: 일정 하나와 할 일 하나.
   function monthData(T) {
-    const N = new Date(T + 'T00:00:00').getDay() === 6 ? ymdAdd(T, -1) : ymdAdd(T, 1);
+    const next = ymdAdd(T, 1);
+    const N = new Date(T + 'T00:00:00').getDay() === 6 || next.slice(0, 7) !== T.slice(0, 7) ? ymdAdd(T, -1) : next;
+    assert.ok(N.slice(0, 7) === T.slice(0, 7) && new Date(N + 'T00:00:00').getDay() !== (N < T ? 6 : 0), `시험 준비: 같은 주, 같은 달 옆 날을 고르지 못했다(${T})`);
     const lo = T < N ? T : N, hi = T < N ? N : T;
     return { T, N, data: {
       categories: [CAT('c-a', '알파')],
@@ -112,8 +117,8 @@ if (!JSDOM) {
       taskHours: {}, attendance: {},
     } };
   }
-  async function bootMonth(src) {
-    const W = bootPlain(src || app, true);
+  async function bootMonth(src, today) {
+    const W = bootPlain(src || app, true, today);
     await settle();
     const M = monthData(W.ev('todayYmd()'));
     W.M = M;
@@ -148,8 +153,8 @@ if (!JSDOM) {
 
   test('(R) §1 칸 안 순서: 여러 날 막대, 하루짜리 일정(배열 순서), 하루짜리 할 일(배열 순서, 중요와 완료로 다시 세우지 않음). 할 일 구역과 개수 칩 없음, 할 일 많은 날이 옆 칸을 밀지 않는다', () => checks.cellOrder());
 
-  test('(R) §1 넘치면 일정과 할 일을 합친 "+n개 더보기" 하나(할 일만 따로 세지 않는다), 누르면 그 날짜', async () => {
-    const W = await bootMonth();
+  for (const today of [PIN_MONTH_END, PIN_MONTH_START]) test(`(R) §1 넘치면 일정과 할 일을 합친 "+n개 더보기" 하나(할 일만 따로 세지 않는다), 누르면 그 날짜(오늘 ${today})`, async () => {
+    const W = await bootMonth(null, today);
     try {
       const { T, N } = W.M;
       //  주 줄 높이 91px = 머리 27 + 더보기 18 + 여백 4 + 차선 둘(42). 칸에 다 들어가지 않으면 두 차선만 보인다
@@ -300,6 +305,7 @@ if (!JSDOM) {
     const dom = new JSDOM(source, {
       runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/', virtualConsole: quiet(),
       beforeParse(win) {
+        pinToday(win, PIN_MONTH_END);
         win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posts.push(o || {}); }, addEventListener() {}, removeEventListener() {} } };
         win.scrollTo = () => {};
         win.HTMLElement.prototype.scrollIntoView = function () {};

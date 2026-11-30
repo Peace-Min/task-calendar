@@ -16,7 +16,7 @@
 //       개인 일정에 등록은 occDate 를 보낸다, 최근 변경의 이 날짜만 삭제와 반복 바뀜 표시.
 //   (M) 변이: 핵심 줄을 빼면 위 검사가 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, extractCsMember, stripCsComments } from './harness.mjs';
+import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, extractCsMember, stripCsComments, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
 
 const src = loadAppSource();
 const R = (p) => new URL('../' + p, import.meta.url);
@@ -189,12 +189,14 @@ if (!JSDOM) {
   const META = { schemaVersion: '20', expectedSchema: '20', schemaMismatch: false, gate: 'ok', rev: 1, canWrite: true, userId: 7 };
   const DATA = () => ({ categories: [{ id: 'c-1', name: '휴가', color: '#9aa2b3' }, { id: 'c-2', name: '기타', color: '#6b7a90' }], entries: [], todos: [], rooms: [] });
 
-  async function boot(source = src) {
+  //  today = 창의 오늘(돌린 날에 기대지 않게 고정한다)
+  async function boot(source = src, today = PIN_MONTH_END) {
     const clock = fakeClock();
     const posts = [];
     const dom = new JSDOM(source, {
       runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/', virtualConsole: quietConsole(),
       beforeParse(win) {
+        pinToday(win, today);
         win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posts.push(o || {}); }, addEventListener() {}, removeEventListener() {} } };
         win.scrollTo = () => {};
         win.setTimeout = clock.setTimeout; win.clearTimeout = clock.clearTimeout;
@@ -237,13 +239,14 @@ if (!JSDOM) {
     await settle();
     return W;
   }
-  async function withBoot(fn, source) { const W = await boot(source); try { return await fn(W); } finally { W.close(); } }
+  async function withBoot(fn, source, today) { const W = await boot(source, today); try { return await fn(W); } finally { W.close(); } }
   const EV = (n, o = {}) => Object.assign({ eventUid: U(n), projectUid: P1, title: '일정 ' + n, startDate: '', endDate: '', startTime: null, endTime: null,
     location: '', memo: '', recurFreq: null, recurExcept: [], rowVersion: 1, deleted: false, createdBy: '홍길동', updatedBy: '홍길동',
     createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-02T00:00:00.000Z' }, o);
-  //  매주 일정: 시작은 오늘 14일 전(월간 범위의 앞일 수도 있다), 예외일은 오늘(그 회차는 보이지 않아야 한다).
+  //  매주 일정: 시작은 오늘 21일 전(월간 범위의 앞일 수도 있다), 예외일은 오늘(그 회차는 보이지 않아야 한다).
+  //  21일 전이라 오늘이 어느 날이든 그 달 달력에 오늘 말고 회차가 셋 이상 든다. 14일 전이면 월말에 둘뿐이었다(2026-11-30).
   function weekly(W, o = {}) {
-    const t = W.ev('todayYmd()'), start = W.ev(`addDays(${JSON.stringify(t)}, -14)`);
+    const t = W.ev('todayYmd()'), start = W.ev(`addDays(${JSON.stringify(t)}, -21)`);
     return { t, start, e: EV(1, Object.assign({ title: '주간 점검', startDate: start, endDate: start, recurFreq: 'weekly', recurExcept: [t] }, o)) };
   }
   //  [from, to] 안의 매주 회차(예외일 빼고)
@@ -367,7 +370,8 @@ if (!JSDOM) {
     },
   };
   test('반복R①: 폼의 반복 선택(새 일정은 안 함, 저장 요청에 recurFreq, 반복 일정 수정은 그 값과 반복 전체, 안 함은 null)', () => withBoot((W) => checks.form(W)));
-  test('반복R②: 월간 막대, 그날 목록, 주간 줄이 회차를 펼치고(시작이 범위 앞이어도) 예외일은 빼며 반복 표시를 단다', () => withBoot((W) => checks.expand(W)));
+  //  월말(시작이 그 달 안)과 월초(시작이 범위 앞) 두 판
+  for (const today of [PIN_MONTH_END, PIN_MONTH_START]) test(`반복R②: 월간 막대, 그날 목록, 주간 줄이 회차를 펼치고(시작이 범위 앞이어도) 예외일은 빼며 반복 표시를 단다(오늘 ${today})`, () => withBoot((W) => checks.expand(W), undefined, today));
   test('반복R③: 상세는 그 회차 날짜와 반복 줄, 삭제는 개인과 같은 확인 창, 이 날짜만은 occDate 와 판, 전체는 occDate 없이', () => withBoot((W) => checks.detailDelete(W)));
   test('반복R④: 개인 일정에 등록은 누른 회차 날짜(occDate)를 보낸다', () => withBoot((W) => checks.copy(W)));
   test('반복R⑤: 최근 변경의 이 날짜만 삭제와 반복 바뀜 표시', () => withBoot((W) => checks.changes(W)));
