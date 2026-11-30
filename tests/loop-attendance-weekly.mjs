@@ -16,13 +16,13 @@
  *    W6   보내기(가로채기, 실제 전송 없음): 과제투입시간 0개는 막고, payload(기간, 제목, 네 칸, resultwork, &nbsp;, hours 구조), 잠금, 연속 클릭 한 번,
  *         실패 회신 흉내 = 공통 안내, 성공 회신 흉내 = 처음 상태(임시 저장은 남음), 저장 알림 흉내 = 임시 저장 지움
  *    W7   창 안 목록: [‹ 목록]이 창 안의 목록(reportWeeklyList)을 보이고 [일간][주간]은 없다. [작성]은 이번 주를 그 자리에서 연다
- *    W6b  과제별 입력(docs/WEEKLY-BLOCKS.md, 2026-11-25): 설정 톱니로 과제별로 바꾸기(기억), 과제 추가와 세 칸, 미리보기의 미처리사항,
+ *    W6b  과제별 입력(docs/WEEKLY-BLOCKS.md, 2026-11-25): 설정 톱니가 여는 근태 보고 설정 창(docs/ATTEND-SETTINGS.md)의 주간 입력 방식으로 과제별로 바꾸기(기억), 과제 추가와 세 칸, 미리보기의 미처리사항,
  *         가져오기(W7: 기본 지난주, 없음과 꺼진 [← 전체 가져오기], 캐시에 흉내 기록을 넣고 눌러 과제마다 칸 끝에 붙기, 되돌림), 보내기 흉내 payload 의 notendwork(&nbsp;), 다시 열기와 나누기(awBlkFromSaved),
  *         자유 입력으로 돌아오면 자유 입력 글 그대로
  *    W6d  가져오기 일간 보고(F12): 출처 메뉴로 일간 보고(기억), 기본 주는 편집 중인 주와 › 꺼짐, 2099 주는 없음과 꺼짐, 지난주 일간 캐시에 흉내 줄을 넣고
  *         폼(메모 맨 앞, 같은 줄은 한 번, 시간 합계)과 넣기(진행사항과 시간, 시간은 그 주 합계로 바꾸고 다른 과제는 그대로, F20) 확인, 되돌리고 주간 보고로
  *    W8   닫기: 고친 글이 있어도 __winCloseRequest() = close(묻지 않는다), [닫기]면 창이 숨겨지고(0.25.1, 대상은 남는다) 키는 남는다
- *    정리 근태 창 닫기(숨김)와 숨겨 둔 창의 기록기 걷기, 두 창의 2099 주간 임시 저장 키 삭제, 탭과 [일간][주간] 기억, 입력 방식과 가져오기 출처 기억 되돌리기, 잔재 0 확인
+ *    정리 근태 창 닫기(숨김)와 숨겨 둔 창의 기록기 걷기, 두 창의 2099 주간 임시 저장 키 삭제, 탭과 [일간][주간] 기억, 근태 보고 설정(tc_attSet)과 가져오기 출처 기억 되돌리기, 잔재 0 확인
  *
  *  ★ 실제로 회사에 보내지 않는다(두 겹, loop-attendance 와 같은 방식): 근태 창의 Platform.report.submitWeekly 를 가로채 payload 만 붙잡고,
  *    두 창의 hpost 를 감싸 'netcus' 로 시작하는 명령은 호스트로 넘기지 않고 기록만 한다. 회신은 __netcusResult 를 직접 불러 흉내 낸다.
@@ -255,7 +255,7 @@ console.log(`근태 주간보고 실동작 루프, 포트 ${OPT.port}, 시험 �
 console.log('═'.repeat(74));
 
 let started = false, healthyAtEnd = null, cleaned = null, notReady = false;
-let tab0 = 'personal', pcalKey = '', pcalRaw0 = undefined, kind0 = null, formKey = '', form0 = null, srcKey = '', src0 = null;
+let tab0 = 'personal', pcalKey = '', pcalRaw0 = undefined, kind0 = null, formWho = '', formKey = '', form0 = null, srcKey = '', src0 = null;
 
 async function main() {
   let mt;
@@ -279,10 +279,11 @@ async function main() {
   pcalKey = await M.ev('pcPrefsKey()');
   pcalRaw0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(pcalKey)}); } catch (_) { return null; } })()`);
   kind0 = await M.ev(`(function(){ try { return localStorage.getItem('tc_attKind'); } catch (_) { return null; } })()`);
-  //  입력 방식 기억(tc_awForm:<계정>, docs/WEEKLY-BLOCKS.md W2): W2~W6 은 자유 입력으로 보므로 처음엔 자유 입력으로 두고 끝에 되돌린다
-  formKey = 'tc_awForm:' + (await M.ev('rptDraftWho()'));
+  //  입력 방식은 근태 보고 설정(tc_attSet:<계정> 의 weekly.form, docs/ATTEND-SETTINGS.md). W2~W6 은 자유 입력으로 보므로 처음엔 자유 입력으로 두고 끝에 저장 통째로 되돌린다
+  formWho = await M.ev('rptDraftWho()');
+  formKey = 'tc_attSet:' + formWho;
   form0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(formKey)}); } catch (_) { return null; } })()`);
-  await M.ev(`(function(){ try { localStorage.setItem(${JSON.stringify(formKey)}, 'free'); } catch (_) {} return 1; })()`);
+  await M.ev(`(function(){ atsSet('weekly.form', 'free', ${JSON.stringify(formWho)}); return 1; })()`);
   //  가져오기 출처 기억(tc_awImSrc:<계정>, F12): W6b 는 주간 보고로 보므로 처음엔 주간 보고로 두고 끝에 되돌린다
   srcKey = 'tc_awImSrc:' + (await M.ev('rptDraftWho()'));
   src0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(srcKey)}); } catch (_) { return null; } })()`);
@@ -437,13 +438,15 @@ async function main() {
   /* ── W6b 과제별 입력(docs/WEEKLY-BLOCKS.md) ── */
   head('W6b 과제별: 설정 톱니로 바꾸기, 과제 추가와 세 칸, 전체 가져오기, 보내기 흉내의 notendwork, 다시 열기와 나누기, 자유 입력으로 돌아오기');
   const free6b = await curWeek();
-  const g6 = await A.J(`(function(){ const g = document.getElementById('awGear'); g.click(); const open = !document.getElementById('awGearMenu').classList.contains('hidden');
-    const items = [].map.call(document.querySelectorAll('#awGearMenu [data-awform]'), function(b){ return b.textContent.replace('✓', '') + ':' + b.getAttribute('aria-checked'); });
-    document.querySelector('#awGearMenu [data-awform="blk"]').click();
-    return { open: open, items: items, closed: document.getElementById('awGearMenu').classList.contains('hidden'), form: AWE.form, mem: localStorage.getItem(${JSON.stringify(formKey)}),
+  const g6 = await A.J(`(function(){ const g = document.getElementById('awGear'); g.click(); const ov = document.getElementById('atsModal'); const open = isOverlayOpen(ov);
+    const tab = (document.querySelector('#atsTabs .ats-t.on') || {}).dataset;
+    const items = [].map.call(document.querySelectorAll('#atsPane [data-atskey="weekly.form"]'), function(b){ return b.textContent + ':' + b.getAttribute('aria-checked'); });
+    document.querySelector('#atsPane [data-atskey="weekly.form"][data-atsval="blk"]').click();
+    closeModal(ov);
+    return { open: open, tab: tab ? tab.atstab : '', items: items, closed: !isOverlayOpen(ov), form: AWE.form, mem: atsGet('weekly.form', awWho()),
       blkShown: !document.getElementById('awPa').classList.contains('hidden'), freeHidden: document.getElementById('awScroll').classList.contains('hidden'),
       tabs: [].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; }) }; })()`);
-  ok('W6b 설정 톱니 메뉴(입력 방식 두 줄, 지금 방식 ✓)에서 과제별을 고르면 바로 바뀌고 닫히며 기억한다', g6.open && same(g6.items, ['자유 입력:true', '과제별:false']) && g6.closed && g6.form === 'blk' && g6.mem === 'blk', JSON.stringify(g6));
+  ok('W6b 설정 톱니가 근태 보고 설정 창을 주간 분류로 열고(입력 방식 두 선택지, 지금 방식 표시) 과제별을 고르면 바로 바뀌고 기억한다, 창은 닫힌다', g6.open && g6.tab === 'weekly' && same(g6.items, ['자유 입력:true', '과제별:false']) && g6.closed && g6.form === 'blk' && g6.mem === 'blk', JSON.stringify(g6));
   ok('W6b 과제별 화면이 보이고 자유 입력 칸은 숨김, 오른쪽 탭은 그대로', g6.blkShown && g6.freeHidden && same(g6.tabs, ['미리보기', '가져오기']));
   //  처음 여는 주의 과제별 상태(W8)는 W2 의 자동 채움이 만들었다: 2099 라 일간 보고가 없으므로 고정 과제의 빈 0시간 블록만(없으면 빈 목록)
   const t6 = await A.J('AWE.blk.tasks.map(function(t){ return [t.name, t.hours, t.prog + t.todo + t.plan]; })');
@@ -581,8 +584,8 @@ async function main() {
     return t ? { prog: t.prog, todo: t.todo, plan: t.plan } : null; })()`);
   ok('W6b 다시 열기: 보낸 글을 [과제명]으로 나누면 그 과제의 세 칸이 돌아온다', !!sp6 && sp6.prog === '- 루프 과제별 진행' && sp6.todo === '  - 루프 미처리' && sp6.plan === '- 루프 과제별 계획', JSON.stringify(sp6));
   //  자유 입력으로 돌아오면 자유 입력 글 그대로
-  const b6 = await A.J(`(function(){ document.getElementById('awGear').click(); document.querySelector('#awGearMenu [data-awform="free"]').click();
-    return { form: AWE.form, mem: localStorage.getItem(${JSON.stringify(formKey)}), shown: !document.getElementById('awScroll').classList.contains('hidden') }; })()`);
+  const b6 = await A.J(`(function(){ document.getElementById('awGear').click(); document.querySelector('#atsPane [data-atskey="weekly.form"][data-atsval="free"]').click(); closeModal('#atsModal');
+    return { form: AWE.form, mem: atsGet('weekly.form', awWho()), shown: !document.getElementById('awScroll').classList.contains('hidden') }; })()`);
   ok('W6b 자유 입력으로 돌아오면 자유 입력 글과 시간 그대로', b6.form === 'free' && b6.mem === 'free' && b6.shown && same(await curWeek(), free6b), JSON.stringify(b6));
 
   /* ── W7 창 안 목록 ── */
@@ -640,7 +643,7 @@ try {
       const left = { attend: (await shownAttendTargets()).length, keys: await loopKeys(M), tab: await M.ev('PCAL.tab'), kind: await M.ev(`localStorage.getItem('tc_attKind')`),
         form: formKey ? await M.ev(`localStorage.getItem(${JSON.stringify(formKey)})`) : form0, src: srcKey ? await M.ev(`localStorage.getItem(${JSON.stringify(srcKey)})`) : src0 };
       cleaned = closedA && left.attend === 0 && left.keys.length === 0 && left.tab === tab0 && left.kind === kind0 && left.form === form0 && left.src === src0;
-      ok('정리: 보이는 근태 창 없음(숨김), 2099 주간 키 0, 탭과 [일간][주간] 기억, 입력 방식과 가져오기 출처 기억이 처음 그대로', cleaned, JSON.stringify(left));
+      ok('정리: 보이는 근태 창 없음(숨김), 2099 주간 키 0, 탭과 [일간][주간] 기억, 근태 보고 설정과 가져오기 출처 기억이 처음 그대로', cleaned, JSON.stringify(left));
     } catch (e) {
       cleaned = false;
       F.push('정리 중 예외: ' + e.message); fail++;

@@ -7,6 +7,17 @@
 
 ---
 
+## 🆕 2026-11-30, 다음 판: 근태 보고 설정 창과 체크 목록 해제(docs/ATTEND-SETTINGS.md)
+
+DB 구조 변경 없음(24 그대로).
+
+- 일간과 주간 편집 머리의 톱니(`#atGear`, `#awGear`)가 `근태 보고 설정` 창(`#atsModal`)을 연다. 왼쪽 분류(일간, 주간), 오른쪽 항목. 항목 목록 `ATS_DEFS`, 저장 `tc_attSet:<계정>`(`atsGet`, `atsSet`), 옛 `tc_awForm` 은 처음 읽을 때 옮겨 담음. 주간 톱니 메뉴(`#awGearMenu`)는 없앴다. 근태 창 숨김 허용 목록에 `#atsModal`.
+- 일간 `자동 가져오기`(개인 일정, 이전 보고, 안 함): 보고하지 않았고 임시 저장도 없는 날을 열 때와 작성 취소의 처음 블록. 이전 보고는 다 읽은 뒤 한 번에 채운다(`atInitWaitArm`, `atInitFill`). 고정 과제 빈 블록은 셋 모두.
+- 일간 과제 추가와 주간 과제별 체크 목록: 내용이 있어도 체크를 풀면 블록을 뺀다(`c794f02`, 잠금 삭제). 전체 해제는 빈 블록만.
+- 시험: attend-settings 새로, weekly-blocks, attendance-weekly-web, writing-assist, popup-placement, report-preset 의 톱니 메뉴 단언을 새 창으로, loop-attendance A3d, loop-attendance-weekly W6b.
+
+---
+
 ## 🆕 2026-11-30, v0.30.0(배포 전 추가): 과제 일정 칩을 누르면 바로 상세 창(docs/PC-CHIP-DETAIL.md)
 
 DB 구조 변경 없음(24 그대로).

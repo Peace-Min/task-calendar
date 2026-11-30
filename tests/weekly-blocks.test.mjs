@@ -2,13 +2,13 @@
 //   화면 기준 시안은 docs/prototypes/weekly-ref-daily.html(목록 + 편집).
 //
 // 이 파일이 지키는 것:
-//   (S) 정적: 설정 톱니(Lucide settings) 단추가 [프리셋] 옆에 있고 메뉴는 입력 방식 두 줄(menuitemradio), 기억 키(tc_awForm, tc_awHead),
+//   (S) 정적: 설정 톱니(Lucide settings) 단추가 [프리셋] 옆에 있고 근태 보고 설정 창을 연다(입력 방식은 그 창의 주간 항목), 기억(tc_attSet 의 weekly.form, 옛 tc_awForm 옮겨 담기, tc_awHead),
 //       가져오기(주 칸, 그 주 보고 폼, [← 전체 가져오기] 하나)와 지운 부품(출처 세그, 칸별 넣기, 주 목록 팝업) 없음, 위젯 전송은 미처리사항을 실린 요청에만 붙인다,
 //       정본의 미처리사항 칸(meeting 뒤), DbGate 24, 새 화면에 안내 글(placeholder) 없음.
 //   (U) 순수: 과제별 조립(머리 글, 빈 진행 -, 0시간 빈 과제 빠짐, 빈 미처리와 차주 제외, 이미 있는 [과제명] 줄), [과제명] 나누기
 //       (이름 찾기, 모르는 머리와 머리 앞 글은 공통 글, [과제명](…) 줄은 남김, 머리 글 빼기, - 는 빈 글), 글에서 과제별 상태 만들기(공통 글은
 //       맨 앞 과제 칸 앞), 처음 여는 주(일간 진행사항과 시간만, 고정 과제 빈 블록), 임시 저장 v3 와 v1/v2 읽기, 자유 입력 조립이 그대로.
-//   (B) jsdom 브라우저: 설정 팝오버(마우스, 키보드 ↓ Enter Esc, 바깥 누르기), 고르면 바로 적용과 기억, 과제별 화면(목록, 과제 추가, 블록 머리,
+//   (B) jsdom 브라우저: 설정 창의 주간 입력 방식(마우스, 키보드 ↓, Esc 는 창만 닫음), 고르면 바로 적용과 기억, 과제별 화면(목록, 과제 추가, 블록 머리,
 //       머리 글(F21: 블록 머리 `+ 머리 글`, 세 칸 위 한 줄 칸, 쓰는 대로 저장, Enter 머묾, Esc 되돌림, × 비우고 닫기), 칸 ×(늘 보임), ✕, 회의내용), 미리보기의 미처리사항, 자유 입력으로 돌아오면 글 그대로, 임시 저장 v3.
 //   (A) jsdom 근태 창: 처음 여는 주의 과제별 자동 채움(W8), 가져오기(기본 지난주, ‹ › 와 맨 위와 같은 주 고르기 달력(F10)은 편집 중인 주보다 앞선 주 전부, 달력은 한 번에 하나, 없음과 꺼짐, 자유 입력은 진행사항, 차주계획,
 //       회의내용만 칸 끝에, 과제별은 [과제명]으로 나눠 과제마다, 없는 과제는 블록 더하기, 공통 글은 맨 앞 과제, 시간은 가져온 값으로 바꾸고 없으면 넣으며 나머지는 그대로(F20)), 보내기의 notendwork(과제별만), 완료한 주를 과제별로 다시 열기(나누기, 공통 글), DB 저장 알림의 미처리사항.
@@ -31,16 +31,17 @@ function mutate(text, find, repl) {
 }
 
 // ══ (S) 정적 ══════════════════════════════════════════════════════════
-test('(S) 설정 톱니는 [프리셋] 옆(작성 보조 도구 줄 바로 뒤)이고 메뉴는 입력 방식 두 줄, 아이콘은 Lucide settings, 기억 키는 계정별', () => {
+//  입력 방식(W2)은 근태 보고 설정 창(docs/ATTEND-SETTINGS.md)의 주간 항목이다. 창 자체는 attend-settings.test.mjs 가 지킨다.
+test('(S) 설정 톱니는 [프리셋] 옆(작성 보조 도구 줄 바로 뒤, 머리 끝)이고 근태 보고 설정 창을 연다, 입력 방식은 그 창의 주간 항목 두 선택지, 아이콘은 Lucide settings, 기억은 계정별', () => {
   const h0 = app.indexOf('<div class="at-ed aw-ed hidden" id="awEd"'), h1 = app.indexOf('<div class="at-ed-body" id="awBody">', h0);
   const head = app.slice(h0, h1);
-  assert.ok(/<span class="wa-tools" data-watools="w"><\/span>\s*<!--[^>]*-->\s*<span class="aw-gear-w"><button type="button" class="btn sm wa-b aw-gear" id="awGear" title="설정" aria-label="설정" aria-haspopup="menu" aria-expanded="false" aria-controls="awGearMenu">/.test(head), '톱니 단추가 작성 보조 도구 줄 바로 뒤가 아니거나 [프리셋]과 같은 단추 모양이 아니다');
-  assert.ok(head.includes('<div class="aw-gm-t" id="awGmT" role="presentation">입력 방식</div>'), '메뉴 제목(입력 방식)이 없다');
-  const items = [...head.matchAll(/role="menuitemradio" data-awform="(\w+)"[^>]*>.*?<\/span>([^<]+)<\/button>/g)].map((m) => [m[1], m[2]]);
-  assert.deepStrictEqual(items, [['free', '자유 입력'], ['blk', '과제별']], '메뉴 줄이 자유 입력, 과제별이 아니다');
+  assert.ok(/<span class="wa-tools" data-watools="w"><\/span>\s*<!--[^>]*-->\s*<button type="button" class="btn sm wa-b ats-b" id="awGear" title="설정" aria-label="설정" aria-haspopup="dialog" aria-controls="atsModal"><\/button>\s*<\/div>\s*$/.test(head), '톱니 단추가 작성 보조 도구 줄 바로 뒤(머리 끝)가 아니거나 [프리셋]과 같은 단추 모양이 아니다');
+  assert.ok(!app.includes('awGearMenu') && !app.includes('data-awform') && !app.includes('aw-gear-w'), '옛 톱니 메뉴가 남아 있다');
+  assert.ok(app.includes("  { key: 'weekly.form', tab: 'weekly', label: '입력 방식', options: [['free', '자유 입력'], ['blk', '과제별']], def: 'free', store: 'local' },"), '설정 항목에 주간 입력 방식(자유 입력, 과제별, 처음 자유 입력)이 없다');
   assert.ok(app.includes('settings: svgIc(\'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18'), 'ICON.settings 가 Lucide settings 경로가 아니다');
-  assert.ok(app.includes("const AW_FORM_PREFIX = 'tc_awForm:';") && app.includes("const AW_HEAD_PREFIX = 'tc_awHead:';"), '입력 방식, 머리 글 기억 키가 다르다');
-  assert.ok(/function awFormLoad\(\)\{\n  const k = AW_FORM_PREFIX \+ awWho\(\);/.test(app), '입력 방식 기억이 계정별(awWho)이 아니다');
+  assert.ok(app.includes("const AW_FORM_PREFIX = 'tc_awForm:';") && app.includes("const AW_HEAD_PREFIX = 'tc_awHead:';"), '옛 입력 방식(옮겨 담기), 머리 글 기억 키가 다르다');
+  assert.ok(app.includes("function awFormLoad(){ return atsGet('weekly.form', awWho()) === 'blk' ? 'blk' : 'free'; }")
+    && app.includes("function awFormSave(f){ atsSet('weekly.form', f === 'blk' ? 'blk' : 'free', awWho()); }"), '입력 방식 기억이 설정(계정별 awWho)을 거치지 않는다');
 });
 test('(S) 가져오기(W7): 주 칸(‹ 가운데 ›), 그 주 보고 폼(읽기만), 바닥 [← 전체 가져오기] 하나. 출처 세그, 칸별 넣기, 주 목록 팝업, 옛 단추와 안내 글이 없다', () => {
   const p0 = app.indexOf('<div class="at-panel-in hidden" id="awImp"'), p1 = app.indexOf('</aside>', p0);
@@ -127,7 +128,7 @@ if (!JSDOM) {
   const shown = (X, sel) => { const e = X.$(sel); return !!e && !e.classList.contains('hidden'); };
   const key = (X, el, k) => el.dispatchEvent(new X.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
   const mdown = (X, el) => el.dispatchEvent(new X.w.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-  const clearAll = (X) => X.ev("(function(){ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k && /^tc_(attWDraft|attDraft|attKind|awForm|awHead|attPin|awImSrc):/.test(k + ':')) localStorage.removeItem(k); } })()");
+  const clearAll = (X) => X.ev("(function(){ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k && /^tc_(attWDraft|attDraft|attKind|awForm|attSet|awHead|attPin|awImSrc):/.test(k + ':')) localStorage.removeItem(k); } })()");
 
   const CA = '2026-07-01T00:00:00.000Z';
   const CATS = [
@@ -149,8 +150,9 @@ if (!JSDOM) {
   const blkNames = (X) => X.evJSON('AWE.blk ? AWE.blk.tasks.map(function(t){ return t.name; }) : null');
   const rowsText = (X) => X.evJSON("[].map.call(document.querySelectorAll('#awPaRows [data-awpick]'), function(b){ return [b.querySelector('.cat-nm').textContent, b.querySelector('small').textContent, b.getAttribute('aria-pressed')]; })");
   const nfBox = (X, k) => X.$(`#awNf .nf-box[data-nf="${k}"]`).textContent;
-  //  과제별로 바꾸기(설정 메뉴를 실제로 누른다)
-  const toBlk = (X) => { X.$('#awGear').click(); X.$('#awGearMenu [data-awform="blk"]').click(); };
+  //  입력 방식 바꾸기(근태 보고 설정 창을 톱니로 열고 주간 입력 방식 선택지를 실제로 누른 뒤 창을 닫는다)
+  const pickForm = (X, f) => { X.$('#awGear').click(); X.$('#atsPane [data-atskey="weekly.form"][data-atsval="' + f + '"]').click(); X.ev("closeModal('#atsModal')"); };
+  const toBlk = (X) => pickForm(X, 'blk');
   //  보임 = 자기와 조상 어디에도 .hidden 이 없다
   const visible = (X, sel) => { let e = X.$(sel); if (!e) return false; for (; e; e = e.parentElement) if (e.classList && e.classList.contains('hidden')) return false; return true; };
   //  편집 머리 한 줄(docs/FEEDBACK-1126.md F8, W12): 기간 단추, 제목, [전체 초기화]는 두 입력 방식 모두 머리에 보인다(과제별 [전체 초기화]는 F9, 2026-11-26).
@@ -174,7 +176,7 @@ if (!JSDOM) {
     X.$('#awWCal tr[data-awpick="2026-11-30"]').click();
     assert.deepStrictEqual([X.ev('AWE.mon'), X.$('#awSubj').value, X.$('#awTitle').textContent], ['2026-11-30', '12월 첫째주', '12월 첫째주 (11/30~12/5)'], '12월 달력에서 고른 걸친 주가 12월 첫째주가 아니다');
     assert.strictEqual(X.$('#awWeekBtn').textContent, '2026-11-30 ~ 2026-12-05 ▾');
-    X.$('#awGear').click(); X.$('#awGearMenu [data-awform="free"]').click();
+    pickForm(X, 'free');
     assert.ok(visible(X, '#awReset') && visible(X, '#awWeekBtn'), '자유 입력으로 돌아와도 전체 초기화가 숨어 있다');
   }
   //  과제별 [전체 초기화](F9): 과제 블록(시간 포함)을 모두 빼고 회의내용을 비운다. 자유 입력 글과 머리 글은 그대로, 비면 단추가 꺼진다
@@ -256,39 +258,40 @@ if (!JSDOM) {
   });
 
   // ── (B) 브라우저 ────────────────────────────────────────────────────
-  test('(B) 설정 팝오버: 누르면 열리고(지금 방식에 ✓, 초점), ↓ 로 옮겨 Enter 면 바로 적용하고 닫히며 기억, Esc 와 바깥 누르기로 닫힌다', () => {
+  test('(B) 설정 창(근태 보고 설정)의 주간 입력 방식: 톱니가 주간 분류를 고른 채 열고(지금 방식에 표시, 분류에 초점), ↓ 로 옮기면 바로 적용하고 기억, 바깥 누르기와 Esc 는 창만 닫는다', async () => {
     const X = bootBrowser();
     try {
       openWeekB(X);
-      const g = X.$('#awGear');
+      const g = X.$('#awGear'), ov = X.$('#atsModal');
       assert.ok(g.querySelector('svg.ic'), '톱니 아이콘이 없다');
       assert.strictEqual(X.ev('AWE.form'), 'free', '처음 기본이 자유 입력이 아니다');
       assert.ok(shown(X, '#awScroll') && !shown(X, '#awPa'), '자유 입력 화면이 아니다');
-      //  마우스: 열기, ✓, 바깥 누르기
-      g.click();
-      assert.ok(shown(X, '#awGearMenu') && g.getAttribute('aria-expanded') === 'true');
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awGearMenu [data-awform]'), function(b){ return b.getAttribute('aria-checked'); })"), ['true', 'false']);
-      assert.strictEqual(X.doc.activeElement, X.$('#awGearMenu [data-awform="free"]'), '열면 지금 방식 줄에 초점이 가지 않는다');
-      mdown(X, X.$('#awHead'));
-      assert.ok(!shown(X, '#awGearMenu') && g.getAttribute('aria-expanded') === 'false', '바깥을 눌러도 닫히지 않는다');
-      //  키보드: Enter 로 열기, ↓, Enter 로 고르기
-      g.focus(); key(X, g, 'Enter');
-      assert.ok(shown(X, '#awGearMenu'));
-      key(X, X.doc.activeElement, 'ArrowDown');
-      assert.strictEqual(X.doc.activeElement, X.$('#awGearMenu [data-awform="blk"]'), '↓ 로 다음 줄에 가지 않는다');
-      key(X, X.doc.activeElement, 'Enter');
-      assert.ok(!shown(X, '#awGearMenu'), '고른 뒤 닫히지 않았다');
-      assert.strictEqual(X.ev('AWE.form'), 'blk');
-      assert.strictEqual(X.ev("localStorage.getItem('tc_awForm:me')"), 'blk', '계정별로 기억하지 않았다');
-      assert.strictEqual(X.doc.activeElement, g, '고른 뒤 초점이 톱니로 돌아오지 않는다');
+      //  마우스: 열기, 표시, 바깥(배경) 누르기
+      g.click(); await tick();
+      assert.ok(shown(X, '#atsModal'), '톱니를 눌러도 설정 창이 열리지 않는다');
+      assert.strictEqual(X.$('#atsTabs .ats-t.on').dataset.atstab, 'weekly', '주간에서 열었는데 주간 분류가 아니다');
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#atsPane [data-atskey=\"weekly.form\"]'), function(b){ return [b.textContent, b.getAttribute('aria-checked')]; })"), [['자유 입력', 'true'], ['과제별', 'false']]);
+      assert.strictEqual(X.doc.activeElement, X.$('#atsTabs .ats-t.on'), '열면 고른 분류에 초점이 가지 않는다');
+      ov.dispatchEvent(new X.w.MouseEvent('click', { bubbles: true }));
+      await tick(200);
+      assert.ok(!shown(X, '#atsModal') && X.ev('ATT.screen') === 'wedit', '바깥을 눌러도 창이 닫히지 않거나 편집 화면이 닫혔다');
+      //  키보드: 지금 선택지에서 ↓ 면 다음 선택지를 고르고 바로 적용
+      g.click(); await tick();
+      const free = X.$('#atsPane [data-atsval="free"]'); free.focus();
+      key(X, free, 'ArrowDown');
+      assert.strictEqual(X.ev('AWE.form'), 'blk', '↓ 로 과제별을 고르지 않았다');
+      assert.strictEqual(X.doc.activeElement, X.$('#atsPane [data-atsval="blk"]'), '고른 선택지에 초점이 남지 않는다');
+      assert.strictEqual(X.$('#atsPane [data-atsval="blk"]').getAttribute('aria-checked'), 'true');
+      assert.deepStrictEqual(JSON.parse(X.ev("localStorage.getItem('tc_attSet:me')")), { v: 1, values: { 'weekly.form': 'blk' } }, '계정별 설정에 기억하지 않았다');
       assert.ok(!shown(X, '#awScroll') && shown(X, '#awReset') && shown(X, '#awPa') && shown(X, '#awPSum'), '과제별 화면으로 바뀌지 않았다');
       assert.ok(X.$('#awImAll') && !X.$('[data-awins]'), '과제별에도 가져오기는 [← 전체 가져오기] 하나다');
       //  탭 자리는 그대로(W6)
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; })"), ['미리보기', '가져오기']);
-      //  Esc 는 메뉴만 닫는다(편집 화면은 그대로)
-      g.click(); assert.ok(shown(X, '#awGearMenu'));
+      //  Esc 는 창만 닫는다(편집 화면은 그대로). 닫으면 초점은 톱니로(연 자리)
+      assert.strictEqual(X.ev("_modalStack[_modalStack.length - 1].opener === document.getElementById('awGear')"), true, '닫으면 돌아갈 자리가 톱니가 아니다');
       X.doc.dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      assert.ok(!shown(X, '#awGearMenu') && X.ev("ATT.screen") === 'wedit', 'Esc 가 메뉴만 닫지 않는다');
+      await tick(200);
+      assert.ok(!shown(X, '#atsModal') && X.ev('ATT.screen') === 'wedit', 'Esc 가 창만 닫지 않는다');
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
@@ -350,7 +353,7 @@ if (!JSDOM) {
       X.$('#awPaEd [data-awbx]').click();
       assert.deepStrictEqual(blkNames(X), ['알파']);
       //  자유 입력으로 돌아오면 자유 입력 글 그대로, 회의내용은 같이 쓴다
-      X.$('#awGear').click(); X.$('#awGearMenu [data-awform="free"]').click();
+      pickForm(X, 'free');
       assert.ok(shown(X, '#awScroll') && !shown(X, '#awPa'));
       assert.deepStrictEqual([X.$('#awProg').value, X.$('#awMeet').value], ['[알파]\n- 자유 글', '- 주간회의']);
       assert.ok(X.$('#awImAll') && !X.$('[data-awins]'), '자유 입력에도 가져오기는 [← 전체 가져오기] 하나다');
@@ -433,7 +436,7 @@ if (!JSDOM) {
       const d = JSON.parse(X.ev(`localStorage.getItem('tc_attWDraft:me:${MON}')`));
       assert.deepStrictEqual([d.v, d.form, d.blk.tasks.map((t) => [t.name, t.todo])], [3, 'blk', [['감마', '- 못 한 일']]]);
       //  설정을 자유 입력으로 바꿔도 그 주는 쓰던 방식(과제별)으로 연다
-      X.ev("localStorage.setItem('tc_awForm:me', 'free')");
+      X.ev("localStorage.setItem('tc_attSet:me', JSON.stringify({ v: 1, values: { 'weekly.form': 'free' } }))");
       X.$('#awNext').click(); await tick();
       X.$('#awPrev').click(); await tick();
       assert.strictEqual(X.ev('AWE.form'), 'blk', '임시 저장의 입력 방식으로 열지 않았다');
@@ -475,7 +478,7 @@ if (!JSDOM) {
   function bootAttend(src, form, rep) {
     const A = boot(src || app, ATTEND_URL, true);
     clearAll(A);
-    if (form) A.ev(`localStorage.setItem('tc_awForm:7', '${form}')`);
+    if (form) A.ev(`localStorage.setItem('tc_attSet:7', JSON.stringify({ v: 1, values: { 'weekly.form': '${form}' } }))`);
     A.ev(`localStorage.setItem('tc_attPin:7', JSON.stringify({ v: 1, ids: ['c-c'] }))`);
     A.ev(`localStorage.setItem('tc_awHead:7', JSON.stringify({ v: 1, heads: { 'c-a': '> 담당: 가상 인원' } }))`);
     stubHost(A, rep || REP);
@@ -737,7 +740,7 @@ if (!JSDOM) {
       assert.strictEqual(c.notendwork, '[알파]\n앞 글\n- 못 한 일');
       assert.strictEqual(c.planwork, '[베타]\n- 다음');
       //  자유 입력으로 바꾸면 저장된 글 그대로(자유 입력 상태)
-      A.$('#awGear').click(); A.$('#awGearMenu [data-awform="free"]').click();
+      pickForm(A, 'free');
       assert.strictEqual(A.$('#awProg').value, '> 담당: 가상 인원\n[알파]\n  - 한 일\n\n[베타]\n-');
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }

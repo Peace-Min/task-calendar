@@ -16,6 +16,9 @@
  *    A3b  가져오기 캘린더(다른 날짜 = 오늘): attendSourceReq, 호스트, 메인 창 __attendSourceFor, attendSourcePush, 근태 창 __attendSource 중계로
  *         메인 창이 만든 그날 기록이 오고 카드와 불러오기가 그 기록이다
  *    A3c  가져오기 이전 보고(어제): reportDailyList(DB 읽기만) 하루로 읽는다(오류 없음, 보고가 있으면 카드, 없으면 없는 날 안내). 회사 사이트 명령은 없다
+ *    A3d  근태 보고 설정(docs/ATTEND-SETTINGS.md): 일간 톱니가 설정 창을 일간 분류로 연다(자동 가져오기 세 선택지, 지금 값 개인 일정). 안 함으로 바꾸고
+ *         [작성 취소]면 처음 블록이 고정 과제(루프 동안 비움)뿐이고 패널은 개인 일정, 이전 보고로 바꾸고 [작성 취소]면 전날(2099-12-01) 보고를 읽어
+ *         (DB 읽기만) 그 블록으로 한 번에 채운다(고친 것 없음, 임시 저장 없음). 끝에 개인 일정으로 되돌리고 처음 상태로
  *    A4   임시 저장: 입력 뒤 2초 안에 tc_attDraft:<who>:2099-12-02 가 근태 창 저장소에 생기고({v:2, memo, blocks}) 메인 창에서도 보인다(같은 출처).
  *         메인 근태 달력의 그 칸에 ✎ 작성 중
  *    A5   닫기: 쓰던 글이 있어도 __winCloseRequest() = 'close', 묻는 창 없이 [닫기]면 창이 숨겨진다(키는 남는다, 2026-10-30).
@@ -29,7 +32,7 @@
  *         고친 것이 없으니 닫기로 창 숨김
  *    A8   메인 창 무시: 메인 창이 보내지 않았을 때 __netcusResult 와 __netcusProgress 는 메인 창 근태 상태 줄(#atMsg, #awMsg), 대기 표지, 토스트를 건드리지 않는다
  *    A9   보고한 날: 이 달에 앱으로 보고한 날(DB, 읽기만)을 열면 바로 쓰기 화면에 DB 의 글을 되살린 블록과 자유 메모가 뜨고, 고치지 않았으면 Esc 로 숨겨진다. 없으면 건너뛴다
- *    정리 두 창의 2099 임시 저장 키 삭제, 근태 창 닫기(숨김)와 숨겨 둔 창의 기록기 걷기, 탭과 탭 기억 되돌리기, 잔재 0 확인
+ *    정리 두 창의 2099 임시 저장 키 삭제, 근태 보고 설정(tc_attSet:<계정>) 되돌리기, 근태 창 닫기(숨김)와 숨겨 둔 창의 기록기 걷기, 탭과 탭 기억 되돌리기, 잔재 0 확인
  *
  *  ★ 실제로 회사에 보내지 않는다(두 겹, loop-report-edit 와 같은 방식): 근태 창의 Platform.report.submitDaily 를 가로채 payload 만 붙잡고,
  *    두 창의 hpost 를 감싸 'netcus' 로 시작하는 명령은 호스트로 넘기지 않고 기록만 한다. 회신은 __netcusResult 를 직접 불러 흉내 낸다.
@@ -277,7 +280,7 @@ console.log(`근태 탭과 근태 보고 창 실동작 루프, 포트 ${OPT.port
 console.log('═'.repeat(74));
 
 let started = false, healthyAtEnd = null, cleaned = null, notReady = false;
-let tab0 = 'personal', pcalKey = '', pcalRaw0 = undefined, kind0 = 'day', pinKey = '', pinRaw0 = undefined;
+let tab0 = 'personal', pcalKey = '', pcalRaw0 = undefined, kind0 = 'day', pinKey = '', pinRaw0 = undefined, setKey = '', setRaw0 = undefined;
 
 async function main() {
   let mt;
@@ -305,6 +308,10 @@ async function main() {
   pinKey = await M.ev('AT_PIN_PREFIX + atWho()');
   pinRaw0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(pinKey)}); } catch (_) { return null; } })()`);
   await M.ev(`(function(){ try { localStorage.removeItem(${JSON.stringify(pinKey)}); AT_PIN_MEM.clear(); } catch (_) {} return 1; })()`);
+  //  근태 보고 설정(tc_attSet:<계정>, docs/ATTEND-SETTINGS.md)도 사용자 설정이다. A3 은 처음 출처를 개인 일정으로 보므로 자동 가져오기를 개인 일정으로 두고 끝에 저장 통째로 되돌린다
+  setKey = await M.ev('ATS_PREFIX + atWho()');
+  setRaw0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(setKey)}); } catch (_) { return null; } })()`);
+  await M.ev(`(function(){ atsSet('daily.auto', 'cal', atWho()); return 1; })()`);
   vlog('기록기:', await M.ev(INSTALL_M));
   ok('O0 메인 창 netcus 명령 차단(hpost)과 보고서 전송 가로채기 설치', await M.ev(`!!window.__atLoop && hpost !== window.__atLoop.orig.hpost`));
   started = true;
@@ -486,6 +493,39 @@ async function main() {
   //  캘린더 출처, 보는 날짜로 되돌리고 처음 상태로 돌려 둔다(다음 단계가 깨끗한 상태에서 시작한다)
   await A.ev(`(function(){ document.querySelector('[data-atsrc="cal"]').click(); const s = document.getElementById('atSrcDate'); s.value = ${JSON.stringify(D)}; s.dispatchEvent(new Event('change', { bubbles: true })); atFillSelects(ATE.base.status, ATE.base.overtime); ATE.memo = ATE.base.memo || ''; ATE.blocks = ATE.base.blocks.map(function(b){ return Object.assign({}, b); }); atBlocksRender(); attDraftDel(ATE.date); atOnEdit(false); return 1; })()`);
   ok('A3c 정리: 출처 캘린더, 날짜는 보는 날짜, 고친 것 없음', await A.ev(`ATE.src === 'cal' && ATE.srcDate === ${JSON.stringify(D)} && !atDirty()`));
+
+  /* ── A3d 근태 보고 설정: 자동 가져오기(안 함, 이전 보고)와 [작성 취소] ── */
+  head('A3d 근태 보고 설정: 일간 톱니로 창 열기, 자동 가져오기 안 함과 이전 보고를 [작성 취소]로 확인, 개인 일정으로 되돌리기');
+  //  설정 창에서 자동 가져오기 하나를 고르고 닫는다. 그다음 메모를 고쳐 [작성 취소]를 눌러 처음 상태를 다시 만든다
+  const pickAuto = async (v) => A.J(`(function(){ document.getElementById('atGear').click(); const ov = document.getElementById('atsModal'); const open = isOverlayOpen(ov);
+    const tab = (document.querySelector('#atsTabs .ats-t.on') || { dataset: {} }).dataset.atstab || '';
+    const items = [].map.call(document.querySelectorAll('#atsPane [data-atskey="daily.auto"]'), function(b){ return b.textContent + ':' + b.getAttribute('aria-checked'); });
+    document.querySelector('#atsPane [data-atskey="daily.auto"][data-atsval="' + ${JSON.stringify(v)} + '"]').click();
+    const saved = atsGet('daily.auto'); closeModal(ov);
+    return { open: open, tab: tab, items: items, saved: saved, closed: !isOverlayOpen(ov) }; })()`);
+  const cancelNow = async () => { await A.ev(`(function(){ const t = document.querySelector('#atBlocks textarea[data-memo]'); t.value = '* 루프 설정'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); return click(A, 'atCancel'); };
+  const s3d = await pickAuto('none');
+  ok('A3d 일간 톱니가 설정 창을 일간 분류로 연다(자동 가져오기 세 선택지, 지금 값 개인 일정), 안 함을 고르면 바로 저장하고 창은 닫힌다',
+    s3d.open && s3d.tab === 'daily' && same(s3d.items, ['개인 일정:true', '이전 보고:false', '안 함:false']) && s3d.saved === 'none' && s3d.closed, JSON.stringify(s3d));
+  ok('A3d 안 함: [작성 취소]를 눌렀다', (await cancelNow()) === 'ok');
+  ok('A3d 안 함: 처음 블록 없음(고정 과제는 루프 동안 비움), 패널은 개인 일정, 고친 것과 임시 저장 없음', await A.ev(`ATE.blocks.length === 0 && ATE.src === 'cal' && ATE.srcDate === ${JSON.stringify(D)} && !atDirty() && attDraftGet(ATE.date) == null`),
+    JSON.stringify(await A.J(`({ n: ATE.blocks.length, src: ATE.src, d: ATE.srcDate })`)));
+  const PD = await A.ev(`addDays(${JSON.stringify(D)}, -1)`);
+  const p3d = await A.ev('__atLoopW.posts.length');
+  const s3e = await pickAuto('prev');
+  ok('A3d 이전 보고를 골랐다(바로 저장)', s3e.saved === 'prev' && s3e.closed, JSON.stringify(s3e));
+  ok('A3d 이전 보고: [작성 취소]를 눌렀다', (await cancelNow()) === 'ok');
+  const got3d = await A.waitFor(`!ATE.prev.loading && ATE.prev.date === ${JSON.stringify(PD)} && !ATE.initWait`, 20000, 200);
+  const sent3d = await A.J(`__atLoopW.posts.slice(${p3d}).map(function(p){ return p.cmd; })`);
+  ok('A3d 이전 보고: 전날 보고를 reportDailyList 로 읽었다(오류 없음, 회사 사이트 명령 없음)', got3d && (await A.ev('ATE.prev.err')) === '' && (sent3d.includes('reportDailyList') || (await A.ev(`ATE.prev.date === ${JSON.stringify(PD)}`))) && !sent3d.some((c) => /^netcus/i.test(c)), JSON.stringify(sent3d));
+  ok('A3d 이전 보고: 패널은 이전 보고와 전날, 처음 블록 = 그 보고의 기본 체크 블록(한 번에), 고친 것과 임시 저장 없음', await A.ev(`ATE.src === 'prev' && ATE.srcDate === ${JSON.stringify(PD)}
+    && JSON.stringify(ATE.blocks.map(function(b){ return b.name + '|' + b.hours + '|' + b.text; })) === JSON.stringify(atSortedCopy(atLoadBlocks(), atProjNames()).map(function(b){ return b.name + '|' + b.hours + '|' + b.text; }))
+    && !atDirty() && attDraftGet(ATE.date) == null`), JSON.stringify(await A.J(`({ n: ATE.blocks.length, src: ATE.src, d: ATE.srcDate, has: ATE.prev.content != null })`)));
+  const s3f = await pickAuto('cal');
+  ok('A3d 개인 일정으로 되돌렸다(설정 처음 값)', s3f.saved === 'cal' && s3f.closed, JSON.stringify(s3f));
+  await cancelNow();
+  ok('A3d 정리: 출처 개인 일정, 보는 날짜, 처음 블록 = 개인 일정 기본 체크 블록, 고친 것 없음', await A.ev(`ATE.src === 'cal' && ATE.srcDate === ${JSON.stringify(D)} && !atDirty() && attDraftGet(ATE.date) == null
+    && JSON.stringify(ATE.blocks.map(function(b){ return b.name; })) === JSON.stringify(atSortedCopy(atLoadBlocks(), atProjNames()).map(function(b){ return b.name; }))`));
 
   /* ── A4 임시 저장 ── */
   head('A4 임시 저장: 입력 뒤 2초 안에 키가 생기고({v:2, memo, blocks}) 메인 창에서도 보인다');
@@ -716,6 +756,7 @@ try {
       await M.ev(`(function(){ try { ATT.anchor = todayYmd(); } catch (_) {} return 1; })()`);
       await M.ev(`(function(){ ATT.kind = ${JSON.stringify(kind0)}; try { localStorage.setItem(ATT_KIND_KEY, ${JSON.stringify(kind0)}); } catch (_) {} return 1; })()`);
       await M.ev(`pcSetTab(${JSON.stringify(tab0)}); 1`);
+      if (setKey && setRaw0 !== undefined) await M.ev(`(function(){ try { const v = ${JSON.stringify(setRaw0)}; if (v == null) localStorage.removeItem(${JSON.stringify(setKey)}); else localStorage.setItem(${JSON.stringify(setKey)}, v); } catch (_) {} return 1; })()`);
       if (pinKey && pinRaw0 !== undefined) await M.ev(`(function(){ try { const v = ${JSON.stringify(pinRaw0)}; if (v == null) localStorage.removeItem(${JSON.stringify(pinKey)}); else localStorage.setItem(${JSON.stringify(pinKey)}, v); } catch (_) {} return 1; })()`);
       if (pcalKey && pcalRaw0 !== undefined) await M.ev(`(function(){ try { const v = ${JSON.stringify(pcalRaw0)}; if (v == null) localStorage.removeItem(${JSON.stringify(pcalKey)}); else localStorage.setItem(${JSON.stringify(pcalKey)}, v); } catch (_) {} return 1; })()`);
       healthyAtEnd = await M.waitFor(isHealthy, 20000, 300);

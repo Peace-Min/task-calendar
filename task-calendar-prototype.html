@@ -2995,7 +2995,7 @@ body:not(.at-nodate) .nav-per{display:none}
 /* 근태 창(위젯, ?win=attend): 보고 화면이 문서 전체다. 보고 화면, 확인 창, 토스트, 버전 관문 카드, 문단 모양 창(#waPop)만 보인다(allowlist).
    ★ 브라우저로 돌아가는 단추(← 근태 달력)는 없다. 창 테두리의 닫기와 닫기 단추가 그 일을 한다(쓰던 글이 있으면 먼저 묻는다).
    ★ body 바로 아래에 새 띄움 창을 달면 여기에 함께 넣어야 근태 창에서 보인다(2026-11-05 #waPop 이 빠져 창이 안 떴다). */
-html[data-attendwin] body > :not(#atEd):not(#awEd):not(#awList):not(#confirmModal):not(#toastWrap):not(#vgGate):not(#waPop){ display:none !important }
+html[data-attendwin] body > :not(#atEd):not(#awEd):not(#awList):not(#confirmModal):not(#atsModal):not(#toastWrap):not(#vgGate):not(#waPop){ display:none !important }
 html[data-attendwin] body{ overflow:hidden; background:var(--panel) }
 html[data-attendwin] #atEd{ height:100% }
 html[data-attendwin] #atBack{ display:none }
@@ -3249,11 +3249,25 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
 .aw-im-body{flex:1;min-height:0;overflow:auto;overflow-anchor:none}
 #awImFoot{flex-direction:row;justify-content:flex-end}
 /* 입력 방식 설정(W2): [프리셋]과 같은 높이, 테, 둥글기의 정사각 아이콘 단추와 그 아래 오른쪽 맞춤 띄움 메뉴(Gmail 빠른 설정 식) */
-.aw-gear-w{position:relative;display:inline-flex;flex:none;margin-left:-4px}
-.btn.sm.wa-b.aw-gear{padding:4px;justify-content:center}
-.btn.sm.wa-b.aw-gear .ic{width:17px;height:17px}
+/* 근태 보고 설정 단추(docs/ATTEND-SETTINGS.md 1): 일간, 주간 머리의 [프리셋] 오른쪽 톱니. 창은 아래 .ats-* */
+.btn.sm.wa-b.ats-b{flex:none;margin-left:-4px;padding:4px;justify-content:center}
+.btn.sm.wa-b.ats-b .ic{width:17px;height:17px}
+.modal.ats-m{width:min(560px,100%)}
+.modal-body.ats-body{display:grid;grid-template-columns:120px 1fr;padding:0;min-height:200px}
+.ats-tabs{display:flex;flex-direction:column;padding:8px 0;border-right:1px solid var(--line)}
+.ats-t{border:0;background:transparent;text-align:left;padding:8px 16px;font:inherit;font-size:var(--fs-body);color:var(--text);cursor:pointer}
+.ats-t:hover{background:var(--hover-bg)}
+.ats-t.on{background:var(--hover-bg);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
+.ats-pane{padding:var(--sp-4) 20px var(--sp-5);min-width:0}
+.ats-row{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start;padding:4px 0}
+.ats-k{font-size:var(--fs-body);color:var(--text);font-weight:600;padding-top:5px}
+.ats-opts{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.ats-o{display:flex;align-items:center;gap:8px;border:0;background:transparent;text-align:left;padding:5px 8px;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-body);color:var(--text);cursor:pointer}
+.ats-o:hover{background:var(--hover-bg)}
+.ats-o[aria-checked="true"]{font-weight:600}
+.ats-dot{flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--line-2);background:var(--panel)}
+.ats-o[aria-checked="true"] .ats-dot{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--panel)}
 .at-menu.aw-gm{left:auto;right:0;top:calc(100% + 4px);width:auto;min-width:180px;gap:0;padding:4px;border-color:var(--line);box-shadow:0 4px 16px rgba(20,28,55,.12);z-index:20}
-.aw-gm-t{padding:5px 8px 3px;font-size:var(--fs-micro);font-weight:600;color:var(--faint-text)}
 .aw-gm-ck{flex:none;width:14px;text-align:center;color:var(--accent-2);font-size:var(--fs-meta);visibility:hidden}
 .at-mi[aria-checked="true"] .aw-gm-ck{visibility:visible}
 /* 과제별 입력(W3~W5): 왼쪽 과제 목록(일간 체크 줄 모양)과 회의내용, 가운데 고른 과제 블록 하나(일간 .at-blk 머리)와 머리 글, 세 칸 */
@@ -3641,6 +3655,8 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <span class="spacer"></span>
         <!-- 작성 보조(docs/WRITING-ASSIST.md): [수준][문단 모양]. waInit 이 채운다(주간 머리와 같은 한 벌) -->
         <span class="wa-tools" data-watools="d"></span>
+        <!-- 근태 보고 설정(docs/ATTEND-SETTINGS.md): [프리셋] 오른쪽 톱니, 주간 머리와 같은 자리. 아이콘(Lucide settings, ISC)은 awInit 이 ICON.settings 로 넣는다 -->
+        <button type="button" class="btn sm wa-b ats-b" id="atGear" title="설정" aria-label="설정" aria-haspopup="dialog" aria-controls="atsModal"></button>
         <!-- 패널 접기 단추는 없앴다(2026-11-10 피드백). 패널 폭은 끌개로만 바꾼다 -->
       </div>
       <div class="at-ed-body" id="atEdBody">
@@ -3721,13 +3737,8 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <span class="spacer"></span>
         <button type="button" class="at-lnk" id="awReset" title="진행사항, 과제투입시간, 차주계획, 회의내용을 모두 비웁니다(기간과 제목은 그대로)">전체 초기화</button>
         <span class="wa-tools" data-watools="w"></span>
-        <!-- 입력 방식 설정(docs/WEEKLY-BLOCKS.md W2): [프리셋] 옆 톱니 단추와 그 아래 띄움 메뉴. 아이콘(Lucide settings, ISC)은 awInit 이 ICON.settings 로 넣는다 -->
-        <span class="aw-gear-w"><button type="button" class="btn sm wa-b aw-gear" id="awGear" title="설정" aria-label="설정" aria-haspopup="menu" aria-expanded="false" aria-controls="awGearMenu"></button>
-          <div class="at-menu aw-gm hidden" id="awGearMenu" role="menu" aria-labelledby="awGmT">
-            <div class="aw-gm-t" id="awGmT" role="presentation">입력 방식</div>
-            <button type="button" class="at-mi" role="menuitemradio" data-awform="free" aria-checked="true" tabindex="-1"><span class="aw-gm-ck" aria-hidden="true">✓</span>자유 입력</button>
-            <button type="button" class="at-mi" role="menuitemradio" data-awform="blk" aria-checked="false" tabindex="-1"><span class="aw-gm-ck" aria-hidden="true">✓</span>과제별</button>
-          </div></span>
+        <!-- 근태 보고 설정(docs/ATTEND-SETTINGS.md): [프리셋] 오른쪽 톱니, 일간 머리와 같은 자리. 입력 방식(W2)은 이 창의 주간 항목이다 -->
+        <button type="button" class="btn sm wa-b ats-b" id="awGear" title="설정" aria-label="설정" aria-haspopup="dialog" aria-controls="atsModal"></button>
       </div>
       <div class="at-ed-body" id="awBody">
         <div class="at-left">
@@ -5386,6 +5397,16 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   </div>
 </div>
 
+<!-- 근태 보고 설정(docs/ATTEND-SETTINGS.md): 일간, 주간 편집 머리의 톱니가 연다. 왼쪽 분류와 오른쪽 항목은 atsRender 가 ATS_DEFS 로 그린다 -->
+<div class="overlay hidden" id="atsModal">
+  <div class="modal ats-m">
+    <div class="modal-head"><h2 id="atsHead">근태 보고 설정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body ats-body">
+      <div class="ats-tabs" id="atsTabs" role="tablist" aria-orientation="vertical" aria-label="분류"></div>
+      <div class="ats-pane" id="atsPane" role="tabpanel"></div>
+    </div>
+  </div>
+</div>
 <div class="overlay hidden" id="confirmModal">
   <div class="modal" style="width:min(380px,100%)">
     <div class="modal-head"><h2 id="cfTitle">확인</h2><button class="x" data-close>×</button></div>
@@ -21491,7 +21512,7 @@ const ATE = { p: null, date: '', base: null, memo: '', blocks: [], showErr: fals
   opt: { event: true, todo: true, skip: true, desc: true },
   checked: new Set(), cal: { date: '', source: null, loading: false, err: '', wd: null },
   prev: { date: '', content: null, loading: false, err: '', gen: 0 },
-  sending: false, armed: false, timer: null, wd: null, savedAt: '', navPending: '', closeSent: false };
+  sending: false, armed: false, timer: null, wd: null, savedAt: '', navPending: '', closeSent: false, initWait: null };
 const __attDraftMem = new Map();          // 저장소가 막혔거나 가득 찼을 때만 쓰는 메모리본(앱이 켜져 있는 동안은 남는다)
 
 //  꼴(YYYY-MM-DD)과 실제로 있는 날짜(2월 29일은 윤년만, 4, 6, 9, 11월은 30일까지)를 함께 본다.
@@ -22186,6 +22207,7 @@ function atEdOpen(raw){
   attDraftPrune();
   ATE.showErr = false; atAddOpen(false);
   ATE.base = atBaseBuild(p);
+  atInitWaitArm();
   const names = p.projects.map(x => x.name), all = p.allProjects;
   let dr = attDraftGet(p.date);
   if(dr) dr = Object.assign({}, dr, dr.v === 1 ? (pr => ({ memo: pr.memo, blocks: atBlocksKnown(pr.blocks, all) }))(atParseReport(dr.text, names)) : { memo: dr.memo, blocks: atBlocksKnown(dr.blocks, all) });
@@ -22202,21 +22224,160 @@ function atEdOpen(raw){
   const bx = $('#atList'); if(bx) bx.scrollTop = 0;
   atFocusFirst();
 }
-//  가져오기 패널을 처음 값으로: 출처 개인 일정, 날짜는 보는 날짜, 기본 옵션, 모두 체크(창을 열 때와 [작성 취소]).
+//  가져오기 패널을 처음 값으로: 출처는 설정 자동 가져오기를 따른다(이전 보고면 이전 보고, 그 밖은 개인 일정), 날짜는 그 출처의 처음 날짜
+//    (개인 일정은 보는 날짜, 이전 보고는 전날, F26), 기본 옵션, 모두 체크(창을 열 때와 [작성 취소]). 이전 보고는 여기서 읽기 시작한다.
 function atImpReset(p){
-  ATE.src = 'cal'; ATE.srcDate = p.date; ATE.srcAuto = true; ATE.opt = { event: true, todo: true, skip: true, desc: true };
+  const prev = atsGet('daily.auto') === 'prev';
+  ATE.src = prev ? 'prev' : 'cal'; ATE.srcDate = prev ? addDays(p.date, -1) : p.date; ATE.srcAuto = true; ATE.opt = { event: true, todo: true, skip: true, desc: true };
   atCalCancel();
+  if(prev) atPrevLoad(ATE.srcDate);
   atCheckAll();
 }
-//  보고 안 한 날의 처음 블록: 가져오기 처음 값(개인 일정, 기본 체크)으로 한 번 불러온 블록.
+//  이전 보고를 읽는 중인가(처음 블록을 기다린다). 읽기가 끝나면 atInitFill 이 한 번에 채운다.
+function atInitPending(){ return ATE.src === 'prev' && !!ATE.prev.loading && ATE.prev.date === ATE.srcDate; }
+//  보고 안 한 날의 처음 블록: 설정 자동 가져오기(docs/ATTEND-SETTINGS.md 2)를 따라 가져오기 처음 값으로 한 번 불러온 블록.
+//    개인 일정, 이전 보고는 그 출처의 기본 체크 블록, 안 함은 없음. 이전 보고를 읽는 중이면 빈 목록(고정 과제도 아직 넣지 않는다, 출렁임 없음).
 //    고정 과제(FEEDBACK-1118 항목 11, 2차)의 빈 0시간 블록은 여기서 더한다. 그래야 [작성 취소]와 열 때가 같은 처음 상태를 만든다.
-//    블록이 이미 있는 과제(같은 id 나 이름)는 더하지 않는다(개인 일정 내용이 남는다). 순서는 atBaseBuild 가 과제 순서로 맞춘다.
+//    블록이 이미 있는 과제(같은 id 나 이름)는 더하지 않는다(가져온 내용이 남는다). 순서는 atBaseBuild 가 과제 순서로 맞춘다.
 function atInitBlocks(p){
-  const out = atLoadBlocks(), pins = atPinLoad();
+  const auto = atsGet('daily.auto');
+  if(auto === 'prev' && atInitPending()) return [];
+  const out = auto === 'none' ? [] : atLoadBlocks(), pins = atPinLoad();
   if(!pins.size) return out;
   const ids = new Set(out.map(b => b.catId).filter(Boolean)), names = new Set(out.map(b => b.name).filter(Boolean));
   for(const x of atProjects()) if(atPinnable(x) && pins.has(x.key) && !ids.has(x.key) && !names.has(x.name)) out.push({ name: x.name, catId: x.key, hours: 0, text: '', raw: '' });
   return out;
+}
+/* ── 근태 보고 설정(docs/ATTEND-SETTINGS.md): 일간, 주간 편집 머리의 톱니 단추가 여는 창 하나 ──
+ *  항목은 ATS_DEFS 한 곳에 둔다. 창은 이 목록으로 그리고 쓰는 곳은 atsGet(key) 로 읽는다. 새 설정은 한 줄 더한다.
+ *  분류 이름표는 ATS_TABS(일간, 주간, 공통 순서). 항목이 하나도 없는 분류는 창에 나오지 않는다.
+ *  저장은 tc_attSet:<계정> = { v:1, values: { key: 값 } } 하나(이 PC 계정별). 열람 창(PEER)은 읽지도 쓰지도 않는다.
+ *  목록에 없는 키, 선택지에 없는 값은 기본값으로 읽는다. 저장에 weekly.form 이 없고 옛 입력 방식 기억(tc_awForm:<계정>)이 있으면
+ *  처음 읽을 때 옮겨 담는다(옛 키는 지우지 않는다). store 는 지금 모두 'local'(서버 저장이 필요한 항목은 이 표시만 바꾼다).
+ *  고르는 즉시 저장한다. 저장 단추, 설명 문구, 확인 창, 알림이 없다. */
+const ATS_PREFIX = 'tc_attSet:';
+const ATS_TABS = [['daily', '일간'], ['weekly', '주간'], ['common', '공통']];
+const ATS_DEFS = [
+  { key: 'daily.auto', tab: 'daily', label: '자동 가져오기', options: [['cal', '개인 일정'], ['prev', '이전 보고'], ['none', '안 함']], def: 'cal', store: 'local' },
+  { key: 'weekly.form', tab: 'weekly', label: '입력 방식', options: [['free', '자유 입력'], ['blk', '과제별']], def: 'free', store: 'local' },
+];
+const ATS_MEM = new Map();   // localStorage 를 못 쓸 때 이 창 안의 기억(계정별 키)
+const ATSET = { tab: 'daily' };   // 설정 창 상태(고른 분류). ATS 는 근태 취합이 쓴다
+//  계정: 주간 편집이 보이면 주간의 계정(awWho), 아니면 일간의 계정(atWho). 메인 창은 둘 다 rptDraftWho 다.
+function atsWho(){ return awShown() ? awWho() : atWho(); }
+function atsDef(key){ return ATS_DEFS.find(d => d.key === key) || null; }
+function atsValid(d, v){ return !!d && typeof v === 'string' && d.options.some(o => o[0] === v); }
+//  읽기: 저장소에 못 쓴 값(ATS_MEM)이 있으면 그것, 아니면 저장소. 깨진 저장은 빈 값(모두 기본값).
+function atsRead(k){
+  let o = null;
+  if(ATS_MEM.has(k)) o = ATS_MEM.get(k);
+  else { try{ const t = localStorage.getItem(k); o = t != null ? JSON.parse(t) : null; }catch(_){ o = null; } }
+  return o && o.v === 1 && o.values && typeof o.values === 'object' && !Array.isArray(o.values) ? o.values : {};
+}
+function atsWrite(k, values){
+  const v = { v: 1, values };
+  try{ localStorage.setItem(k, JSON.stringify(v)); ATS_MEM.delete(k); }catch(_){ ATS_MEM.set(k, v); }
+}
+//  모든 항목의 지금 값(없거나 맞지 않으면 기본값). who 를 주지 않으면 atsWho().
+function atsAll(who){
+  const out = {};
+  for(const d of ATS_DEFS) out[d.key] = d.def;
+  if(PEER) return out;
+  const w = who || atsWho(), k = ATS_PREFIX + w, vals = atsRead(k);
+  for(const d of ATS_DEFS) if(atsValid(d, vals[d.key])) out[d.key] = vals[d.key];
+  if(!Object.prototype.hasOwnProperty.call(vals, 'weekly.form')){
+    let old = null; try{ old = localStorage.getItem(AW_FORM_PREFIX + w); }catch(_){}
+    if(atsValid(atsDef('weekly.form'), old)){ out['weekly.form'] = old; atsWrite(k, Object.assign({}, vals, { 'weekly.form': old })); }
+  }
+  return out;
+}
+function atsGet(key, who){ return atsDef(key) ? atsAll(who)[key] : undefined; }
+//  값 하나를 저장한다. 목록에 없는 키, 선택지에 없는 값은 쓰지 않는다(false). 저장에 있던 다른 값은 그대로 둔다.
+function atsSet(key, val, who){
+  const d = atsDef(key);
+  if(PEER || !atsValid(d, val)) return false;
+  const w = who || atsWho(), k = ATS_PREFIX + w;
+  atsAll(w);   // 옛 키 옮겨 담기를 먼저
+  atsWrite(k, Object.assign({}, atsRead(k), { [key]: val }));
+  return true;
+}
+function atsTabsShown(){ return ATS_TABS.filter(t => ATS_DEFS.some(d => d.tab === t[0])); }
+//  창 그리기: 왼쪽 분류(고른 것 하나), 오른쪽 그 분류의 항목 줄(항목 이름, 세로 라디오 선택지).
+function atsRender(){
+  const tabs = $('#atsTabs'), pane = $('#atsPane'); if(!tabs || !pane) return;
+  const list = atsTabsShown();
+  if(!list.some(t => t[0] === ATSET.tab)) ATSET.tab = list.length ? list[0][0] : '';
+  tabs.innerHTML = list.map(t => {
+    const on = t[0] === ATSET.tab;
+    return '<button type="button" class="ats-t' + (on ? ' on' : '') + '" role="tab" id="atsT-' + t[0] + '" data-atstab="' + t[0] + '" aria-selected="' + on + '" aria-controls="atsPane" tabindex="' + (on ? 0 : -1) + '">' + esc(t[1]) + '</button>';
+  }).join('');
+  pane.setAttribute('aria-labelledby', 'atsT-' + ATSET.tab);
+  const vals = atsAll();
+  pane.innerHTML = ATS_DEFS.filter(d => d.tab === ATSET.tab).map(d => {
+    const id = 'atsK-' + d.key.replace(/\W/g, '-');
+    return '<div class="ats-row"><div class="ats-k" id="' + id + '">' + esc(d.label) + '</div><div class="ats-opts" role="radiogroup" aria-labelledby="' + id + '">'
+      + d.options.map(o => {
+        const on = o[0] === vals[d.key];
+        return '<button type="button" class="ats-o" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-atskey="' + esc(d.key) + '" data-atsval="' + esc(o[0]) + '"><i class="ats-dot" aria-hidden="true"></i>' + esc(o[1]) + '</button>';
+      }).join('') + '</div></div>';
+  }).join('');
+}
+//  톱니 단추(from = 'daily' | 'weekly'). 그 분류를 고른 채 연다. 닫으면(×, Esc, 바깥) 초점은 그 톱니로 돌아간다.
+function atsShow(from){
+  if(PEER) return;
+  const wk = from === 'weekly', g = $(wk ? '#awGear' : '#atGear');
+  if(wk ? (!AWE.p || AWE.sending || AWE.busy) : (!ATE.p || ATE.sending)) return;
+  ATSET.tab = wk ? 'weekly' : 'daily';
+  atsRender();
+  const ov = $('#atsModal'); if(!ov) return;
+  if(g) ov.__returnTo = g;
+  openModal(ov);
+}
+function atsFocus(sel){ const e = document.querySelector(sel); if(e) try{ e.focus({ preventScroll: true }); }catch(_){} }
+function atsTabSet(tab){
+  if(!atsTabsShown().some(t => t[0] === tab)) return;
+  ATSET.tab = tab; atsRender();
+  atsFocus('#atsTabs [data-atstab="' + tab + '"]');
+}
+//  선택지 고르기: 바로 저장하고 다시 그린다. 주간 입력 방식은 열린 주간 편집에 바로 적용한다(awSetForm).
+function atsPick(key, val){
+  if(!atsSet(key, val)) return;
+  if(key === 'weekly.form' && awShown() && AWE.p && AWE.form !== val) awSetForm(val);
+  atsRender();
+  atsFocus('#atsPane [data-atskey="' + key + '"][data-atsval="' + val + '"]');
+}
+//  키보드: 분류는 위아래(Home, End), 선택지는 라디오 그룹(방향키로 옮기며 고른다). Enter, Space 는 단추 누르기 그대로.
+function atsKey(ev){
+  const t = ev.target, d = t && t.dataset; if(!d) return;
+  let n = -1;
+  if(d.atstab){
+    const list = atsTabsShown().map(x => x[0]), i = list.indexOf(d.atstab);
+    if(ev.key === 'ArrowDown') n = (i + 1) % list.length;
+    else if(ev.key === 'ArrowUp') n = (i - 1 + list.length) % list.length;
+    else if(ev.key === 'Home') n = 0;
+    else if(ev.key === 'End') n = list.length - 1;
+    if(n < 0) return;
+    ev.preventDefault(); atsTabSet(list[n]); return;
+  }
+  if(d.atskey){
+    const def = atsDef(d.atskey); if(!def) return;
+    const vals = def.options.map(o => o[0]), i = vals.indexOf(d.atsval), step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key];
+    if(step) n = (i + step + vals.length) % vals.length;
+    else if(ev.key === 'Home') n = 0;
+    else if(ev.key === 'End') n = vals.length - 1;
+    if(n < 0) return;
+    ev.preventDefault(); atsPick(def.key, vals[n]);
+  }
+}
+function atsInit(){
+  const ov = $('#atsModal'); if(!ov) return;
+  ov.__focusFirst = () => ov.querySelector('#atsTabs .ats-t.on');
+  ov.addEventListener('keydown', atsKey);
+  ov.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-atstab], [data-atskey]'); if(!b) return;
+    if(b.dataset.atstab) atsTabSet(b.dataset.atstab);
+    else atsPick(b.dataset.atskey, b.dataset.atsval);
+  });
 }
 /* ── 고정 과제(FEEDBACK-1118 항목 11, B 블록 핀): 블록 머리(시간 칸 왼쪽)와 [+ 과제 추가] 체크 목록 줄 끝의 핀 ──
  *  기억은 이 PC 계정별 localStorage(tc_attPin:<계정>, { v:1, ids:[과제 id] }). 읽을 때 지금 과제 목록에 없는 id 는 버린다(저장은 고치지 않는다).
@@ -22281,6 +22442,24 @@ function atBaseBuild(p){
                    : { memo: '', blocks: atInitBlocks(p), status: p.attend || '1', overtime: atOt(p.attendOt) };
   base.blocks = atSortedCopy(base.blocks, names);
   return base;
+}
+//  이전 보고 자동 가져오기(docs/ATTEND-SETTINGS.md 2): 처음 상태를 만들 때 그 보고를 읽는 중이면 기다림을 건다(보고 안 한 날만).
+function atInitWaitArm(){
+  ATE.initWait = (ATE.p && !ATE.p.saved && atsGet('daily.auto') === 'prev' && atInitPending()) ? { date: ATE.date, src: ATE.srcDate } : null;
+}
+//  읽기가 끝나면(없는 날, 오류 포함) 처음 상태를 다시 만들어 블록을 한 번에 채운다. 그 사이 손대지 않았으면 화면도 그것으로,
+//    손댔거나 임시 저장으로 열었으면 처음 상태(고쳤는지 재는 기준, [작성 취소])만 바꾼다. 다만 블록을 하나도 넣지 않았으면 블록은 채운다.
+//    그 사이 출처나 날짜를 바꿨거나 다른 날짜로 갔으면 하지 않는다.
+function atInitFill(){
+  const w = ATE.initWait; ATE.initWait = null;
+  if(!w || !ATE.p || ATE.date !== w.date || ATE.p.saved || ATE.sending || ATE.src !== 'prev' || ATE.srcDate !== w.src) return;
+  const fresh = !atDirty() && !atHasDraft(), nb = atBaseBuild(ATE.p);
+  ATE.base = nb;
+  if(fresh) atApplyState(nb);
+  else if(!ATE.blocks.length && !atHasDraft()){ ATE.blocks = nb.blocks.map(b => Object.assign({}, b)); atSortBlocks(); }
+  atBlocksRender(); atSyncNav();
+  atOnEdit(fresh ? false : undefined);
+  if(fresh){ const ae = document.activeElement; if(!ae || ae === document.body || ae.id === 'atAdd') atFocusFirst(); }
 }
 //  상태 하나(처음 상태나 임시 저장)를 화면 모델에 깐다: 근태 칸, 자유 메모, 블록(복사본, 캘린더 과제 순서, 과제 미정은 맨 끝).
 function atApplyState(cur){
@@ -22620,6 +22799,7 @@ function atCancelDraft(){
   attDraftDel(ATE.date); ATE.savedAt = '';
   atImpReset(ATE.p);
   ATE.base = atBaseBuild(ATE.p);
+  atInitWaitArm();
   ATE.showErr = false; atAddOpen(false);
   atApplyState(ATE.base);
   atPanelRender(); atSyncNav();
@@ -22802,6 +22982,7 @@ async function atPrevLoad(date, force){
   if(!r || r.ok !== true || !Array.isArray(r.rows)) ATE.prev.err = '이전 보고를 읽지 못했습니다.';
   else { const row = r.rows.map(atRowNorm).find(x => x && x.date === date); ATE.prev.content = row ? row.content : null; ATE.prev.row = row || null; }
   if(ATE.p && ATE.src === 'prev' && ATE.srcDate === date) atCheckAll();
+  if(ATE.p && ATE.initWait && ATE.initWait.src === date) atInitFill();   // 자동 가져오기 이전 보고: 처음 블록을 한 번에 채운다
   if(ATE.p) atPanelRender();
 }
 //  [← 불러오기]: 체크한 과제의 블록만 바로 바꾼다(묻지 않는다, 2026-10-29 사용자). 바뀌기 전 블록은 임시 저장 흐름 그대로다.
@@ -23059,7 +23240,7 @@ function atShowEditor(payload){
 }
 function atCloseEditor(){
   clearTimeout(ATE.timer); ATE.timer = null;
-  ATE.p = null; ATE.date = ''; ATE.base = null; ATE.navPending = ''; ATE.memo = ''; ATE.blocks = [];
+  ATE.p = null; ATE.date = ''; ATE.base = null; ATE.navPending = ''; ATE.memo = ''; ATE.blocks = []; ATE.initWait = null;
   atAddOpen(false); atCalCancel();
   waReset();   // 문단 모양 창을 닫고 고칠 본문을 비운다(작성 보조)
   ATT.screen = 'month'; atSyncScreen();
@@ -23100,7 +23281,7 @@ window.__attendWinHidden = function(){
   try{ atCloseEditor(); }catch(_){}
   try{ awCloseEditor(); }catch(_){}
   try{ ATE.prev = { date: '', content: null, loading: false, err: '', gen: ATE.prev.gen + 1 }; ATE.intra = false; ATE.armed = false; AWE.intra = false; }catch(_){}
-  try{ closeOverlay(document.getElementById('confirmModal')); }catch(_){}
+  try{ closeOverlay(document.getElementById('confirmModal')); closeOverlay(document.getElementById('atsModal')); }catch(_){}
   try{ waReset(); }catch(_){}
   try{ ATW.view = 'day'; atwSync(); document.title = '근태 보고'; document.documentElement.classList.add('at-idle'); }catch(_){}
 };
@@ -23359,7 +23540,7 @@ function awProblems(s){ return { noHours: !(s.hrs || []).length }; }
  *  입력 방식 form = 'free'(자유 입력, 위 함수들 그대로) | 'blk'(과제별). 두 방식의 상태는 따로 두고 회의내용(meet)만 같이 쓴다.
  *  blk = { tasks: [{ catUid, name, prog, todo, plan, hours }] }(캘린더 과제 순서). prog 진행사항, todo 미처리사항, plan 차주계획.
  *  과제별 원본은 DB 에 남기지 않는다(W9). 다시 열면 저장된 글을 [과제명] 머리 줄로 나눈다(awSplitByTask, W10). */
-const AW_FORM_PREFIX = 'tc_awForm:';   // 입력 방식(이 PC 계정별). 값 'free' | 'blk', 처음은 자유 입력
+const AW_FORM_PREFIX = 'tc_awForm:';   // 옛 입력 방식 기억(값 'free' | 'blk'). 지금은 근태 보고 설정(tc_attSet 의 weekly.form)이 처음 읽을 때 옮겨 담기만 한다
 const AW_HEAD_PREFIX = 'tc_awHead:';   // 과제 머리 글(이 PC 계정별). 값 { v:1, heads: { 과제 키(catUid, 없으면 이름): 글 } }
 const AW_BLK_FIELDS = ['prog', 'todo', 'plan'];
 const AW_BLK_LABEL = { prog: '진행사항', todo: '미처리사항', plan: '차주계획' };
@@ -23543,15 +23724,10 @@ function awDraftPrune(){
   const cut = addDays(todayYmd(), -AW_DRAFT_KEEP_DAYS);
   for(const x of awDraftList()) if(x.mon < cut) awDraftDel(x.mon);
 }
-//  입력 방식(W2): 이 PC 계정별 기억. 처음은 자유 입력.
-const __awMem = new Map();   // localStorage 를 못 쓸 때 이 창 안의 기억(입력 방식, 머리 글)
-function awFormLoad(){
-  const k = AW_FORM_PREFIX + awWho();
-  let v = null; try{ v = localStorage.getItem(k); }catch(_){}
-  if(v == null) v = __awMem.get(k) || null;
-  return v === 'blk' ? 'blk' : 'free';
-}
-function awFormSave(f){ const k = AW_FORM_PREFIX + awWho(), v = f === 'blk' ? 'blk' : 'free'; __awMem.set(k, v); try{ localStorage.setItem(k, v); }catch(_){} }
+//  입력 방식(W2): 근태 보고 설정의 주간 항목(weekly.form, 이 PC 계정별). 처음은 자유 입력.
+const __awMem = new Map();   // localStorage 를 못 쓸 때 이 창 안의 기억(머리 글)
+function awFormLoad(){ return atsGet('weekly.form', awWho()) === 'blk' ? 'blk' : 'free'; }
+function awFormSave(f){ atsSet('weekly.form', f === 'blk' ? 'blk' : 'free', awWho()); }
 //  머리 글(W4): 과제마다 한 줄, 이 PC 계정별 기억. 키는 과제 id(catUid, 없으면 이름).
 function awHeadsLoad(){
   if(PEER) return {};
@@ -23936,7 +24112,7 @@ function awEdOpen(raw, opt){
   awDraftPrune();
   const names = p.projects.map(x => x.name);
   AWE.p = p; AWE.mon = p.mon; AWE.gen++; AWE.showErr = false; AWE.cal.open = false; AWE.im.cal.open = false; AWE.nav = false;
-  awAddOpen(''); awGearOpen(false); awImSrcOpen(false);
+  awAddOpen(''); awImSrcOpen(false);
   clearTimeout(AWE.timer); AWE.timer = null;
   AWE.base = p.saved ? awFromSaved(p.saved, names, p.mon, picked) : awEmpty(p.mon, picked);
   AWE.base.hrs = awSortHrs(AWE.base.hrs, names);
@@ -24086,7 +24262,7 @@ function awMsg(t, kind){ const m = $('#awMsg'); if(!m) return; m.textContent = t
 function awSetBusy(on){
   AWE.busy = !!on;
   const ed = $('#awEd'); if(!ed) return;
-  if(on){ awAddOpen(''); awGearOpen(false); awImSrcOpen(false); AW_WP_KEYS.forEach(k => awWpToggle(awWp(k), false)); }
+  if(on){ awAddOpen(''); awImSrcOpen(false); AW_WP_KEYS.forEach(k => awWpToggle(awWp(k), false)); }
   ed.querySelectorAll('input, select, textarea, button').forEach(e => { e.disabled = !!on; });
   const b = $('#awSend'); if(b) b.textContent = AWE.sending ? '보고하는 중…' : '보고';
   ed.classList.toggle('busy', !!on);
@@ -24309,21 +24485,7 @@ function awHoursBlur(el){
   if(changed) awOnEdit(); else awStatRender();
 }
 
-/* ── 입력 방식 설정(W2): [프리셋] 옆 톱니 단추의 띄움 메뉴. 고르면 바로 적용하고 닫힌다. Esc, 바깥 누르기로 닫힌다 ── */
-function awGearShown(){ const m = $('#awGearMenu'); return !!m && !m.classList.contains('hidden'); }
-function awGearItems(){ return Array.from(document.querySelectorAll('#awGearMenu [data-awform]')); }
-function awGearPaint(){ awGearItems().forEach(b => b.setAttribute('aria-checked', String(b.dataset.awform === AWE.form))); }
-function awGearOpen(on){
-  const m = $('#awGearMenu'), b = $('#awGear'); if(!m || !b) return;
-  if(on && (!AWE.p || AWE.sending || AWE.busy)) return;
-  m.classList.toggle('hidden', !on);
-  b.setAttribute('aria-expanded', String(!!on));
-  if(!on) return;
-  awGearPaint();
-  const it = awGearItems().find(x => x.getAttribute('aria-checked') === 'true') || awGearItems()[0];
-  if(it) try{ it.focus({ preventScroll: true }); }catch(_){}
-}
-//  메뉴 안 키: ↑ ↓ Home End 로 줄을 옮기고 Enter, Space 로 고른다. Tab 은 닫는다(초점은 그대로 다음으로)
+//  띄움 메뉴(가져오기 출처) 안 키: ↑ ↓ Home End 로 줄을 옮기고 Enter, Space 로 고른다. Tab 은 닫는다(초점은 그대로 다음으로)
 function awMenuKey(ev, items, onTab){
   const i = items.indexOf(document.activeElement);
   let n = -1;
@@ -24339,7 +24501,6 @@ function awMenuKey(ev, items, onTab){
 }
 //  입력 방식 바꾸기: 이 계정에 기억하고, 처음 과제별로 오면 지금 자유 입력 글을 [과제명] 머리로 나눠 과제별 상태를 만든다(두 방식 상태는 따로).
 function awSetForm(f){
-  awGearOpen(false);
   const next = f === 'blk' ? 'blk' : 'free';
   if(!AWE.p || AWE.sending || AWE.busy || next === AWE.form) return;
   AWE.form = next;
@@ -24367,7 +24528,6 @@ function awFormRender(){
   const tog = (sel, show) => { const e = $(sel); if(e) e.classList.toggle('hidden', !show); };
   tog('#awScroll', !blk);
   const rs = $('#awReset'); if(rs) rs.title = blk ? '과제 블록(시간 포함)을 모두 빼고 회의내용을 비웁니다(기간과 제목은 그대로)' : '진행사항, 과제투입시간, 차주계획, 회의내용을 모두 비웁니다(기간과 제목은 그대로)'; tog('#awPa', blk); tog('#awPSum', blk);
-  awGearPaint();
 }
 //  구조가 바뀔 때(열기, 과제 넣고 빼기, 고르기)만 통째로 그린다. 글과 시간 입력은 모델과 목록 줄의 시간, 합계만 고친다.
 function awBlkRender(){
@@ -24591,7 +24751,6 @@ function awImSrcOpen(on){
   b.setAttribute('aria-expanded', String(!!on));
   if(!on){ ['left', 'top', 'bottom'].forEach(k => { m.style[k] = ''; }); return; }
   AW_WP_KEYS.forEach(k => { if(awWp(k).st.open) awWpToggle(awWp(k), false); });
-  awGearOpen(false);
   awImSrcItems().forEach(x => x.setAttribute('aria-checked', String(x.dataset.awimsrc === AWE.im.src)));
   awImSrcPlace();
   const it = awImSrcItems().find(x => x.getAttribute('aria-checked') === 'true') || awImSrcItems()[0];
@@ -24977,7 +25136,6 @@ function awWinCloseCheck(){
 //  Esc: 주 고르기 달력, 과제 추가 메뉴 차례로 닫고, 그 밖이면 닫기 단추와 같다(근태 창 목록이면 창 닫기).
 function awEscape(){
   if(!awShown()) return false;
-  if(awGearShown()){ awGearOpen(false); const g = $('#awGear'); if(g) try{ g.focus({ preventScroll: true }); }catch(_){} return true; }
   if(AWE.im.menu){ awImSrcOpen(false); const g = $('#awImSrc'); if(g) try{ g.focus({ preventScroll: true }); }catch(_){} return true; }
   { const ae = document.activeElement; if(ae && ae.classList && ae.classList.contains('aw-hd-i')) return true; }   // 머리 글 칸은 제 Esc(들어올 때 값으로 되돌림)가 먼저다
   { const W = awWpOpen(); if(W){ awWpClose(W); return true; } }
@@ -24996,7 +25154,7 @@ function awCloseEditor(){
   clearTimeout(AWE.timer); AWE.timer = null;
   AWE.p = null; AWE.mon = ''; AWE.base = null; AWE.prog = ''; AWE.plan = ''; AWE.hrs = []; AWE.hours = {}; AWE.meet = ''; AWE.gen++;
   AWE.blk = null; AWE.cur = ''; AWE.view = 'task'; AWE.im.cache = new Map(); AWE.im.html = '';
-  AWE.cal.open = false; AWE.im.cal.open = false; awAddOpen(''); awGearOpen(false); awImSrcOpen(false); AWE.im.dcache = new Map();
+  AWE.cal.open = false; AWE.im.cal.open = false; awAddOpen(''); awImSrcOpen(false); AWE.im.dcache = new Map();
   waReset();   // 작성 보조
 }
 //  근태 창의 화면 바꾸기(일간 보고, 주간 목록, 주간 편집). 한 창에 하나만 보인다.
@@ -25035,7 +25193,9 @@ function awFromRefresh(o){
 function awInit(){
   const ed = document.getElementById('awEd');
   { const b = document.getElementById('awBack'); if(b && !b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', ICON.prev); }
-  { const g = document.getElementById('awGear'); if(g && !g.querySelector('svg')) g.innerHTML = ICON.settings; }
+  for(const id of ['atGear', 'awGear']){ const g = document.getElementById(id); if(g && !g.querySelector('svg')) g.innerHTML = ICON.settings; }   // 근태 보고 설정 톱니(일간, 주간)
+  { const g = document.getElementById('atGear'); if(g) g.addEventListener('click', () => { if(!g.disabled) atsShow('daily'); }); }
+  atsInit();
   if(ed){
     const on = (id, ev, fn) => { const e = document.getElementById(id); if(e) e.addEventListener(ev, fn); };
     ed.addEventListener('input', ev => {
@@ -25057,14 +25217,8 @@ function awInit(){
     ed.addEventListener('wheel', ev => { const t = ev.target; if(t && t.dataset && (t.dataset.wh != null || t.dataset.awbh != null) && t === document.activeElement) ev.preventDefault(); }, { passive: false });
     ed.addEventListener('keydown', ev => {
       const t = ev.target;
-      //  설정 단추: Enter, Space 는 여기서 연다(기본 동작에 맡기면 초점이 옮겨 간 메뉴 줄이 같은 키를 또 받는다). ↑ ↓ 도 연다
-      if(t.id === 'awGear' && !ev.isComposing){
-        if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); awGearOpen(!awGearShown()); return; }
-        if((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !awGearShown()){ ev.preventDefault(); awGearOpen(true); return; }
-      }
-      if(t.closest && t.closest('#awGearMenu')){ awMenuKey(ev, awGearItems(), () => awGearOpen(false)); return; }
       if(t.dataset && t.dataset.awhd){ awHeadKeyDown(ev, t); return; }   // 머리 글 칸(F21): Enter 저장하고 머묾, Esc 되돌림
-      //  가져오기 출처(F12): 설정 단추와 같은 키
+      //  가져오기 출처(F12): Enter, Space 는 여기서 연다(기본 동작에 맡기면 초점이 옮겨 간 메뉴 줄이 같은 키를 또 받는다). ↑ ↓ 도 연다
       if(t.id === 'awImSrc' && !ev.isComposing){
         if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); if(!t.disabled) awImSrcOpen(!AWE.im.menu); return; }
         if((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !AWE.im.menu){ ev.preventDefault(); awImSrcOpen(true); return; }
@@ -25088,9 +25242,8 @@ function awInit(){
       if((b = c('[data-awcm]'))){ const W = awWpOf(b); if(W) awWpMove(W, Number(b.dataset.awcm)); return; }
       if((b = c('tr[data-awpick]'))){ if(!c('td.off')) awWpPick(awWpOf(b), b.dataset.awpick, b.dataset.awttl); return; }
       if((b = c('[data-awtab]')) && !b.disabled){ awPTabSet(b.dataset.awtab, true); return; }
-      //  입력 방식 설정(W2)
-      if((b = c('#awGear')) && !b.disabled){ awGearOpen(!awGearShown()); return; }
-      if((b = c('#awGearMenu [data-awform]'))){ awSetForm(b.dataset.awform); const g = $('#awGear'); if(g) try{ g.focus({ preventScroll: true }); }catch(_){} return; }
+      //  근태 보고 설정(docs/ATTEND-SETTINGS.md, 입력 방식 W2 는 그 창의 주간 항목)
+      if((b = c('#awGear')) && !b.disabled){ atsShow('weekly'); return; }
       //  과제별(W3~W5)
       if((b = c('button.at-pin[data-pin]')) && !b.disabled){ awPinToggle(b.dataset.pin); return; }
       if((b = c('#awPaRows [data-awpick]')) && !b.disabled){ awBlkPick(b.dataset.awpick); return; }
@@ -25107,8 +25260,6 @@ function awInit(){
       if((b = c('#awImWkBtn')) && !b.disabled){ const W = awWp('imp'); awWpToggle(W, !W.st.open); return; }
       if((b = c('#awImAll')) && !b.disabled){ awImAll(); return; }
     });
-    //  설정 메뉴 안 빈 곳(구역 이름)을 눌러도 초점이 줄에 남게 한다
-    on('awGearMenu', 'mousedown', ev => { if(!(ev.target.closest && ev.target.closest('[data-awform]'))) ev.preventDefault(); });
     on('awImSrcMenu', 'mousedown', ev => { if(!(ev.target.closest && ev.target.closest('[data-awimsrc]'))) ev.preventDefault(); });
     //  (#awPaRows 스크롤 때 체크 목록을 따라 붙이던 것은 없앴다. 열린 자리에 그대로 둔다, docs/POPUP-PLACEMENT.md)
     on('awAddNew', 'click', awCatNew);
@@ -25120,17 +25271,12 @@ function awInit(){
     on('awReset', 'click', awReset);
     on('awSend', 'click', awSubmit);
     on('awIntra', 'click', awIntraClick);
-    //  달력, 과제 추가 메뉴, 설정 메뉴는 바깥을 누르면 닫는다
+    //  달력, 과제 추가 메뉴, 가져오기 출처 메뉴는 바깥을 누르면 닫는다
     document.addEventListener('mousedown', ev => {
       const c = s => ev.target.closest && ev.target.closest(s);
       { const W = awWpOpen(); if(W && !c('.aw-wpick[data-wp="' + W.key + '"]')) awWpToggle(W, false); }
       if(AWE.add && !c('#awAddMenu') && !c('[data-awadd]')) awAddOpen('');
       if(AWE.im.menu && !c('.aw-ims-w')) awImSrcOpen(false);
-      if(awGearShown() && !c('.aw-gear-w')){
-        awGearOpen(false);
-        //  눌린 곳이 초점을 받지 않으면 초점을 설정 단추로 돌려준다
-        setTimeout(() => { const ae = document.activeElement; if(!ae || ae === document.body){ const g = $('#awGear'); if(g && awShown()) try{ g.focus({ preventScroll: true }); }catch(_){} } }, 0);
-      }
     });
     window.addEventListener('resize', () => { if(awShown()){ document.querySelectorAll('#awEd textarea.aw-free').forEach(atGrow); awAddPlace(); awWpPlace(awWp('imp')); awImSrcPlace(); } });
   }

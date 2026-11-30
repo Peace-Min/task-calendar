@@ -286,10 +286,10 @@ if (!JSDOM) {
       assert.ok(X.$('#awTitle').textContent.startsWith(X.ev(`calWeekTitle('${mon}')`)), '제목이 월요일이 든 달 기준이 아니다');
       //  편집 화면: 표 네 줄과 단추들
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awEd .aw-k'), function(k){ return k.textContent; })"), ['진행사항', '과제투입시간', '차주계획', '회의내용']);
-      //  머리 한 줄(docs/FEEDBACK-1126.md F8, docs/WEEKLY-BLOCKS.md W12): [‹ 목록](앱의 ‹ 아이콘) | 주간 보고 ‹ [기간 ▾] › 제목 [읽기 전용] … [전체 초기화] [수준][문단 모양][프리셋][⚙]
+      //  머리 한 줄(docs/FEEDBACK-1126.md F8, docs/WEEKLY-BLOCKS.md W12): [‹ 목록](앱의 ‹ 아이콘) | 주간 보고 ‹ [기간 ▾] › 제목 [읽기 전용] … [전체 초기화] [수준][문단 모양][프리셋][⚙](⚙ 는 근태 보고 설정 창, docs/ATTEND-SETTINGS.md)
       assert.strictEqual(X.$('#awBack').textContent, '목록');
       assert.ok(X.$('#awBack svg.ic') && X.$('#awBack').classList.contains('btn') && X.$('#awBack').classList.contains('sm'), '목록 단추에 ‹ 아이콘이 없다');
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelector('#awEd .at-ed-head').children, function(e){ return e.id || e.className; })"), ['awBack', 'aw-sep', 'awHead', 'at-ed-nav', 'at-lb', 'awSubj', 'spacer', 'awReset', 'wa-tools', 'aw-gear-w']);
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelector('#awEd .at-ed-head').children, function(e){ return e.id || e.className; })"), ['awBack', 'aw-sep', 'awHead', 'at-ed-nav', 'at-lb', 'awSubj', 'spacer', 'awReset', 'wa-tools', 'awGear']);
       assert.strictEqual(X.$('#awHead').textContent, '주간 보고');
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelector('#awEd .at-ed-nav').children, function(e){ return e.id || e.className; })"), ['awTitle', 'awPrev', 'aw-wpick', 'awNext'], '기간 단추가 ‹ › 사이에 있지 않다');
       assert.ok(X.$('#awEd .at-ed-head .aw-wpick #awWeekBtn') && X.$('#awEd .at-ed-head .aw-wpick #awWCal') && X.$('#awEd .at-ed-head #awSubj'), '기간 단추, 주 고르기 달력, 제목 칸이 머리에 있지 않다');

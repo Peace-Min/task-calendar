@@ -138,7 +138,7 @@ if (!JSDOM) {
     try {
       X.view(1000, 760);
       openWeek(X);
-      X.$('#awGear').click(); X.$('#awGearMenu [data-awform="blk"]').click();
+      X.$('#awGear').click(); X.$('#atsPane [data-atskey="weekly.form"][data-atsval="blk"]').click(); X.ev("closeModal('#atsModal')");   // 근태 보고 설정 창에서 과제별
       X.rect('.at-addb', 40, 200, 120, 28);   // 과제별 목록 끝의 [+ 과제 추가] 단추
       X.$('#awPa [data-awadd="blk"]').click();
       const m = X.$('#awAddMenu');

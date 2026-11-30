@@ -25,11 +25,11 @@ test('(S) wa-core 구역이 하나 있고 DOM 을 쓰지 않는다, 도구 자�
   assert.ok(a > 0 && b > a && app.indexOf(CORE_A, a + 1) < 0, 'wa-core 구역 표지가 없거나 둘이다');
   assert.ok(!/document\.|window\./.test(app.slice(a, b)), 'wa-core 가 DOM 을 쓴다');
   const dh = app.slice(app.indexOf('<div class="at-ed hidden" id="atEd"'), app.indexOf('<div class="at-ed-body" id="atEdBody">'));
-  assert.ok(/<span class="spacer"><\/span>\s*<!--[^>]*-->\s*<span class="wa-tools" data-watools="d"><\/span>\s*(<!--[^>]*-->\s*)?<\/div>\s*$/.test(dh), '일간 도구가 머리 줄 오른쪽 끝에 없다');
+  //  일간, 주간 모두 도구 줄 바로 뒤에 근태 보고 설정 톱니(docs/ATTEND-SETTINGS.md)가 하나 있고 그것이 끝이다.
+  assert.ok(/<span class="spacer"><\/span>\s*<!--[^>]*-->\s*<span class="wa-tools" data-watools="d"><\/span>\s*<!--[^>]*-->\s*<button type="button" class="btn sm wa-b ats-b" id="atGear"[^>]*><\/button>\s*(<!--[^>]*-->\s*)?<\/div>\s*$/.test(dh), '일간 도구가 머리 줄 오른쪽 끝(설정 톱니 앞)에 없다');
   const wh = app.slice(app.indexOf('<div class="at-ed aw-ed hidden" id="awEd"'), app.indexOf('<div class="at-ed-body" id="awBody">'));
-  //  주간은 도구 줄 바로 뒤에 입력 방식 설정 톱니(docs/WEEKLY-BLOCKS.md W2)가 하나 더 있고 그것이 끝이다.
   //  spacer 와 도구 사이에는 전체 초기화(#awReset) 하나만 온다(F8, 머리 한 줄)
-  assert.ok(/<span class="spacer"><\/span>\s*<button type="button" class="at-lnk" id="awReset"[^>]*>[^<]*<\/button>\s*<span class="wa-tools" data-watools="w"><\/span>\s*<!--[^>]*-->\s*<span class="aw-gear-w">[\s\S]*<\/span>\s*<\/div>\s*$/.test(wh), '주간 도구가 머리 줄 오른쪽 끝(설정 톱니 앞)에 없다');
+  assert.ok(/<span class="spacer"><\/span>\s*<button type="button" class="at-lnk" id="awReset"[^>]*>[^<]*<\/button>\s*<span class="wa-tools" data-watools="w"><\/span>\s*<!--[^>]*-->\s*<button type="button" class="btn sm wa-b ats-b" id="awGear"[^>]*><\/button>\s*<\/div>\s*$/.test(wh), '주간 도구가 머리 줄 오른쪽 끝(설정 톱니 앞)에 없다');
   assert.strictEqual((app.match(/class="wa-tools"/g) || []).length, 2, '도구 자리가 두 곳이 아니다');
   assert.ok(app.includes("const WA_KEY_PREFIX = 'tc_attOutline:';"), '저장 키가 다르다');
 });
@@ -439,8 +439,8 @@ if (!JSDOM) {
       for (const ed of ['#atEd', '#awEd']) {
         assert.deepStrictEqual([...tools(X, ed).children].map((e) => e.tagName + '.' + e.className), ['SELECT.wa-lv', 'BUTTON.btn sm wa-b', 'BUTTON.btn sm wa-b'], ed + ' 도구 줄이 다르다');
       }
-      assert.strictEqual(tools(X, '#atEd').nextElementSibling, null, '일간 도구가 머리 줄 오른쪽 끝이 아니다');
-      assert.ok(tools(X, '#awEd').nextElementSibling.classList.contains('aw-gear-w') && !tools(X, '#awEd').nextElementSibling.nextElementSibling, '주간 도구가 머리 줄 오른쪽 끝(설정 톱니 앞)이 아니다');
+      assert.ok(tools(X, '#atEd').nextElementSibling.id === 'atGear' && !tools(X, '#atEd').nextElementSibling.nextElementSibling, '일간 도구가 머리 줄 오른쪽 끝(설정 톱니 앞)이 아니다');
+      assert.ok(tools(X, '#awEd').nextElementSibling.id === 'awGear' && !tools(X, '#awEd').nextElementSibling.nextElementSibling, '주간 도구가 머리 줄 오른쪽 끝(설정 톱니 앞)이 아니다');
       assert.deepStrictEqual([...lvOf(X, '#atEd').options].slice(1).map((o) => o.textContent),
         ['본문   Alt+0', '1수준   Alt+1', '2수준   Alt+2', '3수준   Alt+3', '4수준   Alt+4', '5수준   Alt+5', '6수준   Alt+6', '7수준   Alt+7', '한 수준 이동   Alt+← →']);
       assert.strictEqual(lvOf(X, '#atEd').querySelector('option[value="mv"]').disabled, true);
