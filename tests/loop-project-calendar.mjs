@@ -19,6 +19,7 @@
  *        [저장]이 그 칸만 보내 판이 오르고 칸이 닫힌다
  *    P11 결과: Ctrl+Enter 로 저장, 머리에 적은 사람(나)과 시각
  *    P12 참여자 넣고 빼기: 칸을 누르면 고르기 창(명단을 읽음), 나를 체크하고 Esc 로 닫으면 한 번 저장, 다시 열어 풀고 닫으면 빈 참여자
+ *    P12b 일정 말풍선(docs/HOVER-TIP.md): 참여자(나)가 있는 일정 칩에 마우스를 올리면 말풍선에 내 이름과 참여자 머리 줄, 칩에 title 없음
  *    P13 칸 단위 충돌: 메모를 연 채 다른 사람의 결과 고치기(호스트 명령, 다른 계정 흉내)는 충돌이 아니고, 다른 사람의 메모 고치기는 충돌(글 보존, 다시 저장하면 최신 위에)
  *    P14 나간 사람 흐림(화면 흉내): 화면 목록의 일정에 명단 밖 참여자를 끼워 흐린 칩과 고르기 창의 흐린 줄을 잰다. 저장하지 않고 닫은 뒤 다시 읽는다
  *        (실제 나간 사람을 만들려면 다른 계정의 내 과제를 바꿔야 해서 루프는 만들지 않는다)
@@ -245,6 +246,17 @@ async function fillAndSave(v) {
       await ev(`(() => { document.getElementById('pcPkQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return 1; })()`);
       const in12 = await waitFor(`!PCAL.pk && !PCAL.de.busy && (pcEv(${S(E1)}) || { members: [] }).members.some(m => m.loginId === ${S(meId)})`, 15000);
       ok('P12 Esc 로 닫으면 한 번 저장(나를 넣었다), 상세 창은 그대로', in12 && !(await ev(`document.getElementById('pcDetailModal').classList.contains('hidden')`)));
+      //  P12b 일정 말풍선(docs/HOVER-TIP.md): 상세 창을 닫고 달력의 그 일정 칩에 마우스를 올리면 말풍선에 참여자(나) 이름. 확인 뒤 상세 창을 다시 연다
+      await ev(`(() => { closeModal('#pcDetailModal'); return 1; })()`);
+      await waitFor(`document.getElementById('pcDetailModal').classList.contains('hidden')`, 3000);
+      const tip12 = await J(`(() => { const c = document.querySelector('#pcView .pc-ev[data-ev=' + JSON.stringify(${S(E1)}) + ']'); if(!c) return null;
+        const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: r.left + 4, clientY: r.top + 4 }));
+        const t = document.getElementById('hoverTip'), me = ((pcEv(${S(E1)}) || { members: [] }).members.find(m => m.loginId === ${S(meId)}) || {}).name || '';
+        const out = { shown: !!t && !t.classList.contains('hidden'), me, has: !!t && !!me && t.textContent.includes(me), head: !!t && /참여자 [0-9]+명/.test(t.textContent), title: c.hasAttribute('title') };
+        tipHide(); return out; })()`);
+      ok('P12b 참여자 있는 일정 칩에 마우스를 올리면 말풍선에 참여자 이름(칩에 title 없음)', !!tip12 && tip12.shown && tip12.has && tip12.head && !tip12.title, JSON.stringify(tip12));
+      await ev(`(() => { pcOpenDetail(${S(E1)}); return 1; })()`);
+      await waitFor(`!document.getElementById('pcDetailModal').classList.contains('hidden') && !!document.getElementById('pcdPpl')`, 5000);
       await ev(`(() => { document.getElementById('pcdPpl').click(); return 1; })()`);
       await waitFor(`PCAL.pk && PCAL.pk.status === 'ok'`, 15000);
       await ev(`(() => { document.querySelector('#pcPkBox input[data-pk=' + JSON.stringify(${S(meId)}) + ']').click(); document.querySelector('#pcDetailBody .pcd-title').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); return 1; })()`);

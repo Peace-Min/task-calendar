@@ -541,7 +541,7 @@ if (!JSDOM) {
     const pop = await openList(W, '#pcView .pc-ev');
     assert.ok(!pop.querySelector('img, script, b'), '그날 일정 목록이 사용자 글을 요소로 그렸다');
     const row = pop.querySelector('.pc-dl .pc-dl-row');
-    assert.ok(row.textContent.includes(evil) && row.getAttribute('title').startsWith('<b>장비</b> 개발, '), '목록 줄의 제목이나 title(과제명)이 글자 그대로가 아니다');
+    assert.ok(row.textContent.includes(evil) && !row.hasAttribute('title') && row.getAttribute('aria-label').startsWith('<b>장비</b> 개발, '), '목록 줄의 제목이나 aria-label(과제명)이 글자 그대로가 아니다(title 은 2026-11-30 말풍선으로 뺐다)');
     assert.strictEqual(W.w.__pwned, undefined);
   }));
 
@@ -607,7 +607,7 @@ if (!JSDOM) {
       assert.strictEqual(W.ev('PCAL.anchor'), today(), '날짜를 기억해 되살렸다(켤 때 오늘이어야 한다)');
     }));
 
-  test('화면⑥: 그날 일정 목록의 모양(머리 날짜, 건수 없음, 과제별 묶음 머리, 시각 앞말, 과제명은 줄 글자가 아니라 묶음 머리와 title), [수정] 없음, 줄은 상세, 머리의 "등록"', () => withBoot({}, async (W) => {
+  test('화면⑥: 그날 일정 목록의 모양(머리 날짜, 건수 없음, 과제별 묶음 머리, 시각 앞말, 과제명은 줄 글자가 아니라 묶음 머리와 aria-label, title 없음), [수정] 없음, 줄은 상세, 머리의 "등록"', () => withBoot({}, async (W) => {
     await W.enter([EV(1, { title: '첫째', memo: '메모 있음' }), EV(2, { title: '둘째', projectUid: P2, startTime: '14:00', endTime: '15:00' }), EV(3, { title: '종료 과제', projectUid: P3 })]);
     const pop = await openList(W, `#pcView .pc-day[data-date="${today()}"]`);
     assert.strictEqual(pop.querySelector('.pc-pop-title').textContent, W.ev(`pcMd(${JSON.stringify(today())})`), '머리가 "M월 D일 (요일)" 이 아니다');
@@ -619,7 +619,7 @@ if (!JSDOM) {
     assert.ok(rows.every((r) => !/장비|플랫폼|구형/.test(r.textContent)), '줄 글자에 과제명이 있다(과제명은 묶음 머리에 한 번)');
     assert.deepStrictEqual([...pop.querySelectorAll('.pc-dl-gh .pc-dl-nm')].map((x) => x.textContent), ['<b>장비</b> 개발', '플랫폼 개선', '구형 유지'], '묶음 머리가 과제 목록 순서의 과제 이름이 아니다');
     const r2 = pop.querySelector(`[data-ev="${U(2)}"]`), r1 = pop.querySelector(`[data-ev="${U(1)}"]`);
-    assert.strictEqual(r2.getAttribute('title'), '플랫폼 개선, 14:00 ~ 15:00', '시간 줄의 title 이 "과제명, 시각" 이 아니다');
+    assert.ok(!r2.hasAttribute('title'), '목록 줄에 title 이 남아 있다(공용 말풍선과 겹친다, docs/HOVER-TIP.md)');
     assert.ok(/^플랫폼 개선, 14:00 ~ 15:00, 둘째/.test(r2.getAttribute('aria-label')), r2.getAttribute('aria-label'));
     assert.strictEqual(r2.querySelector('.pc-dl-tt').textContent, '14:00~15:00둘째', '시간 일정의 제목 앞에 "14:00~15:00" 이 없다');
     assert.strictEqual(r1.querySelector('.pc-dl-tt').textContent, '첫째', '하루 종일 일정에 앞말이 붙었다');
@@ -688,7 +688,7 @@ if (!JSDOM) {
     assert.strictEqual(row(46).querySelector('.pc-dl-tt').textContent, '14:00~15:30점검');
     assert.deepStrictEqual([...pop.querySelectorAll('.pc-dl-row .pc-mi')].map((m) => m.closest('.pc-dl-row').dataset.ev), [U(45)], '메모 아이콘이 메모 있는 줄에만 있지 않다(빈 칸만 있는 메모는 없음)');
     assert.ok(/, 메모 있음$/.test(row(45).getAttribute('aria-label')) && /, 읽기 전용$/.test(row(47).getAttribute('aria-label')), 'aria-label 의 메모 있음, 읽기 전용 규칙이 다르다');
-    assert.strictEqual(row(44).getAttribute('title'), '<b>장비</b> 개발, ' + fs(d(-1)) + ' ~ ' + fs(d(3)), '막대 줄의 title 이 "과제명, 기간" 이 아니다');
+    assert.ok(!row(44).hasAttribute('title') && row(44).getAttribute('aria-label').startsWith('<b>장비</b> 개발, ' + fs(d(-1)) + ' ~ ' + fs(d(3)) + ', '), '막대 줄의 aria-label 이 "과제명, 기간" 으로 시작하지 않거나 title 이 남았다');
     return pop;
   }
   test('화면⑥b: 과제별 묶음(pcOrder 순서, 이름은 한 번씩, 읽기 전용 글자는 그 묶음에만), 과제 안 정렬, 시각과 기간 앞말, 메모 아이콘, 등록 단추 자리, 방향키 순서, 줄은 상세', () => withBoot({}, async (W) => {

@@ -2865,8 +2865,25 @@ body:not(.at-nodate) .nav-per{display:none}
 .at-st{font-size:var(--fs-micro);font-weight:700;color:var(--accent-2);line-height:var(--lh-tight)}
 .at-txt{font-size:var(--fs-micro);line-height:1.45;color:var(--text);white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;min-height:0}
 .at-drf{font-size:var(--fs-micro);font-weight:600;color:var(--warn-text)}
-.at-tip{position:fixed;z-index:60;max-width:360px;max-height:70vh;overflow:hidden;background:var(--panel);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:var(--shadow);padding:10px 12px;font-size:var(--fs-meta);white-space:pre-wrap;line-height:1.55;pointer-events:none}
-.at-tip b{color:var(--accent-2)}
+/* 마우스 올림 말풍선(공용 부품 tipShow, docs/HOVER-TIP.md). 커서를 따라가고 마우스를 받지 않는다. 창보다 길면 아래를 흐리고 … 로 끝난다 */
+.hover-tip{position:fixed;z-index:60;max-width:360px;max-height:calc(100vh - 16px);overflow:hidden;background:var(--panel);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:var(--shadow);padding:10px 12px;font-size:var(--fs-meta);white-space:pre-wrap;line-height:1.55;pointer-events:none}
+.hover-tip b{color:var(--accent-2)}
+.hover-tip.over::after{content:"…";position:absolute;left:0;right:0;bottom:0;height:2.6em;padding:0 12px 4px;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(to bottom,transparent,var(--panel) 75%);color:var(--muted);font-weight:700}
+/* 과제 일정 말풍선 */
+.ht-pc{white-space:normal;display:flex;flex-direction:column;gap:3px}
+.ht-proj{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.ht-proj .pc-dot{margin-top:0}
+.ht-watch{font-size:var(--fs-micro);color:var(--faint-text)}
+.ht-title{font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.ht-row{display:grid;grid-template-columns:3.4em minmax(0,1fr);column-gap:8px}
+.ht-k{color:var(--accent-2);font-weight:700}
+.ht-v{overflow-wrap:anywhere}
+.ht-unit{padding-left:calc(3.4em + 8px);overflow-wrap:anywhere}
+.ht-un{color:var(--muted)}
+.ht-me{font-weight:700}
+.ht-gone{color:var(--faint-text)}
+.ht-sec{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;display:flex;flex-direction:column;gap:3px}
+.ht-txt{white-space:pre-wrap;overflow-wrap:anywhere}
 /* 보고 화면 */
 .at-ed{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);position:relative}
 .at-ed-head{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
@@ -13479,6 +13496,7 @@ function closeOverlay(ov){
 }
 function openModal(sel){
   const ov = typeof sel === 'string' ? $(sel) : sel; if(!ov) return;
+  tipHide();   // 창이 뜨면 마우스 올림 말풍선은 닫는다
   //  ★ 「⚙ 관리」(H4) — 관리 화면이 열려 있으면 그 항목의 모달은 **오른쪽 칸에 도킹**된다(창 위에 창을 띄우지 않는다).
   //    열기 함수(openUserAdmin · openOrgTitle · openTrash · openOfficialModal · openCustomerModal · openCodeModal)는 그대로다 —
   //    판정은 여기 한 곳이다(ahRouteOpen). 관리 화면이 닫혀 있으면 지금처럼 단독으로 뜬다(시험·루프의 직접 호출 호환).
@@ -21868,7 +21886,7 @@ function atEnterTab(){
 }
 //  근태 탭을 떠난다(pcSetTab). 브라우저의 보고 화면이 열려 있으면 임시 저장을 바로 쓰고 달력으로 돌린다(묻기는 atLeaveGuard 가 먼저 했다).
 function atLeaveTab(){
-  atHideTip();
+  tipHide();
   if(ATT.screen === 'edit'){ atDraftFlushNow(); atCloseEditor(); }
   if(ATT.screen === 'wedit'){ awDraftFlushNow(); awCloseEditor(); ATT.screen = 'month'; atSyncScreen(); }   // 주간 편집(브라우저)도 같다
 }
@@ -21954,25 +21972,77 @@ function atRenderMonth(){
   html += '</div></div>';
   box.innerHTML = html;
 }
-//  칸 전체 보기: 6줄에서 자른 글을 마우스를 올리면 다 보인다.
-function atShowTip(ev, cell){
-  const row = ATT.rows.get(cell.dataset.date); if(!row) return;
-  let t = document.getElementById('atTip');
-  if(!t){ t = document.createElement('div'); t.id = 'atTip'; t.className = 'at-tip'; t.setAttribute('role', 'tooltip'); document.body.appendChild(t); }
+//  칸 전체 보기: 6줄에서 자른 글을 마우스를 올리면 다 보인다(공용 말풍선 tipBind 의 내용 만들기). 보고가 없는 칸은 빈 글자(띄우지 않음).
+function atTipHtml(cell){
+  const row = ATT.rows.get(cell.dataset.date); if(!row) return '';
   const lab = atStatusLabel(row.status, row.overtime);
-  t.innerHTML = (lab ? '<b>' + esc(lab) + '</b>\n' : '') + esc(atDecode(row.content).replace(/\s+$/, ''));
-  t.classList.remove('hidden');
-  atMoveTip(ev);
+  return (lab ? '<b>' + esc(lab) + '</b>\n' : '') + esc(atDecode(row.content).replace(/\s+$/, ''));
 }
-function atMoveTip(ev){
-  const t = document.getElementById('atTip'); if(!t || t.classList.contains('hidden')) return;
+
+/* ── 마우스 올림 말풍선(공용 부품, docs/HOVER-TIP.md 1절) ──────────────── */
+//  층은 body 바로 아래 하나(#hoverTip). 커서를 따라가고(tipMove) 마우스를 받지 않는다(pointer-events:none).
+//  닫는 때: 요소 밖으로 나감, 누름, 스크롤(어느 스크롤이든, capture), 창 크기 변경, Esc, 화면 다시 그리기(부르는 쪽이 tipHide).
+//  터치(pointerType touch, 또는 hover 없는 기기)는 띄우지 않는다. 열 때 한 번 자리 규칙(docs/POPUP-PLACEMENT.md)의 예외다.
+const TIP = { src: null, root: null, pt: '', inited: false };
+function tipInit(){
+  if(TIP.inited) return;
+  TIP.inited = true;
+  const pt = ev => { TIP.pt = String((ev && ev.pointerType) || ''); };
+  document.addEventListener('pointerover', pt, true);
+  document.addEventListener('pointerdown', ev => { pt(ev); tipHide(); }, true);
+  window.addEventListener('scroll', tipHide, true);
+  window.addEventListener('resize', tipHide);
+  document.addEventListener('keydown', ev => { if(ev.key === 'Escape') tipHide(); }, true);
+}
+function tipTouch(ev){
+  //  실제 포인터 종류로만 본다. (hover: none) 은 쓰지 않는다: 위젯 WebView2 가 마우스가 있어도 참으로 보고해 말풍선이 아예 안 떴다(2026-11-30 실위젯).
+  return (!!ev && ev.pointerType === 'touch') || TIP.pt === 'touch';
+}
+function tipShown(){ const t = document.getElementById('hoverTip'); return !!t && !t.classList.contains('hidden'); }
+function tipShow(ev, html){
+  if(!html || tipTouch(ev)){ tipHide(); return; }
+  tipInit();
+  let t = document.getElementById('hoverTip');
+  if(!t){ t = document.createElement('div'); t.id = 'hoverTip'; t.className = 'hover-tip hidden'; t.setAttribute('role', 'tooltip'); document.body.appendChild(t); }
+  t.innerHTML = html;
+  t.classList.remove('hidden', 'over');
+  //  높이 상한(창 높이 - 16px, CSS)을 넘으면 아래를 흐리고 … 로 끝낸다(::after)
+  if(t.scrollHeight > t.clientHeight + 1) t.classList.add('over');
+  tipMove(ev);
+}
+//  커서 오른쪽 아래 14px. 오른쪽(여백 8px)을 넘으면 커서 왼쪽으로 뒤집고, 아래를 넘으면 위로 당긴다(위 끝 8px 아래로는 안 올라감).
+function tipMove(ev){
+  const t = document.getElementById('hoverTip'); if(!t || t.classList.contains('hidden') || !ev) return;
   const w = t.offsetWidth, h = t.offsetHeight;
   let x = ev.clientX + 14, y = ev.clientY + 14;
   if(x + w > innerWidth - 8) x = Math.max(8, ev.clientX - w - 14);
   if(y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
   t.style.left = x + 'px'; t.style.top = y + 'px';
 }
-function atHideTip(){ const t = document.getElementById('atTip'); if(t) t.classList.add('hidden'); }
+function tipHide(){
+  TIP.src = null; TIP.root = null;
+  const t = document.getElementById('hoverTip'); if(t) t.classList.add('hidden');
+}
+//  root 안의 sel 요소에 마우스를 올리면 build(el) 의 HTML 을 띄운다. 빈 값이면 띄우지 않는다.
+//  같은 요소 안에서는 따라가기만 하고, 요소 밖(root 의 다른 곳)이나 root 밖으로 나가거나 누르면 닫는다.
+function tipBind(root, sel, build){
+  if(!root) return;
+  tipInit();
+  root.addEventListener('mouseover', ev => {
+    const el = (ev.target && ev.target.closest) ? ev.target.closest(sel) : null;
+    if(!el || !root.contains(el)){ if(TIP.root === root) tipHide(); return; }
+    if(el === TIP.src && tipShown()){ tipMove(ev); return; }
+    if(tipTouch(ev)){ tipHide(); return; }
+    let html = '';
+    try{ html = build(el) || ''; }catch(_){ html = ''; }
+    if(!html){ tipHide(); return; }
+    tipShow(ev, html);
+    TIP.src = el; TIP.root = root;
+  });
+  root.addEventListener('mousemove', ev => { if(TIP.root === root) tipMove(ev); });
+  root.addEventListener('mouseleave', () => { if(TIP.root === root) tipHide(); });
+  root.addEventListener('pointerdown', tipHide);
+}
 
 /* ── 보고 화면(§2.3~§2.5) ── */
 //  payload 를 고쳐 읽는다(근태 창은 호스트를 거쳐 받은 값이라 모양을 믿지 않는다).
@@ -22987,7 +23057,7 @@ function atSyncScreen(){
 }
 function atShowEditor(payload){
   if(ATTENDWIN) return;
-  atHideTip();
+  tipHide();
   ATT.screen = 'edit'; atSyncScreen();
   atEdOpen(payload);
 }
@@ -23115,15 +23185,13 @@ function atInit(){
   const mo = document.getElementById('atMonth');
   if(mo){
     mo.addEventListener('click', ev => {
-      const c = ev.target.closest('.at-day[data-date]'); if(c){ atHideTip(); atOpen(c.dataset.date); }
+      const c = ev.target.closest('.at-day[data-date]'); if(c){ tipHide(); atOpen(c.dataset.date); }
     });
     mo.addEventListener('keydown', ev => {
       const c = ev.target.closest && ev.target.closest('.at-day[data-date]');
       if(c && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); ev.stopPropagation(); atOpen(c.dataset.date); }
     });
-    mo.addEventListener('mouseover', ev => { const c = ev.target.closest('.at-day[data-has]'); if(c) atShowTip(ev, c); else atHideTip(); });
-    mo.addEventListener('mousemove', atMoveTip);
-    mo.addEventListener('mouseleave', atHideTip);
+    tipBind(mo, '.at-day[data-has]', atTipHtml);   // 칸 전체 보기(공용 말풍선)
   }
   //  다른 창(근태 창)이 임시 저장을 쓰거나 지우면 "작성 중" 표시를 다시 그린다(같은 출처라 저장소를 같이 쓴다).
   window.addEventListener('storage', ev => {
@@ -24918,7 +24986,7 @@ function awEscape(){
 }
 function awShowEditor(payload, opt){
   if(ATTENDWIN) return;
-  atHideTip();
+  tipHide();
   ATT.screen = 'wedit'; ATT.kind = 'week'; atSyncScreen();
   awEdOpen(payload, opt);
 }
@@ -26658,7 +26726,7 @@ function pcEvHtml(it, mode, style){
   const e = it.e, p = pcProj(e.projectUid) || { name: '', color: '#8a93a6' };
   const timed = !!e.startTime && e.startDate === e.endDate;
   const m1 = pcFirstLine(e.memo);
-  const mi = m1 ? '<span class="pc-mi" title="메모 있음">' + PC_IC.memo + '</span>' : '';
+  const mi = m1 ? '<span class="pc-mi">' + PC_IC.memo + '</span>' : '';   // 브라우저 기본 말풍선(title)은 두지 않는다(공용 말풍선과 겹친다, HOVER-TIP 2절)
   const aria = p.name + ', ' + e.title + ', ' + pcWhenText(e) + (e.recurFreq ? ', 반복' : '') + (m1 ? ', 메모 있음' : '') + (it.cl ? ', 앞에서 이어짐' : '') + (it.cr ? ', 뒤로 이어짐' : '');
   const cls = 'pc-ev' + (timed ? ' timed' : '') + (it.cl ? ' cl' : '') + (it.cr ? ' cr' : '') + (p.mine === false ? ' pc-watchev' : '');   // 관심 과제: 흰 바탕, 회색 점선 테두리, 흐린 글자
   const st = '--c:' + p.color + ';' + (p.mine === false ? '' : '--cb:' + tint(p.color, .2) + ';') + (style || '');   // 관심 과제는 회색 토큰 하나(배경은 CSS)
@@ -26789,6 +26857,7 @@ function pcShowPop(html, label, anchor, x){
   return pop;
 }
 function pcClosePop(silent){
+  tipHide();   // 화면을 다시 그리거나 팝업(그날 목록, 상세, 등록)을 열고 닫으면 말풍선도 닫는다
   const P = PCAL.pop; if(!P) return false;
   PCAL.pop = null;
   try{ P.el.remove(); }catch(_){}
@@ -26815,19 +26884,85 @@ function pcMdHtml(ds){
   return w === 0 || w === 6 ? esc(s.slice(0, i)) + '<span class="' + (w === 0 ? 'sun' : 'sat') + '">' + esc(s.slice(i)) + '</span>' : esc(s);
 }
 //  그날 일정 목록의 한 줄. 시각 일정은 제목 앞에 "14:00~15:30", 여러 날은 "10/28~10/31", 하루 종일은 앞말 없이 제목만.
-//  과제 이름은 묶음 머리에 있다. "과제명, 기간 또는 시각" 은 title 과 aria-label 에 둔다. 줄 전체가 상세를 여는 단추다.
+//  과제 이름은 묶음 머리에 있다. "과제명, 기간 또는 시각" 은 aria-label 에 둔다(마우스를 올리면 공용 말풍선 pcTipHtml). 줄 전체가 상세를 여는 단추다.
 function pcDayRowHtml(e){
   const p = pcProj(e.projectUid) || { name: '', writable: false };
   const timed = !!e.startTime && e.startDate === e.endDate;
   const when = e.startDate === e.endDate ? (e.startTime ? e.startTime + ' ~ ' + (e.endTime || '') : fmtShort(e.startDate) + ' 하루') : fmtShort(e.startDate) + ' ~ ' + fmtShort(e.endDate);
   const m1 = pcFirstLine(e.memo);
-  const mi = m1 ? '<span class="pc-mi" title="메모 있음">' + PC_IC.memo + '</span>' : '';
+  const mi = m1 ? '<span class="pc-mi">' + PC_IC.memo + '</span>' : '';   // 브라우저 기본 말풍선(title)은 두지 않는다(공용 말풍선과 겹친다, HOVER-TIP 2절)
   const tip = p.name + ', ' + when;
   const aria = tip + ', ' + e.title + (e.recurFreq ? ', 반복' : '') + (m1 ? ', 메모 있음' : '') + (p.writable ? '' : ', 읽기 전용');
   const pre = timed ? '<span class="pc-dl-tm">' + esc(e.startTime + (e.endTime ? '~' + e.endTime : '')) + '</span>'
     : e.startDate !== e.endDate ? '<span class="pc-dl-rg">' + fmtShort(e.startDate) + '~' + fmtShort(e.endDate) + '</span>' : '';
-  return '<button type="button" class="pc-dl-row" data-act="dlOpen" data-ev="' + esc(e.eventUid) + '"' + (e.occDate ? ' data-occ="' + e.occDate + '"' : '') + ' title="' + esc(tip) + '" aria-label="' + esc(aria) + '">'
+  return '<button type="button" class="pc-dl-row" data-act="dlOpen" data-ev="' + esc(e.eventUid) + '"' + (e.occDate ? ' data-occ="' + e.occDate + '"' : '') + ' aria-label="' + esc(aria) + '">'
     + '<span class="pc-dl-tt">' + pre + (e.recurFreq ? ICON.repeat : '') + esc(e.title) + '</span>' + mi + '</button>';
+}
+//  과제 일정 말풍선(docs/HOVER-TIP.md 2절). 날짜 줄: 하루 종일 'M월 D일 (요일), 종일', 시각 '... 10:00~11:30',
+//  여러 날 'M월 D일 (요일) ~ D일 (요일), n일'(달이 다르면 뒤에도 달). 반복이면 끝에 ', 매주 월요일' 처럼. s, en 은 그 회차의 날짜다.
+function pcTipWhen(e, s, en){
+  let t;
+  if(s === en) t = pcMd(s) + (e.startTime ? ' ' + e.startTime + '~' + (e.endTime || '') : ', 종일');
+  else {
+    const a = parseYmd(s), b = parseYmd(en);
+    const tail = (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) ? b.getDate() + '일 (' + CAL_DOW[b.getDay()] + ')' : pcMd(en);
+    t = pcMd(s) + ' ~ ' + tail + ', ' + (diffDays(s, en) + 1) + '일';
+  }
+  return e.recurFreq ? t + ', ' + pcRecurText(e) : t;
+}
+//  참여자 부서별 줄(A안). 순서는 상세 창 참여자 순서(pcMemberSort)에서 부서가 처음 나온 순, 부서 없음은 맨 끝.
+//  나(me)는 굵게, 내 부서 줄의 맨 앞, 내 부서 줄이 맨 위. 돌려주는 값: [{ unit, people }] (unit 빈 글자 = 부서 없음).
+function pcTipUnits(members, me){
+  const order = [], by = new Map();
+  for(const m of members){
+    const u = String(m.unitName || '');
+    if(!by.has(u)){ by.set(u, []); order.push(u); }
+    by.get(u).push(m);
+  }
+  const mine = me ? members.find(m => m.loginId === me) : null;
+  const myUnit = mine ? String(mine.unitName || '') : null;
+  const units = order.filter(u => u !== '' && u !== myUnit);
+  if(myUnit != null) units.unshift(myUnit);
+  if(by.has('') && myUnit !== '') units.push('');
+  return units.map(u => {
+    const ps = by.get(u);
+    return { unit: u, people: mine && u === myUnit ? [mine].concat(ps.filter(m => m !== mine)) : ps };
+  });
+}
+function pcTipHtml(el){
+  const e = pcEv(el.dataset.ev);
+  if(!e || e.deleted) return '';
+  const p = pcProj(e.projectUid) || { name: '', color: '#8a93a6', mine: true };
+  const span = diffDays(e.startDate, e.endDate);
+  const occ = el.dataset.occ || '';
+  const s = (e.recurFreq && /^\d{4}-\d{2}-\d{2}$/.test(occ)) ? occ : e.startDate, en = addDays(s, span);
+  const row = (k, v) => '<div class="ht-row"><span class="ht-k">' + k + '</span> <span class="ht-v">' + v + '</span></div>';   // 이름표 칸 + 값 칸(시안: 이름표 왼쪽 정렬)
+  let h = '<div class="ht-pc">';
+  if(p.name) h += '<div class="ht-proj"><span class="' + pcDotCls(p) + '" style="--c:' + p.color + '" aria-hidden="true"></span><span>' + esc(p.name) + '</span>'
+    + (p.mine === false ? '<span class="ht-watch">관심 과제</span>' : '') + '</div>';
+  h += '<div class="ht-title">' + esc(e.title) + '</div>';
+  h += row('언제', esc(pcTipWhen(e, s, en)));
+  if(e.location) h += row('장소', esc(e.location));
+  const ms = pcMemberSort(e.members || [], PCAL.roster[e.projectUid]);
+  if(ms.length){
+    const me = pkMe();
+    const nm = m => {
+      const c = [m.loginId === me ? 'ht-me' : '', m.inProject === false ? 'ht-gone' : ''].filter(Boolean).join(' ');
+      return c ? '<span class="' + c + '">' + esc(m.name || m.loginId) + '</span>' : esc(m.name || m.loginId);
+    };
+    const units = pcTipUnits(ms, me);
+    if(units.length === 1) h += row('참여자', ms.length + '명: ' + units[0].people.map(nm).join(', '));
+    else h += row('참여자', ms.length + '명')
+      + units.map(g => '<div class="ht-unit"><span class="ht-un">' + esc(g.unit || '부서 없음') + ' ' + g.people.length + '</span> ' + g.people.map(nm).join(', ') + '</div>').join('');
+  }
+  const memo = String(e.memo || '').replace(/\s+$/, ''), res = String(e.result || '').replace(/\s+$/, '');
+  if(memo.trim() || res.trim()){
+    h += '<div class="ht-sec">'
+      + (memo.trim() ? '<div class="ht-row ht-mr"><span class="ht-k">메모</span><div class="ht-txt">' + esc(memo) + '</div></div>' : '')
+      + (res.trim() ? '<div class="ht-row ht-mr"><span class="ht-k">결과</span><div class="ht-txt">' + esc(res) + '</div></div>' : '')
+      + '</div>';
+  }
+  return h + '</div>';
 }
 //  그날 일정 목록. 머리 "M월 D일 (요일)" 과 오른쪽 작은 "등록", 아래는 과제별 묶음(왼쪽 과제 목록 순서, 한 과제뿐이어도 묶음 머리를 둔다).
 //  읽기 전용(숨긴) 과제는 묶음 머리 이름 뒤에 작은 "읽기 전용" 만 붙이고 줄 모양은 같다. 빈 날은 머리와 등록만.
@@ -28598,6 +28733,8 @@ function pcInit(){
   if(v){
     v.addEventListener('click', pcOnViewClick);
     v.addEventListener('change', pcOnViewChange);
+    //  일정 말풍선: 월 화면 칩, 주 화면 칩, 그날 일정 목록 줄(공용 말풍선, docs/HOVER-TIP.md 2절). 상세, 등록 창은 #pcView 밖이라 띄우지 않는다.
+    tipBind(v, '.pc-week .pc-ev, .pc-wcells .pc-ev, .pc-pop .pc-dl-row', pcTipHtml);
     v.addEventListener('keydown', ev => {
       //  그날 일정 목록 안: 위와 아래로 줄을 옮긴다. 왼쪽과 오른쪽은 달을 옮기지 않게 여기서 멈춘다(Esc 는 전역 목록이 닫는다).
       if(PCAL.pop && PCAL.pop.el.contains(ev.target)){

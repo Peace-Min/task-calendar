@@ -832,7 +832,7 @@ if (!JSDOM) {
       assert.ok(!X.$('#atMonth').textContent.includes('미보고'), '미보고 표시가 있다');
       //  마우스를 올리면 전체 글
       cell.dispatchEvent(new X.w.MouseEvent('mouseover', { bubbles: true, clientX: 10, clientY: 10 }));
-      assert.ok(X.$('#atTip') && X.$('#atTip').textContent.includes('납품 준비') && X.$('#atTip').textContent.startsWith('야근(+2시간)'));
+      assert.ok(X.$('#hoverTip') && X.$('#hoverTip').textContent.includes('납품 준비') && X.$('#hoverTip').textContent.startsWith('야근(+2시간)'));   // 공용 말풍선(docs/HOVER-TIP.md)
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
