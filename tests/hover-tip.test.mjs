@@ -53,6 +53,12 @@ function statics(text) {
   assert.ok(!/createdBy|updatedBy|updatedAt|resultBy|resultAt|<button/.test(tip2), '말풍선에 글쓴이, 마지막 수정, 결과 적은 사람, 버튼이 들어간다');
 }
 test('(S) 공용 말풍선 CSS, 옛 근태 말풍선 없음, 근태와 과제가 tipBind, 칩과 목록 줄에 title 없음, 닫는 때', () => statics(app));
+test('(S) 배포 전 리뷰 P2(2026-11-30): 창이 포커스를 잃으면 닫음, 근태 달력을 다시 그리기 전에 닫음, 끝 시각 없는 시각 일정은 물결 없음', () => {
+  assert.ok(/addEventListener\('blur', tipHide\)/.test(extractFunction(app, 'tipInit')), 'tipInit 에 blur 닫기가 없다(Alt+Tab 뒤 말풍선이 남는다)');
+  const rm = extractFunction(app, 'atRenderMonth');
+  assert.ok(/tipHide\(\);[^\n]*\n\s*box\.innerHTML = html;/.test(rm), 'atRenderMonth 가 칸을 다시 그리기 전에 말풍선을 닫지 않는다');
+  assert.ok(extractFunction(app, 'pcTipWhen').includes("(e.endTime ? '~' + e.endTime : '')"), '끝 시각이 없어도 물결을 붙인다');
+});
 test('(M) 정적 변이: title 되살리기, 마우스 받기, 70vh, pcClosePop 의 tipHide 빼기, 옛 atTip 되살리기를 잡는다', () => {
   const muts = [
     ["const mi = m1 ? '<span class=\"pc-mi\">'", "const mi = m1 ? '<span class=\"pc-mi\" title=\"메모 있음\">'"],

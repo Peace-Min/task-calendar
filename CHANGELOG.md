@@ -22,6 +22,7 @@ DB 구조 변경 없음(24 그대로).
 
 - 근태 일간 달력 칸 말풍선(`atShowTip`, `atMoveTip`, `atHideTip`, `#atTip`, `.at-tip`)을 공용 부품 `tipShow`, `tipMove`, `tipHide`, `tipBind`(`#hoverTip`, `.hover-tip`)로 옮겼다. 커서를 따라가고 마우스를 받지 않으며, 높이 상한은 창 높이 - 16px, 넘치면 아래 흐림과 `…`. 스크롤, 창 크기, Esc, 누름, 나감에 닫힌다. 근태 일간이 보이는 내용은 그대로.
 - 과제 탭 월 칩, 주 칩, 그날 일정 목록 줄에 같은 말풍선: 과제, 제목, 언제, 장소, 참여자(부서가 둘 이상이면 부서별 줄, 나는 굵게 맨 앞, 빠진 사람 흐림), 메모와 결과 전부. 이름표는 왼쪽 칸 정렬(`.ht-row`). 칩과 목록 줄, 메모 표시의 `title` 은 뺐다(aria-label 은 그대로).
+- 0.31.0 배포 전 검토(docs/RELEASE-0.31.0-QA.md) P2 셋: 근태 달력을 다시 그리기 전에 말풍선 닫기(`atRenderMonth`), 창이 포커스를 잃으면 닫기(`blur`), 끝 시각 없는 시각 일정은 물결 없이.
 - 터치 판단은 이벤트의 `pointerType` 만 본다. 위젯 WebView2 는 마우스가 있어도 `(hover: none)` 을 참으로 보고해, 그것을 쓰면 말풍선이 아예 뜨지 않았다(실위젯 QA 에서 찾음).
 - 시험: `tests/hover-tip.test.mjs` 새로(공용 부품 자리와 닫기, 과제 말풍선 내용, 변이), `loop-project-calendar` P12b, attendance-web 과 project-calendar-web 의 id 와 title 단언 갱신. docs/POPUP-PLACEMENT.md 표에 `#hoverTip` 한 줄(열 때 한 번 규칙의 예외, 커서 따라감).
 

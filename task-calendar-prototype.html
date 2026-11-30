@@ -21970,6 +21970,7 @@ function atRenderMonth(){
       + '</div>';
   }
   html += '</div></div>';
+  tipHide();   // 칸을 다시 그리면 옛 칸의 말풍선을 닫는다(임시 저장 알림, 창 포커스, 리뷰 P2)
   box.innerHTML = html;
 }
 //  칸 전체 보기: 6줄에서 자른 글을 마우스를 올리면 다 보인다(공용 말풍선 tipBind 의 내용 만들기). 보고가 없는 칸은 빈 글자(띄우지 않음).
@@ -21992,6 +21993,7 @@ function tipInit(){
   document.addEventListener('pointerdown', ev => { pt(ev); tipHide(); }, true);
   window.addEventListener('scroll', tipHide, true);
   window.addEventListener('resize', tipHide);
+  window.addEventListener('blur', tipHide);   // Alt+Tab 등 창이 포커스를 잃으면 mouseleave 가 안 와도 닫는다(리뷰 P2)
   document.addEventListener('keydown', ev => { if(ev.key === 'Escape') tipHide(); }, true);
 }
 function tipTouch(ev){
@@ -26902,7 +26904,7 @@ function pcDayRowHtml(e){
 //  여러 날 'M월 D일 (요일) ~ D일 (요일), n일'(달이 다르면 뒤에도 달). 반복이면 끝에 ', 매주 월요일' 처럼. s, en 은 그 회차의 날짜다.
 function pcTipWhen(e, s, en){
   let t;
-  if(s === en) t = pcMd(s) + (e.startTime ? ' ' + e.startTime + '~' + (e.endTime || '') : ', 종일');
+  if(s === en) t = pcMd(s) + (e.startTime ? ' ' + e.startTime + (e.endTime ? '~' + e.endTime : '') : ', 종일');   // 끝 시각이 없으면 물결 없이(리뷰 P2)
   else {
     const a = parseYmd(s), b = parseYmd(en);
     const tail = (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) ? b.getDate() + '일 (' + CAL_DOW[b.getDay()] + ')' : pcMd(en);
