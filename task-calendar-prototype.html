@@ -2954,8 +2954,6 @@ body:not(.at-nodate) .nav-per{display:none}
 .at-pin.ph{visibility:hidden}
 .at-mrow{display:flex;align-items:center;gap:2px}
 .at-mrow>.at-mi{flex:1;min-width:0}
-.aw-mi[aria-disabled="true"]{cursor:default;opacity:.6}
-.aw-mi[aria-disabled="true"]:hover{background:none}
 /* 일간 [+ 과제 추가] 체크 목록: 목록이 스크롤되는 칸 안에 있어도 잘리지 않게 화면 기준(fixed)으로 둔다. 자리는 atAddPlace 가 [+ 과제 추가] 줄의 오른쪽 끝에 맞춘다 */
 #atAddMenu{position:fixed;left:auto;top:auto;width:300px;max-height:360px;z-index:30}
 .at-mnew{border-top:1px solid var(--line);border-radius:0;padding-top:7px;color:var(--accent-2)}
@@ -22528,15 +22526,13 @@ function atBlockPick(i, name){
   atOnEdit();
 }
 /* ── [+ 과제 추가] 체크 목록(일간, 주간과 같은 모양): 체크 = 그 과제의 블록이 있음 ──
- *  체크하면 캘린더 순서 자리에 0시간 빈 블록이 생기고, 체크를 풀면 빈 블록(0시간, 글 없음)만 지워진다.
- *  내용이 있는 블록은 체크된 채 잠긴다(aria-disabled). 블록의 ✕ 로만 지운다. 열어 둔 채 이어서 고른다. */
-const AT_CK_LOCK_TIP = '내용이 있는 블록은 블록의 ✕ 로 지웁니다';
+ *  체크하면 캘린더 순서 자리에 0시간 빈 블록이 생기고, 체크를 풀면 그 블록이 내용(글, 시간)이 있어도 바로 지워진다
+ *  (2026-11-30 사용자: 본인이 뺀 것이니 잠그지도, 묻지도, 되돌리기 알림도 두지 않는다). [전체 해제]만 빈 블록만 지운다. 열어 둔 채 이어서 고른다. */
 //  체크 목록 한 줄(일간, 주간 공용). attr = 과제 이름을 담는 data 속성 이름, 긴 이름은 두 줄까지(catFitName)
-function atCkItem(x, attr, checked, locked){
-  return '<button type="button" class="at-mi aw-mi" role="menuitemcheckbox" aria-checked="' + !!checked + '" ' + attr + '="' + esc(x.name) + '"'
-    + (locked ? ' aria-disabled="true" title="' + AT_CK_LOCK_TIP + '"' : '') + '>'
+function atCkItem(x, attr, checked){
+  return '<button type="button" class="at-mi aw-mi" role="menuitemcheckbox" aria-checked="' + !!checked + '" ' + attr + '="' + esc(x.name) + '">'
     + '<span class="aw-ck" aria-hidden="true">✓</span><i class="at-dot" style="background:' + x.color + '" aria-hidden="true"></i>'
-    + '<span class="cat-nm" data-full="' + esc(x.name) + '"' + (locked ? '' : ' title="' + esc(x.name) + '"') + '>' + esc(x.name) + '</span></button>';
+    + '<span class="cat-nm" data-full="' + esc(x.name) + '" title="' + esc(x.name) + '">' + esc(x.name) + '</span></button>';
 }
 //  체크 목록에 묶음 머리를 끼운다(일간, 주간 공용). 머리는 data-addname 이 없는 div 라 체크, 전체 선택, 해제, Enter 대상이 아니다.
 function atCkGrouped(list, itemHtml){
@@ -22578,7 +22574,7 @@ function atAddRender(){
   const byName = new Map(ATE.blocks.filter(b => b.name).map(b => [b.name, b]));
   const list = atProjects().filter(x => !q || x.name.toLowerCase().includes(q)), pins = atPinLoad();
   //  줄 = 체크 줄(주간과 같은 atCkItem) + 줄 끝 고정 핀(항목 11). 핀은 체크 줄 밖이라 눌러도 체크가 바뀌지 않는다.
-  L.innerHTML = list.length ? atCkGrouped(list, x => { const b = byName.get(x.name); return '<div class="at-mrow">' + atCkItem(x, 'data-addname', !!b, !!b && !atBlockEmpty(b)) + atPinHtml(x, pins) + '</div>'; })
+  L.innerHTML = list.length ? atCkGrouped(list, x => { const b = byName.get(x.name); return '<div class="at-mrow">' + atCkItem(x, 'data-addname', !!b) + atPinHtml(x, pins) + '</div>'; })
     : '<div class="at-none">' + (atProjects().length ? '맞는 과제가 없습니다.' : '내 과제가 없습니다.') + '</div>';
   atCkFit(L);
 }
@@ -22593,14 +22589,12 @@ function atAddApplied(added){
 function atAddPick(name){
   if(ATE.sending || !ATE.p || !name || !atProjNames().includes(name)) return;
   const cur = ATE.blocks.find(b => b.name === name), added = [];
-  if(cur){
-    if(!atBlockEmpty(cur)) return;   // 내용이 있는 블록은 ✕ 로만 지운다
-    ATE.blocks.splice(ATE.blocks.indexOf(cur), 1);
-  } else { const nb = { name, catId: atProjKey(name), hours: 0, text: '', raw: '' }; ATE.blocks.push(nb); added.push(nb); }
+  if(cur) ATE.blocks.splice(ATE.blocks.indexOf(cur), 1);   // 내용이 있어도 지운다(✕ 와 같다, 2026-11-30)
+  else { const nb = { name, catId: atProjKey(name), hours: 0, text: '', raw: '' }; ATE.blocks.push(nb); added.push(nb); }
   atAddApplied(added);
   const it = [].find.call(document.querySelectorAll('#atAddList [data-addname]'), x => x.dataset.addname === name); if(it) try{ it.focus({ preventScroll: true }); }catch(_){}
 }
-//  [전체 선택] [전체 해제]: 지금 목록에 보이는 과제(검색어로 거른 것)에만. 해제는 빈 블록만 지운다.
+//  [전체 선택] [전체 해제]: 지금 목록에 보이는 과제(검색어로 거른 것)에만. 전체 해제는 빈 블록만 지운다(한 줄씩 풀 때와 달리 내용 있는 블록은 둔다).
 function atAddAll(on){
   if(ATE.sending || !ATE.p) return;
   const names = [].map.call(document.querySelectorAll('#atAddList [data-addname]'), b => b.dataset.addname).filter(n => atProjNames().includes(n));
@@ -23146,7 +23140,7 @@ function atInit(){
     });
     on('atAddList', 'click', ev => {
       const pn = ev.target.closest && ev.target.closest('button.at-pin[data-pin]'); if(pn){ ev.stopPropagation(); if(!pn.disabled) atPinToggle(pn.dataset.pin); return; }
-      const it =ev.target.closest && ev.target.closest('[data-addname]'); if(it && it.getAttribute('aria-disabled') !== 'true') atAddPick(it.dataset.addname); });
+      const it =ev.target.closest && ev.target.closest('[data-addname]'); if(it) atAddPick(it.dataset.addname); });
     on('atAddAll', 'click', () => atAddAll(true));
     on('atAddNone', 'click', () => atAddAll(false));
     on('atAddDone', 'click', () => { atAddOpen(false); const a = $('#atAdd'); if(a) try{ a.focus({ preventScroll: true }); }catch(_){} });
@@ -24262,14 +24256,14 @@ function awAddRender(){
   const qe = $('#awAddQ'), q = (qe ? qe.value : '').trim().toLowerCase();
   const blk = AWE.add === 'blk', used = new Set(blk ? (AWE.blk ? AWE.blk.tasks.map(t => t.name) : []) : AWE.hrs), all = awProjects(), pins = blk ? awPinLoad() : null;
   const list = all.filter(x => !q || x.name.toLowerCase().includes(q));
-  //  과제별 줄 = 체크 줄 + 줄 끝 고정 핀(일간 [+ 과제 추가]와 같다). 글이 있는 과제는 체크된 채 잠긴다(블록의 ✕ 로만 지운다)
+  //  과제별 줄 = 체크 줄 + 줄 끝 고정 핀(일간 [+ 과제 추가]와 같다). 체크를 풀면 글이 있어도 빠진다(2026-11-30)
   if(blk){
-    L.innerHTML = list.length ? atCkGrouped(list, x => { const t = awBlkTask(x.name); return '<div class="at-mrow">' + atCkItem(x, 'data-awaddname', !!t, !!t && awTaskHasText(t)) + atPinHtml(x, pins) + '</div>'; })
+    L.innerHTML = list.length ? atCkGrouped(list, x => { const t = awBlkTask(x.name); return '<div class="at-mrow">' + atCkItem(x, 'data-awaddname', !!t) +atPinHtml(x, pins) + '</div>'; })
       : '<div class="at-none">' + (all.length ? '맞는 과제가 없습니다.' : '내 과제가 없습니다.') + '</div>';
     atCkFit(L);
     return;
   }
-  L.innerHTML = list.length ? atCkGrouped(list, x => atCkItem(x, 'data-awaddname', used.has(x.name), false))
+  L.innerHTML = list.length ? atCkGrouped(list, x => atCkItem(x, 'data-awaddname', used.has(x.name)))
     : '<div class="at-none">' + (all.length ? '맞는 과제가 없습니다.' : '내 과제가 없습니다.') + '</div>';
   atCkFit(L);
 }
@@ -24482,11 +24476,16 @@ function awBlkHoursBlur(el){
   if(changed) awOnEdit(); else awStatRender();
 }
 //  과제 넣고 빼기([+ 과제 추가] 체크 목록, 열어 둔 채). 넣는 과제의 시간은 그 주 일간 합계(자유 입력 과제 추가와 같다), 글은 빈 칸.
-//    글이 있는 과제는 체크를 풀어도 빠지지 않는다(블록의 ✕ 로만).
+//    체크를 풀면 글이 있어도 바로 빠진다(2026-11-30 사용자: 본인이 뺀 것, 확인 창이나 되돌리기 없음).
+//    고른 과제를 뺐으면 ✕(awBlkRemove)처럼 같은 자리의 다음 과제를 고르고, 없으면 회의내용으로.
 function awBlkAddPick(name){
   if(AWE.sending || AWE.busy || !AWE.blk || !name || !awProjNames().includes(name)) return;
   const t = awBlkTask(name);
-  if(t){ if(awTaskHasText(t)) return; AWE.blk.tasks = AWE.blk.tasks.filter(x => x !== t); }
+  if(t){
+    const i = AWE.blk.tasks.indexOf(t);
+    AWE.blk.tasks.splice(i, 1);
+    if(AWE.cur === name){ const nx = AWE.blk.tasks[Math.min(i, AWE.blk.tasks.length - 1)]; AWE.cur = nx ? nx.name : ''; AWE.view = nx ? 'task' : 'meet'; }
+  }
   else {
     const x = awProjects().find(p => p.name === name);
     AWE.blk.tasks.push(awTaskNorm({ catUid: x ? String(x.key || '') : '', name, hours: awDailySum(name) }));
@@ -24498,6 +24497,7 @@ function awBlkAddPick(name){
   awAddRender();
   const b = [].find.call(document.querySelectorAll('#awAddList [data-awaddname]'), e => e.dataset.awaddname === name); if(b) try{ b.focus({ preventScroll: true }); }catch(_){}
 }
+//  [전체 선택] [전체 해제]: 보이는 과제에만. 전체 해제는 글이 없는 과제만 뺀다(한 줄씩 풀 때와 달리 글 있는 과제는 둔다).
 function awBlkAddAll(on){
   if(AWE.sending || AWE.busy || !AWE.blk) return;
   const names = [].map.call(document.querySelectorAll('#awAddList [data-awaddname]'), b => b.dataset.awaddname).filter(n => awProjNames().includes(n));

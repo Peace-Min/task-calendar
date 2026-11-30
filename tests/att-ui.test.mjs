@@ -1,6 +1,6 @@
 // 근태 편집 창(일간 #atEd, 주간 #awEd)의 두 UI 작업 시험.
 //   1) 왼쪽 편집 칸과 오른쪽 패널 사이의 끌개(.at-split): 폭 변수 --atpw, 저장 tc_attPanelW, 비율 한계, 키보드, 두 번 누르기, 접힘과 좁은 배치에서 숨김.
-//   2) 일간 [+ 과제 추가]를 주간과 같은 체크 목록으로: 체크 = 블록 있음, 빈 블록만 체크를 풀어 지움, 내용 있는 블록은 잠금, 전체 선택과 해제, 열어 둔 채 이어서.
+//   2) 일간 [+ 과제 추가]를 주간과 같은 체크 목록으로: 체크 = 블록 있음, 체크를 풀면 내용이 있어도 지움(2026-11-30, 잠금 없앰), 전체 해제는 빈 블록만, 전체 선택과 해제, 열어 둔 채 이어서.
 //   긴 과제 이름은 두 줄까지(catFitName), "이미 있음" 글은 없다.
 // (S) 정적, (B) jsdom 실행, (M) 변이. jsdom 이 없으면 (B)(M)은 skip(판정 없음).
 import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
@@ -55,10 +55,10 @@ test('(S) 체크 목록: 일간 메뉴에 전체 선택, 전체 해제, 닫기, 
   const fn = between(app, 'function atAddRender(){', 'function atAddApplied(');
   assert.ok(!fn.includes('이미 있음') && !/disabled/.test(fn), '일간 목록이 아직 이미 있음 흐림(disabled)을 쓴다');
 });
-test('(S) 공용 체크 줄(atCkItem): 일간과 주간이 같은 줄을 쓰고, 긴 이름은 .cat-nm + data-full 로 두 줄 맞춤, 잠금은 aria-disabled 와 안내 한 줄뿐', () => {
+test('(S) 공용 체크 줄(atCkItem): 일간과 주간이 같은 줄을 쓰고, 긴 이름은 .cat-nm + data-full 로 두 줄 맞춤, 잠금(aria-disabled, 안내)은 없다(2026-11-30)', () => {
   const ck = between(app, 'function atCkItem(', 'function atCkFit(');
-  assert.ok(ck.includes('role="menuitemcheckbox"') && ck.includes('class="cat-nm"') && ck.includes('data-full=') && ck.includes('aria-disabled="true"'), '체크 줄 모양이 다르다');
-  assert.ok(app.includes("const AT_CK_LOCK_TIP = '내용이 있는 블록은 블록의 ✕ 로 지웁니다';"), '잠금 안내 문구가 다르다');
+  assert.ok(ck.includes('role="menuitemcheckbox"') && ck.includes('class="cat-nm"') && ck.includes('data-full='), '체크 줄 모양이 다르다');
+  assert.ok(!ck.includes('aria-disabled') && !app.includes('AT_CK_LOCK_TIP'), '체크 줄 잠금(aria-disabled, 안내)이 남았다');
   assert.ok(between(app, 'function awAddRender(){', 'function awAddPick(').includes("atCkItem(x, 'data-awaddname'") && between(app, 'function awAddRender(){', 'function awAddPick(').includes('atCkFit(L)'), '주간이 공용 줄과 이름 맞춤을 쓰지 않는다');
   assert.ok(between(app, 'function atAddRender(){', 'function atAddApplied(').includes('atCkFit(L)'), '일간이 이름 맞춤을 부르지 않는다');
   assert.ok(/\.at-mi \.cat-nm\{flex:1;min-width:0\}/.test(app), '체크 줄의 이름 칸 CSS 가 없다');
@@ -119,7 +119,7 @@ if (!JSDOM) {
     Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: function(){ return this.classList && this.classList.contains('at-ed-body') ? ${px} : 0; } }); })()`);
 
   // ── 일간 체크 목록 ──
-  test('(B) 일간 체크 목록: 체크하면 0시간 빈 블록, 빈 블록만 체크를 풀어 지우고, 내용 있는 블록은 체크된 채 잠기며(aria-disabled와 안내), 열어 둔 채 이어서 고른다', () => {
+  test('(B) 일간 체크 목록: 체크하면 0시간 빈 블록, 체크를 풀면 내용이 있어도 지우고(잠금 없음), 열어 둔 채 이어서 고른다', () => {
     const X = bootX();
     try {
       openDay(X);
@@ -131,18 +131,17 @@ if (!JSDOM) {
       assert.deepStrictEqual(blocks(X)[0], { name: '알파', hours: 0, text: '' });
       assert.ok(shown(X, '#atAddMenu'), '고른 뒤 메뉴가 닫혔다');
       assert.deepStrictEqual(marks(X), ['알파:v', '베타', '감마:v', LONG]);
-      //  내용을 쓰면 잠긴다
+      //  내용이 있어도 잠기지 않고, 체크를 풀면 지워진다(2026-11-30 사용자)
       X.ev("ATE.blocks[0].hours = 2; atAddRender()");
-      assert.strictEqual(marks(X)[0], '알파:v:x', '시간이 있는 블록이 잠기지 않았다');
-      assert.strictEqual(row(X, '알파').title, '내용이 있는 블록은 블록의 ✕ 로 지웁니다');
+      assert.strictEqual(marks(X)[0], '알파:v', '시간이 있는 블록이 잠겼다');
+      assert.strictEqual(row(X, '알파').getAttribute('title'), null, '줄에 잠금 안내가 남았다');
       row(X, '알파').click();
-      assert.deepStrictEqual(names(X), ['알파', '감마'], '내용 있는 블록을 체크 해제로 지웠다');
-      X.ev("ATE.blocks[0].hours = 0; ATE.blocks[0].text = '- 한 일'; atAddRender()");
-      assert.strictEqual(marks(X)[0], '알파:v:x', '글이 있는 블록이 잠기지 않았다');
-      X.ev("ATE.blocks[0].text = '   '; atAddRender()");
-      assert.strictEqual(marks(X)[0], '알파:v', '공백뿐인 글은 빈 블록이다');
+      assert.deepStrictEqual(names(X), ['감마'], '시간이 있는 블록이 체크를 풀어도 지워지지 않았다');
       row(X, '알파').click();
-      assert.deepStrictEqual(names(X), ['감마'], '빈 블록의 체크를 풀어도 지워지지 않았다');
+      X.ev("ATE.blocks[0].text = '- 한 일'; atAddRender()");
+      assert.strictEqual(marks(X)[0], '알파:v', '글이 있는 블록이 잠겼다');
+      row(X, '알파').click();
+      assert.deepStrictEqual(names(X), ['감마'], '글이 있는 블록이 체크를 풀어도 지워지지 않았다');
       assert.ok(shown(X, '#atAddMenu'));
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
@@ -310,15 +309,15 @@ if (!JSDOM) {
   });
 
   // ══ (M) 변이 ══
-  test('변이 U1: 체크 해제가 내용 있는 블록을 지우면(잠금 검사 빼기) 일간 시험이 잡는다', () => {
-    const bad = mutate(app, '    if(!atBlockEmpty(cur)) return;   // 내용이 있는 블록은 ✕ 로만 지운다' + NL, '');
+  test('변이 U1: 체크 해제의 내용 있는 블록 막기(11/02 잠금)를 되살리면 일간 시험이 잡는다', () => {
+    const bad = mutate(app, '  if(cur) ATE.blocks.splice(ATE.blocks.indexOf(cur), 1);', '  if(cur){ if(!atBlockEmpty(cur)) return; ATE.blocks.splice(ATE.blocks.indexOf(cur), 1); }');
     const X = bootX(bad);
     try {
       openDay(X);
       X.$('#atAdd').click(); row(X, '알파').click();
       X.ev("ATE.blocks[0].hours = 2; atAddRender()");
       X.ev("atAddPick('알파')");
-      assert.deepStrictEqual(names(X), [], '변이가 경로에 닿지 않았다(내용 있는 블록이 지워져야 한다)');
+      assert.deepStrictEqual(names(X), ['알파'], '변이가 경로에 닿지 않았다(내용 있는 블록이 남아야 한다)');
     } finally { X.close(); }
   });
   test('변이 U2: 전체 해제가 내용 있는 블록까지 지우면(빈 블록 조건 빼기) 일간 시험이 잡는다', () => {

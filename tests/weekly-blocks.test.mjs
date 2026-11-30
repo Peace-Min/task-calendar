@@ -753,6 +753,41 @@ if (!JSDOM) {
     const X = bootBrowser(bad);
     try { openWeekB(X, '2026-11-23'); assert.throws(() => blkResetCheck(X), /블록과 회의내용만 비우지 않았다/, '변이가 잡히지 않았다'); } finally { X.close(); }
   });
+  //  과제별 [+ 과제 추가] 체크 해제(2026-11-30 사용자): 글이 있어도 잠기지 않고, 풀면 바로 빠진다(확인 창, 알림 없음). 고른 과제였으면 ✕ 처럼
+  //    같은 자리의 다음 과제를 고르고, 임시 저장에도 빠진 채 남는다. [전체 해제]는 그대로 글 없는 과제만 뺀다.
+  function blkUncheckCheck(X) {
+    toBlk(X);
+    addTask(X, '알파'); addTask(X, '베타');
+    X.ev("AWE.blk.tasks[0].prog = '- 글'; AWE.blk.tasks[0].hours = 3; AWE.cur = '알파'; AWE.view = 'task'; awBlkRender(); awOnEdit(); awAddRender()");
+    const it = (n) => X.$(`#awAddList [data-awaddname="${n}"]`);
+    assert.ok(!it('알파').hasAttribute('aria-disabled') && it('알파').getAttribute('aria-checked') === 'true', '글이 있는 과제 줄이 잠겼거나 체크가 아니다');
+    it('알파').click();
+    assert.deepStrictEqual(blkNames(X), ['베타'], '글이 있는 과제가 체크를 풀어도 빠지지 않았다');
+    assert.deepStrictEqual([X.ev('AWE.cur'), X.ev('AWE.view')], ['베타', 'task'], '뺀 과제 다음 자리의 과제를 고르지 않았다');
+    assert.strictEqual(X.$('#awPaEd .at-bh .at-bn').textContent, '베타', '가운데 블록이 다음 과제로 바뀌지 않았다');
+    assert.ok(shown(X, '#awAddMenu'), '체크를 푼 뒤 목록이 닫혔다');
+    assert.ok(!X.$('#confirmModal') || X.$('#confirmModal').classList.contains('hidden'), '확인 창이 떴다');
+    assert.strictEqual(X.ev("((document.getElementById('toastStack') || {}).textContent || '') + ((document.getElementById('toastStackErr') || {}).textContent || '')"), '', '체크를 풀 때 알림(되돌리기 등)이 떴다');
+    X.ev('awDraftFlushNow()');
+    assert.deepStrictEqual(X.evJSON('awDraftGet(AWE.mon).blk.tasks.map(function(t){ return t.name; })'), ['베타'], '임시 저장에 뺀 과제가 남았다');
+    //  마지막 과제를 빼면 회의내용으로
+    it('베타').click();
+    assert.deepStrictEqual([blkNames(X), X.ev('AWE.cur'), X.ev('AWE.view')], [[], '', 'meet'], '마지막 과제를 뺀 뒤 회의내용으로 가지 않았다');
+    //  [전체 해제]는 글 있는 과제를 둔다
+    addTask(X, '알파'); addTask(X, '베타');
+    X.ev("AWE.blk.tasks[0].prog = '- 글'; awOnEdit(); awAddRender()");
+    X.$('#awAddNone').click();
+    assert.deepStrictEqual(blkNames(X), ['알파'], '전체 해제가 글 없는 과제만 빼지 않았다');
+  }
+  test('(B) 과제별 과제 추가 체크 해제: 글이 있어도 바로 빠지고(잠금, 확인 창, 알림 없음), 고른 과제면 다음 과제로, 임시 저장 반영, 전체 해제는 글 없는 것만', () => {
+    const X = bootBrowser();
+    try { openWeekB(X); blkUncheckCheck(X); assert.deepStrictEqual(X.errors, []); } finally { X.close(); }
+  });
+  test('변이 B11: 글 있는 과제의 체크 해제 막기(11/02 잠금)를 되살리면 체크 해제 검사가 잡는다', () => {
+    const bad = mutate(app, '  if(t){\n    const i = AWE.blk.tasks.indexOf(t);', '  if(t){\n    if(awTaskHasText(t)) return;\n    const i = AWE.blk.tasks.indexOf(t);');
+    const X = bootBrowser(bad);
+    try { openWeekB(X); assert.throws(() => blkUncheckCheck(X), /체크를 풀어도 빠지지 않았다/, '변이가 잡히지 않았다'); } finally { X.close(); }
+  });
   test('변이 B1: 자유 입력에도 미처리사항을 실으면(조건 빼기) 자유 입력 조립 검사가 잡는다', () => {
     const bad = mutate(app, "    return { content: awHoursText(b.names, b.hours), endwork: b.endwork, notendwork: b.notendwork, planwork: b.planwork, resultwork: atBodyNorm(s.meet) };\n  }\n  return { content: awHoursText(s.hrs, s.hours), endwork: atBodyNorm(s.prog), planwork: atBodyNorm(s.plan), resultwork: atBodyNorm(s.meet) };",
       "    return { content: awHoursText(b.names, b.hours), endwork: b.endwork, notendwork: b.notendwork, planwork: b.planwork, resultwork: atBodyNorm(s.meet) };\n  }\n  return { content: awHoursText(s.hrs, s.hours), endwork: atBodyNorm(s.prog), notendwork: '', planwork: atBodyNorm(s.plan), resultwork: atBodyNorm(s.meet) };");

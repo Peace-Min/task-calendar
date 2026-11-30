@@ -335,32 +335,50 @@ if (!JSDOM) {
     } finally { X.close(); }
   });
 
-  test('(B) 과제 추가: 체크 목록(주간과 같은 모양). 블록이 있으면 체크, 체크하면 0시간 빈 블록, 빈 블록만 체크를 풀어 지우고, 열어 둔 채 이어서 고른다. Esc 는 메뉴만 닫는다', () => {
+  //  내용 있는 블록의 체크를 풀면 바로 지워진다(2026-11-30 사용자: 잠금, 확인 창, 되돌리기 알림 없음). 임시 저장에도 빠진 채 남는다.
+  //    변이 M12 가 이 함수로 잠금을 되살린 판을 잡는다.
+  function uncheckFull(X) {
+    const items = () => X.evJSON("[].map.call(document.querySelectorAll('#atAddList [data-addname]'), function(b){ return b.dataset.addname + (b.getAttribute('aria-checked') === 'true' ? ':v' : '') + (b.hasAttribute('aria-disabled') ? ':x' : ''); })");
+    //  알파(6시간), 베타(2.5시간)는 내용이 있어도 잠기지 않는다
+    assert.deepStrictEqual(items(), ['알파:v', '베타:v', '감마:v', '델타'], '목록이 내 과제 순서가 아니거나 체크가 맞지 않거나 내용 있는 줄이 잠겼다');
+    assert.strictEqual(X.$('#atAddList [data-addname="알파"] .cat-nm').title, '알파', '줄 이름 말풍선이 과제명이 아니다');
+    X.$('#atAddList [data-addname="알파"]').click();
+    assert.deepStrictEqual(names(X), ['베타', '감마'], '내용이 있는 블록이 체크를 풀어도 지워지지 않았다');
+    assert.ok(shown(X, '#atAddMenu'), '체크를 푼 뒤 메뉴가 닫혔다');
+    assert.ok(!X.$('#confirmModal') || X.$('#confirmModal').classList.contains('hidden'), '확인 창이 떴다');
+    assert.strictEqual(X.ev("((document.getElementById('toastStack') || {}).textContent || '') + ((document.getElementById('toastStackErr') || {}).textContent || '')"), '', '체크를 풀 때 알림(되돌리기 등)이 떴다');
+    X.ev('atDraftFlushNow()');
+    assert.deepStrictEqual(X.evJSON('attDraftGet(ATE.date).blocks.map(function(b){ return b.name; })'), ['베타', '감마'], '임시 저장에 지운 블록이 남았다');
+    return items;
+  }
+  test('(B) 과제 추가: 체크 목록(주간과 같은 모양). 블록이 있으면 체크, 체크하면 0시간 빈 블록, 체크를 풀면 내용이 있어도 지우고, 열어 둔 채 이어서 고른다. Esc 는 메뉴만 닫는다', () => {
     const X = bootBrowser();
     try {
       openB(X);
       X.ev("ATE.blocks.find(function(b){ return b.name === '감마'; }).hours = 0; ATE.blocks.find(function(b){ return b.name === '감마'; }).text = ''; atBlocksRender()");   // 감마만 빈 블록으로
       X.$('#atAdd').click();
       assert.ok(shown(X, '#atAddMenu'), '과제 추가 메뉴가 열리지 않았다');
-      const items = () => X.evJSON("[].map.call(document.querySelectorAll('#atAddList [data-addname]'), function(b){ return b.dataset.addname + (b.getAttribute('aria-checked') === 'true' ? ':v' : '') + (b.getAttribute('aria-disabled') === 'true' ? ':x' : ''); })");
-      //  알파(6시간), 베타(2.5시간)는 내용이 있어 체크된 채 잠기고, 감마(빈 블록)는 체크만 되고 잠기지 않는다
-      assert.deepStrictEqual(items(), ['알파:v:x', '베타:v:x', '감마:v', '델타'], '목록이 내 과제 순서가 아니거나 체크, 잠금이 맞지 않다');
       assert.ok(!X.$('#atAddList').textContent.includes('이미 있음'), '이미 있음 글이 남아 있다');
-      assert.strictEqual(X.$('#atAddList [data-addname="알파"]').title, '내용이 있는 블록은 블록의 ✕ 로 지웁니다', '잠긴 줄의 안내가 없다');
+      const items = uncheckFull(X);
+      X.ev("atAddPick('없는 과제')");
+      assert.deepStrictEqual(names(X), ['베타', '감마'], '내 과제에 없는 이름을 건드렸다');
+      X.$('#atAddList [data-addname="알파"]').click();   // 다시 넣으면 0시간 빈 블록, 캘린더 순서 자리
+      assert.deepStrictEqual(blk(X)[0], { name: '알파', hours: 0, text: '' }, '다시 넣은 알파가 빈 블록이 아니다');
       X.$('#atAddList [data-addname="알파"]').click();
-      assert.deepStrictEqual(names(X), ['알파', '베타', '감마'], '내용이 있는 블록을 체크 해제로 지웠다');
-      X.ev("atAddPick('알파'); atAddPick('없는 과제')");
-      assert.deepStrictEqual(names(X), ['알파', '베타', '감마'], '내용 있는 블록이나 내 과제에 없는 이름을 건드렸다');
       X.$('#atAddList [data-addname="감마"]').click();
-      assert.deepStrictEqual(names(X), ['알파', '베타'], '빈 블록의 체크를 풀어도 지워지지 않았다');
-      assert.ok(shown(X, '#atAddMenu'), '고른 뒤 메뉴가 닫혔다');
-      assert.deepStrictEqual(items(), ['알파:v:x', '베타:v:x', '감마', '델타']);
+      assert.deepStrictEqual(names(X), ['베타'], '빈 블록의 체크를 풀어도 지워지지 않았다');
+      X.ev("atAddPick('알파'); atAddPick('감마')");
+      assert.deepStrictEqual(names(X), ['알파', '베타', '감마']);
+      assert.deepStrictEqual(items(), ['알파:v', '베타:v', '감마:v', '델타']);
+      X.$('#atAddList [data-addname="감마"]').click();
+      X.ev("ATE.blocks[0].hours = 6; ATE.blocks[0].text = '- 글'; atBlocksRender(); atAddRender()");   // 알파에 다시 내용(아래 전체 해제가 남기는지 본다)
+      assert.deepStrictEqual(items(), ['알파:v', '베타:v', '감마', '델타']);
       input(X, '#atAddQ', '델');
       assert.deepStrictEqual(items(), ['델타'], '검색이 거르지 않았다');
       X.$('#atAddQ').dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       assert.deepStrictEqual(blk(X)[2], { name: '델타', hours: 0, text: '' }, '새 블록이 0시간 빈 블록이 아니다');
       assert.ok(shown(X, '#atAddMenu'), 'Enter 로 고른 뒤 메뉴가 닫혔다');
-      //  전체 선택은 빠진 과제를 모두 넣고, 전체 해제는 빈 블록만 지운다
+      //  전체 선택은 빠진 과제를 모두 넣고, 전체 해제는 빈 블록만 지운다(한 줄씩 풀 때와 달리 내용 있는 알파, 베타는 둔다)
       input(X, '#atAddQ', '');
       X.$('#atAddAll').click();
       assert.deepStrictEqual(names(X), ['알파', '베타', '감마', '델타'], '전체 선택이 빠진 과제를 넣지 않았다');
@@ -1511,6 +1529,17 @@ if (!JSDOM) {
       X.$('#atBlocks [data-bx="0"]').click();
       X.ev("atAddPick('알파')");
       assert.deepStrictEqual(names(X), ['베타', '감마', '알파'], '변이가 경로에 닿지 않았다');
+    } finally { X.close(); }
+  });
+  test('변이 M12: 내용 있는 블록의 체크 해제 막기(11/02 잠금)를 되살리면 체크 해제 검사가 잡는다', () => {
+    const bad = mutate(app, '  if(cur) ATE.blocks.splice(ATE.blocks.indexOf(cur), 1);',
+      "  if(cur){ if(String(cur.text || '').trim() || cur.hours) return; ATE.blocks.splice(ATE.blocks.indexOf(cur), 1); }");
+    const X = bootBrowser(bad);
+    try {
+      openB(X);
+      X.ev("ATE.blocks.find(function(b){ return b.name === '감마'; }).hours = 0; ATE.blocks.find(function(b){ return b.name === '감마'; }).text = ''; atBlocksRender()");
+      X.$('#atAdd').click();
+      assert.throws(() => uncheckFull(X), /체크를 풀어도 지워지지 않았다/);
     } finally { X.close(); }
   });
   test('변이 M10: 반차 기준을 4시간으로 되돌리면 근무시간 기준 검사가 잡는다(F27)', () => {
