@@ -26832,7 +26832,7 @@ function pcSelectDate(ds){
 }
 
 /* ── 팝오버(그날 일정 목록) ─────────────────────────────────────── */
-//  달력에서 무엇을 누르든(막대, 시간 일정, 칸의 빈 곳, 날짜 숫자, "+n") 그 날짜의 같은 목록이 열린다(2026-10-22 저녁, 미리보기 없음).
+//  날짜 칸의 빈 곳, 날짜 숫자, "+n" 을 누르면 그 날짜의 같은 목록이 열린다(2026-10-22 저녁, 미리보기 없음). 일정 칩은 2026-11-30 부터 상세 창(docs/PC-CHIP-DETAIL.md).
 function pcPlacePop(pop, anchor, x){
   if(pcNarrow()){ pop.style.left = ''; pop.style.top = ''; return; }   // 760px 이하는 CSS 가 아래에 붙는 시트로 둔다
   const vw = window.innerWidth || 800, vh = window.innerHeight || 600;
@@ -26972,7 +26972,6 @@ function pcOpenDayList(ds, anchor, opt){
   const o = opt || {};
   const order = pcOrder();
   const evs = pcOccurrences(pcVisEvents(), ds, ds);
-  const hit = o.hit && evs.some(e => e.eventUid === o.hit) ? o.hit : '';
   const ord = u => order[u] != null ? order[u] : 1e9;
   const uids = [...new Set(evs.map(e => e.projectUid))].sort((a, b) => ord(a) - ord(b) || (a < b ? -1 : a > b ? 1 : 0));
   const groups = uids.map(u => {
@@ -26987,7 +26986,7 @@ function pcOpenDayList(ds, anchor, opt){
     + (groups ? '<div class="pc-dl">' + groups + '</div>' : '');
   const pop = pcShowPop(html, pcMd(ds) + ' 일정 목록', anchor, null);
   if(!pop) return;
-  const day = PCAL.pop.day = { ds, hit, projectUid: o.projectUid || '', top: 0 };   // 다시 읽기가 화면을 새로 그려도 같은 목록을 다시 연다(pcLoad)
+  const day = PCAL.pop.day = { ds, projectUid: o.projectUid || '', top: 0 };   // 다시 읽기가 화면을 새로 그려도 같은 목록을 다시 연다(pcLoad)
   const list = pop.querySelector('.pc-dl');
   if(list){
     if(o.top > 0){ list.scrollTop = o.top; day.top = list.scrollTop; }
@@ -27000,7 +26999,7 @@ function pcOpenDayList(ds, anchor, opt){
 }
 function pcReopenDay(k){
   const cell = document.querySelector('#pcView .pc-day[data-date="' + k.ds + '"]') || document.querySelector('#pcView .pc-wday[data-date="' + k.ds + '"]');
-  if(cell) pcOpenDayList(k.ds, cell, { hit: k.hit, projectUid: k.projectUid, top: k.top });
+  if(cell) pcOpenDayList(k.ds, cell, { projectUid: k.projectUid, top: k.top });
 }
 //  목록 안 방향키: 위와 아래(그리고 Home, End)로 머리의 등록 단추와 줄 사이를 옮긴다(화면 순서 그대로). 옮겼으면 true.
 function pcPopKey(ev){
@@ -27017,7 +27016,7 @@ function pcPopKey(ev){
 }
 
 /* ── 상세 창 ──────────────────────────────────────────────────── */
-//  occ: 반복 일정의 그 회차 날짜(그날 목록에서 연 경우). 없거나 회차가 아니면 시작일(첫 회차)로 본다.
+//  occ: 반복 일정의 그 회차 날짜(그날 목록 줄이나 달력 칩에서 연 경우). 없거나 회차가 아니면 시작일(첫 회차)로 본다.
 function pcOpenDetail(uid, occ){
   pcClosePop(true);
   const e = pcEv(uid);
@@ -28455,17 +28454,15 @@ function pcOnViewClick(ev){
   if(PCAL.pop && PCAL.pop.el.contains(t)){ pcOnPopClick(ev); return; }
   if(PCAL.drawer && !t.closest('#pcDrawer') && !t.closest('#pcScope')){ PCAL.drawer = false; pcRender(); return; }
   if(PCAL.drawer && t.closest('#pcDrawer [data-popx]')){ PCAL.drawer = false; pcRender(); const b = document.getElementById('pcScope'); if(b) try{ b.focus(); }catch(_){} return; }   // 닫기 ×
-  //  달력에서 무엇을 누르든 그 날짜의 일정 목록. 막대와 시간 일정은 누른 칸의 날짜(여러 날 막대도 시작일로 튀지 않는다)이고 그 줄을 따로 강조하지 않는다(2026-10-23).
-  //  주간의 과제 행에서 열면 그 과제를 등록 폼에 미리 고를 힌트로만 넘긴다(목록 내용은 같다).
+  //  일정 칩(월 화면 칩과 여러 날 막대, 주 화면 과제 행 칩)을 누르면 그 일정의 상세 창(반복은 누른 회차, data-occ).
+  //  누른 칸의 날짜는 고른 날짜가 된다(여러 날 막대도 시작일로 튀지 않는다). 날짜 칸 빈 곳, 날짜 숫자, +n 은 그날 목록.
+  //  2026-10-23 "무엇을 누르든 그날 목록" 을 2026-11-30 칩에 대해서만 바꿨다(docs/PC-CHIP-DETAIL.md). 키보드는 칩이 button 이라 Enter, Space 도 이 길.
+  //  주간의 과제 행 빈 곳을 누르면 그 과제를 등록 폼에 미리 고를 힌트로만 넘긴다(목록 내용은 같다).
   const row = t.closest('.pc-wcells[data-proj]'), rowProj = row ? row.dataset.proj : '';
   const bar = t.closest('.pc-ev[data-ev]');
-  //  목록 창은 무엇을 누르든 누른 날짜 칸에 붙인다. 여러 날 막대 자체에 붙이면 막대 시작일 쪽(왼쪽 끝)에 떠서
-  //  누른 날짜와 멀어진다(2026-10-23 사용자: 13일을 눌렀는데 11일 쪽에 떴다).
   if(bar){
-    const ds = pcClickedDate(bar, ev); pcSelectDate(ds);
-    const box = bar.closest('.pc-week, .pc-wcells');
-    const cell = (box && box.querySelector('.pc-day[data-date="' + ds + '"], .pc-wday[data-date="' + ds + '"]')) || bar;
-    pcOpenDayList(ds, cell, { hit: bar.dataset.ev, projectUid: rowProj });
+    pcSelectDate(pcClickedDate(bar, ev));
+    pcOpenDetail(bar.dataset.ev, bar.dataset.occ);
     return;
   }
   const more = t.closest('[data-more]');

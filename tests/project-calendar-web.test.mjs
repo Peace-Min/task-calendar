@@ -8,7 +8,8 @@
 //       범위, 설정(설정 없음과 빈 선택 구분), 선택 맞추기, 메모 첫 줄, DTO 왕복, 폼 검사, 변경 이력의 전과 후.
 //   (R) jsdom(위젯 모드, 가짜 호스트): 탭 전환이 숨기고 보이는 것, 탭 진입과 새로고침과 창 복귀의 읽기, 늦은 회신 버리기,
 //       글자로만 그리기, 메모 첫 줄을 켜도 보이는 수가 같음, 체크로만 보이기(이름 누름은 아무 일 없음, 옛 solo 설정 무시),
-//       체크가 하나면 폼에 그 과제, 달력에서 무엇을 누르든 그날 일정 목록(누른 일정 줄 강조와 초점), 줄은 상세 창,
+//       체크가 하나면 폼에 그 과제, 날짜 칸과 날짜 숫자와 +n 은 그날 일정 목록(줄 강조 없음, 초점은 목록 창), 줄은 상세 창,
+//       일정 칩(막대, 시간 일정, 주간 칩)은 바로 상세 창이고 고른 날짜는 누른 칸(2026-11-30, docs/PC-CHIP-DETAIL.md),
 //       상세의 단추(수정, 개인 일정에 등록, 삭제), 목록 안 방향키와 Esc, 폼 검사와 저장, 충돌(최신 내용 확인, 내 입력 유지),
 //       최근 변경의 종류 필터와 더 보기, 개인 일정에 등록(사본: 누를 때마다 새로, 등록됨과 배지 없음),
 //       계정별 설정, 열람 창과 관리 창과 브라우저에서는 보내지 않음.
@@ -121,7 +122,8 @@ const statics = {
     //  ③ 미리보기: 막대를 눌러도 미리보기가 없다. 목록 줄에 [수정] 이 없다.
     assert.ok(!/pcOpenPreview|pc-pop-memo|pc-pop-acts/.test(app), '막대 미리보기가 남아 있다');
     assert.ok(!/data-act="edit"/.test(extractFunction(m, 'pcDayRowHtml') + extractFunction(m, 'pcOpenDayList')), '그날 일정 목록에 [수정] 이 있다');
-    assert.ok(/pcOpenDayList\(ds, cell, \{ hit: bar\.dataset\.ev/.test(extractFunction(m, 'pcOnViewClick')), '막대를 누르면 누른 날짜 칸에 붙은 그날 일정 목록이 아니다');
+    //  2026-11-30(docs/PC-CHIP-DETAIL.md): 칩(막대)은 누른 칸 날짜를 고르고 그 일정의 상세 창(반복은 누른 회차)이다.
+    assert.ok(/if\(bar\)\{\s*pcSelectDate\(pcClickedDate\(bar, ev\)\);\s*pcOpenDetail\(bar\.dataset\.ev, bar\.dataset\.occ\);\s*return;/.test(extractFunction(m, 'pcOnViewClick')), '칩을 누르면 누른 칸 날짜를 고르고 그 일정(회차)의 상세 창을 여는 것이 아니다');
     //  ④ 누른 줄 강조(2026-10-23 사용자): 줄에 hit 과 aria-current 가 없고, 강조 CSS 가 없다.
     assert.ok(!/' hit'|aria-current/.test(extractFunction(m, 'pcDayRowHtml')), '목록 줄에 누른 일정 강조(hit, aria-current)가 남아 있다');
     assert.ok(!/\.pc-dl \.(?:chip|pc-dl-row)(?:\.chip-timed)?\.hit/.test(app), '누른 일정 강조 CSS(.pc-dl .pc-dl-row.hit)가 남아 있다');
@@ -166,7 +168,7 @@ test('정적⑤: 검토 반영으로 걷은 것(단독 보기, 복사 대응과 
 test('변이S⑤: 이름 단추, 복사 배지, 미리보기, 누른 줄 강조를 되돌리면 정적⑤ 가 잡는다', () => {
   assert.throws(() => statics.removed(mutate("'<span class=\"pc-nm\"><span class=\"pc-name\" data-full=\"' + esc(p.name) + '\" title=\"' + esc(p.name) + '\">' + esc(p.name) + '</span>'","'<span class=\"pc-nm\"><button type=\"button\" class=\"pc-name\" data-act=\"solo\">' + esc(p.name) + '</button>'")), /단독 보기 동작|단추다/);
   assert.throws(() => statics.removed(mutate("    + (e.memo ? `<div class=\"card-memo\">${linkifyHtml(e.memo)}</div>` : '')", "    + pcCopyBadge(e.id) + (e.memo ? `<div class=\"card-memo\">${linkifyHtml(e.memo)}</div>` : '')")), /복사 배지/);
-  assert.throws(() => statics.removed(mutate('pcOpenDayList(ds, cell, { hit: bar.dataset.ev, projectUid: rowProj })', 'pcOpenPreview(bar.dataset.ev, bar, null)')), /미리보기|그날 일정 목록/);
+  assert.throws(() => statics.removed(mutate('pcOpenDetail(bar.dataset.ev, bar.dataset.occ);', 'pcOpenPreview(bar.dataset.ev, bar, null);')), /미리보기|상세 창/);
   assert.throws(() => statics.removed(mutate(`'<button type="button" class="pc-dl-row" data-act="dlOpen"`, `'<button type="button" class="pc-dl-row' + (hit ? ' hit' : '') + '" data-act="dlOpen"`)), /강조\(hit/);
   assert.throws(() => statics.removed(mutate('.pc-dl-row:hover{', '.pc-dl .pc-dl-row.hit{box-shadow:0 0 0 2px var(--accent)}\n.pc-dl-row:hover{')), /강조 CSS/);
 });
@@ -426,14 +428,11 @@ if (!JSDOM) {
     assert.ok(pop && /일정 목록$/.test(pop.getAttribute('aria-label') || ''), `${sel} 를 눌렀는데 그날 일정 목록이 뜨지 않았다`);
     return pop;
   }
-  //  달력의 sel 을 눌러 목록을 열고, 첫 줄을 눌러 상세 창을 연다(누른 줄 강조는 없다, 2026-10-23).
+  //  달력의 일정 칩 sel 을 눌러 바로 상세 창을 연다(2026-11-30, docs/PC-CHIP-DETAIL.md). 목록 줄에서 여는 길은 화면⑦b 가 본다.
   async function openDetail(W, sel = '#pcView .pc-ev') {
-    const pop = await openList(W, sel);
-    const row = pop.querySelector('.pc-dl .pc-dl-row');
-    assert.ok(row, '목록에 줄이 없다');
-    await W.click(row);
-    assert.ok(!W.el('pcDetailModal').classList.contains('hidden'), '목록의 줄을 눌렀는데 상세 창이 열리지 않았다');
-    assert.ok(!W.el('pcPop'), '상세 창을 열었는데 목록이 남았다');
+    await W.click(sel);
+    assert.ok(!W.el('pcDetailModal').classList.contains('hidden'), `${sel} 를 눌렀는데 상세 창이 열리지 않았다`);
+    assert.ok(!W.el('pcPop'), '칩을 눌렀는데 그날 일정 목록이 떴다');
   }
   //  2026-10-23 사용자: 누른 줄 강조가 오히려 헷갈린다. 줄에 강조 표시(hit, aria-current)도 초점도 없고, 초점은 목록 창 자체다.
   function plainList(W, pop, what) {
@@ -538,7 +537,7 @@ if (!JSDOM) {
     await W.load([EV(1, { title: evil, memo: '첫째 줄\n둘째', startTime: '09:00', endTime: '10:00' })]);
     const l2 = W.q('#pcView .pc-wcells .pc-l2');
     assert.ok(l2 && l2.textContent === '첫째 줄', '주간에 메모 첫 줄이 제목 아래 줄에 보이지 않는다');
-    const pop = await openList(W, '#pcView .pc-ev');
+    const pop = await openList(W, `#pcView .pc-wday[data-date="${today()}"]`);
     assert.ok(!pop.querySelector('img, script, b'), '그날 일정 목록이 사용자 글을 요소로 그렸다');
     const row = pop.querySelector('.pc-dl .pc-dl-row');
     assert.ok(row.textContent.includes(evil) && !row.hasAttribute('title') && row.getAttribute('aria-label').startsWith('<b>장비</b> 개발, '), '목록 줄의 제목이나 aria-label(과제명)이 글자 그대로가 아니다(title 은 2026-11-30 말풍선으로 뺐다)');
@@ -757,7 +756,14 @@ if (!JSDOM) {
     assert.ok(/top: k\.top/.test(W.ev('pcReopenDay.toString()')), '다시 열 때 스크롤 자리를 넘기지 않는다');
   }));
 
-  test('화면⑦: 달력에서 무엇을 누르든(막대, 시간 일정, 칸, 날짜 숫자, "+n", 주간) 그 날짜의 같은 목록, 어느 줄도 강조하거나 초점을 두지 않는다(초점은 목록 창)', () => withBoot({}, async (W) => {
+  //  칩을 누르면 그 일정(uid)의 상세 창이 열리고 그날 목록은 없다(2026-11-30, docs/PC-CHIP-DETAIL.md).
+  function detailOf(W, uid, what) {
+    assert.ok(!W.el('pcDetailModal').classList.contains('hidden'), `${what}: 칩을 눌렀는데 상세 창이 열리지 않았다`);
+    assert.strictEqual(W.ev('PCAL.detail'), uid, `${what}: 상세 창이 누른 일정이 아니다`);
+    assert.ok(!W.el('pcPop'), `${what}: 칩을 눌렀는데 그날 일정 목록이 떴다`);
+    W.ev("closeModal('#pcDetailModal')"); W.clock.advance(500);
+  }
+  test('화면⑦: 날짜 칸, 날짜 숫자, "+n", 주간 칸은 그 날짜의 같은 목록(줄 강조와 줄 초점 없음, 초점은 목록 창), 일정 칩(막대, 시간 일정, 주간)은 그 일정의 상세 창', () => withBoot({}, async (W) => {
     const t = today(), y = W.ev(`addDays(${JSON.stringify(t)}, -1)`), z = W.ev(`addDays(${JSON.stringify(t)}, 1)`);
     const evs = [EV(1, { title: '긴 일정', startDate: y, endDate: z }), EV(2, { title: '회의', projectUid: P2, startTime: '09:30', endTime: '10:00' }), EV(3, { title: '셋째' })];
     await W.enter(evs);
@@ -767,55 +773,57 @@ if (!JSDOM) {
     const base = ids(await openList(W, `#pcView .pc-day[data-date="${t}"]`));
     assert.strictEqual(base.length, 3);
     plain(W.el('pcPop'), '칸');
-    //  여러 날 막대: 누른 칸의 날짜(jsdom 은 좌표가 없어 이 주의 막대 첫 칸)의 목록이고, 그 막대 줄도 따로 강조하지 않는다.
+    //  여러 날 막대: 상세 창이고, 고른 날짜는 누른 칸의 날짜(jsdom 은 좌표가 없어 이 주의 막대 첫 칸)라 막대 안이다.
     //  (jsdom 은 칸 높이가 0 이라 월간에는 차선이 하나만 보인다. 시간 일정 누름은 아래 주간에서 본다.)
-    const bar = [...W.qa('#pcView .pc-ev')].find((b) => b.dataset.ev === U(1));
-    const p1 = await openList(W, bar);
+    const bar = [...W.qa('#pcView .pc-ev')].find((x) => x.dataset.ev === U(1));
+    await W.click(bar);
     const ds = W.ev('PCAL.anchor');
-    assert.strictEqual(p1.querySelector('.pc-pop-title').textContent, W.ev(`pcMd(${JSON.stringify(ds)})`), '막대로 연 목록의 날짜가 선택한 날짜와 다르다');
-    assert.ok(ds >= y && ds <= z, '막대 밖의 날짜로 열었다');
-    assert.ok(ids(p1).includes(U(1)), '누른 막대의 일정이 목록에 없다');
-    plain(p1, '막대');
-    //  날짜 숫자와 "+n" 도 같은 목록이다(jsdom 은 칸 높이가 0 이라 차선이 하나만 보이고 나머지는 "+n").
+    assert.ok(ds >= y && ds <= z, '막대 밖의 날짜를 골랐다');
+    detailOf(W, U(1), '막대');
+    await settle();
+    //  날짜 숫자와 "+n" 은 같은 목록이다(jsdom 은 칸 높이가 0 이라 차선이 하나만 보이고 나머지는 "+n").
     assert.deepStrictEqual(ids(await openList(W, `#pcView .pc-day[data-date="${t}"] .num`)), base, '날짜 숫자로 연 목록이 다르다');
     const more = W.q(`#pcView .pc-more[data-more="${t}"]`);
     assert.ok(more, '시험 준비: "+n" 이 없다');
     assert.deepStrictEqual(ids(await openList(W, more)), base, '"+n" 으로 연 목록이 다르다');
-    //  주간: 막대와 칸도 같은 목록(모든 보이는 과제의 그날 일정)이다.
+    plain(W.el('pcPop'), '+n');
+    //  주간: 칩은 상세 창, 칸은 같은 목록(모든 보이는 과제의 그날 일정)이다.
     await W.click('#btnCalViewWeek'); await W.load(evs);
-    //  시간 일정을 누르면 같은 목록이고, 그 줄에 강조도 초점도 없다.
-    const timed = [...W.qa('#pcView .pc-wcells .pc-ev')].find((b) => b.dataset.ev === U(2));
-    const p2 = await openList(W, timed);
-    assert.deepStrictEqual(ids(p2), base, '시간 일정을 눌러 연 목록이 칸의 목록과 다르다');
-    plain(p2, '시간 일정');
-    const wbar = [...W.qa('#pcView .pc-wcells .pc-ev')].find((b) => b.dataset.ev === U(3));
-    const pw = await openList(W, wbar);
-    assert.deepStrictEqual(ids(pw), base, '주간 막대로 연 목록이 다르다');
-    plain(pw, '주간 막대');
+    const timed = [...W.qa('#pcView .pc-wcells .pc-ev')].find((x) => x.dataset.ev === U(2));
+    await W.click(timed);
+    assert.strictEqual(W.ev('PCAL.anchor'), t, '주간 시간 일정을 눌렀는데 그 칸 날짜가 골라지지 않았다');
+    detailOf(W, U(2), '주간 시간 일정');
+    await settle();
+    const wbar = [...W.qa('#pcView .pc-wcells .pc-ev')].find((x) => x.dataset.ev === U(3));
+    await W.click(wbar);
+    detailOf(W, U(3), '주간 칩');
+    await settle();
     const wcell = W.q(`#pcView .pc-wcells[data-proj="${P2}"] .pc-wday[data-date="${t}"]`);
     assert.deepStrictEqual(ids(await openList(W, wcell)), base, '주간 칸으로 연 목록이 다르다(과제 행으로 좁히지 않는다)');
+    plain(W.el('pcPop'), '주간 칸');
     assert.strictEqual(W.q('#pcPop [data-act="newOn"]').dataset.proj, P2, '주간 과제 행에서 연 목록의 등록이 그 과제를 미리 고르지 않는다');
     //  막대 미리보기는 없다.
     assert.ok(!W.q('#pcPop [data-act="detail"]') && !W.q('#pcPop .pc-pop-memo'), '미리보기가 남아 있다');
   }));
 
-  test('화면⑦d: 여러 날 막대를 누르면 목록 창은 막대가 아니라 누른 날짜 칸에 붙는다(월간 .pc-day, 주간 .pc-wday)', () => withBoot({}, async (W) => {
+  //  여러 날 막대를 누르면 고른 날짜는 누른 칸(시작일로 튀지 않는다)이고, 그날 목록 없이 그 일정의 상세 창이다(월간, 주간).
+  //  2026-10-23 에는 목록 창이 누른 칸에 붙는지를 봤다. 2026-11-30 부터 칩은 상세 창이라 고른 날짜(PCAL.anchor)로 본다.
+  async function checkBarDate(W) {
     const t = today(), y = W.ev(`addDays(${JSON.stringify(t)}, -1)`), z = W.ev(`addDays(${JSON.stringify(t)}, 1)`);
     const evs = [EV(1, { title: '사흘 일정', startDate: y, endDate: z })];
     await W.enter(evs);
-    for (const [view, cellSel] of [['month', '.pc-day'], ['week', '.pc-wday']]) {
+    for (const view of ['month', 'week']) {
       if (view === 'week') { await W.click('#btnCalViewWeek'); await W.load(evs); }
       for (const d of [t, z]) {
-        const bar = await clickBarAt(W, U(1), d);
-        assert.ok(W.el('pcPop'), `${view}: 막대를 눌렀는데 목록이 뜨지 않았다`);
+        await clickBarAt(W, U(1), d);
+        assert.ok(!W.el('pcPop'), `${view}: 막대를 눌렀는데 그날 일정 목록이 떴다`);
         assert.strictEqual(W.ev('PCAL.anchor'), d, `${view}: 누른 날짜(${d})가 선택되지 않았다`);
-        const a = W.ev('PCAL.pop.anchor');
-        assert.ok(a && a !== bar && a.matches(`${cellSel}[data-date="${d}"]`), `${view}: 목록 창이 누른 날짜 칸(${cellSel}[data-date="${d}"])이 아니라 ${a && a.className} 에 붙었다`);
-        assert.ok(bar.closest('[data-from]').contains(a), `${view}: 다른 주나 다른 과제 행의 칸에 붙었다`);
-        W.ev('pcEscape()'); await settle();
+        assert.ok(!W.el('pcDetailModal').classList.contains('hidden') && W.ev('PCAL.detail') === U(1), `${view}: 막대를 눌렀는데 그 일정의 상세 창이 아니다`);
+        W.ev("closeModal('#pcDetailModal')"); W.clock.advance(500); await settle();
       }
     }
-  }));
+  }
+  test('화면⑦d: 여러 날 막대를 누르면 고른 날짜는 막대 시작일이 아니라 누른 칸이고(월간, 주간), 그 일정의 상세 창이 열린다', () => withBoot({}, checkBarDate));
 
   test('화면⑦b: 키보드(칸에서 Enter 로 목록, 위와 아래로 줄 이동, 왼쪽과 오른쪽은 달을 옮기지 않음, Esc 로 닫고 칸으로 초점)', () => withBoot({}, async (W) => {
     await W.enter([EV(1, { title: '하나' }), EV(2, { title: '둘', projectUid: P2 }), EV(3, { title: '셋' })]);
@@ -1198,7 +1206,8 @@ if (!JSDOM) {
     grab(W.el('pcTabs'));
     await W.enter([EV(1, { memo: '메모', startTime: '09:00', endTime: '10:00' }), EV(2, { startDate: today(), endDate: today() })]);
     grab(W.el('pcView'));
-    await W.click('#pcView .pc-ev'); grab(W.el('pcPop'));
+    await W.click('#pcView .pc-ev'); grab(W.el('pcDetailModal'));
+    W.ev("closeModal('#pcDetailModal')"); W.clock.advance(500); await settle();
     await W.click(`#pcView .pc-day[data-date="${today()}"]`); grab(W.el('pcPop'));
     await W.click('#pcPop [data-act="newOn"]'); grab(W.el('pcFormModal'));
     W.ev("closeModal('#pcFormModal')"); W.clock.advance(500); await settle();
@@ -1355,18 +1364,17 @@ if (!JSDOM) {
       assert.notStrictEqual(a.mutationUid, b.mutationUid, '변이가 변경 id 를 바꾸지 못했다');
     } finally { W.close(); }
   });
-  test('변이R③: 누른 줄 강조(hit 과 그 줄 초점)를 되살리면 화면⑦ 의 강조와 초점 검사가 잡는다', async () => {
-    let bad = mutate('.sort(pcDaySort).map(pcDayRowHtml)', ".sort(pcDaySort).map(e => pcDayRowHtml(e).replace('class=\"pc-dl-row\"', 'class=\"pc-dl-row' + (e.eventUid === hit ? ' hit' : '') + '\"'))");
+  test('변이R③: 줄 강조(hit 과 그 줄 초점)를 되살리면 화면⑦ 의 강조와 초점 검사가 잡는다', async () => {
+    let bad = mutate('.sort(pcDaySort).map(pcDayRowHtml)', ".sort(pcDaySort).map(e => pcDayRowHtml(e).replace('class=\"pc-dl-row\"', 'class=\"pc-dl-row hit\"'))");
     bad = mutate('  try{ pop.focus({ preventScroll: true }); }catch(_){}', "  try{ (pop.querySelector('.pc-dl .pc-dl-row.hit') || pop).focus(); }catch(_){}", bad);
     const W = await boot({ source: bad });
     try {
       const evs = [EV(1, { title: '하나' }), EV(2, { title: '둘', startTime: '09:00', endTime: '10:00' })];
       await W.enter(evs);
       await W.click('#btnCalViewWeek'); await W.load(evs);
-      const timed = [...W.qa('#pcView .pc-wcells .pc-ev')].find((x) => x.dataset.ev === U(2));
-      const pop = await openList(W, timed);
+      const pop = await openList(W, `#pcView .pc-wday[data-date="${today()}"]`);
       assert.throws(() => plainList(W, pop, '변이'), /강조된 줄/, '변이가 강조를 되살리지 못했다(화면⑦ 이 잡을 차이가 없다)');
-      pop.querySelector('.pc-dl-row.hit').classList.remove('hit');
+      pop.querySelectorAll('.pc-dl-row.hit').forEach((r) => r.classList.remove('hit'));
       assert.throws(() => plainList(W, pop, '변이'), /초점이 목록 창이 아니다/, '변이가 줄 초점을 되살리지 못했다');
     } finally { W.close(); }
   });
@@ -1386,15 +1394,15 @@ if (!JSDOM) {
       } finally { W.close(); }
     });
   }
-  test('변이R⑥: 막대 목록 창을 막대에 붙이면(옛 동작) 화면⑦d 가 잡는다', async () => {
-    const bad = mutate('pcOpenDayList(ds, cell, { hit: bar.dataset.ev, projectUid: rowProj })', 'pcOpenDayList(ds, bar, { hit: bar.dataset.ev, projectUid: rowProj })');
+  test('변이R⑥: 고른 날짜를 막대 시작 칸으로 되돌리면(옛 동작) 화면⑦d 가 잡는다', async () => {
+    const bad = mutate('pcSelectDate(pcClickedDate(bar, ev));', "pcSelectDate(bar.closest('[data-from]') ? addDays(bar.closest('[data-from]').dataset.from, Number(bar.dataset.c0)) : PCAL.anchor);");
     const W = await boot({ source: bad });
-    try {
-      const t0 = today(), z = W.ev(`addDays(${JSON.stringify(t0)}, 1)`);
-      await W.enter([EV(1, { startDate: W.ev(`addDays(${JSON.stringify(t0)}, -1)`), endDate: z })]);
-      const bar = await clickBarAt(W, U(1), z);
-      assert.strictEqual(W.ev('PCAL.pop.anchor'), bar, '변이가 목록 창을 막대에 붙이지 못했다(화면⑦d 가 잡을 차이가 없다)');
-    } finally { W.close(); }
+    try { await assert.rejects(() => checkBarDate(W), /누른 날짜/); } finally { W.close(); }
+  });
+  test('변이R⑥b: 칩 누름을 그날 목록으로 되돌리면(2026-10-23 규칙) 화면⑦d 가 잡는다', async () => {
+    const bad = mutate('pcOpenDetail(bar.dataset.ev, bar.dataset.occ);', 'pcOpenDayList(PCAL.anchor, bar, { projectUid: rowProj });');
+    const W = await boot({ source: bad });
+    try { await assert.rejects(() => checkBarDate(W), /그날 일정 목록이 떴다/); } finally { W.close(); }
   });
   test('변이R④: 상세를 "등록됨" 으로 끄면(옛 동작) 화면⑫ 의 두 번째 등록 검사가 잡는다', async () => {
     const bad = mutate("  else toast('개인 일정에 등록했습니다. 개인 탭에서 볼 수 있습니다.', 'success');", "  else toast('개인 일정에 등록했습니다. 개인 탭에서 볼 수 있습니다.', 'success'); const zb = document.querySelector('#pcDetailFoot [data-act=\"copy\"]'); if(zb){ zb.disabled = true; zb.textContent = '개인 일정에 등록됨'; }");
@@ -1423,6 +1431,6 @@ if (!JSDOM) {
 //  창 복귀 새로고침(pcLoad)과 목록 열기가 겹치면 다시 그리기가 목록을 닫았다(2026-10-22 실제 앱). 열려 있던 날짜 목록은 다시 연다.
 test('다시 읽기가 끝나도 열려 있던 그날 일정 목록을 다시 연다', () => {
   const html = readText(R('task-calendar-prototype.html'));
-  assert.ok(/PCAL\.pop\.day = \{ ds, hit, projectUid/.test(html), '목록이 날짜를 기억한다(다시 열 때 같은 날짜와 과제 힌트)');
+  assert.ok(/PCAL\.pop\.day = \{ ds, projectUid/.test(html), '목록이 날짜를 기억한다(다시 열 때 같은 날짜와 과제 힌트)');
   assert.ok(/const keepDay = PCAL\.pop && PCAL\.pop\.day;\n\s+if\(pcOn\(\)\)\{ pcRender\(\); if\(keepDay\) pcReopenDay\(keepDay\); \}/.test(html), 'pcLoad 가 그린 뒤 목록을 다시 연다');
 });

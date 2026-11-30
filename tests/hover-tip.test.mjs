@@ -331,11 +331,19 @@ if (!JSDOM) {
       //  다시 그리면 닫힌다
       W.ev('pcRender()');
       assert.ok(!W.shown(), '화면을 다시 그려도 말풍선이 남았다');
-      //  칩을 누르면 그날 목록이 열리며 닫힌다. 목록 줄에도 뜬다
+      //  칩을 누르면 그 일정의 상세 창이 열리며 닫힌다(2026-11-30, docs/PC-CHIP-DETAIL.md)
       const chip2 = W.q(`${sel}[data-ev="${U(TD + 1)}"]`);
       W.mouse(chip2, 'mouseover', 40, 40);
       assert.ok(W.shown());
       await W.click(chip2);
+      assert.ok(!W.el('pcDetailModal').classList.contains('hidden') && !W.q('#pcPop'), '칩을 눌렀는데 상세 창이 아니다');
+      assert.ok(!W.shown(), '칩을 눌러 상세 창을 열어도 말풍선이 남았다');
+      W.ev("closeModal('#pcDetailModal')"); W.clock.advance(500); await settle();
+      //  날짜 칸을 누르면 그날 목록이 열리며 닫힌다. 목록 줄에도 뜬다
+      const cell = W.q(`#pcView ${view === 'week' ? '.pc-wday' : '.pc-day'}[data-date="${W.ev('todayYmd()')}"]`);
+      W.mouse(W.q(`${sel}[data-ev="${U(TD + 1)}"]`), 'mouseover', 40, 40);
+      assert.ok(W.shown());
+      await W.click(cell);
       assert.ok(W.q('#pcPop'), '그날 일정 목록이 열리지 않았다');
       assert.ok(!W.shown(), '그날 목록을 열어도 말풍선이 남았다');
       const row = W.q(`#pcPop .pc-dl-row[data-ev="${U(TD + 2)}"]`);

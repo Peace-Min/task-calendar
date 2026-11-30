@@ -9,7 +9,7 @@
  *    P1 등록 폼으로 기간 일정과 시간 일정 만들기 → 월간 막대, 시간 일정 점
  *    P2 날짜 칸 → 그날 일정 목록(두 일정 줄, [수정] 없음, 머리의 등록, 과제 묶음 머리),체크한 과제가 하나면 폼에 그 과제
  *    P3 주간(과제 행)에 막대
- *    P4 수정: 막대(작은 창은 칸) → 누른 날짜 칸에 붙은 그날 일정 목록(그 줄이 있고 강조는 없음) → 그 줄 → 상세 → 수정 → 판이 오른다
+ *    P4 수정: 칩 → 바로 상세(2026-11-30, docs/PC-CHIP-DETAIL.md, 고른 날짜는 누른 칸. 작은 창에서 접혔으면 칸 → 그날 목록 → 그 줄 → 상세) → 수정 → 판이 오른다
  *    P5 충돌: 폼을 연 뒤 같은 일정을 호스트 명령으로 한 번 더 고친다(다른 사람 흉내) → 충돌 안내 → 내 입력 유지 → 저장
  *    P6 최근 변경: 내 변경이 보이고 종류 필터(수정)가 서버에서 걸린다
  *    P7 개인 일정에 등록(확인 창 없이 바로) → 개인 스냅샷에 새 개인 일정(사본, 미리알림은 새 기록 기본값 null). 상세는 그대로 "개인 일정에 등록"(등록됨 없음), 배지 없음
@@ -119,19 +119,23 @@ async function fillAndSave(v) {
     await ev(`(() => { document.querySelector('#btnCalViewMonth').click(); return 1; })()`);
     await waitFor(idle, 15000);
 
-    // P4 수정: 달력 → 그날 일정 목록 → 줄 → 상세 → 수정
+    // P4 수정: 달력 칩 → 상세 → 수정(2026-11-30 부터 칩은 바로 상세 창, docs/PC-CHIP-DETAIL.md)
     const rv0 = await ev(`pcEv(${S(E2)}).rowVersion`);
-    //  막대가 보이면 막대, "+n" 으로 접혔으면 날짜 칸. 어느 쪽이든 그날 목록이 뜨고 그 일정 줄이 있다.
-    //  누른 줄 강조는 없다(2026-10-23 사용자): 줄에 hit 과 aria-current 가 없고 초점은 목록 창 자체. 목록 창은 막대가 아니라 날짜 칸에 붙는다.
-    const p4l = await J(`(() => { const b = document.querySelector('#pcView .pc-ev[data-ev="${E2}"]'); if(b) b.click(); else document.querySelector('#pcView .pc-day[data-date="${today}"]').click();
+    //  칩이 보이면 칩을 눌러 그날 목록 없이 바로 그 일정의 상세 창, 고른 날짜는 누른 칸(오늘).
+    //  "+n" 으로 접혔으면(작은 창) 날짜 칸 → 그날 목록(줄 강조 없음, 초점은 목록 창, 날짜 칸에 붙음) → 그 일정 줄 → 상세 창.
+    const p4l = await J(`(() => { const b = document.querySelector('#pcView .pc-ev[data-ev="${E2}"]');
+      if(b){ b.click(); const m = document.getElementById('pcDetailModal');
+        return { bar: true, list: !!document.getElementById('pcPop'), detail: !!m && !m.classList.contains('hidden') && PCAL.detail === ${S(E2)}, sel: PCAL.anchor === ${S(today)} }; }
+      document.querySelector('#pcView .pc-day[data-date="${today}"]').click();
       const p = document.getElementById('pcPop'); if(!p) return null; const row = p.querySelector('.pc-dl .pc-dl-row[data-ev="${E2}"]');
       const a = PCAL.pop && PCAL.pop.anchor;
-      const r = { bar: !!b, row: !!row, marked: !!p.querySelector('.pc-dl .pc-dl-row.hit, .pc-dl [aria-current]'), popFocus: document.activeElement === p,
-        cell: !!a && a !== b && !!a.matches && a.matches('.pc-day[data-date], .pc-wday[data-date]') };
+      const r = { bar: false, row: !!row, marked: !!p.querySelector('.pc-dl .pc-dl-row.hit, .pc-dl [aria-current]'), popFocus: document.activeElement === p,
+        cell: !!a && !!a.matches && a.matches('.pc-day[data-date], .pc-wday[data-date]') };
       if(row) row.click(); return r; })()`);
-    ok('P4 누르면 그날 일정 목록이 뜨고 그 일정 줄이 있다(강조 없음, 초점은 목록 창, 날짜 칸에 붙음)', !!p4l && p4l.row && !p4l.marked && p4l.popFocus && p4l.cell, JSON.stringify(p4l));
+    ok('P4 칩을 누르면 그날 목록 없이 그 일정의 상세 창, 고른 날짜는 누른 칸(접혔으면 날짜 칸 목록의 줄로, 강조 없음, 초점은 목록 창, 날짜 칸에 붙음)',
+      !!p4l && (p4l.bar ? (!p4l.list && p4l.detail && p4l.sel) : (p4l.row && !p4l.marked && p4l.popFocus && p4l.cell)), JSON.stringify(p4l));
     const det = await waitFor(`!document.getElementById('pcDetailModal').classList.contains('hidden') && !document.getElementById('pcPop')`, 5000);
-    ok('P4 목록의 줄은 상세 창(삭제, 개인 일정에 등록, 수정)', det && (await ev(`[...document.querySelectorAll('#pcDetailFoot [data-act]')].map(b => b.dataset.act).join(',')`)) === 'delete,copy,edit');
+    ok('P4 상세 창(삭제, 개인 일정에 등록, 수정)', det && (await ev(`[...document.querySelectorAll('#pcDetailFoot [data-act]')].map(b => b.dataset.act).join(',')`)) === 'delete,copy,edit');
     await ev(`(() => { document.querySelector('#pcDetailFoot [data-act="edit"]').click(); return 1; })()`);
     await waitFor(`!document.getElementById('pcFormModal').classList.contains('hidden')`, 5000);
     await ev(`(() => { document.getElementById('pcfTitle').value = ${S(TAG + ' 회의 고침')}; document.getElementById('pcfSave').click(); return 1; })()`);

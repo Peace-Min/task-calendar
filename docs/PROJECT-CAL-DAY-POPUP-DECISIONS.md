@@ -2,6 +2,8 @@
 
 대상: 과제 탭 달력에서 날짜(칸, 막대, +n)를 눌렀을 때 뜨는 그날 일정 목록. 점검과 조사는 `PROJECT-CAL-DETAIL-UX.md`, 비교 시안은 `prototypes/project-cal-detail.html`, 확정 시안은 `prototypes/project-cal-day-popup-final.html`.
 
+메모: 2026-11-30 부터 칩(막대)은 상세 창, docs/PC-CHIP-DETAIL.md
+
 **핵심: 과제를 묶음 머리(부모)로, 그 과제의 일정을 그 아래(자식)로 보이는 2단 계층.** 아래 규칙은 모두 이 구조를 깔끔하게 읽히게 하는 부속 규칙이다.
 
 상태: 구현 완료(브랜치 feat/project-day-popup, 2026-10-30, 0d9ede2, feat/db-app 병합 4ef8f48), 0.25.0 판에 실림. 확인 기록은 맨 아래 "구현 결과".
