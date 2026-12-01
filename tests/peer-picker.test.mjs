@@ -364,10 +364,10 @@ if (!JSDOM) {
     assert.ok(!B.doc.querySelector('#pkBody .pk-open[data-login="phmin"]'), '나 자신이 목록에 있다');
   });
 
-  test('(R2) 20행 제한: 30명이 맞으면 20행 + 「10명 더 — 이름을 더 입력하세요」', () => {
+  test('(R2) 20행 제한: 30명이 맞으면 20행 + 「10명 더 있음」', () => {
     type(B, '시험팀');
     assert.strictEqual(sec(B, 'Result').length, 20);
-    assert.ok(notes(B).includes('10명 더 있습니다. 이름을 더 입력하세요'), notes(B).join('|'));
+    assert.ok(notes(B).includes('10명 더 있음'), notes(B).join('|'));
   });
 
   test('(R2) 범위 밖: 회색(aria-disabled) · 툴팁 「일정 열람 범위 밖입니다」 · 눌러도 무반응(조회 0 · 팝오버 그대로)', async () => {

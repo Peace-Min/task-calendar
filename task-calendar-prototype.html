@@ -622,8 +622,6 @@ body.cal-week #weekdays,body.cal-week #weekdaysMine{display:none}   /* 주간 �
 .git-opt{font-weight:500;color:var(--muted)}
 
 /* ---------- 도움말 팝오버 (footer 밴드 대체) ---------- */
-.help-row{padding:6px 12px;font-size:var(--fs-body);color:var(--muted);line-height:1.6}
-.help-row .ic{width:14px;height:14px;vertical-align:-3px;margin-right:6px}
 
 /* ---------- 상태 · 포커스 · 모션 ---------- */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1160,11 +1158,9 @@ body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none
 .off-ordmenu{position:absolute;right:0;top:calc(100% + 2px);z-index:6;min-width:188px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);cursor:default;text-align:left}
 .off-ordmenu.up{top:auto;bottom:calc(100% + 2px)}
 .off-ordmenu [role="menuitem"]{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:5px 9px;border:0;border-radius:var(--r-sm);background:none;color:var(--text);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer}
-.off-ordmenu [role="menuitem"] .off-om-ic{flex:none;width:14px;text-align:center;color:var(--muted)}
 .off-ordmenu [role="menuitem"]:hover:not(:disabled),.off-ordmenu [role="menuitem"]:focus{background:var(--hover-bg);outline:none}
 .off-ordmenu [role="menuitem"]:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 .off-ordmenu [role="menuitem"]:disabled{color:var(--faint-text);cursor:default}
-.off-ordmenu [role="menuitem"]:disabled .off-om-ic{color:var(--faint-text)}
 .off-om-pos{display:flex;align-items:center;gap:6px;margin-top:4px;padding:7px 4px 2px;border-top:1px solid var(--line);font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
 .off-om-pos input{width:60px;flex:none;padding:3px 6px}
 .off-om-pos .btn{margin-left:auto}
@@ -1345,7 +1341,6 @@ mark{background:var(--mark-bg);color:var(--mark-ink);border-radius:2px;padding:0
 .help-body kbd{font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-meta);background:var(--bg);border:1px solid var(--line-2);border-radius:4px;padding:1px 6px;margin:0 1px}
 /* 사용 영상(docs/GUIDE-VIDEOS.md): 묻는 창(#gvAskModal)과 보기 창(#gvModal). 좁은 창에서는 목록이 위로 올라가고 보기 창이 창을 채운다 */
 .gv-ask-text{font-size:var(--fs-emph);font-weight:600;color:var(--text);line-height:1.6;margin:0}
-.gv-ask-sub{font-size:var(--fs-body);color:var(--muted);line-height:1.7;margin:8px 0 0;word-break:keep-all;overflow-wrap:anywhere}
 #gvModal .modal{width:min(1040px,100%)}
 .gv-body{display:flex;flex-direction:column;gap:10px}
 .gv-msg{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);font-size:var(--fs-body);color:var(--text);line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
@@ -1983,7 +1978,8 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
 .mb-pane{position:relative}
 #mbEmpty:not(.hidden){position:absolute;left:10px;bottom:calc(42vh - 28px);margin:0;pointer-events:none}
 /* 「사람을 누르면…」 안내(#mbSoon)는 결과가 0 이면 숨는데, display:none 이면 그 줄(18px)+margin(10px)+gap(8px)만큼 창이 준다(실측 603→567). 자리는 남기고 글만 지운다. */
-#mbSoon.hidden{display:block !important;visibility:hidden;min-height:1.5em}   /* .hidden 이 !important 라 여기도 !important · 숨길 때 글도 비우므로 한 줄 높이(line-height 1.5)를 min-height 로 남긴다 */
+#mbSoon.hidden{display:block !important;visibility:hidden;min-height:1.5em}
+#mbSoon.mb-soon-off{display:none !important}   /* .hidden 이 !important 라 여기도 !important · 숨길 때 글도 비우므로 한 줄 높이(line-height 1.5)를 min-height 로 남긴다 */
 /* 조직 노드 — 범위 밖은 숨기지 않고 disabled 로 둔다(구조는 보이되 누를 수 없다). */
 .mb-node{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;
          padding:5px 6px;font-size:var(--fs-meta);color:var(--text);cursor:pointer}
@@ -2011,7 +2007,6 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
 .fb-warn{display:flex;gap:7px;align-items:flex-start;margin-top:10px;padding:8px 10px;
   border:1px solid var(--danger);border-radius:var(--r-sm);background:var(--danger-soft);
   font-size:var(--fs-meta);font-weight:600;color:var(--danger-text);line-height:1.6}
-.fb-warn .fb-warn-ic{flex:none;line-height:1.6}
 .fb-warn .ic{width:15px;height:15px;vertical-align:-3px}
 @media (max-width:440px){
   /* 좁은 폭 터치 하한 — 이 앱의 ≤440px 관례(32px). .btn.sm 기본 높이는 그보다 낮다. */
@@ -2034,7 +2029,6 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
 .qa-one .pcf-grid{margin-top:2px}
 .modal.qa-one .qa-chk{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:400;font-size:var(--fs-body);color:var(--text)}
 .qa-tblock{display:flex;flex-direction:column;gap:8px}
-.qa-tblock .qa-hint{margin-top:0}
 .qa-tblock .rem-block{margin-top:0}
 .modal .qa-tblock .rem-block > .qa-lb{margin:0 0 3px;font-size:var(--fs-meta);font-weight:400}   /* 다른 칸 라벨(.pcf-f)과 같은 크기와 굵기 */
 .qa-one .qa-foot{justify-content:flex-end}
@@ -2043,13 +2037,9 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
    창 높이 상한(.modal 92vh, 좁은 폭 88vh)을 넘지 않게 min() 으로 자른다 */
 #quickAdd .qa-modal.qa-lock{min-height:min(var(--qa-lock),92vh)}
 /* 칸 간격은 규칙 하나(2026-10-23 사용자: 칸마다 간격이 달랐다). 칸과 칸 사이 14px, 라벨과 칸 4px(.pcf-f),
-   안내 줄은 바로 위 칸에 4px 로 붙는다. 비어 있는 안내 줄은 자리를 차지하지 않는다. 종일은 시각 칸의 선택이라 시각 칸에 8px 로 붙인다 */
+   칸 아래 안내 줄은 두지 않는다(FORM-COPY-1201 1절) */
 .qa-one .pcf-grid{row-gap:14px}
-.qa-one .qa-hint:empty,.qa-one .rem-hint:empty{display:none}
-.qa-one .pcf-grid > .qa-hint,.qa-one .qa-tblock > .qa-hint{margin-top:-10px}
 .qa-one .qa-tblock{gap:14px}
-.qa-one .qa-tblock > .qa-chk + .qa-trow2{margin-top:-6px}
-.qa-one .qa-tblock .rem-hint{margin-top:4px}
 .modal.qa-one .qa-tblock .rem-block > .qa-lb{margin:0 0 4px}
 /* 반복 요약(2주마다 화요일 등)은 라벨 오른쪽 같은 줄. 따로 줄을 잡지 않아 칸 간격이 다른 칸과 같고, 글이 생겨도 높이가 그대로다 */
 .qa-one .qa-recur-lb{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
@@ -2096,7 +2086,6 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
 .set-opt:hover{border-color:var(--line-2)}
 .set-opt input{margin-top:3px;flex:none}
 .set-opt b{font-weight:600}
-.set-od{font-size:var(--fs-meta);color:var(--muted);line-height:1.5}
 .set-sec-top{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
 .modal-body > .set-sec-top:first-child{border-top:0;margin-top:0;padding-top:0}   /* 창의 첫 구역은 머리 줄이 이미 나눈다 — 빈 띠 + 이중 선 방지(2026-10-02 사용자 정보) */
 .set-in{width:100%;border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:7px 9px;font-size:var(--fs-body);font-family:inherit;background:var(--panel);color:var(--text)}
@@ -2158,8 +2147,6 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
 .rem-row .rem-num{width:52px}
 .rem-row .rem-unit{width:auto}   /* .modal select의 width:100% 무력화 — 내용폭 유지 */
 .rem-jeon{font-size:var(--fs-meta);color:var(--muted)}
-.rem-hint{font-size:var(--fs-micro);color:var(--muted);margin-top:5px;line-height:1.5}
-.rem-hint .lnk{font-size:var(--fs-micro)}
 /* 흐림은 '컨트롤'에만 — 블록 전체에 opacity를 걸면 합성 레이어가 자식에 곱해져서
    "왜 꺼졌는지" 설명하는 힌트까지 같이 흐려진다(자식이 opacity:1로 되돌릴 수 없음). */
 .rem-off .rem-row{opacity:.45;pointer-events:none}
@@ -2378,22 +2365,16 @@ html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
 .ah-seg button{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line-2);background-color:transparent;border-radius:12px;
   padding:8px 16px 8px 10px;cursor:pointer;text-align:left;font:inherit;color:inherit;min-width:0}
 .ah-seg button:hover{border-color:var(--accent)}
-.ah-gic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;
-  background-color:transparent;filter:grayscale(1);opacity:.65}
 .ah-gtx{display:flex;flex-direction:column;min-width:0}
 .ah-gt{font-weight:700;font-size:var(--fs-emph);color:var(--muted);white-space:nowrap}
-.ah-gd{font-size:var(--fs-micro);color:var(--faint-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ah-seg button.on{background-color:var(--accent-soft);border-color:var(--accent)}
 .ah-seg button.on .ah-gt{color:var(--accent-2)}
-.ah-seg button.on .ah-gd{color:var(--muted)}
-.ah-seg button.on .ah-gic{filter:none;opacity:1;background-color:var(--panel)}
 .ah-body{display:grid;grid-template-columns:200px minmax(0,1fr);flex:1;min-height:0}
 .ah-nav{background-color:var(--panel);border-right:1px solid var(--line);padding:12px 8px;overflow:auto;min-height:0}
 .ah-navlbl{font-size:var(--fs-meta);font-weight:700;color:var(--accent-2);padding:2px 10px 8px;display:flex;gap:6px;align-items:center}
 .ah-nav button{display:flex;width:100%;align-items:center;gap:8px;border:0;background-color:transparent;text-align:left;padding:8px 10px;
   border-radius:8px;cursor:pointer;font:inherit;font-size:var(--fs-emph);color:var(--text);margin-bottom:2px}
 .ah-nav button:hover{background-color:var(--hover-bg)}
-.ah-nav button .ah-ic{width:20px;text-align:center;flex:none}
 .ah-nav button .ah-n{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);font-weight:500;white-space:nowrap}
 .ah-nav button.on{background-color:var(--accent-soft);color:var(--accent-2);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
 .ah-nav button.on .ah-n{color:var(--accent-2)}
@@ -2464,7 +2445,6 @@ html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
 @media (max-width:720px){
   .ah-seg{padding:10px 12px}
   .ah-seg button{flex:1 1 0;padding:8px 10px;justify-content:center}
-  .ah-gd{display:none}
   .ah-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .ah-nav{display:none}
   .ah-sel{display:block;padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -2549,7 +2529,6 @@ body:not(.pc-on) #pcView{display:none !important}
 .pc-mbc:hover,.pc-mbc:focus-visible{background:var(--accent-soft);border-color:var(--accent);text-decoration:none}
 .pcm-modal{width:min(460px,100%);height:min(560px,88vh)}
 .pcm-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
-.pcm-sub{font-size:var(--fs-meta);color:var(--muted);line-height:1.5;margin:0}
 .modal input.pcm-search{width:100%;border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:7px 10px;font-size:var(--fs-body);font-family:inherit;background:var(--panel);color:var(--text);flex:none}
 .pcm-box{flex:1;min-height:0;overflow:auto}
 .pcm-list{list-style:none;margin:0;padding:0}
@@ -2728,6 +2707,10 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
 /* 등록과 수정 폼(한 화면) */
 .pcf-modal{width:min(520px,100%)}
 .modal.pcf-modal .qa-chk{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:400;font-size:var(--fs-body);color:var(--text)}   /* 개인 폼의 종일과 같은 모양(.modal label 여백을 끈다) */
+/* 종일은 종료 시각 이름표 줄 오른쪽 끝(FORM-COPY-1201 1절, 개인과 과제 폼 공통). 높이 0 으로 가운데에 걸어 이름표 줄 높이를 글자 줄 높이 그대로 둔다 */
+.qa-end-lb{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.modal .pcf-f .qa-end-lb .qa-chk{display:inline-flex;align-items:center;gap:4px;height:0;overflow:visible;white-space:nowrap;cursor:pointer;color:var(--text) !important}
+.qa-end-lb .qa-chk input{margin:0;width:13px;height:13px}
 .pcf-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:6px}
 .pcf-full{grid-column:1 / -1}
 .modal .pcf-f{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-meta);color:var(--muted);margin:0 !important;font-weight:400 !important;min-width:0}
@@ -2849,7 +2832,7 @@ body.at-nodate #btnPrev,body.at-nodate #btnToday,body.at-nodate #btnNext,body.at
 .nav-per .as-dt{max-width:100%;overflow:hidden}
 body:not(.at-nodate) .nav-per{display:none}
 #pcTabs .at-sum{margin-left:auto;align-self:center;flex-wrap:nowrap;white-space:nowrap;min-width:0;overflow:hidden;padding-left:12px}
-@media (max-width:440px){ #pcTabs .at-sum{gap:8px;padding-left:6px} #pcTabs .at-sum b{font-size:inherit} #pcTabs .at-sum-l{display:none} }   /* 위젯 실폭: 탭 셋 옆에 두 칸이 들어가게(앞말은 title 이 말한다) */
+@media (max-width:440px){ #pcTabs .at-sum{gap:8px;padding-left:6px} #pcTabs .at-sum b{font-size:inherit} }   /* 위젯 실폭: 탭 셋 옆에 두 칸이 들어가게 */
 .at-view{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 .at-month{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px 8px}
 .at-sum{display:flex;gap:14px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted)}
@@ -3525,11 +3508,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <!-- XML 내보내기와 과제 데이터 내보내기는 2026-11 에 없앴다(보안상 내보내기 최소화, docs/FEEDBACK-1118-EXPORT.md). 데이터는 서버 DB 에 있다.
              XML 가져오기(이전 기록)도 2026-11-26 에 없앴다(docs/FEEDBACK-1126.md F4). -->
         <button id="btnClear" class="danger">전체 데이터 초기화</button>
-        <hr>
-        <div class="help-row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>날짜 더블클릭: 일정, 할 일 추가</div>
-        <div class="help-row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M8 9l-3 3 3 3M16 9l3 3-3 3"/></svg>기록 드래그: 다른 날짜로 이동</div>
-        <div class="help-row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7.5 14h9"/></svg>←/→ 월 이동, Home 오늘, Esc 닫기</div>
-        <div class="help-row">데이터는 서버에 자동 저장됩니다</div>
+        <!-- 메뉴 맨 아래 설명 줄 넷(더블클릭, 드래그, 단축키, 자동 저장)은 지웠다(UI-COPY-AUDIT-1201 2.3). 도움말 창에 있다 -->
       </div>
     </div>
   </div>
@@ -3540,7 +3519,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   <button type="button" class="pc-tab on" role="tab" id="pcTabPersonal" aria-selected="true" aria-controls="filterbar" data-pctab="personal">개인</button>
   <button type="button" class="pc-tab" role="tab" id="pcTabProject" aria-selected="false" aria-controls="pcView" tabindex="-1" data-pctab="project">과제</button>
   <button type="button" class="pc-tab" role="tab" id="pcTabAttend" aria-selected="false" aria-controls="atView" tabindex="-1" data-pctab="attend">근태</button>
-  <span class="at-sum hidden" id="atMonSum" title="이 앱으로 보낸 보고만 셉니다. 회사 사이트에서 직접 쓴 보고는 여기 없습니다."></span>
+  <span class="at-sum hidden" id="atMonSum"></span>
 </div>
 
 <main>
@@ -3591,8 +3570,8 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <!-- 윗줄(시안 v4 결정 14): 데이터 불러오기만. 출처, 읽어 오기, 읽은 결과. 실적 기간 글자 단추(#asActBtn)는 F13(2026-11-26)에 상단바 이동 줄의 기간 자리(#navPer)로 옮겼다 -->
       <div class="scr-head as-top" id="asTop">
         <div class="seg seg-auto" id="rptSrcSeg" role="group" aria-label="내용 출처">
-          <button type="button" class="seg-b active" data-rsrc="cal" aria-pressed="true" title="이 앱 근태 탭에서 쓴 주간보고를 읽습니다">캘린더</button>
-          <button type="button" class="seg-b" data-rsrc="week" aria-pressed="false" title="회사 인트라넷의 주간보고를 읽습니다">인트라넷</button>
+          <button type="button" class="seg-b active" data-rsrc="cal" aria-pressed="true">캘린더</button>
+          <button type="button" class="seg-b" data-rsrc="week" aria-pressed="false">인트라넷</button>
         </div>
         <button type="button" class="btn primary" id="asLoad">읽어 오기</button>
         <span class="rptm-msg" id="rptmSrcMsg" role="status" aria-live="polite"></span>
@@ -3647,7 +3626,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     </div>
     <div class="at-ed hidden" id="atEd" role="region" aria-labelledby="atEdTitle">
       <div class="at-ed-head">
-        <button type="button" class="btn sm" id="atBack">← 근태 달력</button>
+        <button type="button" class="btn sm" id="atBack">근태 달력</button>
         <h2 id="atEdTitle">근태 보고</h2>
         <span class="at-ed-nav">
           <button type="button" class="btn icon sm" id="atPrev" title="전날" aria-label="전날">‹</button>
@@ -3708,13 +3687,13 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
             <div class="at-cards" id="atCards"></div>
           </div>
           <div class="at-panel-foot" id="atImpFoot">
-            <div class="at-row"><button type="button" class="btn primary" id="atLoad">← 불러오기</button></div>
+            <div class="at-row"><button type="button" class="btn primary" id="atLoad">불러오기</button></div>
           </div>
         </aside>
       </div>
       <div class="at-ed-foot">
         <span class="at-msg" id="atMsg" role="status" aria-live="polite"></span>
-        <button type="button" class="at-lnk" id="atIntra" hidden title="인트라넷 근태관리 달력에서 이 날짜를 엽니다(읽기만)">인트라넷에서 확인</button>
+        <button type="button" class="at-lnk" id="atIntra" hidden>인트라넷에서 확인</button>
         <span class="spacer"></span>
         <button type="button" class="btn" id="atClose">닫기</button>
         <button type="button" class="btn primary" id="atSend">보고</button>
@@ -3733,13 +3712,13 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <span class="at-ed-nav">
           <span class="sr-only" id="awTitle" aria-live="polite"></span>
           <button type="button" class="btn icon sm" id="awPrev" title="지난주" aria-label="지난주">‹</button>
-          <span class="aw-wpick" data-wp="head"><button type="button" class="btn sm" id="awWeekBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awWCal" title="달력에서 주를 고릅니다(일요일 시작 줄, 기간은 월~토)"></button>
+          <span class="aw-wpick" data-wp="head"><button type="button" class="btn sm" id="awWeekBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awWCal"></button>
             <div class="aw-wcal hidden" id="awWCal" role="dialog" aria-label="주 고르기"></div></span>
           <button type="button" class="btn icon sm" id="awNext" title="다음 주" aria-label="다음 주">›</button>
         </span>
-        <label class="at-lb" for="awSubj">제목</label><input type="text" id="awSubj" class="aw-subj" readonly tabindex="-1" autocomplete="off" spellcheck="false" title="제목은 기간 단추의 달력에서 주를 고르면 정해집니다">
+        <label class="at-lb" for="awSubj">제목</label><input type="text" id="awSubj" class="aw-subj" readonly tabindex="-1" autocomplete="off" spellcheck="false">
         <span class="spacer"></span>
-        <button type="button" class="at-lnk" id="awReset" title="진행사항, 과제투입시간, 차주계획, 회의내용을 모두 비웁니다(기간과 제목은 그대로)">전체 초기화</button>
+        <button type="button" class="at-lnk" id="awReset">전체 초기화</button>
         <span class="wa-tools" data-watools="w"></span>
         <!-- 근태 보고 설정(docs/ATTEND-SETTINGS.md): [프리셋] 오른쪽 톱니, 일간 머리와 같은 자리. 입력 방식(W2)은 이 창의 주간 항목이다 -->
         <button type="button" class="btn sm wa-b ats-b" id="awGear" title="설정" aria-label="설정" aria-haspopup="dialog" aria-controls="atsModal"></button>
@@ -3803,7 +3782,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
             </div>
           </div>
           <div class="at-panel-foot hidden" id="awImFoot">
-            <button type="button" class="btn primary sm" id="awImAll" disabled>← 전체 가져오기</button>
+            <button type="button" class="btn primary sm" id="awImAll" disabled>전체 가져오기</button>
           </div>
         </aside>
       </div>
@@ -3836,24 +3815,21 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     </div>
     <div class="qa-body">
       <div class="pcf-grid">
-        <label class="pcf-f pcf-full">제목<input type="text" id="qaTitle" maxlength="200" placeholder="일정 제목" autocomplete="off"></label>
+        <label class="pcf-f pcf-full">제목<input type="text" id="qaTitle" maxlength="200" autocomplete="off"></label>
+        <label class="pcf-f pcf-full">과제<select id="qaCat"></select></label>
         <label class="pcf-f"><span id="qaDateLb">시작일</span><input type="date" id="qaDate"></label>
         <label class="pcf-f"><span id="qaEndLb">종료일</span><input type="date" id="qaEndDate"></label>
-        <div class="qa-hint pcf-full" id="qaRangeHint" aria-live="polite"></div>
-        <label class="pcf-f pcf-full">과제<select id="qaCat"></select></label>
         <div class="pcf-full qa-tblock" id="qaWhen">
-          <label class="qa-chk"><input type="checkbox" id="qaAllDay"> 종일</label>
           <div class="qa-trow2" id="qaTimeRow">
             <label class="pcf-f">시작 시각<input type="text" id="qaStart" data-time-field></label>
-            <label class="pcf-f">종료 시각<input type="text" id="qaEnd" data-time-field></label>
+            <div class="pcf-f"><span class="qa-end-lb"><label for="qaEnd">종료 시각</label><label class="qa-chk"><input type="checkbox" id="qaAllDay"> 종일</label></span><input type="text" id="qaEnd" data-time-field></div>
           </div>
-          <div class="qa-hint" id="qaTimeHint" aria-live="polite"></div>
           <div class="rem-block" id="qaRemBlock">
             <label class="qa-lb">미리알림</label>
             <div class="rem-row">
               <div class="seg seg-auto" id="qaRemSeg" role="group" aria-label="미리알림 방식">
                 <button type="button" class="seg-b" data-remmode="none">없음</button>
-                <button type="button" class="seg-b" data-remmode="def">놓침 방지</button>
+                <button type="button" class="seg-b" data-remmode="def" title="확인할 때까지 60, 30, 10, 5분 전 재알림">놓침 방지</button>
                 <button type="button" class="seg-b" data-remmode="cust">직접</button>
               </div>
               <span class="rem-cust" id="qaRemCust">
@@ -3862,7 +3838,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
                 <span class="rem-jeon">전</span>
               </span>
             </div>
-            <div class="rem-hint" id="qaRemHint" aria-live="polite"></div>
           </div>
         </div>
         <div class="pcf-full" id="qaRecurWrap">
@@ -3893,10 +3868,9 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <div class="modal-body">
       <div class="set-sec">
         <div class="set-lb">월 보기 밀도 <span class="set-badge auto">자동 저장</span></div>
-        <div class="set-hint">달력 칸이 넘칠 때 표시 방식. 제목줄의 최대화 버튼으로 창을 크게 펼치면 가장 잘 보입니다.</div>
-        <label class="set-opt"><input type="radio" name="calDensity" value="fixed"><span><b>고정 (+N 더보기)</b><br><span class="set-od">한 달 전체가 한 화면. 바쁜 날은 +N으로 접고 클릭 시 펼침. (기본·표준)</span></span></label>
-        <label class="set-opt"><input type="radio" name="calDensity" value="dense"><span><b>촘촘히</b><br><span class="set-od">칸을 키워 더 많이 표시. 길어지면 세로 스크롤.</span></span></label>
-        <label class="set-opt"><input type="radio" name="calDensity" value="expand"><span><b>펼침 (스크롤)</b><br><span class="set-od">칸이 내용만큼 늘어나 전부 표시(잘림 없음). 회사 캘린더식이라 월 전체가 한눈에 들어오지는 않음.</span></span></label>
+        <label class="set-opt"><input type="radio" name="calDensity" value="fixed"><span><b>고정 (+N 더보기)</b></span></label>
+        <label class="set-opt"><input type="radio" name="calDensity" value="dense"><span><b>촘촘히</b></span></label>
+        <label class="set-opt"><input type="radio" name="calDensity" value="expand"><span><b>펼침 (스크롤)</b></span></label>
       </div>
       <!-- 「일정 시작 알림」 전역 스위치는 없앴다 — 알림 여부는 일정마다 폼의 <b>미리알림</b> 행이 정한다.
            전역 스위치가 있으면 폼에서 '놓침 방지'를 골라도 조용히 무효가 되어(무음 실패) 경고·복구 UI를 덧대야 했다.
@@ -3905,7 +3879,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <div class="set-lb">회사 일간보고 (netcus)</div>
         <!-- ★ 자격증명 입력란은 없다 — 자격의 단일 출처는 시작 게이트의 로그인이다(USER-LOGIN §2.4).
              상태 표시조차 두지 않는다: 「계정」 섹션이 곧 그 상태이고, 두 섹션이 같은 사실을 말하면 어긋날 여지만 생긴다. -->
-        <div class="set-hint">일간 보고서를 회사 시스템에 자동 작성해 <b>실제로 제출</b>합니다(근태 탭 일간의 [보고]를 누르면 바로 보냅니다). 전송에는 <b>로그인한 계정</b>을 그대로 사용합니다(따로 묻지 않습니다). 데스크톱 위젯에서만 동작합니다.</div>
         <!-- 「전송 모드」(미제출 테스트 / 실제 제출) 선택은 없앴다 — 회사 전송은 늘 실제 제출이다(UI-CLARITY U3 · 2026-10-01).
              예전에 저장된 모드 값은 읽지 않는다. 확인 창은 없다(근태 UI 규칙, 2026-11-03 보고서 창 삭제). -->
         <div id="ncProbeRow" style="margin:12px 0 2px;display:none">
@@ -3916,7 +3889,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       </div>
       <div class="set-sec set-sec-top">
         <div class="set-lb">자동 업데이트 <span class="set-badge" id="updBadge">저장 필요</span> <span id="updSrcState" class="git-opt"></span></div>
-        <div class="set-hint">새 버전은 서버에서 확인하고, 설치 파일은 아래 폴더에서 받습니다. 새 버전이 있으면 화면 위쪽에 알림이 뜹니다. 데스크톱 위젯에서만 동작합니다.</div>
         <!-- 명시 저장 폼 — 경로는 [저장]을 눌러야 반영된다. 2026-10-21(VERSION-GATE §2.6) 부터 이 값은 설치 파일이 있는 폴더만 뜻한다
              (새 버전 번호와 파일 이름, 해시는 서버 DB 의 app_ 키가 정한다. latest.json 은 없다). -->
         <div class="set-form" id="updForm">
@@ -3928,7 +3900,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
             <span id="updSrcMsg" class="git-opt"></span>
           </div>
         </div>
-        <div class="set-hint" style="margin-top:2px">예: <b>ftp://&lt;서버IP&gt;/TaskCalendar/</b>. http(s)://, 공유폴더(UNC/로컬) 경로도 가능합니다. <b>비우면 업데이트를 확인하지 않습니다</b>.</div>
       </div>
       <!-- ★ 여기 있던 「계정」 섹션은 상단바 👤 「사용자 정보」 모달(#userModal)로 승격돼 통째로 옮겨졌다.
            설정창은 '가끔 바꾸는 구성'의 자리인데, 내가 누구로 로그인해 있는지는 상시 확인 대상이라
@@ -3944,7 +3915,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
            ★ 비밀번호는 호스트가 보내지 않는다(payload에 없음). 여기에 표시할 것도 없다. -->
       <div class="set-sec set-sec-top" id="dbSection">
         <div class="set-lb">과제 DB</div>
-        <div class="set-hint">공식 과제는 사내 서버에서 옵니다. 연결은 배포 시 구성되어 있으며, 데스크톱 위젯에서만 동작합니다. <b>편집 권한은 로그인한 계정</b>에 따라 정해집니다.</div>
         <div class="set-hint" id="dbCacheLine" style="margin-bottom:6px"></div>
         <!-- 표시 전용 박스 — 값은 호스트(__dbInfo)가 textContent로만 채운다 -->
         <div class="set-form" id="dbInfoForm">
@@ -3957,7 +3927,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
             <span id="dbMsg" class="git-opt"></span>
           </div>
         </div>
-        <div class="set-hint" style="margin-top:2px">예: <b>192.168.0.10</b>, <b>3306</b>. <b>localhost</b> 는 이 PC 전용이라 다른 PC에 배포하려면 서버 IP로 빌드해야 합니다.</div>
       </div>
     </div>
     <div class="modal-foot">
@@ -3981,37 +3950,37 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   <div class="modal ah-modal">
     <div class="modal-head"><div class="ah-title"><h2>⚙ 관리</h2><span class="ah-who" id="ahWho"></span></div><button class="x" data-close aria-label="닫기">×</button></div>
     <div class="ah-seg" id="ahSeg" role="tablist" aria-label="관리 묶음">
-      <button type="button" role="tab" id="ahGrpPeople" data-ahgrp="people" aria-selected="true" aria-controls="ahBody"><span class="ah-gic" aria-hidden="true">👥</span><span class="ah-gtx"><span class="ah-gt">사람</span><span class="ah-gd">직원, 조직, 직급</span></span></button>
-      <button type="button" role="tab" id="ahGrpProj" data-ahgrp="proj" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gic" aria-hidden="true">📁</span><span class="ah-gtx"><span class="ah-gt">회사 과제</span><span class="ah-gd">공식 과제 원본(DB)과 기준 정보</span></span></button>
-      <button type="button" role="tab" id="ahGrpSched" data-ahgrp="sched" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gic" aria-hidden="true">🗓</span><span class="ah-gtx"><span class="ah-gt">일정</span><span class="ah-gd">모든 사용자가 쓰는 공용 목록</span></span></button>
+      <button type="button" role="tab" id="ahGrpPeople" data-ahgrp="people" aria-selected="true" aria-controls="ahBody"><span class="ah-gtx"><span class="ah-gt">사람</span></span></button>
+      <button type="button" role="tab" id="ahGrpProj" data-ahgrp="proj" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gtx"><span class="ah-gt">회사 과제</span></span></button>
+      <button type="button" role="tab" id="ahGrpSched" data-ahgrp="sched" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gtx"><span class="ah-gt">일정</span></span></button>
     </div>
     <div class="ah-body" id="ahBody" role="tabpanel" aria-labelledby="ahGrpPeople">
       <nav class="ah-nav" id="ahNav" aria-label="관리 항목">
         <div class="ah-navgrp" data-ahnavgrp="people">
-          <div class="ah-navlbl" aria-hidden="true">👥 사람</div>
-          <button type="button" data-ahitem="members"><span class="ah-ic" aria-hidden="true">👤</span>구성원<span class="ah-n" id="ahNmembers"></span></button>
-          <button type="button" data-ahitem="title" tabindex="-1"><span class="ah-ic" aria-hidden="true">🏷</span>직급<span class="ah-n" id="ahNtitle"></span></button>
-          <button type="button" data-ahitem="unit" tabindex="-1"><span class="ah-ic" aria-hidden="true">🏢</span>소속<span class="ah-n" id="ahNunit"></span></button>
-          <button type="button" data-ahitem="gone" tabindex="-1"><span class="ah-ic" aria-hidden="true">🗑</span>휴지통<span class="ah-n" id="ahNgone"></span></button>
+          <div class="ah-navlbl" aria-hidden="true">사람</div>
+          <button type="button" data-ahitem="members">구성원<span class="ah-n" id="ahNmembers"></span></button>
+          <button type="button" data-ahitem="title" tabindex="-1">직급<span class="ah-n" id="ahNtitle"></span></button>
+          <button type="button" data-ahitem="unit" tabindex="-1">소속<span class="ah-n" id="ahNunit"></span></button>
+          <button type="button" data-ahitem="gone" tabindex="-1">휴지통<span class="ah-n" id="ahNgone"></span></button>
         </div>
         <div class="ah-navgrp hidden" data-ahnavgrp="proj">
-          <div class="ah-navlbl" aria-hidden="true">📁 회사 과제</div>
-          <button type="button" data-ahitem="projects" tabindex="-1"><span class="ah-ic" aria-hidden="true">📁</span>공식 과제<span class="ah-n" id="ahNprojects"></span></button>
-          <button type="button" data-ahitem="cust" tabindex="-1"><span class="ah-ic" aria-hidden="true">🏭</span>발주처<span class="ah-n" id="ahNcust"></span></button>
-          <button type="button" data-ahitem="section" tabindex="-1"><span class="ah-ic" aria-hidden="true">🗂️</span>구분<span class="ah-n" id="ahNsection"></span></button>
-          <button type="button" data-ahitem="status" tabindex="-1"><span class="ah-ic" aria-hidden="true">🔖</span>상태<span class="ah-n" id="ahNstatus"></span></button>
-          <button type="button" data-ahitem="trash" tabindex="-1"><span class="ah-ic" aria-hidden="true">🗑</span>휴지통<span class="ah-n" id="ahNtrash"></span></button>
+          <div class="ah-navlbl" aria-hidden="true">회사 과제</div>
+          <button type="button" data-ahitem="projects" tabindex="-1">공식 과제<span class="ah-n" id="ahNprojects"></span></button>
+          <button type="button" data-ahitem="cust" tabindex="-1">발주처<span class="ah-n" id="ahNcust"></span></button>
+          <button type="button" data-ahitem="section" tabindex="-1">구분<span class="ah-n" id="ahNsection"></span></button>
+          <button type="button" data-ahitem="status" tabindex="-1">상태<span class="ah-n" id="ahNstatus"></span></button>
+          <button type="button" data-ahitem="trash" tabindex="-1">휴지통<span class="ah-n" id="ahNtrash"></span></button>
         </div>
         <div class="ah-navgrp hidden" data-ahnavgrp="sched">
-          <div class="ah-navlbl" aria-hidden="true">🗓 일정</div>
-          <button type="button" data-ahitem="rooms" tabindex="-1"><span class="ah-ic" aria-hidden="true">🚪</span>회의실<span class="ah-n" id="ahNrooms"></span></button>
+          <div class="ah-navlbl" aria-hidden="true">일정</div>
+          <button type="button" data-ahitem="rooms" tabindex="-1">회의실<span class="ah-n" id="ahNrooms"></span></button>
         </div>
       </nav>
       <!-- 좁은 창(H11)에서만 보인다 — 왼쪽 목록 대신 지금 묶음의 항목만 고르는 상자. 선택지는 JS 가 묶음마다 다시 만든다. -->
       <div class="ah-sel"><select id="ahSel" aria-label="관리 항목"></select></div>
       <div class="ah-pane">
         <div class="ah-where" id="ahWhere" aria-live="polite"></div>
-        <div class="ah-slot" id="ahSlot"><div class="set-hint ah-empty hidden" id="ahEmpty">이 항목을 열지 못했습니다. 안내를 확인한 뒤 왼쪽에서 다시 고르세요.</div></div>
+        <div class="ah-slot" id="ahSlot"><div class="set-hint ah-empty hidden" id="ahEmpty">이 항목을 열지 못했습니다.</div></div>
       </div>
     </div>
   </div>
@@ -4143,7 +4112,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <span class="off-fcount" id="offFilterCount"></span>
           <button type="button" class="btn sm" id="offReset">초기화</button>
           <!-- 읽기 산출물이라 인증 없음(뷰어도 뽑는다). 위젯에서만 보이고, 결과 0건이면 비활성. -->
-          <button type="button" class="btn sm" id="offExport" style="display:none">⬇ Excel 추출</button>
+          <button type="button" class="btn sm" id="offExport" style="display:none">Excel 추출</button>
           <!-- 추가는 온라인에서만 열리고, 권한 없는 계정은 호스트가 거절한다 -->
           <button type="button" class="btn sm primary" id="offNew">＋ 새 공식 과제</button>
         </div>
@@ -4164,7 +4133,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <button type="button" class="btn" id="offRefresh">지금 새로고침</button>
       <button type="button" class="btn" id="offCustMgr" style="display:none" title="발주처 마스터 추가 / 이름변경 / 숨김">발주처 관리</button>
       <button type="button" class="btn" id="offCodeMgr" style="display:none" title="구분·상태 코드값 추가 / 이름변경 / 숨김 / 순서">구분·상태 관리</button>
-      <button type="button" class="btn" id="offTrash" style="display:none" title="숨긴 과제, 발주처, 구분, 상태 복구 / 영구 삭제(관리자 전용)">🗑 휴지통</button>
+      <button type="button" class="btn" id="offTrash" style="display:none" title="숨긴 과제, 발주처, 구분, 상태 복구 / 영구 삭제(관리자 전용)">휴지통</button>
       <span class="off-msg" id="offMsg"></span>
       <span class="spacer"></span>
       <button class="btn" data-close>닫기</button>
@@ -4180,9 +4149,9 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <div class="modal-head"><h2 id="offEdTitle">공식 과제 편집</h2><button class="x" data-close aria-label="닫기">×</button></div>
     <div class="modal-body">
       <label for="offEdName">사업명 <span class="off-ed-req" aria-hidden="true">*</span></label>
-      <input type="text" id="offEdName" maxlength="200" autocomplete="off" placeholder="계약서상의 사업명 (필수)">
+      <input type="text" id="offEdName" maxlength="200" autocomplete="off" placeholder="필수">
       <label for="offEdCommon">통상명칭</label>
-      <input type="text" id="offEdCommon" maxlength="200" autocomplete="off" placeholder="일정·목록에 표시할 짧은 이름 (비우면 사업명 사용)">
+      <input type="text" id="offEdCommon" maxlength="200" autocomplete="off" placeholder="비우면 사업명">
       <label for="offEdContract">계약명</label>
       <input type="text" id="offEdContract" maxlength="200" autocomplete="off" placeholder="예: 전쟁 여신 무기 개발 용역">
       <!-- 이 폼은 **과제만** 고친다: 발주처·구분·상태는 고르기만 하고 마스터를 늘리지 않는다.
@@ -4213,8 +4182,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <!-- 새 과제를 등록할 때만 계약 날짜에서 개발 날짜를 채우고 이 줄로 알린다(offEdAutoDev, 2026-10-23 사용자 결정). -->
       <div class="git-note" id="offEdDevHint" role="status" aria-live="polite" hidden></div>
       <label for="offEdNote">비고 <span class="git-opt">(관리 화면 전용 내부메모, 캘린더·보고서에는 안 보임)</span></label>
-      <textarea id="offEdNote" rows="2" maxlength="500" autocomplete="off" placeholder="내부 참고용 메모 (선택)"></textarea>
-      <div class="git-note" id="offEdHint">발주처는 <b>등록된 목록에서만</b> 고를 수 있습니다(DB 마스터). 같은 발주처에 비슷한 과제가 있으면 확인을 요청합니다.</div>
+      <textarea id="offEdNote" rows="2" maxlength="500" autocomplete="off" placeholder="선택"></textarea>
       <div class="off-ed-msg" id="offEdMsg" role="status" aria-live="polite"></div>
     </div>
     <div class="modal-foot">
@@ -4240,7 +4208,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <div class="cust-list" id="custList" role="list" aria-label="발주처 목록"></div>
     </div>
     <div class="modal-foot">
-      <div class="git-note">발주처는 <b>이름만</b> 관리합니다. 이름을 바꾸면 그 발주처의 과제 표기도 함께 바뀝니다. 숨긴 발주처는 새 과제의 발주처 선택과 이 목록에서 빠지지만, 기존 과제 표기는 유지됩니다(복구는 🗑 휴지통).</div>
       <span class="spacer"></span>
       <button class="btn" data-close>닫기</button>
     </div>
@@ -4268,7 +4235,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <div class="modal-foot">
       <!-- 아랫줄 안내는 **지금 칸의 것만** 선다(ADMIN-HUB-4 후속) — 구분 칸엔 구분 문장 · 상태 칸엔 상태 문장. 고르는 일은 #codeModal[data-note-tab]
            (codeSyncTabs 가 codeKind 로 단다)과 CSS 한 줄이 한다 — 관리 화면(항목이 따로)·단독 창(탭 전환) 어디서나 같은 규칙. -->
-      <div class="git-note"><span data-note="section">구분은 <b>코드값</b>입니다. 이름을 바꾸면 그 구분으로 저장된 과제 표기도 함께 바뀝니다(FK 전파). 숨긴 구분은 새 과제 선택과 이 목록에서 빠지지만 기존 과제 표기는 유지됩니다(복구는 🗑 휴지통). ▲▼로 드롭다운 순서를 바꿉니다.</span><span data-note="status">상태는 <b>코드값</b>입니다. 이름을 바꾸면 그 상태로 저장된 과제 표기도 함께 바뀝니다(FK 전파). 숨긴 상태는 새 과제 선택과 이 목록에서 빠지지만 기존 과제 표기는 유지됩니다(복구는 🗑 휴지통). ▲▼로 드롭다운 순서를 바꿉니다.</span></div>
       <span class="spacer"></span>
       <button class="btn" data-close>닫기</button>
     </div>
@@ -4281,7 +4247,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   <div class="modal">
     <div class="modal-head"><h2>회의실</h2><button class="x" data-close aria-label="닫기">×</button></div>
     <div class="modal-body">
-      <p class="set-hint">여기 목록은 모든 사용자의 장소 칸에 추천으로 보입니다. 목록에 없는 장소는 사용자가 직접 입력합니다.</p>
       <div class="cust-add">
         <input type="text" id="raNewName" maxlength="40" autocomplete="off" spellcheck="false" placeholder="새 회의실 이름 (예: 4층 소회의실)" aria-label="새 회의실 이름">
         <button type="button" class="btn primary" id="raAddBtn">＋ 추가</button>
@@ -4290,7 +4255,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <div class="cust-list" id="raList" role="list" aria-label="회의실 목록"></div>
     </div>
     <div class="modal-foot">
-      <div class="git-note">▲▼로 장소 칸에 보이는 순서를 바꿉니다. 이름을 바꾸거나 지워도 이미 저장된 일정의 장소 글자는 그대로입니다.</div>
       <span class="spacer"></span>
       <button class="btn" data-close>닫기</button>
     </div>
@@ -4302,7 +4266,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   <div class="modal wide">
     <div class="modal-head"><h2>공식 과제로 연결</h2><button class="x" data-close aria-label="닫기">×</button></div>
     <div class="modal-body">
-      <div class="git-note">직접 만든 과제를 공식 과제에 이어 붙이면 일정, 할 일, 보고한 공수가 함께 옮겨지고 원래 과제는 지웁니다.</div>
+      <div class="git-note">일정, 할 일, 공수를 옮기고 원래 과제는 지웁니다.</div>
       <div class="rl-list" id="rlList"></div>
     </div>
     <div class="modal-foot">
@@ -4367,7 +4331,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <!-- 과제 탭에서 열면 과제 일정 검색이다(openSearch, pcsOpen). 그때만 왼쪽에 과제 고르기 칸(#sProjSelect)이 보인다 -->
         <div class="s-qrow">
           <select id="sProjSelect" class="hidden" aria-label="찾을 과제"></select>
-          <input type="text" id="sInput" placeholder="검색할 키워드를 입력하세요 (제목, 메모, 과제명)">
+          <input type="text" id="sInput" placeholder="검색">
         </div>
       </div>
       <div id="sCategoryPane" class="hidden" role="tabpanel" aria-labelledby="tabCategory">
@@ -4397,16 +4361,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <h3>일정, 할 일, 기간/반복</h3>
         <ul>
           <li><b>일정</b>은 시간/종일, <b>할 일</b>은 체크, 중요(★), 기한</li>
-          <li>입력 창 한 화면에 <b>시작일과 종료일, 시각(종일), 미리알림, 반복, 장소, 메모</b>가 모두 보입니다</li>
           <li>여러 날에 걸친 <b>기간</b> 일정과 <b>매주·매월 반복</b> 지원</li>
-        </ul>
-      </section>
-      <section class="help-sec">
-        <h3>보고서</h3>
-        <ul>
-          <li>헤더의 <b>보고서</b>에서 기간(오늘/이번 주/…)을 고르면 <b>과제별 [제목] : 시간</b>으로 자동 정리</li>
-          <li><b>하루</b> 보고서에서만 시간 직접 수정. 여러 날은 읽기전용이라 시간은 날짜를 하루로 골라 <b>하루 보고서의 시간 칸</b>에서 입력</li>
-          <li><b>복사</b>로 클립보드에 담아 사내 보고 양식에 붙여넣기</li>
         </ul>
       </section>
       <section class="help-sec">
@@ -4416,7 +4371,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <li><b>기본 과제 휴가, 기타</b>: 늘 있는 과제입니다(회사 주간보고에 늘 들어가는 항목). 이름을 바꾸거나 지울 수는 없고 색상과 순서는 바꿀 수 있습니다. 과제를 고르지 않은 새 기록은 <b>기타</b>로 들어갑니다</li>
           <li><b>과제 삭제</b>: 과제를 지우면 그 과제의 일정, 할 일도 <b>함께 지워집니다</b>. 남기려면 먼저 그 과제 줄 ⋯ 메뉴의 <b>다른 과제와 합치기</b>로 옮기세요. 이미 보낸 보고는 그대로 남습니다</li>
           <li><b>창 모드</b>: 트레이를 켜면 일반 창(작업표시줄·Alt+Tab), 끄면 바탕화면 위젯. 창 <b>가장자리를 드래그</b>해 크기 조절, 제목줄 오른쪽의 창 버튼으로 최소화와 최대화, '맨 앞에 띄우기'(크기는 그대로 다른 창 위에) 지원</li>
-          <li>데이터는 <b>서버에 자동 저장</b>됩니다</li>
         </ul>
       </section>
       <section class="help-sec">
@@ -4446,7 +4400,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   <div class="modal">
     <div class="modal-head"><h2>문의 및 버그 리포트</h2><button class="x" data-close aria-label="닫기">×</button></div>
     <div class="modal-body">
-      <p class="set-hint" style="margin-top:0">불편한 점, 버그, 개선 아이디어를 보내 주세요. 아래 내용을 함께 주시면 원인 파악이 훨씬 빠릅니다.</p>
 
       <div class="fb-sec">
         <div class="fb-lb">보낼 곳</div>
@@ -4477,8 +4430,8 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <!-- 브라우저(HOST=false) 전용 — 비활성 버튼 바로 아래에서 '왜 못 누르는지 + 대신 어디로'를 설명 -->
         <div class="fb-path" id="fbLogPath" style="display:none"></div>
         <!-- ★ 경고는 버튼 '바로 아래'. 안내문 뒤로 밀면 320px에서 스크롤 밖으로 나가 읽히지 않는다. -->
-        <p class="fb-warn"><span class="fb-warn-ic" id="fbWarnIc">⚠</span><span>이 파일에는 <b>과제명과 발주처명</b>이 들어 있으니 <b>사내에서만</b> 공유하세요.</span></p>
-        <div class="fb-hint">문제가 생기면 <b>앱을 끄기 전에</b> 보내주시면 원인 파악이 빠릅니다.</div>
+        <p class="fb-warn"><span>이 파일에는 <b>과제명과 발주처명</b>이 들어 있으니 <b>사내에서만</b> 공유하세요.</span></p>
+        <div class="fb-hint">앱을 끄기 전에 보내 주세요.</div>
       </div>
     </div>
     <div class="modal-foot">
@@ -4500,7 +4453,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <div class="modal-body">
       <div class="set-sec set-sec-top">
         <div class="set-lb">계정 <span id="usState" class="git-opt"></span></div>
-        <div class="set-hint" id="usHint">회사 시스템(netcus) 계정으로 로그인합니다. 데스크톱 위젯에서만 동작합니다.</div>
         <div class="hidden" id="usInfoBlock">
           <div style="margin:2px 0 2px"><b id="usName">-</b> <span id="usTitle" class="git-opt"></span></div>
           <div class="set-hint" id="usOrg" style="margin:0"></div>
@@ -4510,7 +4462,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       </div>
       <div class="set-sec set-sec-top hidden" id="usPermSec">
         <div class="set-lb">권한 <span id="usPermState" class="git-opt"></span></div>
-        <div class="set-hint">과제 DB에 등록된 값입니다. 열 때마다 서버에서 새로 읽습니다.</div>
         <dl class="us-kv">
           <dt>편집 권한</dt><dd id="usEditRole">-</dd>
           <dt>열람 범위</dt><dd id="usViewScope">-</dd>
@@ -4563,7 +4514,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <!-- 누르기 '전에' 알린다 — 눌러 본 뒤에야 「읽기 전용」이라고 하면 낚인 느낌이 든다.
                ★ 누를 수 있는 행이 하나도 없으면 renderMembers 가 이 줄을 「권한 없음」으로 바꾼다(감추지 않는다):
                  아무도 못 누르는데 '누르면 볼 수 있다'고 하면 거짓말이고, 아무 말도 없으면 왜 안 눌리는지 모른다. -->
-          <div class="set-hint" id="mbSoon">사람을 누르면 그 사람 일정을 볼 수 있습니다(읽기 전용)</div>
+          <div class="set-hint" id="mbSoon"></div>
           <div id="mbList"></div>
           <div class="set-hint hidden" id="mbEmpty">검색 결과가 없습니다.</div>
         </div>
@@ -4651,7 +4602,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <div class="modal-body">
       <label for="userEdLogin">로그인 ID <span class="off-ed-req" aria-hidden="true">*</span></label>
       <input type="text" id="userEdLogin" maxlength="50" autocomplete="off" spellcheck="false" placeholder="주간보고(netcus) 계정과 같은 ID">
-      <div class="git-note" id="userEdIdHint">주간보고(netcus)에 쓰는 <b>ID</b>와 같아야 합니다(이메일 아님). 이 앱이 계정을 만들지는 않습니다. 본인이 그 계정으로 로그인하면 연결됩니다.</div>
+      <div class="git-note" id="userEdIdHint">주간보고(netcus) ID(이메일 아님)</div>
       <label for="userEdName">이름 <span class="off-ed-req" aria-hidden="true">*</span></label>
       <input type="text" id="userEdName" maxlength="50" autocomplete="off">
       <div class="row2">
@@ -4670,7 +4621,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
            숫자를 직접 쳐서 옮기는 건 호스트 계약(saveUser)이 달라져야 하는 일이라 이번 판에서는 하지 않는다. -->
       <label for="userEdSort">서열 번호</label>
       <input type="text" id="userEdSort" readonly tabindex="-1" placeholder="미지정(명부 맨 뒤)">
-      <div class="git-note">전체 명부의 순서입니다(작을수록 위). '구성원 편집'에서 소속을 고른 뒤 '순서 편집'의 ▲▼로 조정할 수 있습니다. 저장하면 전체 순서에 반영됩니다.</div>
       <div class="off-ed-msg" id="userEdMsg" role="status" aria-live="polite"></div>
     </div>
     <div class="modal-foot">
@@ -4708,7 +4658,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     </div>
     <div class="modal-foot">
       <!-- 아랫줄 안내는 지금 칸의 것만(ADMIN-HUB-4 후속) — #orgTitleModal[data-note-tab](otRender 가 __otTab 으로 단다) + CSS 한 줄. -->
-      <div class="git-note"><span data-note="title">직급은 이름을 바꾸면 그 직급인 사람의 표기도 함께 바뀝니다. ▲▼로 드롭다운 순서를 바꿉니다. 숨긴 직급은 드롭다운과 이 목록에서 빠지고 지우지는 않습니다(복구는 🗑 휴지통).</span><span data-note="unit">조직은 번호로 연결돼 있어 이름·상위를 바꿔도 소속자는 그대로입니다. ▲▼로 같은 상위 안의 순서를 바꿉니다. 숨긴 조직은 드롭다운과 이 목록에서 빠지고 지우지는 않습니다(복구는 🗑 휴지통).</span></div>
       <span class="spacer"></span>
       <button class="btn" data-close>닫기</button>
     </div>
@@ -4780,7 +4729,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <ol>
           <li>오른쪽 패널의 <b>＋ 추가</b>를 누르거나 달력의 <b>빈 날짜를 더블클릭</b>합니다. 보기가 할 일만이면 할 일로 열립니다.</li>
           <li>위쪽 <b>일정 / 할 일</b> 토글에서 <b>일정</b>을 선택합니다.</li>
-          <li><b>제목</b>을 적고, <b>시작일과 종료일</b>, <b>과제</b>를 고릅니다. 두 날짜가 같으면 하루 일정, 다르면 여러 날 기간 일정입니다.</li>
+          <li><b>제목</b>을 적고, <b>시작일과 종료일</b>, <b>과제</b>를 고릅니다.</li>
           <li>그 아래 <b>종일</b> 또는 <b>시작과 종료 시각</b>(아래 ‘시간 입력’ 참고), <b>미리알림</b>, <b>반복</b>(안 함, 매주, 매월), <b>장소</b>, <b>메모</b>를 정합니다. 모든 칸이 한 화면에 있습니다.</li>
           <li><b>저장</b>을 누르면 달력과 오른쪽 패널에 바로 반영됩니다.</li>
         </ol>
@@ -5301,7 +5250,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <div class="modal-head"><h2 id="gvAskHead">사용 영상</h2><button class="x" data-close aria-label="닫기">×</button></div>
     <div class="modal-body">
       <p class="gv-ask-text" id="gvAskText"></p>
-      <p class="gv-ask-sub" id="gvAskSub"></p>
     </div>
     <div class="modal-foot">
       <button class="btn sm" id="btnGvNever" type="button" style="border-color:transparent;background:transparent;color:var(--muted)">다시 묻지 않기</button>
@@ -5343,18 +5291,17 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <div class="qa-body">
       <div id="pcfConflict"></div>
       <div class="pcf-grid">
-        <label class="pcf-f pcf-full">제목<input type="text" id="pcfTitle" maxlength="200" placeholder="일정 제목" autocomplete="off"></label>
+        <label class="pcf-f pcf-full">제목<input type="text" id="pcfTitle" maxlength="200" autocomplete="off"></label>
         <div class="pcf-f pcf-full pcf-ppl-f"><span class="pcf-memo-lb"><span id="pcfPplLb">참여자</span></span>
           <div class="pcf-ppl" id="pcfPplBox"><div class="pcd-ppl" id="pcfPpl" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pcfPplLb"></div><span class="pcf-count pcf-ppl-n" id="pcfPplN"></span><button type="button" class="pcf-ppl-ib" id="pcfPplBtn" tabindex="-1" aria-label="참여자 고르기" title="참여자 고르기" aria-haspopup="dialog"></button></div><input type="hidden" id="pcfPplIds" value="">
         </div>
+        <label class="pcf-f pcf-full">과제<select id="pcfProj"></select></label>
         <label class="pcf-f">시작일<input type="date" id="pcfStart"></label>
         <label class="pcf-f">종료일<input type="date" id="pcfEnd"></label>
-        <label class="pcf-f pcf-full">과제<select id="pcfProj"></select></label>
         <div class="pcf-full qa-tblock" id="pcfWhen">
-          <label class="qa-chk"><input type="checkbox" id="pcfAllDay"> 종일</label>
           <div class="qa-trow2" id="pcfTimeRow">
             <label class="pcf-f">시작 시각<input type="text" id="pcfST" data-time-field></label>
-            <label class="pcf-f">종료 시각<input type="text" id="pcfET" data-time-field></label>
+            <div class="pcf-f"><span class="qa-end-lb"><label for="pcfET">종료 시각</label><label class="qa-chk"><input type="checkbox" id="pcfAllDay"> 종일</label></span><input type="text" id="pcfET" data-time-field></div>
           </div>
         </div>
         <div class="pcf-full" id="pcfRecurWrap">
@@ -5393,7 +5340,6 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   <div class="modal pcm-modal">
     <div class="modal-head"><h2 id="pcmHead">참여자</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <div class="modal-body pcm-body">
-      <p class="pcm-sub">이 과제를 내 과제에 넣은 사람(활성 계정)입니다. 이 사람들이 이 과제의 공용 일정을 보고 고칠 수 있습니다.</p>
       <input type="search" class="pcm-search" id="pcmSearch" placeholder="이름, 소속, 직급으로 찾기" aria-label="참여자 찾기" autocomplete="off" spellcheck="false">
       <div class="pcm-box" id="pcmBox" aria-live="polite"></div>
     </div>
@@ -5462,14 +5408,13 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <!-- ★ 상시 안내. 실사용자들이 회사 '이메일 주소'를 넣고 실패했다 — "회사 계정"이라는 옛 문구가
            이메일도 포함하는 말이라서다. 실패한 뒤에 알려주면 늦으므로 입력칸 바로 아래에 항상 둔다.
            (회사 로그인창의 겉모습은 흉내내지 않는다 — 여기는 우리 앱이 비밀번호를 받는 화면이다.) -->
-      <div class="lg-note" id="lgIdHint" style="margin:2px 0 6px;padding-top:0;border-top:0">이메일 주소가 아닙니다. 주간보고 로그인에 쓰는 <b>ID</b>를 입력하세요.</div>
+      <div class="lg-note" id="lgIdHint" style="margin:2px 0 6px;padding-top:0;border-top:0">주간보고 ID(이메일 아님)</div>
       <label class="qa-lb" for="lgPw">비밀번호</label>
       <input type="password" id="lgPw" class="set-in" autocomplete="current-password">
       <div class="lg-foot"><button type="button" class="btn primary" id="lgBtn">로그인</button></div>
       <!-- 실패 문구는 foot 밖 · 자리 예약(.lg-msg min-height) — 나타날 때 카드가 튀지 않는다. 색은 CSS 소유(JS가 style.color를 쓰지 않는다). -->
       <div class="lg-msg" id="lgMsg" role="alert" aria-live="assertive"></div>
     </form>
-    <div class="lg-note">이 PC에 저장되어 다음부터는 자동으로 로그인됩니다.</div>
     <div class="lg-quit-row"><button type="button" class="btn sm" id="lgQuit">위젯 종료</button></div>
   </div>
 </div>
@@ -5883,7 +5828,7 @@ function peerLegendHtml(who){
   const nm = who || '상대';
   const on = !!__peerOverlay;
   return '<span class="peer-legend" role="group" aria-label="보이는 일정">'
-    + `<span class="pl-chip pl-peer" title="${esc(nm)} 님 일정은 과제 색으로 칠합니다"><span class="pl-sw pl-sw-peer" aria-hidden="true"><b></b><b></b><b></b></span>${esc(nm)}</span>`
+    + `<span class="pl-chip pl-peer"><span class="pl-sw pl-sw-peer" aria-hidden="true"><b></b><b></b><b></b></span>${esc(nm)}</span>`
     + `<button type="button" class="pl-chip pl-mine${on ? ' on' : ''}" id="peerOverlayToggle" aria-pressed="${on ? 'true' : 'false'}" aria-label="내 일정 겹쳐보기" title="내 일정 겹쳐보기(누르면 켜고 끕니다)"><span class="pl-sw pl-sw-mine" aria-hidden="true"></span>내 일정</button>`
     + '</span>';
 }
@@ -5980,9 +5925,9 @@ function syncPeerLayoutAttr(){
 //  S1 — 분할 버튼. 앱의 값 고르기 관례(.seg/.seg-b · aria-pressed)를 그대로 쓴다(새 컴포넌트를 만들지 않는다). 문구는 상수뿐이다.
 function peerLayoutHtml(){
   const cur = __peerLayout;
-  const opts = [['overlay', '겹쳐 보기', '그 사람 달력에 내 일정을 한 겹 얹어 봅니다'], ['side', '나란히 보기', '그 사람 달력과 내 달력을 좌우로 나란히 봅니다']];
+  const opts = [['overlay', '겹쳐 보기'], ['side', '나란히 보기']];
   return '<span class="seg seg-auto peer-layout" role="group" aria-label="보기 방식(이 창에만 적용)">'
-    + opts.map(([v, t, tip]) => `<button type="button" class="seg-b${cur === v ? ' active' : ''}" data-layout="${v}" aria-pressed="${cur === v ? 'true' : 'false'}" title="${tip}">${t}</button>`).join('')
+    + opts.map(([v, t]) => `<button type="button" class="seg-b${cur === v ? ' active' : ''}" data-layout="${v}" aria-pressed="${cur === v ? 'true' : 'false'}">${t}</button>`).join('')
     + '</span>';
 }
 //  S2 — 두 달력 위의 이름 탭. 왼쪽 = 그 사람(과제 색 견본) · 오른쪽 = 내 일정(--mine-* 견본). 이름은 남의 DB 문자열이라 esc().
@@ -6688,7 +6633,7 @@ function renderDataSourceBadge(meta){
     b.style.cssText = 'margin:12px 16px 0;padding:8px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--accent-soft);color:var(--text);font-size:12px';
     insertBelowTitleBar(b);
   }
-  b.textContent = 'DB 읽기 전용(변경은 저장되지 않습니다)' +
+  b.textContent = 'DB 읽기 전용' +
     (m.schemaVersion ? ', 스키마 v' + m.schemaVersion : '') +
     (m.rev != null ? ', rev ' + m.rev : '');
 }
@@ -6785,7 +6730,7 @@ function showDbConflict(msg){
     b.appendChild(t); b.appendChild(btn);
     insertBelowTitleBar(b);                         // 제목줄 아래(insertBelowTitleBar 머리말)
   }
-  document.getElementById('dbConflictText').textContent = msg + '. 새로고침하면 서버의 최신 내용을 불러옵니다(지금 화면의 변경은 사라집니다).';
+  document.getElementById('dbConflictText').textContent = msg + '. 새로고침하면 지금 화면의 변경은 사라집니다.';
 }
 function hideDbConflict(){ const b = document.getElementById('dbConflict'); if(b) b.remove(); }
 
@@ -7188,14 +7133,14 @@ function vgRender(){
   if(st === 'updating'){
     icon = 'sync';
     title = '서버를 갱신하고 있습니다';
-    body = '잠시 후 자동으로 다시 연결합니다. 앱을 끄지 않아도 됩니다.';
+    body = '잠시 후 자동으로 다시 연결합니다.';
     main = '<div class="vg-pbar" aria-hidden="true"><i></i></div>' + status + (peer ? '' : warn);
   } else if(st === 'needUpdate'){
     title = '새 버전이 필요합니다';
     body = peer ? (ADMINWIN ? '서버가 갱신되어 이 버전으로는 관리 화면을 쓸 수 없습니다. 메인 창에서 업데이트해 주세요.'
                  : ATTENDWIN ? '서버가 갱신되어 이 버전으로는 근태 보고를 쓸 수 없습니다. 메인 창에서 업데이트해 주세요.'
                             : '서버가 갱신되어 이 버전으로는 일정을 볼 수 없습니다. 메인 창에서 업데이트해 주세요.')
-                : '서버가 새 구조로 갱신되어 지금 버전으로는 일정을 읽거나 저장할 수 없습니다. 업데이트하면 바로 이어서 쓸 수 있습니다.';
+                : '서버가 갱신되어 업데이트가 필요합니다.';
     if(!peer){
       main = ver + warn + more;
       foot = '<button class="btn primary" type="button" id="vgPrimary" data-vg-act="update" data-vg-primary>지금 업데이트</button>';
@@ -7263,7 +7208,7 @@ function vgSyncWarn(){
   if(!on) return;
   const w = document.createElement('div');
   w.className = 'vg-warn'; w.id = 'vgWarn'; w.setAttribute('role', 'note');
-  w.textContent = '저장되지 않은 변경이 있습니다. 업데이트하거나 앱을 다시 켜면 사라지니 필요한 내용은 따로 적어 두세요.';
+  w.textContent = '저장되지 않은 변경이 있습니다. 업데이트하면 사라집니다.';
   slot.appendChild(w);
 }
 //  [지금 업데이트] 뒤의 진행과 실패. 살아 있는 영역(role=status, alert)은 그대로 두고 글만 바꾼다(다시 그리면 읽어 주지 않는다).
@@ -7447,7 +7392,7 @@ function vgOnBootApplied(meta){
 function vgInstallNotice(){
   if(__vgInstallTold || PEER || SUBWIN) return;      // 열람 창과 관리 창은 말하지 않는다(메인 창이 한 번 말한다)
   __vgInstallTold = true;
-  toast('지난 업데이트를 마치지 못했습니다. 새 버전 알림에서 다시 시도하거나 담당자에게 문의해 주세요', 'warn', null, 12000);
+  toast('지난 업데이트를 마치지 못했습니다', 'warn', null, 12000);
 }
 //  업데이트 진행과 결과(호스트의 __updateProgress, __updateResult)가 막힌 동안에는 카드로 온다. true = 카드가 받았다.
 function vgOnUpdateProgress(msg){
@@ -7474,7 +7419,7 @@ window.__reportRecordFailed = function(info){
   if(!HOST || PEER) return;
   const d = (info && info.date) ? ' (' + String(info.date) + ')' : '';
   try{ console.warn('보고 기록 저장 실패', info); }catch(_){}
-  try{ toast('보고는 전송됐지만 기록 저장에 실패했습니다' + d + '. 전송은 정상이라 다시 보낼 필요는 없습니다', 'error', null, 12000); }catch(_){}
+  try{ toast('보고는 보냈고 기록 저장에 실패했습니다' + d + '. 다시 보내지 마세요', 'error', null, 12000); }catch(_){}
 };
 
 // 호스트가 저장 실패를 알릴 때 — 무음 데이터 손실 방지.
@@ -8407,7 +8352,7 @@ function pkRowEl(r, kind, where){
   if(off) b.setAttribute('aria-disabled', 'true');
   b.title = r.isMe ? '나 자신입니다'
           : r.viewing ? '지금 보고 있는 사람입니다'
-          : r.gone ? '명부에 없습니다(퇴사·이동 등). ✕ 로 목록에서 지울 수 있습니다'
+          : r.gone ? '명부에 없음'
           : !r.canView ? '일정 열람 범위 밖입니다'
           : (r.name || r.loginId) + ' 님의 일정 보기(읽기 전용)';
   const line = document.createElement('span'); line.className = 'pk-line';
@@ -8525,7 +8470,7 @@ function pkMineSection(body, md, unit){
   const t = document.createElement('span'); t.textContent = '내 부서: ' + unit; h.appendChild(t);
   const c = document.createElement('span'); c.className = 'pk-cnt'; c.textContent = md.mineCount + '명'; h.appendChild(c);
   const more = document.createElement('button');
-  more.type = 'button'; more.className = 'pk-more'; more.dataset.act = 'goorg'; more.textContent = '조직도에서 다른 부서 ›';
+  more.type = 'button'; more.className = 'pk-more'; more.dataset.act = 'goorg'; more.textContent = '조직도에서 다른 부서';
   more.title = '조직도 탭에서 내 부서부터 보기';
   h.appendChild(more);
   body.appendChild(h);
@@ -8733,18 +8678,16 @@ function pkRender(){
     const fresh = view === 'people' && __pk.status === 'ok' && !md.fav.length && !md.recent.length;
     //  G3 — 처음 쓰는 사람: 맨 위 안내 한 줄 + 그 아래 바로 내 부서(빈 화면 금지).
     //  J8 — 두 문장 · 인용 없음(2026-10-02 사용자 지적: 「최근 본 사|람」처럼 인용 중간에서 끊겨 읽혔다)
-    if(fresh) body.appendChild(pkNote('☆ 를 누르면 즐겨찾기에 남습니다. 한 번 연 사람은 최근 목록에 쌓입니다.'));
     pkSection(body, '★ 즐겨찾기', md.fav, 'Fav');
     pkSection(body, '최근 본 사람', md.recent, 'Recent');
     if(view === 'search'){
       if(__pk.status === 'ok'){
         pkSection(body, '검색 결과', md.results, null);
-        if(md.more > 0) body.appendChild(pkNote(md.more + '명 더 있습니다. 이름을 더 입력하세요'));
+        if(md.more > 0) body.appendChild(pkNote(md.more + '명 더 있음'));
         if(!md.results.length && !md.fav.length && !md.recent.length) body.appendChild(pkNote('검색 결과가 없습니다'));
       }
     }else if(__pk.status === 'ok'){
       if(__pk.myUnit) pkMineSection(body, md, __pk.myUnit);
-      else if(fresh) body.appendChild(pkNote('이름, 직급, 조직으로 찾거나 \'조직도\' 탭에서 고르세요.'));   // G9 — 내 조직을 모르면 묶음 없이
     }
   }
   const hint = __pk.focus; __pk.focus = null;
@@ -9130,11 +9073,13 @@ function renderMembers(rows){
       if(links > 0){
         //  ★ 「준비 중」이 아니다 — 열람 창이 실제로 열린다(C4, 2026-09-03 구현 · 2026-10-16 독립 창). 예고가 낡아 남아 있었다
         //    (2026-09-10 발견). 마크업의 기본 문구와 **글자까지 같은 말**이어야 한다: 두 벌이면 한쪽이 낡는다.
-        soon.textContent = '사람을 누르면 그 사람 일정을 볼 수 있습니다(읽기 전용)';
+        soon.textContent = '';   // 누를 수 있으면 안내 없음(UI-COPY-AUDIT-1201 2.10). 줄 자리는 그대로
       }else{
         soon.textContent = '일정 열람 권한이 없어 명부만 볼 수 있습니다';
       }
     }
+    //  글이 없으면 줄째 뺀다(빈 줄 자리 없음, 2026-12-01). 글이 있는 경우는 권한 없음 하나뿐이고 그때는 지금처럼 자리를 지킨다.
+    soon.classList.toggle('mb-soon-off', !soon.textContent);
   }
 }
 // 회신 한 덩어리를 보기 화면의 상태로 옮긴다.
@@ -9480,10 +9425,6 @@ function uaAdminBar(){
     return b;
   };
   if(__uaOrder){
-    const hint = document.createElement('span');
-    hint.className = 'mba-hint';
-    hint.textContent = '▲▼ 로 옮긴 뒤 저장하세요. 화면의 순서가 곧 서열입니다.';
-    box.appendChild(hint);
     //  ★ 순서 편집 중에 도착한 **내 순서 저장이 아닌** 명부(휴지통 복구·삭제 회신의 roster)는 미뤄 둔다(uaSeatReply).
     //    미뤄 둔 사실을 말하지 않으면 관리자는 자기 화면이 낡은 줄 모른 채 순서를 정한다.
     if(__uaPendingData){
@@ -9562,7 +9503,6 @@ function uaApply(){
   const tree = document.getElementById('uaTree');
   const sel = tree ? String(tree.dataset.unit || '') : '';
   if(sel) sc.textContent = (sel === ':none' ? '소속 없음' : sel + ' (하위 포함)') + ', ' + sc.textContent;
-  if(__uaOrder) sc.textContent += '. 선택한 목록 안에서 이동합니다. 저장하면 전체 순서에 반영됩니다.';
 }
 
 // 순서 편집 켜기/끄기.
@@ -10026,8 +9966,8 @@ function userEdOpen(userId){
   //    신규 등록에는 잠금이 없으므로 원래 안내(무엇을 적어야 하나)를 그대로 둔다.
   const ih = document.getElementById('userEdIdHint');
   if(ih){
-    if(m) ih.textContent = '기존 직원의 ID 는 바꿀 수 없습니다(주간보고 계정과 같습니다). 바꿔야 하면 DBA 에게.';
-    else ih.innerHTML = '주간보고(netcus)에 쓰는 <b>ID</b>와 같아야 합니다(이메일 아님). 이 앱이 계정을 만들지는 않습니다. 본인이 그 계정으로 로그인하면 연결됩니다.';
+    ih.textContent = m ? '' : '주간보고(netcus) ID(이메일 아님)';   // 기존 직원은 칸이 잠겨 보여 안내 없음(UI-COPY-AUDIT-1201 2.9)
+    ih.hidden = !!m;
   }
   set('userEdName', m ? m.name : '');
   //  ★ 목록에 없는 값이 하나라도 있으면(비활성 직급·폐지된 소속 등) 아래에서 그 사실을 말한다.
@@ -10204,14 +10144,14 @@ const trEmptyLabel = label => '숨긴 ' + label + josa(label, '이', '가') + ' 
 const TR_TABS = [
   { kind: 'project',  label: '과제',   key: 'projects',  refs: n => '편입 ' + n + '건', empty: trEmptyLabel('과제'),   scope: 'project' },
   { kind: 'user',     label: '구성원', key: 'users',     refs: n => '기록 ' + n + '건', empty: trEmptyLabel('구성원'), scope: 'user',
-    note: '퇴사 처리한 구성원입니다. 복구하면 다시 로그인·명부 대상이 됩니다. 기록이 0건인 계정만 영구 삭제할 수 있습니다' },
+    note: '기록이 0건인 계정만 영구 삭제할 수 있습니다' },
   { kind: 'customer', label: '발주처', key: 'customers', refs: n => '과제 ' + n + '건', empty: trEmptyLabel('발주처'), scope: 'project' },
   { kind: 'section',  label: '구분',   key: 'sections',  refs: n => '과제 ' + n + '건', empty: trEmptyLabel('구분'),   scope: 'project' },
   { kind: 'status',   label: '상태',   key: 'statuses',  refs: n => '과제 ' + n + '건', empty: trEmptyLabel('상태'),   scope: 'project' },
   { kind: 'title',    label: '직급',   key: 'titles',    refs: n => '재직 ' + n + '명', empty: trEmptyLabel('직급'),   scope: 'user', org: true,
-    note: '소속·직급은 지난 기록이 이름을 가리키므로 영구 삭제하지 않습니다' },
+    note: '영구 삭제하지 않습니다' },
   { kind: 'unit',     label: '소속',   key: 'units',     refs: n => '재직 ' + n + '명', empty: trEmptyLabel('소속'),   scope: 'user', org: true,
-    note: '소속·직급은 지난 기록이 이름을 가리키므로 영구 삭제하지 않습니다. 상위 조직이 숨김이면 상위부터 복구합니다' },
+    note: '영구 삭제하지 않습니다' },
 ];
 const trTabDef = kind => TR_TABS.find(t => t.kind === kind) || TR_TABS[0];
 const trOrgReady = () => !!(__trOrg && __trOrg.found && __trOrg.admin === true);   // 소속·직급을 받아 왔고 호스트가 관리자로 인정했다
@@ -10287,7 +10227,7 @@ function trRender(){
   if(sc) sc.textContent = (__trScope === 'user')
     ? ('퇴사 처리한 구성원 ' + trRows('user').length + '명, 숨긴 직급 ' + (trOrgReady() ? trRows('title').length : '…') + '개, 숨긴 소속 '
        + (trOrgReady() ? trRows('unit').length : '…') + '개')
-    : ('숨긴 항목 ' + total + '건. 되돌릴 수 없는 삭제는 이름을 입력해야 합니다');
+    : ('숨긴 항목 ' + total + '건');
   //  탭 — 과제 쪽은 넷(과제·발주처·구분·상태), 퇴사자 쪽은 하나라 탭 줄을 그리지 않는다. 건수 배지를 함께 낸다.
   //  '어느 표에 뭐가 남아 있나'를 탭을 눌러 보며 찾게 하지 않는다.
   if(multi){
@@ -12688,7 +12628,7 @@ function dayDetailHtml(){
       //  두 묶음(상대 일정, 내 일정)도 같은 카드와 5개 제한(더 보기 열쇠는 묶음마다 peer, mine)
       const sec = (cls, title, items, sw) => `<section class="dp-sec dp-sec-${cls}" aria-label="${esc(title)} ${items.length}건">`
         + `<h3 class="dp-sec-h">${sw}<span class="dp-sec-t">${esc(title)}</span> <span class="dp-sec-n">(${items.length})</span></h3>`
-        + (items.length ? `<div class="dp-list dp-cards">${dpLimit(cls, items).map(card).join('')}</div>` + dpMoreHtml(cls, items.length) : '<div class="dp-sec-empty">이 날짜에는 없습니다</div>')
+        + (items.length ? `<div class="dp-list dp-cards">${dpLimit(cls, items).map(card).join('')}</div>` + dpMoreHtml(cls, items.length) : '<div class="dp-sec-empty">없음</div>')
         + '</section>';
       evInner = sec('peer', (__peerWho ? __peerWho + ' 님' : '상대') + ' 일정', theirs, `<span class="pl-sw pl-sw-peer" aria-hidden="true">${peerSwatchBars()}</span>`)
         + sec('mine', '내 일정', mineL, '<span class="pl-sw pl-sw-peer" aria-hidden="true"><b class="m"></b></span>');
@@ -13023,29 +12963,29 @@ function goto(ds, entryId){
 //    👥 사람 = 구성원 · 직급 · 소속 · 휴지통 / 📁 회사 과제 = 공식 과제 · 발주처 · 구분 · 상태 · 휴지통.
 //    두 항목이 같은 모달을 도킹한다(직급·소속 = #orgTitleModal · 구분·상태 = #codeModal) — 그 탭으로 열고, 도킹 중엔 모달 안 전환을 숨긴다.
 const AH_GROUPS = [
-  { id: 'people', ic: '👥', t: '사람',      items: ['members', 'title', 'unit', 'gone'] },
-  { id: 'proj',   ic: '📁', t: '회사 과제', items: ['projects', 'cust', 'section', 'status', 'trash'] },
+  { id: 'people', t: '사람',      items: ['members', 'title', 'unit', 'gone'] },
+  { id: 'proj', t: '회사 과제', items: ['projects', 'cust', 'section', 'status', 'trash'] },
   //  🗓 일정 = 모든 사용자가 쓰는 공용 목록(2026-10-21 SHARED-ROOMS 가안). 지금은 회의실 하나다.
-  { id: 'sched',  ic: '🗓', t: '일정',      items: ['rooms'] },
+  { id: 'sched', t: '일정',      items: ['rooms'] },
 ];
 //  항목 → 도킹할 오버레이 · 여는 길. 여는 길은 **지금 그 화면으로 가는 문 그대로**다 — 발주처·구분·상태·휴지통(회사 과제)은
 //  공식 과제 화면 하단 줄의 버튼(#offCustMgr · #offCodeMgr · #offTrash)을 **누른다**(위젯에서만 보이는 버튼이라 숨어 있어도
 //  click() 은 같은 배선을 탄다). 그래서 관문(위젯·온라인)·인자·뒤처리가 한 벌이다 — 관문 호출을 새로 늘리지 않는다.
 const AH_ITEMS = {
-  members:  { ic: '👤', t: '구성원',      ov: 'userAdminModal', open: () => openUserAdmin() },
-  title:    { ic: '🏷', t: '직급',        ov: 'orgTitleModal',  open: () => openOrgTitle('title'), tab: 'title' },
-  unit:     { ic: '🏢', t: '소속',        ov: 'orgTitleModal',  open: () => openOrgTitle('unit'),  tab: 'unit' },
+  members:  { t: '구성원',      ov: 'userAdminModal', open: () => openUserAdmin() },
+  title:    { t: '직급',        ov: 'orgTitleModal',  open: () => openOrgTitle('title'), tab: 'title' },
+  unit:     { t: '소속',        ov: 'orgTitleModal',  open: () => openOrgTitle('unit'),  tab: 'unit' },
   //  ★ 두 휴지통은 이름이 같다(ADMIN-HUB-3 M2·M3 — 「퇴사자」·「삭제된 항목」→「🗑 휴지통」). 위치 줄의 묶음(👥 사람 › / 📁 회사 과제 ›)이 가른다.
   //    항목 id(gone · trash)는 그대로 둔다 — 기억(tc_adminLast)·시험·루프가 그 id 로 고른다.
-  gone:     { ic: '🗑', t: '휴지통',      ov: 'trashModal',     open: () => openTrash('user') },
-  projects: { ic: '📁', t: '공식 과제',   ov: 'officialModal',  open: () => openOfficialModal() },
-  cust:     { ic: '🏭', t: '발주처',      ov: 'customerModal',  open: () => ahPress('offCustMgr') },
+  gone:     { t: '휴지통',      ov: 'trashModal',     open: () => openTrash('user') },
+  projects: { t: '공식 과제',   ov: 'officialModal',  open: () => openOfficialModal() },
+  cust:     { t: '발주처',      ov: 'customerModal',  open: () => ahPress('offCustMgr') },
   //  구분 = 지금 문(#offCodeMgr · 구분 탭으로 연다) 그대로 · 상태 = 같은 관문(offEditGuard: 위젯·온라인)을 지나 상태 탭으로 연다.
-  section:  { ic: '🗂️', t: '구분',        ov: 'codeModal',      open: () => ahPress('offCodeMgr'), tab: 'section' },
-  status:   { ic: '🔖', t: '상태',        ov: 'codeModal',      open: () => offEditGuard(() => openCodeModal('status')), tab: 'status' },
-  trash:    { ic: '🗑', t: '휴지통',      ov: 'trashModal',     open: () => ahPress('offTrash') },
+  section:  { t: '구분',        ov: 'codeModal',      open: () => ahPress('offCodeMgr'), tab: 'section' },
+  status:   { t: '상태',        ov: 'codeModal',      open: () => offEditGuard(() => openCodeModal('status')), tab: 'status' },
+  trash:    { t: '휴지통',      ov: 'trashModal',     open: () => ahPress('offTrash') },
   //  회의실 = 회사 공용 회의실 목록(#roomAdminModal). 이 화면에만 문이 있다(일반 사용자 화면의 회의실 관리는 없앴다).
-  rooms:    { ic: '🚪', t: '회의실',      ov: 'roomAdminModal', open: () => openRoomAdmin() },
+  rooms:    { t: '회의실',      ov: 'roomAdminModal', open: () => openRoomAdmin() },
 };
 //  옛 항목 id 별칭(N5) — 기억(tc_adminLast)에 남은 값 · 루프·시험의 openAdminHub('orgtitle'|'codes') 를 새 항목으로 읽는다.
 const AH_ALIAS = { orgtitle: 'title', codes: 'section' };
@@ -13178,7 +13118,7 @@ function ahFillSel(){
   while(sel.firstChild) sel.removeChild(sel.firstChild);
   for(const k of g.items){
     const o = document.createElement('option'); const it = AH_ITEMS[k], n = ahCount(k);
-    o.value = k; o.textContent = it.ic + ' ' + it.t + (n ? ' (' + n + ')' : '');
+    o.value = k; o.textContent = it.t + (n ? ' (' + n + ')' : '');
     if(k === __ah.item) o.selected = true;
     sel.appendChild(o);
   }
@@ -13203,8 +13143,8 @@ function ahMark(item){
   const w = document.getElementById('ahWhere');
   if(w){
     while(w.firstChild) w.removeChild(w.firstChild);
-    w.appendChild(document.createTextNode(g.ic + ' ' + g.t + ' ›'));
-    const b = document.createElement('b'); b.textContent = it.ic + ' ' + it.t; w.appendChild(b);
+    w.appendChild(document.createTextNode(g.t + ' ›'));
+    const b = document.createElement('b'); b.textContent = it.t; w.appendChild(b);
   }
   ahFillSel();
   ahRemember(item);
@@ -14274,21 +14214,7 @@ function remReadValue(pfx){
   const num = $('#'+pfx+'RemNum');
   return uiToRemind(st.mode, num ? num.value : 30, st.unit);
 }
-// 놓침 방지 사다리 설명 — 설정 화면과 폼이 같은 문장을 쓰도록 단일 출처(카피 불일치 방지).
-const REMIND_LADDER_TXT = '확인할 때까지 60, 30, 10, 5분 전 재알림';
-// 힌트 문구 — 종일 비활성 안내 우선, 그 외 모드별 안내.
-// 직접(cust)은 반드시 uiToRemind→remindToUi를 통과시킨 '저장될 값'을 보여준다.
-// (그냥 입력값을 찍으면 999일을 입력해도 "999일 전"이라 말하면서 실제로는 7일로 클램프되어 저장된다 — 무언의 클램프)
-function remHint(pfx, enabled, dimReason){
-  if(!enabled && dimReason === 'allday') return '종일 일정에는 미리알림이 적용되지 않습니다';
-  const st = _remState[pfx];
-  if(st.mode === 'none') return '미리알림이 울리지 않습니다';
-  if(st.mode === 'def')  return REMIND_LADDER_TXT;
-  const num = $('#'+pfx+'RemNum');
-  const saved = remindToUi(uiToRemind('cust', num ? num.value : 30, st.unit));
-  const u = saved.unit === 1440 ? '일' : (saved.unit === 60 ? '시간' : '분');
-  return `시작 ${saved.num}${u} 전 1회 알림`;
-}
+// 미리알림 아래 설명 줄(재알림 순서, 울리지 않음, 1회 알림, 종일 미적용)은 지웠다(FORM-COPY-1201 1절). 재알림 순서는 [놓침 방지] 단추 title 에만 둔다.
 // 행 동기화 — 세그 active·단위 select·직접영역 표시·활성/흐림·힌트를 상태에 맞춰 반영.
 function remRowSync(pfx, enabled, dimReason){
   const block = $('#'+pfx+'RemBlock'); if(!block) return;
@@ -14301,9 +14227,6 @@ function remRowSync(pfx, enabled, dimReason){
   const cust = $('#'+pfx+'RemCust'); if(cust){ cust.style.display = ''; cust.classList.toggle('hidden', st.mode !== 'cust'); }
   block.classList.toggle('rem-off', !enabled);
   block.querySelectorAll('.rem-row button, .rem-row input, .rem-row select').forEach(el => { el.disabled = !enabled; });
-  // 전역 스위치가 없으므로 이 행의 설정이 곧 결과다 — 경고를 덧댈 일이 없다(무음 실패의 원인을 없앴다).
-  const hint = $('#'+pfx+'RemHint');
-  if(hint) hint.textContent = remHint(pfx, enabled, dimReason);
 }
 // 폼별 재동기화(활성조건 계산 포함) — 세그/단위/숫자 변경·종일 토글에서 호출.
 function qaRemResync(){ const ad = $('#qaAllDay'); remRowSync('qa', qaType === 'event' && !(ad && ad.checked), 'allday'); }
@@ -14347,7 +14270,7 @@ function updateDbStatusLine(){
   let st;
   if(!HOST) st = '데스크톱 위젯 전용';
   else if(dbOnline) st = '<b>연결됨 (' + n + '건)</b>';
-  else st = '<b>연결 안 됨</b>. 서버에 연결되어야 공식 과제를 볼 수 있습니다';
+  else st = '<b>연결 안 됨</b>';
   line.innerHTML = '공식 과제 DB: ' + st;
 }
 // 회사 일간보고(netcus) — 호스트 콜백
@@ -15206,7 +15129,7 @@ function offTable(ord){
     rowAttrs: c => { const sid = codeIdOf(c.sectionId); return `tabindex="-1" aria-selected="${offSelId === c.id ? 'true' : 'false'}"${sid != null ? ` data-sid="${sid}"` : ''}`; },
     //  0건: 걸러서 없을 때만 표 안의 빈 줄(머리와 열 폭은 그대로). 카탈로그가 비면 표 대신 글(renderOfficialList)
     empty: () => !dbOnline
-      ? `<div class="off-empty">서버에 연결되지 않아 과제 목록을 불러올 수 없습니다.<br>연결된 뒤 아래 <b>지금 새로고침</b>을 눌러 주세요.</div>`
+      ? `<div class="off-empty">서버에 연결되지 않아 과제 목록을 불러올 수 없습니다.</div>`
       : `<div class="off-empty">조건에 맞는 과제가 없습니다.<br><button type="button" class="lnk" id="offResetIn">필터 초기화</button></div>`,
     onSort: () => offOrdMenuClose(false),
     afterRender: () => { offGripSync(); offSyncTabstops(); },
@@ -15237,7 +15160,7 @@ function renderOfficialList(){
     box.classList.remove('ord');
     box.setAttribute('role', 'group');   // 행이 없는 role=table은 빈 표로 읽힌다
     box.innerHTML = !dbOnline
-      ? `<div class="off-empty">서버에 연결되지 않아 과제 목록을 불러올 수 없습니다.<br>연결된 뒤 아래 <b>지금 새로고침</b>을 눌러 주세요.</div>`
+      ? `<div class="off-empty">서버에 연결되지 않아 과제 목록을 불러올 수 없습니다.</div>`
       : `<div class="off-empty">등록된 공식 과제가 없습니다.</div>`;
     return;
   }
@@ -15296,12 +15219,12 @@ function offSubHtml(c){
   const subbed = catIsSubscribed(c.id);
   if(!subbed) return `<div class="off-d-sub"><button type="button" class="btn sm primary" data-offadd="${esc(c.id)}">＋ 캘린더에 추가</button></div>`;
   const n = catUsageCount(c.id), removable = (n === 0);
-  const tip = removable ? '캘린더 목록에서 제거(구독 해제)' : `일정과 할 일 ${n}건에서 사용 중입니다. 일정 정리/재연결 후 제거할 수 있습니다`;
+  const tip = removable ? '캘린더 목록에서 제거(구독 해제)' : `일정과 할 일 ${n}건에서 사용 중입니다`;
   // 버튼은 '제거' 한 단어 — 바로 앞 상태 문구가 이미 '캘린더에'라는 맥락을 주고 있고(중복),
   // 라벨이 길면 한 줄 액션바(.off-d-bar)가 위젯 실폭에서 두 줄로 접힌다. 전체 뜻은 title로 남긴다.
   // 과제 관리 목록의 공식 행도 같은 동작을 '제거'로 부르므로 어휘도 일치한다.
   return `<div class="off-d-sub added">`
-    + `<span class="off-sub-state" title="이 과제는 캘린더 목록에 추가되어 있습니다">${ICON.check} 추가됨</span>`
+    + `<span class="off-sub-state">${ICON.check} 추가됨</span>`
     + `<button type="button" class="btn sm" data-offremove="${esc(c.id)}"${removable ? '' : ' disabled'} title="${esc(tip)}">제거</button>`
     + `</div>`;
 }
@@ -15317,7 +15240,7 @@ function offSubscribeFromCatalog(id){
 function offUnsubscribeFromCatalog(id){
   if(guardEdit()) return;
   const src = dbCatalogById(id), nm = src ? src.name : '공식 과제';
-  if(!catRemovable(catById(id))){ toast('사용 중인 과제는 제거할 수 없습니다. 일정 정리/재연결 후 시도하세요', 'warn'); return; }
+  if(!catRemovable(catById(id))){ toast('사용 중인 과제는 제거할 수 없습니다', 'warn'); return; }
   if(unsubscribeDbCat(id)){ save(); renderAll(); try{ renderCatModal(); }catch(_){} renderOfficial(); toast(`'${nm}'을(를) 캘린더에서 제거했습니다`, 'success'); }
 }
 function updateOfficialBadge(){
@@ -15667,12 +15590,12 @@ function offOrdMenuOpen(btn){
   const c = dbCatalogById(id); if(!c) return;
   const rows = offSectionRows(c.sectionId), i = rows.findIndex(x => x.id === id), n = rows.length;
   if(i < 0) return;
-  const it = (how, ic, t, off) => `<button type="button" role="menuitem" data-offmv="${how}"${off ? ' disabled' : ''}><span class="off-om-ic" aria-hidden="true">${ic}</span><span>${t}</span></button>`;
+  const it = (how, t, off) => `<button type="button" role="menuitem" data-offmv="${how}"${off ? ' disabled' : ''}><span>${t}</span></button>`;
   const m = document.createElement('div');
   m.className = 'off-ordmenu'; m.setAttribute('role', 'menu');
   m.setAttribute('aria-label', `${c.name} 순서 옮기기(${n}개 중 ${i + 1}번째)`);
-  m.innerHTML = it('top', '⤒', '맨 위로', i === 0) + it('up', '↑', '한 칸 위로', i === 0)
-    + it('down', '↓', '한 칸 아래로', i === n - 1) + it('bottom', '⤓', '맨 아래로', i === n - 1)
+  m.innerHTML = it('top', '맨 위로', i === 0) + it('up', '한 칸 위로', i === 0)
+    + it('down', '한 칸 아래로', i === n - 1) + it('bottom', '맨 아래로', i === n - 1)
     + `<div class="off-om-pos" role="none"><input type="number" id="offOrdTo" min="1" max="${n}" value="${i + 1}" aria-label="옮길 순서(1부터 ${n}까지)">`
     + `<span aria-hidden="true">번째로</span><button type="button" class="btn sm" data-offmv="to">이동</button></div>`;
   //  목록 아래쪽이라 메뉴가 잘리면 위로 연다(목록 상자는 스크롤 상자다)
@@ -15782,7 +15705,7 @@ function offSyncExportBtn(n){
   if(__offExportBusy) return;
   const cnt = Number(n) || 0;
   b.disabled = !(cnt > 0);
-  b.textContent = '⬇ Excel 추출';
+  b.textContent = 'Excel 추출';
   // 0건인 이유를 구분해 말한다 — 캐시가 없으므로 '연결 끊김'이 0건의 가장 흔한 원인이다.
   // (stale 장표 유통을 막으려고 캐시를 없앤 만큼, 왜 못 뽑는지는 분명히 보여야 한다.)
   b.title = cnt > 0 ? `현재 목록 ${cnt}건을 Excel 파일로 저장`
@@ -15964,7 +15887,7 @@ function offEdDevHintSet(text){
 // 자동으로 채운 값이 손대지 않은 칸에 남아 있을 때만 안내를 보인다(둘 다 손대면 사라진다).
 function offEdDevHintSync(){
   const t = offEdDevTouched, a = offEdDevAuto;
-  offEdDevHintSet((a.start && !t.start) || (a.end && !t.end) ? '계약 기간에서 자동으로 채웠습니다. 바꿀 수 있습니다.' : '');
+  offEdDevHintSet((a.start && !t.start) || (a.end && !t.end) ? '계약 기간에서 자동으로 채웠습니다.' : '');
 }
 function offEdDevReset(){
   offEdDevTouched = { start: false, end: false };
@@ -16140,7 +16063,7 @@ window.__projectSaved = function(ok, msg, needConfirm){
 function offHideProject(id){
   const c = dbCatalogById(id); if(!c) return;
   confirmBox('공식 과제 숨김',
-    `'${c.name}'을(를) 공식 과제 목록에서 숨깁니다. 이 과제로 태그된 일정과 할 일은 그대로 남습니다. 계속할까요? 숨긴 과제는 이 화면의 '🗑 휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`,
+    `'${c.name}'을(를) 공식 과제 목록에서 숨깁니다. 이 과제로 태그된 일정과 할 일은 그대로 남습니다. 계속할까요? 숨긴 과제는 이 화면의 '휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`,
     '숨김')
     .then(r => {
       if(r !== 'ok') return;
@@ -16267,11 +16190,11 @@ function custDoHide(id){
     const n = known ? (Number(rc.count) || 0) : 0;
     if(!known){
       const r = await confirmBox('발주처 숨김',
-        `이 발주처를 쓰는 과제가 몇 건인지 확인하지 못했습니다(서버 응답 없음). 숨겨도 기존 과제 표기는 유지되고 언제든 복구할 수 있습니다. 계속할까요? 숨긴 항목은 공식 과제 화면의 '🗑 휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`, '숨김');
+        `이 발주처를 쓰는 과제가 몇 건인지 확인하지 못했습니다(서버 응답 없음). 숨겨도 기존 과제 표기는 유지되고 언제든 복구할 수 있습니다. 계속할까요? 숨긴 항목은 공식 과제 화면의 '휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`, '숨김');
       if(r !== 'ok') return;
     } else if(n > 0){
       const r = await confirmBox('발주처 숨김',
-        `이 발주처를 쓰는 과제 ${n}건이 있습니다. 숨겨도 기존 과제 표기는 유지됩니다. 계속할까요? 숨긴 항목은 공식 과제 화면의 '🗑 휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`, '숨김');
+        `이 발주처를 쓰는 과제 ${n}건이 있습니다. 숨겨도 기존 과제 표기는 유지됩니다. 계속할까요? 숨긴 항목은 공식 과제 화면의 '휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`, '숨김');
       if(r !== 'ok') return;
     }
     custSend('setCustomerActive', { customerId, active: false }, '발주처를 숨겼습니다', null, OT_HIDDEN_MSG);   // 「휴지통으로 옮겼습니다 · 복구는 🗑 휴지통에서」(직급·소속과 같은 말)
@@ -16412,8 +16335,7 @@ function codeDoAdd(){
   const inp = document.getElementById('codeNewName');
   const name = inp ? String(inp.value || '').trim() : '';
   if(!name){ codeMsgSet(ICON.alert + ' ' + codeKindLabel() + '값을 입력하세요.', 'err'); if(inp) inp.focus(); return; }
-  offEditGuard(() => codeSend('codeAdd', { name }, codeKindLabel() + '을(를) 추가했습니다', () => { if(inp){ inp.value = ''; inp.focus(); } }),
-    codeKindLabel() + '을(를) 추가하려면 관리자 인증이 필요합니다.');
+  offEditGuard(() => codeSend('codeAdd', { name }, codeKindLabel() + '을(를) 추가했습니다', () => { if(inp){ inp.value = ''; inp.focus(); } }));
 }
 function codeDoHide(key){
   const id = codeIdOf(key); if(id == null) return;
@@ -16424,15 +16346,15 @@ function codeDoHide(key){
     const n = known ? (Number(rc.count) || 0) : 0;
     if(!known){
       const r = await confirmBox(codeKindLabel() + ' 숨김',
-        `이 ${codeKindLabel()}을(를) 쓰는 과제가 몇 건인지 확인하지 못했습니다(서버 응답 없음). 숨겨도 기존 과제 표기는 유지되고 언제든 복구할 수 있습니다. 계속할까요? 숨긴 항목은 공식 과제 화면의 '🗑 휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`, '숨김');
+        `이 ${codeKindLabel()}을(를) 쓰는 과제가 몇 건인지 확인하지 못했습니다(서버 응답 없음). 숨겨도 기존 과제 표기는 유지되고 언제든 복구할 수 있습니다. 계속할까요? 숨긴 항목은 공식 과제 화면의 '휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`, '숨김');
       if(r !== 'ok') return;
     } else if(n > 0){
       const r = await confirmBox(codeKindLabel() + ' 숨김',
-        `이 ${codeKindLabel()}을(를) 쓰는 과제 ${n}건이 있습니다. 숨겨도 기존 과제 표기는 유지됩니다. 계속할까요? 숨긴 항목은 공식 과제 화면의 '🗑 휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`, '숨김');
+        `이 ${codeKindLabel()}을(를) 쓰는 과제 ${n}건이 있습니다. 숨겨도 기존 과제 표기는 유지됩니다. 계속할까요? 숨긴 항목은 공식 과제 화면의 '휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`, '숨김');
       if(r !== 'ok') return;
     }
     codeSend('codeSetActive', { id, active: false }, codeKindLabel() + '을(를) 숨겼습니다', null, OT_HIDDEN_MSG);   // 직급·소속과 같은 말(ADMIN-HUB-4 후속)
-  }, codeKindLabel() + '을(를) 숨기려면 관리자 인증이 필요합니다.');
+  });
 }
 //  ★ 고정 번호 행(선진행·종료)도 이름은 바꿀 수 있다 — 동작은 번호에 묶여 있다(CODE-TABLE-IDS §3).
 function codeBeginRename(key){
@@ -16451,7 +16373,7 @@ function codeBeginRename(key){
         else if(ev.key === 'Escape'){ ev.preventDefault(); renderCodeList(); }
       });
     }
-  }, codeKindLabel() + ' 이름을 변경하려면 관리자 인증이 필요합니다.');
+  });
 }
 function codeCommitRename(key, row){
   const it = codeItem(key); if(!it) return;
@@ -16470,7 +16392,7 @@ function codeMove(key, dir){
     if(j < 0 || j >= active.length) return;
     const tmp = active[i]; active[i] = active[j]; active[j] = tmp;
     codeSend('codeReorder', { ids: active }, codeKindLabel() + ' 순서를 변경했습니다');
-  }, codeKindLabel() + ' 순서를 변경하려면 관리자 인증이 필요합니다.');
+  });
 }
 
 /* ---------- 회의실 관리(관리자): 회사 공용 회의실 목록 room_code(docs/SHARED-ROOMS.md) ----------
@@ -16533,7 +16455,7 @@ async function raReload(opt){
 function raRender(flashId, errId){
   const box = document.getElementById('raList'); if(!box) return;
   if(!raList.length){
-    box.innerHTML = '<div class="cust-empty">등록된 회의실이 없습니다.<br>위 칸에 이름을 적고 [＋ 추가]를 누르세요.<br>목록이 비어 있어도 사용자는 장소를 직접 입력할 수 있습니다.</div>';
+    box.innerHTML = '<div class="cust-empty">등록된 회의실이 없습니다.</div>';
     return;
   }
   box.innerHTML = raList.map((r, i) => {
@@ -16586,7 +16508,7 @@ function raDoAdd(){
   if(name.length > 40){ raMsgSet(ICON.alert + ' 회의실 이름은 40자까지 입니다.', 'err'); if(inp) inp.focus(); return; }
   const d = raDupOf(name, null);
   if(d){
-    raMsgSet(ICON.alert + ' ' + esc("'" + d.name + "'은(는) 이미 목록에 있습니다. 띄어쓰기와 대소문자는 같은 이름으로 봅니다."), 'err');
+    raMsgSet(ICON.alert + ' ' + esc("'" + d.name + "'은(는) 이미 목록에 있습니다."), 'err');
     raRender(null, d.id);
     if(inp){ inp.focus(); try{ inp.select(); }catch(_){} }
     return;
@@ -16806,8 +16728,8 @@ function otRender(){
   //    편집 화면은 숨김만, 복구·영구 삭제는 휴지통(2026-10-02 사용자 결정 · 구성원의 퇴사 처리와 같은 원칙).
   const rows = (unit ? otUnits() : otTitles()).filter(x => x && x.active !== false);
   if(sc) sc.textContent = unit
-    ? ('조직 ' + rows.length + '개 (재직자나 하위 조직이 있으면 숨길 수 없습니다)')
-    : ('직급 ' + rows.length + '개 (재직자가 있는 직급은 숨길 수 없습니다)');
+    ? ('조직 ' + rows.length + '개')
+    : ('직급 ' + rows.length + '개');
   //  ▲▼ 는 **활성끼리**만 오간다(숨김은 순서 대상이 아니다). 소속은 그 위에 '같은 상위' 조건이 하나 더 붙는다.
   const actTitles = otTitles().filter(t => t && t.active !== false);
   const actUnits  = otUnits().filter(u => u && u.active !== false);
@@ -16988,12 +16910,12 @@ function otCommitRename(key){
 // 숨김 — 확인 한 번(되돌릴 수 있는 조작이라 이름 입력까지 요구하지 않는다).
 //   ★ 숨기면 이 목록에서 사라진다(M4) — 그래서 토스트가 **어디로 갔는지**를 말한다(「휴지통으로 옮겼습니다 · 복구는 🗑 휴지통에서」).
 //     복구는 이 화면에 없다: 사람 휴지통의 소속·직급 탭이 같은 명령(unitSetActive/titleSetActive · active:true)으로 한다.
-const OT_HIDDEN_MSG = '휴지통으로 옮겼습니다. 복구는 🗑 휴지통에서 할 수 있습니다';
+const OT_HIDDEN_MSG = '휴지통으로 옮겼습니다';
 function otDoHide(key){
   const it = otItem(key); if(!it) return;
   const unit = __otTab === 'unit';
   const nm = String(it.name || '');
-  confirmBox('숨김', "'" + nm + "' 을(를) 숨깁니다. 드롭다운과 이 목록에서 빠지고 기존 표기는 남습니다(복구는 🗑 휴지통). 계속할까요?", '숨김').then(r => {
+  confirmBox('숨김', "'" + nm + "' 을(를) 숨깁니다. 드롭다운과 이 목록에서 빠지고 기존 표기는 남습니다(복구는 휴지통). 계속할까요?", '숨김').then(r => {
     if(r !== 'ok') return;
     if(unit) otSend('unitSetActive', { orgId: Number(key), active: false }, OT_HIDDEN_MSG);
     else otSend('titleSetActive', { titleId: Number(key), active: false }, OT_HIDDEN_MSG);
@@ -17201,8 +17123,8 @@ function renderRelink(){
   rlTable().render();
   // 목록이 빈 이유를 나눠서 말한다. 연결이 끊긴 것(캐시가 없어 흔한 경우)과 DB에 아무것도 없는 것은 다른 사실이다.
   if(!dbCatalog.length) box.insertAdjacentHTML('beforeend', !dbOnline
-    ? `<div class="rl-empty"><b>서버 연결이 필요합니다.</b><br>공식 과제 목록을 불러오지 못해 연결할 대상이 없습니다. 설정의 '과제 DB'에서 <b>지금 새로고침</b> 후 다시 열어 주세요.</div>`
-    : `<div class="rl-empty">등록된 공식 과제가 없습니다. 공식 과제를 먼저 등록해 주세요.</div>`);
+    ? `<div class="rl-empty">서버에 연결되지 않아 공식 과제를 불러올 수 없습니다.</div>`
+    : `<div class="rl-empty">등록된 공식 과제가 없습니다.</div>`);
   rlUpdateSummary();
 }
 function rlClearPick(catId){
@@ -17260,7 +17182,7 @@ function renderRlpList(){
   box.setAttribute('role', list.length ? 'table' : 'group');
   if(!list.length){
     box.innerHTML = !dbOnline
-      ? `<div class="off-empty"><b>서버 연결이 필요합니다.</b><br>공식 과제 목록을 불러오지 못했습니다. 설정의 '과제 DB'에서 새로고침 후 다시 시도하세요.</div>`
+      ? `<div class="off-empty">서버에 연결되지 않아 공식 과제를 불러올 수 없습니다.</div>`
       : (all.length
           ? `<div class="off-empty">조건에 맞는 과제가 없습니다.<br><button type="button" class="lnk" id="rlpResetIn">필터 초기화</button></div>`
           : `<div class="off-empty">등록된 공식 과제가 없습니다.</div>`);
@@ -17295,7 +17217,7 @@ function openRelinkPick(catId){
     return;
   }
   rlpFor = catId;
-  const badge = document.getElementById('rlpForName'); if(badge) badge.textContent = c.name + ' →';
+  const badge = document.getElementById('rlpForName'); if(badge) badge.textContent = c.name;
   rlpResetFilters();   // 필터 초기화 후 목록 렌더(카탈로그와 독립)
   rlpFillSelects();
   renderRlpList();
@@ -17408,8 +17330,6 @@ function runRelink(){
       closeModal('#relinkModal');
       const why = fails.map(([nm, w]) => `${nm}(${w})`).join(', ');
       toast((linked ? `${linked}개 과제를 공식 과제로 연결했습니다(일정과 할 일 ${n}건).` : '공식 과제로 연결한 과제가 없습니다.')
-        + (moved ? ` 설명과 색상 ${moved}개 과제분을 함께 옮겼습니다.` : '')
-        + (kept ? ` (같은 공식 과제로 합쳐지며 ${kept}개 항목은 먼저 옮긴 값을 유지했습니다)` : '')
         + (fails.length ? ` 연결하지 못한 과제 ${fails.length}개: ${why}. 그 과제는 그대로 두었습니다.` : '')
         + (skipped ? ` (대상 없음 ${skipped}개 건너뜀)` : ''), fails.length ? (linked ? 'warn' : 'error') : ((skipped || kept) ? 'warn' : 'success'));
     });
@@ -17496,7 +17416,7 @@ function srchShape(scope){
   $('#sTitle').textContent = pc ? '과제 일정 검색' : at ? '보고 검색' : '검색';
   $('#sTabs').classList.toggle('hidden', pc || at);
   $('#sProjSelect').classList.toggle('hidden', !pc);
-  inp.placeholder = pc ? '찾을 말을 입력하세요 (제목, 장소, 메모)' : at ? '찾을 말을 입력하세요 (일간 보고, 주간 보고)' : '검색할 키워드를 입력하세요 (제목, 메모, 과제명)';
+  inp.placeholder = pc ? '찾을 말을 입력하세요 (제목, 장소, 메모)' : at ? '찾을 말을 입력하세요 (일간 보고, 주간 보고)' : '검색';
   if(pc || at){ $('#sKeywordPane').classList.remove('hidden'); $('#sCategoryPane').classList.add('hidden'); }
 }
 function openSearch(){
@@ -17557,7 +17477,7 @@ function runSearch(){
   const sum = $('#sSummary'), res = $('#sResults');
   if(searchMode === 'keyword'){
     const q = $('#sInput').value.trim();
-    if(!q){ sum.textContent = '검색어를 입력하면 제목, 메모, 과제명에서 찾아 날짜별로 보여줍니다.'; res.innerHTML = '<div class="s-empty">검색어를 입력하세요.</div>'; return; }
+    if(!q){ sum.textContent = ''; res.innerHTML = '<div class="s-empty">검색어를 입력하세요.</div>'; return; }
     const ql = q.toLowerCase();
     const hits = state.entries.filter(e =>
       e.title.toLowerCase().includes(ql) ||
@@ -17565,18 +17485,18 @@ function runSearch(){
       (catById(e.categoryId)?.name || '').toLowerCase().includes(ql));
     if(!hits.length){ sum.innerHTML = `'<b>${esc(q)}</b>': 일치하는 기록이 없습니다.`; res.innerHTML = '<div class="s-empty">검색 결과가 없습니다.</div>'; return; }
     const days = new Set(hits.map(e => e.date)).size;
-    sum.innerHTML = `'<b>${esc(q)}</b>': <b>${hits.length}개</b> 기록, <b>${days}일</b>에서 발견 (최신순, 클릭하면 해당 날짜로 이동)`;
+    sum.innerHTML = `'<b>${esc(q)}</b>': <b>${hits.length}개</b> 기록, <b>${days}일</b>`;
     res.innerHTML = groupByDateHtml(hits, q, false);
   }else{
     const catId = $('#sCatSelect').value;
-    if(!catId){ sum.textContent = '과제를 선택하면 해당 과제의 전체 기록을 시간순으로 보여줍니다.'; res.innerHTML = '<div class="s-empty">과제를 선택하세요.</div>'; return; }
+    if(!catId){ sum.textContent = ''; res.innerHTML = '<div class="s-empty">과제를 선택하세요.</div>'; return; }
     const c = catById(catId);
     const list = state.entries.filter(e => e.categoryId === catId);
     if(!list.length){ sum.innerHTML = `<b>${esc(c?.name||'')}</b>: 기록이 없습니다.`; res.innerHTML = '<div class="s-empty">검색 결과가 없습니다.</div>'; return; }
     const dates = list.map(e => e.date).sort();
     const upper = list.map(e => (e.recur && e.recur.until) ? e.recur.until : (e.endDate || e.date))
       .reduce((a,b) => maxStr(a,b), dates[dates.length-1]);   // 기간/반복 종료까지 반영한 상한
-    sum.innerHTML = `<b>${esc(c?.name||'')}</b>: 총 <b>${list.length}건</b>, ${fmtDateK(dates[0])} ~ ${fmtDateK(upper)} (시간순)`;
+    sum.innerHTML = `<b>${esc(c?.name||'')}</b>: 총 <b>${list.length}건</b>, ${fmtDateK(dates[0])} ~ ${fmtDateK(upper)}`;
     res.innerHTML = groupByDateHtml(list, '', true);
   }
 }
@@ -18256,7 +18176,7 @@ function atSumSource(src){
 // 읽어 오기: 캘린더 기록은 이 앱 주간보고 DB 에서, 인트라넷 주간은 회사 사이트에서 그 기간을 한 번 읽는다(월간 보고 문서가 그 결과를 쓴다). 읽는 중은 윗줄 글(rptMSrcMsg).
 async function atSumLoad(){
   const from = $('#rptFrom').value, to = $('#rptTo').value;
-  if(!_rptMValid(from) || !_rptMValid(to) || from > to){ rptMSrcMsg('기간을 바르게 고르세요(시작이 끝보다 늦을 수 없습니다).', 'err'); return; }
+  if(!_rptMValid(from) || !_rptMValid(to) || from > to){ rptMSrcMsg('시작이 끝보다 늦습니다.', 'err'); return; }
   if(!AS.ready || !__rptM || __rptMReading) return;
   await rptMLoadClick();   // 기간이 다르면 그 기간을 새로 열고, 같으면 지금 출처로 다시 읽는다
 }
@@ -18483,7 +18403,7 @@ function rptMNoRecSync(id){
 }
 function rptMRenderPick(){
   const S = __rptM, box = $('#rptmPick'); if(!box) return;
-  if(!S.order.length){ box.innerHTML = '<div class="rptm-empty">구독한 공식 과제가 없습니다.</div>'; return; }
+  if(!S.order.length){ box.innerHTML = '<div class="rptm-empty">내 과제가 없습니다.</div>'; return; }
   box.innerHTML = S.order.map(id => rptMPickRowHtml(id)).join('');
   if(HOST) for(const id of S.order){ rptMImgRender(id); rptMImgEnsure(id); }
 }
@@ -18833,9 +18753,9 @@ async function rptMFill(S, fresh){
   const first = !S.fillSrc;   // 이 기간의 첫 읽기: 체크를 '기록 있음'으로 정한다. 다시 읽을 때는 사용자가 고른 체크를 그대로 둔다
   S.fillSrc = src;
   const nu = netcusWeeklyMerge.auto.unid.length, n = r.parsed.weekCount || 0;
-  const nuMsg = nu ? ' 내 과제와 맞지 않은 ' + nu + '개는 미식별 항목에 있습니다.' : '';
+  const nuMsg = nu ? '. 미식별 ' + nu + '개' : '';
   if(src === 'cal' && !netcusWeeklyMerge.weeksRead) rptMSrcMsg('0주', 'none', '이 기간에 이 앱으로 쓴 주간보고가 없습니다.');
-  else rptMSrcMsg(n + '주', 'ok', (src === 'week' ? 'netcus 주간보고 ' : '주간보고 기록 ') + n + '주를 읽어 과제별로 모았습니다.' + nuMsg);
+  else rptMSrcMsg(n + '주', 'ok', (src === 'week' ? 'netcus 주간보고 ' : '주간보고 기록 ') + n + '주' + nuMsg);
   __rptMHas = rptMHasSet(S);
   if(fresh || first) for(const id of S.order) S.checked[id] = __rptMHas.has(id);
   rptMRenderAll();
@@ -18845,7 +18765,7 @@ async function rptMFill(S, fresh){
 async function rptMLoadClick(){
   const S = __rptM; if(!S || __rptMReading) return;
   const from = $('#rptFrom').value, to = $('#rptTo').value;
-  if(!_rptMValid(from) || !_rptMValid(to) || from > to){ rptMSrcMsg('기간을 바르게 고르세요(시작이 끝보다 늦을 수 없습니다).', 'err'); return; }
+  if(!_rptMValid(from) || !_rptMValid(to) || from > to){ rptMSrcMsg('시작이 끝보다 늦습니다.', 'err'); return; }
   if(from === S.from && to === S.to){ await rptMFill(S, false); return; }
   __rptMGen++;
   __rptM = rptMFresh(from, to, S.src, S.etcOff);
@@ -18896,12 +18816,12 @@ function rptMPayload(S){
   };
 }
 function rptMCheck(S){
-  if(__rptMReading) return '주간보고를 읽는 중입니다. 다 읽은 뒤 저장하세요.';
+  if(__rptMReading) return '주간보고를 읽는 중입니다.';
   if(!_rptMValid(S.from) || !_rptMValid(S.to) || S.from > S.to) return '실적 기간을 바르게 고르세요.';
   if(__rptMTpl !== 'hw' && (!_rptMValid(S.pFrom) || !_rptMValid(S.pTo) || S.pFrom > S.pTo)) return '계획 기간을 바르게 고르세요(시작이 끝보다 늦을 수 없습니다).';
   if(!_rptMValid(S.date)) return '작성일을 고르세요.';
   const p = rptMPayload(S);
-  if(!p.projects.length && !p.etc.lines.length) return '문서에 넣을 과제가 없습니다. 과제를 하나 이상 체크하세요.';
+  if(!p.projects.length && !p.etc.lines.length) return '문서에 넣을 과제가 없습니다.';
   return '';
 }
 async function rptMSave(){
@@ -19652,12 +19572,11 @@ function qaAutoEnd(){   // 시작 변경 시 종료 자동 +1h (사용자가 종
   if(qaEndDirty) return;
   const t=qaTimeEls(); const s=readTimeIn(t.s); if(!s) return;
   _qaAutoEndWriting=true; writeTimeIn(t.e, plusOneHM(s)); _qaAutoEndWriting=false;
-  const hint=$('#qaTimeHint'); if(hint) hint.textContent='종료 자동 1시간 뒤 (직접 바꿀 수 있어요)';
 }
 function qaEndChanged(){   // 사용자가 종료를 직접 바꿈 → dirty + 종료<시작 자동보정
   if(_qaAutoEndWriting) return;
   qaEndDirty=true; const t=qaTimeEls(); const s=readTimeIn(t.s), en=readTimeIn(t.e);
-  if(s && en && en < s){ _qaAutoEndWriting=true; writeTimeIn(t.e, plusOneHM(s)); _qaAutoEndWriting=false; const hint=$('#qaTimeHint'); if(hint) hint.textContent='종료가 시작보다 빨라 1시간 뒤로 맞췄어요'; }
+  if(s && en && en < s){ _qaAutoEndWriting=true; writeTimeIn(t.e, plusOneHM(s)); _qaAutoEndWriting=false; }
 }
 //  [+ 추가]와 날짜 두 번 누르기의 종류 기본값: 보기가 할 일만이면 할 일, 아니면 일정(종류는 입력 창 위의 [일정 | 할 일] 에서 바꾼다)
 function openAddOnDate(date){ openQuickAdd(date, viewKinds.ev ? 'event' : 'todo'); }
@@ -19675,7 +19594,6 @@ function openQuickAdd(date, type, entryId, todoId){
   qaType = e ? 'event' : td ? 'todo' : ((type === 'todo') ? 'todo' : 'event');   // 수정은 일정(entryId)과 할 일(todoId) 둘 다
   fillCatSelect($('#qaCat'));   // 빈 선택지 없음(DEFAULT-TASKS §4.2)
   locBind('qa');                // 장소 칸(직접 입력 + 공용 회의실 추천). 칸이 고정이라 한 번만 걸린다
-  const _qaHint = $('#qaTimeHint'); if(_qaHint) _qaHint.textContent = '';
   // 편집 모드: 일정/할일 토글 숨기고 '일정 수정' 또는 '할 일 수정' 타이틀. [삭제]는 할 일 수정에만(일정 삭제는 반복 확인이 있는 날짜 패널에서)
   $('#quickAdd .qa-tg').classList.toggle('hidden', !!(e || td));
   $('#qaEditTitle').classList.toggle('hidden', !(e || td));
@@ -19749,26 +19667,21 @@ function qaLockHeight(){
 function qaSyncType(){
   $$('#quickAdd [data-qatype]').forEach(b => { const on = b.dataset.qatype === qaType; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   const isTodo = qaType === 'todo';
-  $('#qaTitle').placeholder = isTodo ? '할 일 (짧게)' : '일정 제목';
+  $('#qaTitle').placeholder = isTodo ? '할 일 (짧게)' : '';
   $('#qaDateLb').textContent = isTodo ? '기한' : '시작일';
   $('#qaEndLb').textContent = isTodo ? '종료일 (선택)' : '종료일';
-  $('#qaDate').title = isTodo ? '기한(비우면 기한없음)' : '시작일';
+  $('#qaDate').title = isTodo ? '기한' : '시작일';
   ['#qaWhen', '#qaRecurWrap', '#qaLocWrap'].forEach(s => { const el = $(s); if(el) el.classList.toggle('hidden', isTodo); });   // 시각, 미리알림, 반복, 장소는 일정에만
   const pw = document.getElementById('qaPrioWrap'); if(pw) pw.classList.toggle('hidden', !isTodo);   // 중요는 할 일에만
   qaSyncTimeRow(); qaSyncRecur(); qaSyncNote();
 }
-//  시작일과 종료일 안내 한 줄과 오류 줄. 안내 글은 늘 한 줄을 채워 칸 높이가 흔들리지 않는다.
+//  시작일과 종료일 오류 줄. 칸 아래 안내 줄(하루 일정, 기간 일정, 여러 날 할 일)은 지웠다(FORM-COPY-1201 1절).
 function qaSyncRange(){
-  const h = $('#qaRangeHint'), err = $('#qaErr'); if(!h) return;
+  const err = $('#qaErr');
   const ok = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
   const s = $('#qaDate').value, e = $('#qaEndDate').value, todo = qaType === 'todo';
   const bad = ok(s) && ok(e) && e < s;
   if(err) err.textContent = bad ? (todo ? '종료일이 기한보다 빠를 수 없습니다' : '종료일이 시작일보다 빠를 수 없습니다') : '';
-  if(todo) h.textContent = !ok(s) ? '기한을 비우면 기한 없는 할 일입니다' : (ok(e) && e > s) ? `${fmtShort(s)} ~ ${fmtShort(e)}, 여러 날 할 일` : '종료일을 넣으면 여러 날 할 일이 됩니다';
-  else {
-    const ad = $('#qaAllDay');
-    h.textContent = (ok(s) && ok(e) && e > s) ? `${fmtShort(s)} ~ ${fmtShort(e)}, ${diffDays(s, e) + 1}일 기간 일정${(ad && !ad.checked) ? '. 시각은 매일 같게 적용됩니다' : ''}` : '시작일과 종료일이 같으면 하루 일정입니다';
-  }
 }
 //  폼의 반복 = 고른 종류 + (원래 같은 종류였으면) 보존한 간격과 끝(결정 8). 다른 종류로 바꾸면 간격 1, 끝 없음.
 function qaRecurValue(){
@@ -19777,23 +19690,22 @@ function qaRecurValue(){
   if(qaRecurOrig && qaRecurOrig.freq === f) return { freq:f, interval:qaRecurOrig.interval, until:qaRecurOrig.until, count:qaRecurOrig.count };
   return { freq:f, interval:1, until:'', count:0 };
 }
-function qaRecurHasDetail(r){ return !!r && (r.interval > 1 || !!r.until || r.count > 0); }
 //  반복 한 줄 요약(예: 2주마다 화요일, 총 10회). 반복이 없으면 글만 숨기고 자리는 남긴다(#qaRecurHint.hidden, 높이 고정).
 function qaSyncRecur(){
   const rh = $('#qaRecurHint'); if(!rh) return;
   const r = qaRecurValue(), date = $('#qaDate').value;
   const on = !!r && /^\d{4}-\d{2}-\d{2}$/.test(date);
   rh.classList.toggle('hidden', !on);
-  rh.textContent = on ? recurLabel({ date, recur: r }) + (qaRecurHasDetail(r) ? '. 예전에 정한 간격과 끝을 그대로 둡니다' : '') : '반복 없음';
+  rh.textContent = on ? recurLabel({ date, recur: r }) : '반복 없음';
 }
 //  한 번만 거는 배선(bind 에서 부른다). 칸이 고정이라 다시 그릴 때마다 걸 필요가 없다.
 function qaBindForm(){
   // 할 일: 기간(종료일) 지정 시 설명은 날짜별 dayNote 로 관리되고, 이 칸의 값은 저장 시 시작일 dayNote 로 들어간다(addTodo isPeriod 분기).
-  // 칸을 통째로 숨기지 않고 라벨·placeholder 로 "시작일 설명"임을 말한다(2026-09-23 §3.4-A, 숨기면 모달이 95px 줄었다).
+  // 이름표는 일정이면 메모, 할 일이면 설명 하나(기간 할 일의 괄호 안내는 지웠다, FORM-COPY-1201 2절).
   const ed = $('#qaEndDate'), lb = $('#qaMemoLb'), ta = $('#qaMemo'), sd = $('#qaDate');
-  const syncNote = () => { const todo = qaType === 'todo', period = todo && !!(ed && ed.value) && !!(sd && sd.value) && ed.value > sd.value;
-    if(lb) lb.textContent = !todo ? '메모' : (period ? '시작일 설명 (나머지는 추가 후 날짜별로)' : '설명');
-    if(ta) ta.placeholder = ''; };   // 안내 글은 두지 않는다(내가 쓴 글처럼 읽힌다, 2026-11-19 사용자). 기간 할 일의 뜻은 라벨이 말한다
+  const syncNote = () => { const todo = qaType === 'todo';
+    if(lb) lb.textContent = !todo ? '메모' : '설명';
+    if(ta) ta.placeholder = ''; };   // 안내 글은 두지 않는다(내가 쓴 글처럼 읽힌다, 2026-11-19 사용자)
   qaSyncNote = syncNote;
   if(ed){ ed.addEventListener('input', () => { syncNote(); qaSyncRange(); }); ed.addEventListener('change', () => { syncNote(); qaSyncRange(); }); }
   if(sd){
@@ -19849,7 +19761,7 @@ function qaSave(){
   } else {
     const due = ymdOk(date) ? date : '';
     const endDate = endRaw;
-    if(endDate && !due){ toast('기간 종료일을 쓰려면 시작 기한을 먼저 선택하세요', 'warn'); $('#qaDate').focus(); return; }
+    if(endDate && !due){ toast('기한을 먼저 고르세요', 'warn'); $('#qaDate').focus(); return; }
     if(endDate && !ymdOk(endDate)){ toast('종료일을 확인하세요', 'warn'); edEl.focus(); return; }
     if(endDate && endDate < due){ toast('종료일이 시작일보다 빠릅니다', 'warn'); edEl.focus(); return; }
     const prioEl = $('#qaPrio'), prio = (prioEl && prioEl.checked) ? 'high' : 'normal';
@@ -19942,9 +19854,9 @@ const TOAST_ICON = { success:ICON.check, warn:ICON.alert, error:ICON.xmark, info
 // 위젯 제목줄 툴팁 — 마크업(buildHostBar)과 상태 갱신(__setFocus · __setTray)이 **같은 문구**를 쓰게 한 곳에 둔다(UI-CLARITY U1·U5).
 //  ★ 여기(부팅 호출보다 앞)에 둔다 — buildHostBar() 는 아래 「시작」에서 동기로 불리므로 그 뒤에 const 를 두면 TDZ 다.
 const HB_TIP = {
-  focusOff:  '맨 앞에 띄우기: 크기와 위치는 그대로 두고 다른 창 위에 띄웁니다 (다시 누르거나 Esc 로 해제)',
+  focusOff:  '맨 앞에 띄우기',
   focusOn:   '맨 앞 해제 (Esc)',
-  closeTray: '닫기: 트레이로 숨깁니다. 미리알림은 계속 동작하고, 완전히 끄려면 ☰ 메뉴의 종료를 누릅니다.',
+  closeTray: '닫기(트레이로)',
   closeQuit: '닫기(종료)',
   min:       '최소화',
   max:       '최대화',
@@ -19972,7 +19884,6 @@ function applyIcons(){   // 정적 크롬 버튼의 이모지를 단색 SVG로 �
   set('btnMore', ICON.more);
   set('pcfPplBtn', ICON.userPlus);   // 과제 일정 등록, 수정 창의 참여자 고르기
   set('asLoad', ICON.refresh + ' 읽어 오기');   // 취합 화면의 읽어 오기(보통 단추, 시안 v2)
-  set('fbWarnIc', ICON.alert);                             // 문의 모달 반출 경고(⚠ 이모지 → 단색 글리프)
   set('btnFbCopyMail', ICON.copy + ' 복사');
   set('btnFbLog', ICON.folder + ' 로그 폴더 열기');
   set('btnGuide', ICON.book + ' 자세한 사용설명서');
@@ -20013,12 +19924,12 @@ function openHelp(){
   const body = $('#helpModal .help-body');
   if(body) body.innerHTML = `<div class="help-grid">`
     + card(ICON.plus, '빠른 시작', '오른쪽 패널의 ＋ 추가 또는 날짜 더블클릭으로 추가. 기록을 드래그해 다른 날짜로 이동.')
-    + card(ICON.calendar, '일정과 할 일', '일정은 시간/종일, 반복, 기간. 할 일은 체크, 중요(★), 기한. 입력 창 한 화면에 모든 칸이 있습니다.')
+    + card(ICON.calendar, '일정과 할 일', '일정은 시간/종일, 반복, 기간. 할 일은 체크, 중요(★), 기한.')
     + card(ICON.doc, '보고서', '기간을 고르면 과제별 [제목] : 시간으로 자동 정리. 하루 보고서에서 시간 수정, 복사해 붙여넣기.')
     + card(ICON.tag, '내 과제', '헤더의 내 과제 버튼에서 과제를 추가하고 이름, 색상, 메모를 정합니다. 줄의 ⠿ 를 끌거나 ⋯ 메뉴로 순서를 바꾸면 보고서와 필터가 그 순서를 따릅니다.')
     + card(ICON.palette, '테마', '헤더의 모양 버튼에서 라이트, 다크, 포레스트, 세피아, 고대비 등 전체 테마를 고릅니다.')
     + card(ICON.keyboard, '단축키', '← → 월 이동, Home 오늘, Esc 닫기, 날짜 더블클릭 추가.')
-    + card(ICON.download, '데이터', '데이터는 서버에 자동 저장됩니다. 전체 데이터 초기화는 ⋯ 메뉴에 있습니다.')
+    + card(ICON.download, '데이터', '전체 데이터 초기화는 ⋯ 메뉴에 있습니다.')
     + card(ICON.bug, '버그와 개선사항', '상단 문의 버튼을 누르면 보낼 곳과 진단 기록(로그) 첨부 방법이 한 창에 나옵니다.')
     + `</div>`;
   openModal('#helpModal');
@@ -20303,8 +20214,6 @@ function gvShowAsk(me, m){
   const first = !(state.entries || []).length && !(state.todos || []).length;   // 내 일정과 할 일이 하나도 없다 = 첫 사용자(§3 4번)
   GV.ask = { me, version: m.version };
   $('#gvAskText').textContent = first ? '사용 영상을 보시겠습니까?' : '새 기능 가이드가 추가되었습니다';
-  $('#gvAskSub').textContent = (first ? '앱의 주요 기능을 짧은 영상으로 보여 드립니다.' : '바뀐 기능을 짧은 영상으로 보여 드립니다.')
-    + ' 도움말(?)의 사용 영상에서 언제든 다시 볼 수 있습니다.';
   openModal('#gvAskModal');
   const b = $('#btnGvOpen'); if(b){ try{ b.focus(); }catch(_){} }
 }
@@ -20632,7 +20541,7 @@ function bind(){
       if(!HOST){ toast('데스크톱 위젯에서만 저장됩니다', 'warn'); return; }
       const url = ($('#updSrc').value || '').trim();
       hpost({ cmd: 'updateSetSource', url });
-      const m = $('#updSrcMsg'); if(m){ m.innerHTML = ICON.check + ' 저장됨' + (url ? '' : ' (비움, 확인 안 함)'); m.style.color = 'var(--accent-2)'; }
+      const m = $('#updSrcMsg'); if(m){ m.innerHTML = ICON.check + ' 저장됨'; m.style.color = 'var(--accent-2)'; }
       setSaveBadge('updBadge', 'saved', '저장됨');
     }); }
   // 편집 감지 → '저장 안 됨' 배지. input 발생 사실만 쓰고 value는 읽지 않는다.
@@ -21617,9 +21526,9 @@ function atHoursPayload(blocks){
 //    list = 그날 블록 전부(주면 같은 과제 id 블록의 시간 합도 본다). 호스트는 같은 과제 id 블록을 한 줄로 합치는데 24 를 넘으면
 //    말없이 24 로 잘라 기록한다(ReportDb 의 마지막 관문). 그래서 보내기 전에 여기서 막는다.
 function atBlockProblem(b, list){
-  if(!b.name) return '과제를 고르세요. 캘린더 과제로 나누지 못한 글입니다.';
+  if(!b.name) return '과제를 고르세요.';
   if(!atHoursOk(b.hours)) return '시간은 0 이상 24 이하로 적으세요.';
-  if(b.catId && Array.isArray(list) && atCatHoursSum(list, b.catId) > 24) return '같은 과제의 시간 합이 24시간을 넘습니다. 한 블록으로 합치거나 줄이세요.';
+  if(b.catId && Array.isArray(list) && atCatHoursSum(list, b.catId) > 24) return '같은 과제의 시간 합이 24시간을 넘습니다.';
   return '';   // 내용이 있는 0시간 블록도 보낸다(구조 22. 회사로는 `[과제] : 0` 아래 내용이 나간다). 빈 블록은 보내지 않는다(atBlockBlank)
 }
 //  같은 과제 id 블록의 시간 합(범위 안의 시간만, 소수 둘째 자리까지).
@@ -21968,12 +21877,12 @@ function atRenderMonth(){
   const R = pcMonthRange(ATT.anchor), today = todayYmd(), mp = R.y + '-' + pad(R.m + 1) + '-';
   let nRep = 0, otSum = 0;
   for(const [d, r] of ATT.rows) if(d.startsWith(mp)){ nRep++; otSum += atOt(r.overtime); }
-  const note = !HOST ? '<div class="at-note">보고 기록은 서버에 연결된 위젯에서만 보입니다. 날짜를 누르면 보고 화면을 열 수 있습니다(회사 전송은 직접 입력).</div>'
+  const note = !HOST ? '<div class="at-note">보고 기록은 서버에 연결된 위젯에서만 보입니다.</div>'
     : ATT.err ? '<div class="at-note err" role="alert">' + esc(ATT.err) + '</div>'
     : (ATT.loading && !ATT.from) ? '<div class="at-note">보고 기록을 읽는 중입니다.</div>' : '';
   //  이동과 [일간 | 주간 | 월간]은 상단바 이동 줄(navSync), 이 달 합계는 탭 줄 오른쪽 끝(#atMonSum)이다(2026-11-26, 근태 화면 안의 둘째 줄을 없앴다)
   const sum = document.getElementById('atMonSum');
-  if(sum) sum.innerHTML = '<span><span class="at-sum-l">이 달 앱으로 </span>보고 <b>' + nRep + '</b>일</span><span>초과 합계 <b>' + otSum + '</b>시간</span>';
+  if(sum) sum.innerHTML = '<span>보고 <b>' + nRep + '</b>일</span><span>초과 합계 <b>' + otSum + '</b>시간</span>';
   if(atOn()) navSync();
   let html = note
     + '<div class="weekdays" role="presentation">' + CAL_DOW.map((w, i) => '<div class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</div>').join('') + '</div>'
@@ -22737,7 +22646,7 @@ function atBlocksRender(){
   box.innerHTML = memoHtml + (n ? ATE.blocks.map((b, i) => {
     const pr = atBlockShowProblem(b), lab = b.name || '과제 미정';
     const head = b.name
-      ? '<i class="at-dot" style="background:' + atProjColor(b.name) + '" aria-hidden="true"></i><span class="at-bn" title="과제명은 캘린더 과제에서만 정해집니다">' + esc(b.name) + '</span>'
+      ? '<i class="at-dot" style="background:' + atProjColor(b.name) + '" aria-hidden="true"></i><span class="at-bn">' + esc(b.name) + '</span>'
       : '<select class="at-bpick" data-bpick="' + i + '" aria-label="과제 고르기"><option value="">과제를 고르세요</option>'
         + projs.filter(x => !used.has(x.name)).map(x => '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>').join('') + '</select>';
     return '<div class="at-blk' + (pr ? ' bad' : '') + '" data-bi="' + i + '">'
@@ -22933,7 +22842,7 @@ function atAddAll(on){
 //    고치고 이 창으로 돌아오면 새로고침(attendNav refresh)이 과제 목록을 바꾼다. 브라우저는 같은 화면에서 내 과제 창만 연다.
 function atCatNew(){
   atAddOpen(false);
-  if(ATTENDWIN){ hpost({ cmd: 'attendCatNew' }); atMsg('메인 창의 내 과제 창에서 고친 뒤 이 창으로 돌아오면 과제 목록에 반영됩니다.'); return; }
+  if(ATTENDWIN){ hpost({ cmd: 'attendCatNew' }); return; }
   if(typeof openCatModal === 'function') openCatModal();   // 내 과제 창만(과제 추가 창은 사용자가 그 안에서 연다)
 }
 /* ── [작성 취소](FEEDBACK-1118 항목 8, ATTEND-DAILY-STATES 4, 4-1): [전체 초기화] 자리의 글자 단추 ──
@@ -23029,8 +22938,8 @@ function atPanelRender(){
   else if(ATE.src === 'prev' && v.date === ATE.srcDate && v.err) html = '<div class="at-none err" role="alert">' + esc(v.err) + ' ' + retry + '</div>';
   else if(ATE.src === 'prev' && v.date !== ATE.srcDate) html = '<div class="at-none">이전 보고를 읽지 않았습니다. ' + retry + '</div>';
   else if(!items.length) html = '<div class="at-none">' + (ATE.src === 'cal'
-      ? (o.skip ? '이날 기록이 있는 과제가 없습니다. "기록 없는 과제 제외" 를 끄면 내 과제가 모두 나옵니다.' : '내 과제가 없습니다.')
-      : (v.content == null ? '이날 이 앱으로 보낸 보고가 없습니다.' : '이날 보고에 내용이 없습니다.')) + '</div>';
+      ? (o.skip ? '이날 기록 없음' : '내 과제가 없습니다.')
+      : (v.content == null ? '보고 없음' : '내용 없음')) + '</div>';
   else html = items.map(it => {
     const on = ATE.checked.has(it.id), idA = esc(it.id);
     if(it.row){
@@ -23045,7 +22954,7 @@ function atPanelRender(){
             const g = groups[gi++] || [];
             return '<li>' + esc(g[0] || '') + ' <small>' + kindOf(x) + '</small></li>' + g.slice(1).map(l => '<li>' + esc(l) + '</li>').join('');
           }).join('') + '</ul>'
-        : '<div class="at-none">이날 기록 없음(머리 줄만 들어갑니다)</div>';
+        : '<div class="at-none">기록 없음</div>';
       return '<div class="at-card' + (on ? '' : ' off') + '"><label class="at-card-h"><input type="checkbox" data-atid="' + idA + '"' + (on ? ' checked' : '') + '>'
         + '<i class="at-dot" style="background:' + r.color + '" aria-hidden="true"></i><span class="at-cnm">[' + esc(r.name) + ']</span>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</label>' + body + '</div>';
     }
@@ -23206,7 +23115,7 @@ function atBuildSubmit(){
 //    막으면 그 블록들을 빨갛게 하고 첫 블록으로 옮긴다. 이 뒤로는 고치는 동안 빨간 표시가 바로 따라간다(showErr).
 function atSubmitBlocked(){
   if(!ATE.blocks.some(b => !atBlockBlank(b))){
-    atMsg('보낼 과제가 없습니다. [+ 과제 추가]나 가져오기로 채우세요.', 'err');
+    atMsg('보낼 과제가 없습니다.', 'err');
     const a = $('#atAdd'); if(a) try{ a.focus(); }catch(_){}
     return true;
   }
@@ -23217,7 +23126,7 @@ function atSubmitBlocked(){
   const el = document.querySelector('#atBlocks .at-blk[data-bi="' + bad[0] + '"]');
   if(el) try{ el.scrollIntoView({ block: 'center' }); }catch(_){}
   atFocusBlock(bad[0], ATE.blocks[bad[0]].name ? 'hours' : 'text');
-  atMsg('보내지 않았습니다. 고칠 과제가 ' + bad.length + '개 있습니다(빨간 블록).', 'err');
+  atMsg('보내지 않았습니다. 고칠 과제 ' + bad.length + '개', 'err');
   return true;
 }
 //  근무시간 확인(2026-11-16 사용자): 정근, 야근, 반차, 휴가 8시간에 초과시간을 더한 값이 과제 시간 합계와 다르면 보내기 전에 한 번 묻는다.
@@ -23277,7 +23186,7 @@ function atSubmitGo(){
     //    회신이 없으므로 잠그지 않고 임시 저장도 지우지 않는다. 회사 창 열기는 플랫폼 어댑터(BrowserPlatform)가 맡는다.
     Platform.report.submitDaily(payload);
     atCopyText(payload.fields.content.replace(/&nbsp;/g, ' ')).then(ok => {
-      try{ if(ok) atMsg('복사했습니다. 회사 사이트에 붙여 넣으세요.'); else atMsg('복사하지 못했습니다. 다시 누르세요.', 'err'); }catch(_){}   // 그사이 창이 닫혔으면 그만
+      try{ if(ok) atMsg('복사했습니다.'); else atMsg('복사하지 못했습니다. 다시 누르세요.', 'err'); }catch(_){}   // 그사이 창이 닫혔으면 그만
     });
     return;
   }
@@ -24061,7 +23970,7 @@ function awListRender(){
       + '<div class="scr-titlebox"><h2 class="scr-title">주간보고</h2><span class="scr-sub" id="awCnt"></span></div>'
       + '<span class="spacer"></span>'
       //  [작성] 의 title: 목록에 무엇이 있는지(이 앱으로 쓴 주만). 화면에 늘 띄우는 안내 줄은 두지 않는다(2026-10-29 UI 검토).
-      + '<button type="button" class="btn primary" data-awact="new" title="이번 주. 이 앱으로 쓴 주만 보입니다. 인트라넷에 직접 쓴 주는 인트라넷에서 확인하세요.">작성</button></div>'
+      + '<button type="button" class="btn primary" data-awact="new">작성</button></div>'
       + '<div id="awNote"></div><div class="aw-cards" id="awCards" role="list" aria-label="주간보고"></div>';
   }
   const M = awListMonth(), items = awListItems(M);
@@ -24069,7 +23978,7 @@ function awListRender(){
   const cnt = document.getElementById('awCnt');
   if(cnt) cnt.textContent = items.some(it => it.known) ? items.filter(it => it.row || it.draft).length + '주' : '';
   const note = document.getElementById('awNote');
-  if(note) note.innerHTML = !HOST ? '<div class="at-note">보고 기록은 서버에 연결된 위젯에서만 보입니다. 여기에는 이 PC에 임시 저장한 주만 보입니다.</div>'
+  if(note) note.innerHTML = !HOST ? '<div class="at-note">보고 기록은 서버에 연결된 위젯에서만 보입니다.</div>'
     : AWL.err ? '<div class="at-note err" role="alert">' + esc(AWL.err) + '</div>' : '';
   const cards = document.getElementById('awCards');
   const ae = document.activeElement, fc = ae && cards.contains(ae) ? ae.closest('.aw-card') : null, fmon = fc ? fc.dataset.awmon : '';
@@ -24313,7 +24222,7 @@ async function awAutoImport(){
   if(auto === 'none'){ awAutoNone(); return; }
   if(auto === 'prev'){ await awAutoPrev(); return; }
   const g = AWE.gen;
-  awSetBusy(true); awMsg('이번 주 일간 보고와 지난주 차주계획을 가져오는 중…', 'busy');
+  awSetBusy(true); awMsg('가져오는 중…', 'busy');
   const a = await awImpDaily(); if(g !== AWE.gen) return;
   const b = await awImpPlan(); if(g !== AWE.gen) return;
   //  과제별(W8): 이번 주 일간 보고로 진행사항과 시간만(미처리사항, 차주계획은 비움), 고정 과제는 빈 블록. 자유 입력은 위 두 가져오기 그대로
@@ -24373,7 +24282,7 @@ async function awImpDaily(){
   const names = awProjNames(), c = awDailyCollect(rows, names, awProjectsAll());
   AWE.hrs = names.filter(n => c.hours[n] > 0); AWE.hours = c.hours;
   AWE.prog = awBlocksText(c.prog);
-  return '일간 보고 ' + c.days + '일에서 과제 ' + AWE.hrs.length + '개를 가져왔습니다.';
+  return '일간 보고를 가져왔습니다.';
 }
 //  처음 여는 주의 지난주 차주계획(자유 입력): 지난주(월요일 - 7) 이 앱 주간 기록의 차주계획 글을 그대로 차주계획 칸에(§14.2).
 async function awImpPlan(){
@@ -24653,7 +24562,7 @@ function awAddAll(on){
 }
 function awCatNew(){
   awAddOpen('');
-  if(ATTENDWIN){ hpost({ cmd: 'attendCatNew' }); awMsg('메인 창의 내 과제 창에서 고친 뒤 이 창으로 돌아오면 과제 목록에 반영됩니다.'); return; }
+  if(ATTENDWIN){ hpost({ cmd: 'attendCatNew' }); return; }
   if(typeof openCatModal === 'function') openCatModal();   // 내 과제 창만(과제 추가 창은 사용자가 그 안에서 연다)
 }
 function awHoursInput(el){
@@ -24714,7 +24623,7 @@ function awFormRender(){
   const blk = AWE.form === 'blk';
   const tog = (sel, show) => { const e = $(sel); if(e) e.classList.toggle('hidden', !show); };
   tog('#awScroll', !blk);
-  const rs = $('#awReset'); if(rs) rs.title = blk ? '과제 블록(시간 포함)을 모두 빼고 회의내용을 비웁니다(기간과 제목은 그대로)' : '진행사항, 과제투입시간, 차주계획, 회의내용을 모두 비웁니다(기간과 제목은 그대로)'; tog('#awPa', blk); tog('#awPSum', blk);
+  tog('#awPa', blk); tog('#awPSum', blk);
 }
 //  구조가 바뀔 때(열기, 과제 넣고 빼기, 고르기)만 통째로 그린다. 글과 시간 입력은 모델과 목록 줄의 시간, 합계만 고친다.
 function awBlkRender(){
@@ -25233,7 +25142,7 @@ function awSubmit(){
   if(!Platform.caps.reportAuto){
     //  브라우저는 회사 폼을 채울 수 없다(결정 11). 잠그지 않고 임시 저장도 그대로 둔다.
     Platform.report.submitWeekly(payload);
-    awMsg('브라우저에서는 회사 폼을 채울 수 없습니다. 미리보기 글을 드래그해 복사한 뒤 회사 사이트에 직접 입력하세요.', 'err');
+    awMsg('브라우저에서는 회사 폼을 채울 수 없습니다.', 'err');
     return;
   }
   AWE.sending = true; AWE.armed = true;
@@ -26749,7 +26658,7 @@ function pcOn(){ return PCAL.tab === 'project'; }
 function pcAll(){ return PCAL.projects.concat(PCAL.watch); }
 function pcProj(uid){ return PCAL.projects.find(p => p.projectUid === uid) || PCAL.watch.find(p => p.projectUid === uid) || null; }
 //  고칠 수 없는 과제의 안내. 관심 과제(내 과제가 아님)와 숨긴 내 과제는 둘 다 writable=false 라 mine 으로 가른다.
-function pcRoMsg(p){ return (p && p.mine === false) ? '관심 과제라 고칠 수 없습니다. 참여자만 고칩니다.' : '숨긴 과제라 읽기 전용입니다.'; }
+function pcRoMsg(p){ return (p && p.mine === false) ? '관심 과제라 고칠 수 없습니다' : '숨긴 과제라 읽기 전용입니다.'; }
 function pcEv(uid){ return PCAL.events.find(e => e.eventUid === uid) || null; }
 function pcOrder(){ const o = {}; pcAll().forEach((p, i) => { o[p.projectUid] = i; }); return o; }
 //  달력에 보이는 과제 = 왼쪽 목록에서 체크한 과제(목록 순서). 이름 누름 같은 다른 길은 없다(2026-10-22 저녁 단독 보기 제거).
@@ -26924,18 +26833,18 @@ function pcRender(){
   const fk = (ae && v.contains(ae) && ae.dataset) ? (ae.dataset.fk || '') : '';
   pcClosePop(true);
   if(!HOST){
-    v.innerHTML = pcNoteHtml('과제 캘린더는 서버에 연결된 위젯에서만 쓸 수 있습니다', ['브라우저에서 연 화면은 공용 일정을 읽거나 저장하지 않습니다.', '개인 탭은 그대로 쓸 수 있습니다.']);
+    v.innerHTML = pcNoteHtml('과제 캘린더는 서버에 연결된 위젯에서만 쓸 수 있습니다', []);
     return;
   }
   if(!PCAL.loaded){
     v.innerHTML = PCAL.bootErr
       ? pcNoteHtml('과제 캘린더를 읽지 못했습니다', [PCAL.bootErr], '<button type="button" class="btn" data-act="retry" data-fk="retry">다시 시도</button>')
-      : pcNoteHtml('과제 캘린더를 읽는 중입니다', ['잠시만 기다려 주세요.']);
+      : pcNoteHtml('과제 캘린더를 읽는 중입니다', []);
     pcRestoreFocus(v, fk);
     return;
   }
   if(!PCAL.projects.length && !PCAL.watch.length){
-    v.innerHTML = pcNoteHtml('과제 캘린더가 비어 있습니다', ['내 과제에 넣은 공식 과제(DB 과제)의 공용 일정이 여기에 보입니다.', '상단 내 과제 창의 공식 과제 찾아보기에서 과제를 넣으세요.', '내 과제가 아닌 과제의 일정은 관심 과제로 넣어 읽기만 할 수 있습니다.', '개인 탭의 기록은 그대로 있습니다.'],
+    v.innerHTML = pcNoteHtml('과제 캘린더가 비어 있습니다', ['내 과제 창에서 공식 과제를 넣으세요.'],
       '<button type="button" class="btn" data-act="cats" data-fk="cats">내 과제 열기</button> <button type="button" class="btn" data-act="watchAdd" data-fk="watchAdd">관심 과제 추가</button>');
     pcRestoreFocus(v, fk);
     return;
@@ -27031,8 +26940,7 @@ function pcSideInner(inDrawer){
       : '<p class="pc-empty">' + (w ? '관심 과제가 없습니다.' : '내 과제가 없습니다.') + '</p>')
     + (w ? add : '')
     + (PCAL.watchErr ? '<p class="pc-hint" role="status">' + esc('관심 과제 목록을 읽지 못했습니다. ' + PCAL.watchErr) + '</p>' : '')
-    + '</div>'
-    + '<p class="pc-hint">체크하면 달력에 보이고, 해제하면 숨깁니다. 내 과제에서 빠지지 않습니다.</p>';
+    + '</div>';
 }
 function pcRangeLabel(){
   if(PCAL.view === 'month'){ const d = parseYmd(PCAL.anchor); return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월'; }
@@ -27052,7 +26960,7 @@ function pcBarHtml(narrow){
     : '<div class="scr-titlebox"><h2 class="scr-title">전체 과제</h2><span class="scr-sub">' + shown + '개 과제 표시</span></div><span class="spacer"></span>';
   return '<div class="scr-head pc-bar1">' + head
     + '<label class="check"><input type="checkbox" data-act="memoLine" data-fk="memoLine"' + (PCAL.memoLine ? ' checked' : '') + '> 메모 첫 줄 표시</label>'
-    + '<span class="pc-checked" id="pcChecked" title="마지막으로 서버에서 읽은 시각. 주기 확인은 없습니다"></span>'
+    + '<span class="pc-checked" id="pcChecked"></span>'
     + '<button type="button" class="btn icon has-label" id="pcRefresh" data-act="refresh" data-fk="refresh" title="새로고침: 서버에서 다시 읽기" aria-label="새로고침">' + ICON.refresh + '<span class="btn-label"> 새로고침</span></button>'
     + '<button type="button" class="btn" id="pcChanges" data-act="changes" data-fk="changes" title="최근 변경: 누가 언제 무엇을 바꿨는지">' + PC_IC.history + '<span class="btn-label"> 최근 변경</span></button>'
     + '<button type="button" class="btn primary pc-w" id="pcNew" data-act="new" data-fk="new"' + (pcCanNew() ? '' : ' disabled title="종료된 과제는 읽기 전용입니다"') + '>＋ 일정 등록</button>'
@@ -27120,8 +27028,7 @@ function pcRenderMonth(body){
     html += '</div>';
   }
   grid.innerHTML = html;
-  if(!pcVisible().length) body.insertAdjacentHTML('beforeend', '<div class="pc-none"><div><div class="dp-empty"><b>표시할 과제를 선택하세요</b><br>'
-    + (pcNarrow() ? '위의 과제 목록 단추' : '왼쪽 목록') + '에서 과제를 체크하면 그 과제의 공용 일정이 보입니다.</div></div></div>');
+  if(!pcVisible().length) body.insertAdjacentHTML('beforeend', '<div class="pc-none"><div><div class="dp-empty"><b>표시할 과제를 선택하세요</b></div></div></div>');
 }
 function pcRenderWeek(body){
   const R = pcWeekRange(PCAL.anchor), today = todayYmd();
@@ -27841,7 +27748,7 @@ function pcOpenForm(opt){
   const e = o.uid ? pcEv(o.uid) : null;
   if(o.uid && !e) return;
   if(e){ const p = pcProj(e.projectUid); if(!p || !p.writable){ toast(pcRoMsg(p), 'warn'); return; } }
-  else if(!pcCanNew()){ toast('일정을 등록할 수 있는 과제가 없습니다. 종료된 과제는 읽기 전용입니다.', 'warn'); return; }
+  else if(!pcCanNew()){ toast('일정을 등록할 수 있는 과제가 없습니다', 'warn'); return; }
   if(guardEdit()) return;
   if(PCAL.pk) pcPkClose(false);
   const F = PCAL.form = { mode: e ? 'edit' : 'new', uid: e ? e.eventUid : pcUuid(), projectUid: e ? e.projectUid : '',
@@ -27966,18 +27873,14 @@ function pcRenderConflict(){
   const box = document.getElementById('pcfConflict'); if(!box) return;
   const F = PCAL.form;
   if(!F || !F.conflict){ box.innerHTML = ''; return; }
-  const L = F.latest;
-  const who = L ? [L.updatedBy, pcAtText(L.updatedAt)].filter(Boolean).join(', ') : '';
   if(F.conflict === 'gone'){
-    box.innerHTML = '<div class="pcf-cf" role="alert"><b>이 일정은 이미 지워졌습니다.</b>저장하지 않았습니다. 내용이 필요하면 필요한 글을 복사해 두고 창을 닫으세요.</div>';
+    box.innerHTML = '<div class="pcf-cf" role="alert"><b>이 일정은 이미 지워졌습니다.</b>저장하지 않았습니다.</div>';
   } else if(F.conflict === 'show'){
-    box.innerHTML = '<div class="pcf-cf" role="alert"><b>다른 사람이 먼저 고쳤습니다.</b>' + esc((who ? who + ' 에 고친 판이 있습니다. ' : '') + '저장하지 않았고, 내 입력은 그대로 있습니다.')
+    box.innerHTML = '<div class="pcf-cf" role="alert"><b>다른 사람이 먼저 고쳤습니다.</b>저장하지 않았습니다.'
       + '<div class="pcf-cf-btns"><button type="button" class="btn sm" data-act="cfLatest">최신 내용 확인</button><button type="button" class="btn sm" data-act="cfKeep">내 입력 유지</button></div></div>';
   } else if(F.conflict === 'latest'){
-    box.innerHTML = '<div class="pcf-cf info" role="status">' + esc('최신 내용으로 칸을 채웠습니다' + (who ? '(' + who + ' 판)' : '') + '. 필요하면 다시 고친 뒤 저장하세요.') + '</div>';
-  } else if(F.conflict === 'keep'){
-    box.innerHTML = '<div class="pcf-cf info" role="status">' + esc('내 입력을 유지합니다. 저장을 누르면 최신 판' + (who ? '(' + who + ')' : '') + ' 위에 내 입력으로 저장됩니다.') + '</div>';
-  }
+    box.innerHTML = '<div class="pcf-cf info" role="status">' + esc('최신 내용으로 칸을 채웠습니다.') + '</div>';
+  } else box.innerHTML = '';   // 내 입력 유지(keep)는 안내 글 없음(UI-COPY-AUDIT-1201 2.4)
 }
 async function pcSaveForm(){
   const F = PCAL.form; if(!F || F.busy) return;
@@ -28118,7 +28021,7 @@ async function pcCopy(uid){
   //  새 개인 일정은 호스트가 개인 스냅샷을 다시 실어(__applyState) 개인 탭에 넣는다(기획 §5.5 3번).
   //  호스트가 다시 읽지 못했으면(0.28.0 F3) 등록은 됐지만 화면에는 아직 없다
   if(r.data && r.data.personalReloaded === false) toast('개인 일정에 등록했습니다. 화면에는 다시 읽은 뒤에 보입니다.', 'warn');
-  else toast('개인 일정에 등록했습니다. 개인 탭에서 볼 수 있습니다.', 'success');
+  else toast('개인 일정에 등록했습니다', 'success');
 }
 
 /* ── 참여자 명단(기획 §6.9, 2026-10-23) ─────────────────────────── */
@@ -28705,7 +28608,7 @@ function pcRenderChangesTools(){
 }
 function pcRenderChangesMeta(){
   const R = PCAL.rc, el = document.getElementById('pccMeta'), more = document.getElementById('pccMore');
-  if(el) el.innerHTML = '<span>' + esc(R.busy ? '읽는 중' : '불러온 변경 ' + R.rows.length + '건' + (R.more ? ', 더 있음' : ', 끝까지 불러옴')) + '</span><span>수정한 시각 기준(이 PC 시각). 예정된 날짜 기준이 아닙니다.</span>';
+  if(el) el.innerHTML = '<span>' + esc(R.busy ? '읽는 중' : R.rows.length + '건') + '</span>';
   if(more){ more.disabled = R.busy || !R.more; more.textContent = R.more ? '더 보기' : '더 없음'; }
 }
 function pcRcRowHtml(c, withProj, gone){
@@ -28746,7 +28649,7 @@ function pcRenderChanges(){
   const gone = new Set(R.rows.filter(c => c.action === 'delete').map(c => c.eventUid));
   let h = '';
   if(R.err) h = '<div class="pcc-empty">' + esc('변경을 읽지 못했습니다. ' + R.err) + '</div>';
-  else if(!vis.length) h = '<div class="pcc-empty">달력에 표시한 과제가 없습니다. 과제를 하나 이상 선택하면 그 과제의 변경이 보입니다.</div>';
+  else if(!vis.length) h = '<div class="pcc-empty">달력에 표시한 과제가 없습니다.</div>';
   else if(!R.rows.length) h = '<div class="pcc-empty">' + (R.busy ? '읽는 중입니다.' : '고른 조건의 변경이 없습니다.') + '</div>';
   else if(R.group === 'date') h = pcRcDayGroups(R.rows, true, gone);
   else if(R.group === 'project'){
@@ -28927,7 +28830,7 @@ async function pcsRun(){
   if([...q].length > PCS_QMAX){ q = [...q].slice(0, PCS_QMAX).join(''); cut = true; }
   const scope = pick ? pp.name : '달력에 보이는 과제 ' + targets.length + '개';
   if(!q && !pick){
-    say('찾을 말을 입력하면 ' + scope + '의 일정에서 제목, 장소, 메모, 결과를 찾습니다. 기간 제한은 없습니다. 과제 하나를 고르면 그 과제의 일정을 모두 봅니다.', '검색어를 입력하세요.');
+    say('', '검색어를 입력하세요.');
     return;
   }
   sum.textContent = '찾는 중입니다.';
@@ -28940,8 +28843,8 @@ async function pcsRun(){
   const head = q ? "'<b>" + esc(q) + "</b>'" : '<b>' + esc(scope) + '</b>';
   const tail = cut ? ' 찾을 말은 앞의 ' + PCS_QMAX + '자만 썼습니다.' : '';
   if(!items.length){ sum.innerHTML = head + ': 일치하는 과제 일정이 없습니다.' + tail; res.innerHTML = '<div class="s-empty">검색 결과가 없습니다.</div>'; return; }
-  sum.innerHTML = head + ': 과제 일정 <b>' + items.length + '건</b> (' + (q ? esc(scope) + ', ' : '') + '전체 기간, 최신순, 누르면 과제 달력의 그 날짜로 이동)'
-    + (d.truncated === true ? ' 앞의 ' + items.length + '건만 보입니다. 찾을 말을 더 자세히 쓰세요.' : '') + tail;
+  sum.innerHTML = head + ': 과제 일정 <b>' + items.length + '건</b>'
+    + (d.truncated === true ? ' 앞의 ' + items.length + '건만 보입니다.' : '') + tail;
   res.innerHTML = pcsResultsHtml(items, q);
 }
 //  결과를 눌렀다: 창을 닫고 과제 달력을 그 날짜로(월간은 그 달, 주간은 그 주) 옮겨 범위를 읽은 뒤 그 일정의 상세 창(반복이면 그 회차).
@@ -29394,7 +29297,7 @@ function buildHostBar(){
   document.body.classList.add('host'); // 위젯 모드 레이아웃(스크롤바 제거 등)
   const bar = document.createElement('div');
   bar.id = 'hostbar';
-  bar.innerHTML = `<div class="hb-drag" id="hbDrag">⠿ 수행과제 캘린더</div>
+  bar.innerHTML = `<div class="hb-drag" id="hbDrag">수행과제 캘린더</div>
     <div class="hb-btns">
       <button data-host="focus" id="hbFocus" title="${HB_TIP.focusOff}" aria-label="${HB_TIP.focusOff}" aria-pressed="false">${ICON.front}</button>
       <button data-host="pin" id="hbPin" title="바탕화면 부착/해제">${ICON.pin}</button>

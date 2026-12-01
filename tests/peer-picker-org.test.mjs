@@ -332,7 +332,7 @@ if (!JSDOM) {
     assert.strictEqual(h.querySelector('span').textContent, '내 부서: SW 2팀');
     assert.strictEqual(h.querySelector('.pk-cnt').textContent, '4명', 'N명 = 본인을 포함한 직속 인원(위에 나온 사람 포함)');
     const more = h.querySelector('[data-act="goorg"]');
-    assert.ok(more && more.textContent === '조직도에서 다른 부서 ›', '「조직도에서 다른 부서 ›」 링크가 없다');
+    assert.ok(more && more.textContent === '조직도에서 다른 부서', '「조직도에서 다른 부서」 링크가 없다(화살표 없음, UI-COPY-AUDIT-1201)');
     assert.ok(!notes(B).some((t) => /☆ 를 누르면/.test(t)), '쓰던 사람에게 처음 안내가 나왔다');
   });
 
@@ -380,13 +380,11 @@ if (!JSDOM) {
   });
 
   // ── R3 ──
-  test('(R3) 처음 쓰는 사람: 맨 위 안내 한 줄 + 그 아래 바로 내 부서(빈 화면 금지)', async () => {
+  test('(R3) 처음 쓰는 사람: 맨 위에 바로 내 부서(작동 방식 안내 줄 없음, UI-COPY-AUDIT-1201 2.3)', async () => {
     await reset(B);
     await openTop(B);
     const bd = B.doc.getElementById('pkBody');
-    assert.strictEqual(bd.firstElementChild.className, 'pk-note', '맨 위가 안내가 아니다');
-    //  J8(2026-10-02 · ADMIN-HUB-2) — 두 문장 · 인용 없음(「최근 본 사|람」 처럼 인용 중간에서 끊겨 읽혔다)
-    assert.strictEqual(bd.firstElementChild.textContent, '☆ 를 누르면 즐겨찾기에 남습니다. 한 번 연 사람은 최근 목록에 쌓입니다.');
+    assert.ok(!bd.querySelector('.pk-note') && !/☆ 를 누르면/.test(bd.textContent), '처음 안내 줄(☆ 를 누르면...)은 지웠다');
     assert.deepStrictEqual(secOrder(B), ['Mine']);
     assert.deepStrictEqual(rows(B, 'Mine').map((r) => r.id), ['phmin', 'wblee', 's21', 's22']);
     //  검색 칸 ↓ → 내 부서 첫 행(K11 — 지금 보이는 본문의 첫 행)
@@ -652,7 +650,8 @@ if (!JSDOM) {
       await openTop(B, membersOk({ myUnit: mu }));
       assert.deepStrictEqual(secOrder(B), [], 'myUnit=' + mu + ' 인데 내 부서 묶음이 있다');
       assert.ok(!B.doc.querySelector('#pkBody [data-act="goorg"]'), '내 부서가 없는데 링크가 있다');
-      assert.ok(notes(B).some((t) => /☆ 를 누르면/.test(t)) && notes(B).some((t) => /조직도/.test(t)), '빈 화면 — 안내가 없다: ' + notes(B).join('|'));
+      //  2026-12-01(UI-COPY-AUDIT-1201 2.3): 안내 줄 둘(☆ 를 누르면, 조직도 탭에서 고르세요)은 지웠다. 검색 칸과 탭이 보인다
+      assert.deepStrictEqual(notes(B), [], '작동 방식 안내 줄이 남았다: ' + notes(B).join('|'));
       tab(B, 'org').click();
       assert.deepStrictEqual(nodes(B).filter((n) => n.sel).map((n) => n.unit), ['회사'], '첫 루트를 고르지 않았다');
       assert.ok(!nodes(B).some((n) => n.mine), '내 소속 꼬리표가 붙었다');

@@ -41,12 +41,13 @@ const constBlock = (src, head) => {
 const statics = {
   //  R2 — 두 휴지통 항목 = 「🗑 휴지통」 · id 는 그대로(기억 tc_adminLast · 시험 · 루프가 그 id 로 고른다)
   itemNames(src) {
-    assert.match(src, /<button type="button" data-ahitem="gone" tabindex="-1"><span class="ah-ic" aria-hidden="true">🗑<\/span>휴지통<span class="ah-n" id="ahNgone"><\/span><\/button>/,
+    //  2026-12-01(UI-COPY-AUDIT-1201 2.9): 항목의 장식 이모지를 지웠다. 이름은 「휴지통」 그대로
+    assert.match(src, /<button type="button" data-ahitem="gone" tabindex="-1">휴지통<span class="ah-n" id="ahNgone"><\/span><\/button>/,
       '사람 묶음의 휴지통 항목이 「🗑 휴지통」(id gone)이 아니다(M3)');
-    assert.match(src, /<button type="button" data-ahitem="trash" tabindex="-1"><span class="ah-ic" aria-hidden="true">🗑<\/span>휴지통<span class="ah-n" id="ahNtrash"><\/span><\/button>/,
+    assert.match(src, /<button type="button" data-ahitem="trash" tabindex="-1">휴지통<span class="ah-n" id="ahNtrash"><\/span><\/button>/,
       '회사 과제 묶음의 휴지통 항목이 「🗑 휴지통」(id trash)이 아니다(M2)');
-    assert.match(src, /^\s*gone:\s*\{ ic: '🗑', t: '휴지통',\s+ov: 'trashModal',\s+open: \(\) => openTrash\('user'\) \},$/m, "AH_ITEMS.gone 이 「🗑 휴지통」 · openTrash('user') 가 아니다(위치 줄·고르기 상자가 이 이름을 쓴다)");
-    assert.match(src, /^\s*trash:\s*\{ ic: '🗑', t: '휴지통',\s+ov: 'trashModal',\s+open: \(\) => ahPress\('offTrash'\) \},$/m, 'AH_ITEMS.trash 가 「🗑 휴지통」 · #offTrash 문이 아니다');
+    assert.match(src, /^\s*gone:\s*\{ t: '휴지통',\s+ov: 'trashModal',\s+open: \(\) => openTrash\('user'\) \},$/m, "AH_ITEMS.gone 이 「🗑 휴지통」 · openTrash('user') 가 아니다(위치 줄·고르기 상자가 이 이름을 쓴다)");
+    assert.match(src, /^\s*trash:\s*\{ t: '휴지통',\s+ov: 'trashModal',\s+open: \(\) => ahPress\('offTrash'\) \},$/m, 'AH_ITEMS.trash 가 「🗑 휴지통」 · #offTrash 문이 아니다');
   },
   //  M1 — 도킹된 공식 과제(관리 화면)에서만 내 캘린더 표시·동작을 숨긴다. 단독(찾아보기)의 규칙은 그대로 남는다.
   dockedOfficialCss(src) {
@@ -66,8 +67,9 @@ const statics = {
     assert.deepStrictEqual(rows, [['project', '과제', 'project', false], ['user', '구성원', 'user', false], ['customer', '발주처', 'project', false],
       ['section', '구분', 'project', false], ['status', '상태', 'project', false], ['title', '직급', 'user', true], ['unit', '소속', 'user', true]],   // ADMIN-HUB-4 N6 — [구성원 · 직급 · 소속]
       `휴지통 탭 표가 계약과 다르다: ${JSON.stringify(rows)} — 사람 쪽 = 구성원 · 소속 · 직급(M3)`);
-    assert.ok(blk.includes("note: '퇴사 처리한 구성원입니다. 복구하면 다시 로그인·명부 대상이 됩니다"), '구성원 탭 안내 한 줄이 계약과 다르다(M3)');
-    assert.strictEqual((blk.match(/note: '소속·직급은 지난 기록이 이름을 가리키므로 영구 삭제하지 않습니다/g) || []).length, 2, '소속·직급 탭의 「영구 삭제하지 않습니다」 안내가 둘 다 있지 않다(M3)');
+    //  2026-12-01(UI-COPY-AUDIT-1201 2.9): 안내 한 줄은 앞 문장을 지우고 줄였다
+    assert.ok(blk.includes("note: '기록이 0건인 계정만 영구 삭제할 수 있습니다' }") && !blk.includes('퇴사 처리한 구성원입니다'), '구성원 탭 안내 한 줄이 계약과 다르다(M3)');
+    assert.strictEqual((blk.match(/note: '영구 삭제하지 않습니다' \}/g) || []).length, 2, '소속·직급 탭의 「영구 삭제하지 않습니다」 안내가 둘 다 있지 않다(M3)');
   },
   //  M10 — 새 호스트 명령 없음: 소속·직급 조회 = orgTitleGet · 복구 = unitSetActive / titleSetActive(active:true) — 직급·소속 화면이 쓰던 그대로
   noNewCommands(src) {
@@ -99,7 +101,7 @@ const statics = {
     assert.ok(/const rows = \(unit \? otUnits\(\) : otTitles\(\)\)\.filter\(x => x && x\.active !== false\);/.test(r), '직급·소속 화면이 숨긴 항목을 그린다(M4)');
     assert.ok(!/otBtn\('show'/.test(r) && !/'숨김'; nmEl/.test(r), '직급·소속 화면에 [복구]·「숨김」 배지가 남았다(M4 — 복구는 휴지통)');
     assert.ok(!/id="otShowHidden"/.test(stripHtmlComments(src)), '「숨긴 값도 표시」 체크박스가 남았다(M4)');
-    assert.ok(src.includes("const OT_HIDDEN_MSG = '휴지통으로 옮겼습니다. 복구는 🗑 휴지통에서 할 수 있습니다';"), '숨김 토스트 문구가 계약과 다르다(M4)');
+    assert.ok(src.includes("const OT_HIDDEN_MSG = '휴지통으로 옮겼습니다';"), '숨김 토스트 문구가 계약과 다르다(M4, UI-COPY-AUDIT-1201 둘째 문장과 이모지 삭제)');
     const h = body(src, 'otDoHide');
     assert.strictEqual((h.match(/, OT_HIDDEN_MSG\)/g) || []).length, 2, '소속·직급 숨김 둘 다 휴지통 토스트를 쓰지 않는다(M4)');
   },
@@ -122,7 +124,7 @@ test('(S) M4: 직급·소속 화면 = 쓰는 항목만 · 「숨긴 값도 표�
 test('(S) M5: 「퇴사자 휴지통」「삭제된 항목」 문구 없음 · 동작 이름은 그대로', () => statics.wording(app));
 
 test('변이(S)①: 항목 이름을 「퇴사자」로 되돌리면 (S) R2 가 실패한다', () => {
-  const bad = mutate(app, '<span class="ah-ic" aria-hidden="true">🗑</span>휴지통<span class="ah-n" id="ahNgone">', '<span class="ah-ic" aria-hidden="true">🚪</span>퇴사자<span class="ah-n" id="ahNgone">');
+  const bad = mutate(app, 'tabindex="-1">휴지통<span class="ah-n" id="ahNgone">', 'tabindex="-1">퇴사자<span class="ah-n" id="ahNgone">');
   assert.throws(() => statics.itemNames(bad), /사람 묶음의 휴지통 항목/);
 });
 test('변이(S)②: 소속·직급에 [영구 삭제]를 되살리면 (S) M3 가 실패한다', () => {
@@ -304,13 +306,13 @@ if (!JSDOM) {
       try {
         await reset(B);
         await openHub(B, 'gone');
-        assert.strictEqual(where(B), '👥 사람 ›🗑 휴지통', `사람 휴지통의 위치 줄이 다르다: ${JSON.stringify(where(B))}(R2)`);
+        assert.strictEqual(where(B), '사람 ›휴지통', `사람 휴지통의 위치 줄이 다르다: ${JSON.stringify(where(B))}(R2)`);
         assert.strictEqual($(B, '#trTitle').textContent, '휴지통');
         assert.deepStrictEqual(B.evJSON("[].map.call(document.querySelectorAll('#ahSel option'), function(o){ return o.textContent.replace(/ \\(.*\\)$/, ''); })"),
-          ['👤 구성원', '🏷 직급', '🏢 소속', '🗑 휴지통'], '좁은 창 고르기 상자의 사람 묶음 이름이 다르다(R2 · ADMIN-HUB-4 N4 — 직급·소속 분리)');
+          ['구성원', '직급', '소속', '휴지통'], '좁은 창 고르기 상자의 사람 묶음 이름이 다르다(R2 · ADMIN-HUB-4 N4 — 직급·소속 분리)');
         $(B, '#ahGrpProj').click(); await settle(80);
         await pick(B, 'trash');
-        assert.strictEqual(where(B), '📁 회사 과제 ›🗑 휴지통', `회사 과제 휴지통의 위치 줄이 다르다: ${JSON.stringify(where(B))}(R2)`);
+        assert.strictEqual(where(B), '회사 과제 ›휴지통', `회사 과제 휴지통의 위치 줄이 다르다: ${JSON.stringify(where(B))}(R2)`);
         assert.strictEqual($(B, '#trTitle').textContent, '휴지통');
         assert.deepStrictEqual(tabKinds(B), ['project', 'customer', 'section', 'status'], '회사 과제 휴지통 안 탭이 바뀌었다(M2 — 안 내용은 그대로)');
         assert.ok(ops(B).some((o) => o.op === 'delete'), '회사 과제 휴지통에서 영구 삭제가 사라졌다(M2 — 그대로)');
@@ -332,7 +334,7 @@ if (!JSDOM) {
         //  구성원 탭 = 지금의 퇴사자 휴지통 그대로(복구 · 영구 삭제) + 안내 한 줄
         assert.deepStrictEqual(rowNames(B), ['zzU_퇴사']);
         assert.deepStrictEqual(ops(B).map((o) => o.op), ['restore', 'delete'], '구성원 탭의 [복구][영구 삭제]가 사라졌다(R3 — 기존 동작)');
-        assert.ok(!$(B, '#trNote').classList.contains('hidden') && /퇴사 처리한 구성원입니다\. 복구하면 다시 로그인·명부 대상이 됩니다/.test($(B, '#trNote').textContent), '구성원 탭 안내 한 줄이 없다(M3)');
+        assert.ok(!$(B, '#trNote').classList.contains('hidden') && $(B, '#trNote').textContent === '기록이 0건인 계정만 영구 삭제할 수 있습니다', '구성원 탭 안내 한 줄이 없다(M3)');
         //  소속 탭 — 숨긴 셋 · 호스트가 준 순서 · 상위가 숨김인 11 은 복구가 꺼지고 이유가 보이는 줄로 · 영구 삭제 없음
         await tab(B, 'unit');
         assert.deepStrictEqual(rowNames(B), ['zz숨긴팀', 'zz숨긴본부', 'zz숨긴본부의팀'], `소속 탭 목록이 다르다: ${JSON.stringify(rowNames(B))}`);
@@ -345,7 +347,7 @@ if (!JSDOM) {
         const why = $(B, '#trList [data-trwhy="11"]');
         assert.ok(why && why.textContent === '상위 조직을 먼저 복구하세요', '상위 숨김 이유가 보이는 줄로 나오지 않는다(꺼진 버튼의 title 은 뜨지 않는다)(R3)');
         assert.ok(/상위: zz숨긴본부/.test($(B, '#trList').textContent), '숨긴 소속 줄에 상위 이름이 없다');
-        assert.ok(/소속·직급은 지난 기록이 이름을 가리키므로 영구 삭제하지 않습니다/.test($(B, '#trNote').textContent) && !$(B, '#trNote').classList.contains('hidden'),
+        assert.ok($(B, '#trNote').textContent === '영구 삭제하지 않습니다' && !$(B, '#trNote').classList.contains('hidden'),
           '소속 탭에 「영구 삭제하지 않습니다」 안내 한 줄이 없다(R3)');
         //  복구 — 확인 → 직급·소속 화면의 명령 그대로(unitSetActive · active:true) → 회신의 목록이 앉아 그 줄이 사라진다
         $(B, '#trList [data-top="restore"][data-tkey="9"]').click();
@@ -409,8 +411,8 @@ if (!JSDOM) {
         const sent = calls(B, 'titleSetActive');
         assert.strictEqual(sent.length, 1); assert.strictEqual(sent[0][1].titleId, 2); assert.strictEqual(sent[0][1].active, false);
         assert.deepStrictEqual(names(), ['1'], '숨긴 직급이 직급·소속 목록에 남았다(R4)');
-        assert.ok(toasts(B).some((t) => t[0] === '휴지통으로 옮겼습니다. 복구는 🗑 휴지통에서 할 수 있습니다' && t[1] === 'success'),
-          `숨김 토스트가 「휴지통으로 옮겼습니다. 복구는 🗑 휴지통에서 할 수 있습니다」가 아니다: ${JSON.stringify(toasts(B))}(R4)`);
+        assert.ok(toasts(B).some((t) => t[0] === '휴지통으로 옮겼습니다' && t[1] === 'success'),
+          `숨김 토스트가 「휴지통으로 옮겼습니다」가 아니다: ${JSON.stringify(toasts(B))}(R4)`);
         //  사람 휴지통 직급 탭에 나타난다(그 사이 호스트 목록도 바뀌었다)
         B.ev(`__rep.orgTitleGet = { ok: true, data: ${JSON.stringify(ORG_HIDDEN)} }; 1`);
         await pick(B, 'gone'); await settle(60);

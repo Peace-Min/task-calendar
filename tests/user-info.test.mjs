@@ -226,7 +226,8 @@ const checks = {
     }
     assert.ok(!source.includes('updateAccountUi'), '옛 updateAccountUi 가 남아 있다 — 갱신 함수가 둘이면 하나는 반드시 낡는다');
     // 새 표면은 반대로 전부 있어야 한다(잔재만 지우고 옮기지 않은 상태 방지).
-    for (const id of ['usState', 'usHint', 'usInfoBlock', 'usName', 'usTitle', 'usOrg', 'usPermSec', 'usLogout', 'usMsg']) {
+    //  #usHint(설명 줄)는 UI-COPY-AUDIT-1201 2.8 에서 지웠다
+    for (const id of ['usState', 'usInfoBlock', 'usName', 'usTitle', 'usOrg', 'usPermSec', 'usLogout', 'usMsg']) {
       assert.ok(source.includes('id="' + id + '"'), `사용자 정보 모달의 #${id} 가 없다`);
     }
   },
@@ -839,7 +840,8 @@ const checks = {
     assert.ok(/<div class="set-hint" id="mbSoon">/.test(md), '#mbSoon 예고 줄이 없다');
     //  ★ 2026-09-10: #peerModal 이 실제로 열린 지 오래인데 예고가 「준비 중」으로 남아 있었다.
     //    이제 말해야 할 것은 '무엇이 열리는가'다 — 읽기 전용 열람이라는 사실.
-    assert.ok(/읽기 전용/.test(md), '#mbSoon 이 「읽기 전용」 열람임을 말하지 않는다 — 무엇이 열리는지 알 수 없다');
+    //  2026-12-01(UI-COPY-AUDIT-1201 2.10): 누를 수 있을 때의 작동 방식 예고(사람을 누르면...)는 지웠다. 줄 자리와 권한 없음 문구는 남는다
+    assert.ok(/<div class="set-hint" id="mbSoon"><\/div>/.test(md), '#mbSoon 마크업에 「사람을 누르면...」 예고가 남았다');
     assert.ok(!/준비 중/.test(md), '#mbSoon 에 「준비 중」 예고가 남아 있다 — 이미 되는 기능을 안 된다고 말한다');
     const iSearch = md.indexOf('id="mbSearch"'), iSoon = md.indexOf('id="mbSoon"'), iList = md.indexOf('id="mbList"');
     assert.ok(iSearch >= 0 && iSoon > iSearch && iList > iSoon,
@@ -855,6 +857,7 @@ const checks = {
       '목록이 아예 비었을 때(0행) 예고 줄을 감추지 않는다 — 안내할 대상이 없는데 말만 남는다');
     // 문구도 DOM API 로만 만든다(㉑과 같은 규칙 — 이 줄에는 <b> 가 들어간다).
     assert.ok(!/innerHTML/.test(b), '#mbSoon 문구를 innerHTML 로 갈아끼운다');
+    assert.ok(!/textContent = '사람을 누르면/.test(b), '누를 수 있을 때 「사람을 누르면...」 예고를 쓴다(UI-COPY-AUDIT-1201 2.10 에서 지웠다)');
   },
 
   // ㊲ 신원(이름·직급·소속)은 '실시간 응답'으로 칠한다. 예전엔 같은 회신에 들어 있는 name/title/org_unit 을
@@ -1831,7 +1834,7 @@ if (!JSDOM) {
       assert.ok(outside, '일정 열람 범위 밖 사람이 명부에서 빠졌다 — 명부는 전원이다');
       assert.strictEqual(outside.tagName, 'DIV', '일정을 볼 수 없는 사람의 행이 눌린다');
       assert.ok(!/\(나\)/.test(outside.textContent), '남의 행에 꼬리표가 붙었다 — 그냥 안 눌리는 줄이어야 한다');
-      assert.ok(/읽기 전용/.test(soonText()), `누를 행이 43개인데 예고가 없다: ${soonText()}`);
+      assert.strictEqual(soonText(), '', `누를 행이 있으면 예고 글이 없다(UI-COPY-AUDIT-1201): ${soonText()}`);
       assert.ok(/^일정 열람 범위: 소속 조직/.test(txt('mbScope')), `범위 줄 앞머리가 다르다: ${txt('mbScope')}`);
     });
 
@@ -1849,7 +1852,7 @@ if (!JSDOM) {
       node('SW 3팀').click();
       assert.strictEqual(rows(), 10, `SW 3팀 10명으로 좁혀지지 않았다: ${rows()}`);
       assert.strictEqual(linkRows().length, 10, 'SW 3팀 전원이 눌려야 한다');
-      assert.ok(/읽기 전용/.test(soonText()), `누를 행이 돌아왔는데 예고가 없다: ${soonText()}`);
+      assert.strictEqual(soonText(), '', `누를 행이 돌아오면 권한 없음 문구가 빠져야 한다: ${soonText()}`);
     });
 
     test('구성원(jsdom): 검색은 현재 서브트리 안에서만 — 0건이면 빈 안내', () => {
@@ -1984,7 +1987,7 @@ if (!JSDOM) {
         '못 보는 행에 별도 꼬리표가 붙었다 — 꼬리표 자리는 「· 나」 하나뿐이다');
       assert.ok(!w.document.getElementById('mbSoon').classList.contains('hidden'),
         '누를 수 있는 행이 1개인데 열람 예고가 감춰졌다');
-      assert.ok(/읽기 전용/.test(soonText()), `누를 행이 있는데 권한 없음 문구가 떴다: ${soonText()}`);
+      assert.strictEqual(soonText(), '', `누를 행이 있는데 권한 없음 문구가 떴다: ${soonText()}`);
     });
 
     test('구성원(jsdom) ㉟: 행을 누르면 열람 창을 그 login_id 로 연다(호스트에 peerOpen) — 명부는 그대로', () => {

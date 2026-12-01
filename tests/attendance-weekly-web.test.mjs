@@ -277,7 +277,8 @@ if (!JSDOM) {
       assert.ok(!X.$('#awList .aw-lnote'), '목록 안내 줄이 남아 있다');
       const nb = X.$('#awList [data-awact="new"]');
       //  F22(2026-11-27): 화면 머리 줄(.scr-head)의 기본 크기 주요 단추. 예전 기대: btn sm primary
-      assert.ok(!nb.classList.contains('sm') && nb.classList.contains('primary') && nb.title.includes('이 앱으로 쓴 주만 보입니다'), '[작성] 이 btn primary(기본 크기)가 아니거나 title 에 안내가 없다');
+      //  2026-12-01(UI-COPY-AUDIT-1201 2.6): [작성] title 의 규칙 설명은 지웠다
+      assert.ok(!nb.classList.contains('sm') && nb.classList.contains('primary') && !nb.title, '[작성] 이 btn primary(기본 크기)가 아니거나 title 에 설명이 남았다');
       X.$('#awList [data-awact="new"]').click();
       const mon = TM;
       assert.ok(shown(X, '#awEd') && !shown(X, '#awList') && !shown(X, '#atMonth'), '[작성]이 편집 화면으로 바뀌지 않았다');
@@ -308,7 +309,7 @@ if (!JSDOM) {
       assert.ok(!X.$('#awEd [id*="Copy"], #awEd [data-copy]'), '복사 단추가 있다');
       assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; })"), ['미리보기', '가져오기']);
       //  가져오기(W7): 왼쪽 출처 글자 단추와 두 줄 메뉴(F12), 주 칸 ‹ [기간 ▾] ›(맨 위와 같은 주 고르기, F10)와 바닥 [← 전체 가져오기] 하나. 출처 세그, 칸별 넣기 단추, 옛 단추 두 개는 없다
-      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; })"), ['주간 보고 ▾', '✓주간 보고', '✓일간 보고', '‹', `${md(W1)}~${md(X.ev(`addDays('${W1}', 5)`))} ▾`, '›', '← 전체 가져오기']);
+      assert.deepStrictEqual(X.evJSON("[].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; })"), ['주간 보고 ▾', '✓주간 보고', '✓일간 보고', '‹', `${md(W1)}~${md(X.ev(`addDays('${W1}', 5)`))} ▾`, '›', '전체 가져오기']);
       assert.ok(!shown(X, '#awImSrcMenu'), '출처 메뉴가 처음부터 열려 있다');
       assert.ok(!X.$('[data-awsrc]') && !X.$('[data-awins]') && !X.$('#awImpFoot'), '출처 세그나 칸별 넣기 단추가 남아 있다');
       assert.ok(!X.$('#awImpDaily') && !X.$('#awImpPlan') && !X.$('#awImp .aw-ibtn'), '옛 가져오기 단추가 남아 있다');
@@ -782,7 +783,7 @@ if (!JSDOM) {
       assert.strictEqual(A.ev('awDirty()'), false, '가져온 결과가 처음 상태가 아니다');
       assert.strictEqual(A.ev(`localStorage.getItem('${KEYA}')`), null, '가져오기만으로 임시 저장을 썼다');
       //  바닥 안내는 한 문장, 흐린 색(초록은 보고 성공만). 지난주 기록이 없다는 말은 가져오기 패널의 단추 곁에
-      assert.strictEqual(A.$('#awMsg').textContent, '일간 보고 2일에서 과제 3개를 가져왔습니다.');
+      assert.strictEqual(A.$('#awMsg').textContent, '일간 보고를 가져왔습니다.');   // 개수 설명은 UI-COPY-AUDIT-1201 2.6 에서 뺐다
       assert.strictEqual(A.$('#awMsg').className, 'at-msg', '가져오기 안내가 초록(ok)이다');
       assert.strictEqual(A.ev('AWE.form'), 'free', '처음 입력 방식이 자유 입력이 아니다');
       assert.strictEqual(A.$('#awSend').disabled, false);
@@ -1041,7 +1042,7 @@ if (!JSDOM) {
       assert.strictEqual(A.$('#awAddNew').textContent.trim(), '내 과제 열기');
       A.$('#awAddNew').click();
       assert.deepStrictEqual(A.posted.slice(k), [{ cmd: 'attendCatNew' }]);
-      assert.ok(A.$('#awMsg').textContent.includes('메인 창의 내 과제 창') && !A.$('#awMsg').textContent.includes('만든 뒤'), '주간 안내가 바뀌지 않았다');
+      assert.ok(!A.$('#awMsg').textContent.includes('메인 창의 내 과제 창'), '작동 방식 안내(메인 창의 내 과제 창에서...)는 지웠다(UI-COPY-AUDIT-1201 2.6)');
       //  일간 payload(새로고침 아님)는 일간 보고로 바꾼다(쓰던 주간 글은 임시 저장)
       input(A, '#awMeet', '주간 글');
       A.ev('__attendWinOpen(' + JSON.stringify(Object.assign({}, daily, { refresh: false })) + ')');

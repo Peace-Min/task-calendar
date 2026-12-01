@@ -17,7 +17,7 @@
  *         실패 회신 흉내 = 공통 안내, 성공 회신 흉내 = 처음 상태(임시 저장은 남음), 저장 알림 흉내 = 임시 저장 지움
  *    W7   창 안 목록: [‹ 목록]이 창 안의 목록(reportWeeklyList)을 보이고 [일간][주간]은 없다. [작성]은 이번 주를 그 자리에서 연다
  *    W6b  과제별 입력(docs/WEEKLY-BLOCKS.md, 2026-11-25): 설정 톱니가 여는 근태 보고 설정 창(docs/ATTEND-SETTINGS.md)의 주간 입력 방식으로 과제별로 바꾸기(기억), 과제 추가와 세 칸, 미리보기의 미처리사항,
- *         가져오기(W7: 기본 지난주, 없음과 꺼진 [← 전체 가져오기], 캐시에 흉내 기록을 넣고 눌러 과제마다 칸 끝에 붙기, 되돌림), 보내기 흉내 payload 의 notendwork(&nbsp;), 다시 열기와 나누기(awBlkFromSaved),
+ *         가져오기(W7: 기본 지난주, 없음과 꺼진 [전체 가져오기], 캐시에 흉내 기록을 넣고 눌러 과제마다 칸 끝에 붙기, 되돌림), 보내기 흉내 payload 의 notendwork(&nbsp;), 다시 열기와 나누기(awBlkFromSaved),
  *         자유 입력으로 돌아오면 자유 입력 글 그대로
  *    W6d  가져오기 일간 보고(F12): 출처 메뉴로 일간 보고(기억), 기본 주는 편집 중인 주와 › 꺼짐, 2099 주는 없음과 꺼짐, 지난주 일간 캐시에 흉내 줄을 넣고
  *         폼(메모 맨 앞, 같은 줄은 한 번, 시간 합계)과 넣기(진행사항과 시간, 시간은 그 주 합계로 바꾸고 다른 과제는 그대로, F20) 확인, 되돌리고 주간 보고로
@@ -319,7 +319,7 @@ async function main() {
   //  F23(2026-11-27): 목록 표 대신 그 달 달력 줄마다 카드(제목, 기간, 상태). 예전 기대: 표 줄 다섯 칸(번호, 제목, 기간, 상태, 날짜)
   ok('W1 카드 = 그 달 달력 줄마다 하나(제목, 기간, 상태)', await M.ev(`(function(){ const c = document.querySelectorAll('#awCards .aw-card'), W = awListMonth().weeks; return c.length === W.length && [].every.call(c, function(x, i){ return x.dataset.awmon === W[i].mon && !!x.querySelector('.aw-ct') && !!x.querySelector('.aw-cp') && !!x.querySelector('.aw-badge'); }); })()`));
   ok('W1 맨 위 이동 줄이 보이고(at-nodate 아님) 제목이 그 달, 보기 단추와 찾기 칸은 없다', await M.ev(`!document.body.classList.contains('at-nodate') && document.getElementById('btnTitle').textContent === atRangeLabel() && !document.getElementById('awFb') && !document.getElementById('awfQ')`));
-  ok('W1 목록 아래 안내 줄이 없고 그 말은 [작성] 의 title, [작성]은 기본 크기 주요 단추(F22)', await M.ev(`(function(){ const b = document.querySelector('#awList [data-awact="new"]'); return !document.querySelector('#awList .aw-lnote') && !!b && !b.classList.contains('sm') && b.classList.contains('primary') && b.title.indexOf('이 앱으로 쓴 주만') >= 0; })()`));
+  ok('W1 목록 아래 안내 줄이 없고 [작성] title 의 규칙 설명도 없다(UI-COPY-AUDIT-1201 2.6), [작성]은 기본 크기 주요 단추(F22)', await M.ev(`(function(){ const b = document.querySelector('#awList [data-awact="new"]'); return !document.querySelector('#awList .aw-lnote') && !!b && !b.classList.contains('sm') && b.classList.contains('primary') && !b.title; })()`));
 
   /* ── W2 열기 ── */
   head('W2 열기: awOpen(2099-12-07) 이 근태 창을 주간 모드로 연다. 처음 여는 주라 두 가져오기를 해 둔다');
@@ -488,14 +488,14 @@ async function main() {
     return r; })()`);
   ok('W6b 머리 글: 빈 줄 없이 블록 머리 핀 앞에 + 머리 글, 머리 글이 있으면 칸이 보이고 단추는 숨음', !h6.oldLine && h6.btn && h6.beforePin && (h6.had ? h6.field && h6.hidden : !h6.field && !h6.hidden), JSON.stringify(h6));
   if (!h6.had) ok('W6b 머리 글: + 머리 글을 누르면 세 칸 위에 칸과 커서, × 로 닫히고 단추가 돌아온다(기억은 비어 있는 그대로)', h6.opened && h6.closed, JSON.stringify(h6));
-  //  가져오기(W7): 2099 라 지난주 기록이 없다. 기본 주 = 지난주(11/30~12/5), 없음과 꺼진 [← 전체 가져오기]. 단추는 ‹ › 와 그것 하나
+  //  가져오기(W7): 2099 라 지난주 기록이 없다. 기본 주 = 지난주(11/30~12/5), 없음과 꺼진 [전체 가져오기]. 단추는 ‹ › 와 그것 하나
   await A.ev(`(function(){ awPTabSet('imp', false); return 1; })()`);
   await A.waitFor(`AWE.im.cache.has('${WL}') && AWE.im.cache.get('${WL}') !== null`, 10000);
   const i6 = await A.J(`({ wk: document.getElementById('awImWk').textContent, none: !document.getElementById('awImNone').classList.contains('hidden'),
     nf: !document.getElementById('awImNf').classList.contains('hidden'), off: document.getElementById('awImAll').disabled,
     btns: [].map.call(document.querySelectorAll('#awImp button, #awImFoot button'), function(b){ return b.textContent; }),
     gone: !document.querySelector('[data-awsrc], [data-awins], #awImpFoot, #awImWkMenu') })`);
-  ok('W6b 가져오기: 기본 주는 지난주, 보고가 없으면 없음과 꺼진 [← 전체 가져오기], 단추는 출처 글자 단추와 메뉴 두 줄, ‹ [기간 ▾] › 와 하나뿐(출처 세그, 칸별 넣기, 주 목록 없음)', i6.wk === '11/30~12/5' && i6.none && !i6.nf && i6.off && same(i6.btns, ['주간 보고 ▾', '✓주간 보고', '✓일간 보고', '‹', '11/30~12/5 ▾', '›', '← 전체 가져오기']) && i6.gone, JSON.stringify(i6));
+  ok('W6b 가져오기: 기본 주는 지난주, 보고가 없으면 없음과 꺼진 [전체 가져오기], 단추는 출처 글자 단추와 메뉴 두 줄, ‹ [기간 ▾] › 와 하나뿐(출처 세그, 칸별 넣기, 주 목록 없음)', i6.wk === '11/30~12/5' && i6.none && !i6.nf && i6.off && same(i6.btns, ['주간 보고 ▾', '✓주간 보고', '✓일간 보고', '‹', '11/30~12/5 ▾', '›', '전체 가져오기']) && i6.gone, JSON.stringify(i6));
   ok('W6b 가져오기가 고른 주(지난주)를 읽었다(읽기만)', (await A.J('__awLoopW.log')).some((x) => x.req === 'reportWeeklyList' && x.from === WL && x.to === WL && x.ok));
   //  가져오기 주 고르기(F10): 맨 위와 같은 달력. 12월 달력에서 편집 중인 주(12/7)와 뒤는 꺼짐, 9월로 가서 10주 전(9/28)을 고르면 그 주를 읽는다. 끝에 지난주로 되돌린다
   await click(A, 'awImWkBtn');
@@ -545,7 +545,7 @@ async function main() {
   ok('W6d 출처 메뉴: 열리고 일간 보고를 고르면 닫히며 이 계정에 기억, 기본 주는 편집 중인 주이고 › 꺼짐', d6a.open && d6a.closed && d6a.src === '일간 보고 ▾' && d6a.mon === W && d6a.wk === '12/7~12/12' && d6a.next && d6a.mem === 'daily', JSON.stringify(d6a));
   await A.waitFor(`AWE.im.dcache.has('${W}') && AWE.im.dcache.get('${W}') !== null`, 10000);
   const d6b = await A.J(`({ none: !document.getElementById('awImNone').classList.contains('hidden'), off: document.getElementById('awImAll').disabled, ok: (AWE.im.dcache.get('${W}') || {}).ok === true })`);
-  ok('W6d 2099 주는 일간 보고가 없어 없음과 꺼진 [← 전체 가져오기](읽기 오류 없음)', d6b.none && d6b.off && d6b.ok, JSON.stringify(d6b));
+  ok('W6d 2099 주는 일간 보고가 없어 없음과 꺼진 [전체 가져오기](읽기 오류 없음)', d6b.none && d6b.off && d6b.ok, JSON.stringify(d6b));
   const d6 = await A.J(`(function(){
     const P0 = ${JSON.stringify(P[0])}, WL = ${JSON.stringify(WL)}, snap = awBlkCopy(AWE.blk), cur = AWE.cur, view = AWE.view, meet = AWE.meet;
     const key = (awProjectsAll().find(function(x){ return x.name === P0; }) || {}).key || null;

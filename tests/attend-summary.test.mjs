@@ -201,8 +201,9 @@ if (!JSDOM) {
     const before = shape();
     X.$('#rptSrcSeg [data-rsrc="week"]').click(); await tick();
     assert.strictEqual(shape(), before, '출처를 바꾸니 왼쪽 칸 구조가 바뀌었다(칸이 생기거나 사라졌다)');
-    assert.strictEqual(X.$('#rptSrcSeg [data-rsrc="cal"]').title, '이 앱 근태 탭에서 쓴 주간보고를 읽습니다');
-    assert.strictEqual(X.$('#rptSrcSeg [data-rsrc="week"]').title, '회사 인트라넷의 주간보고를 읽습니다');
+    //  2026-12-01(UI-COPY-AUDIT-1201 2.7): 단추 이름과 같은 말이라 출처 단추 title 은 지웠다
+    assert.strictEqual(X.$('#rptSrcSeg [data-rsrc="cal"]').title, '');
+    assert.strictEqual(X.$('#rptSrcSeg [data-rsrc="week"]').title, '');
     X.$('#rptFrom').value = '2026-01-01'; X.$('#rptFrom').dispatchEvent(new X.w.Event('change', { bubbles: true })); await tick();
     assert.strictEqual(X.ev('__calls.length'), 0, '출처와 날짜를 바꾸는 것만으로 호스트 요청이 나갔다');
     assert.ok(!X.posted.some((p) => /netcus/i.test(JSON.stringify(p))), '회사 요청이 나갔다');
@@ -261,7 +262,7 @@ if (!JSDOM) {
       const etc = doc.etc.lines.map((l) => l.text).join('\n');
       assert.ok(etc.includes('A-진행') && etc.includes('나-진행') && etc.includes('F-진행') && !etc.includes('겹치지 않는 주'), '월간 문서가 같은 결과를 쓰지 않는다: ' + etc);
       //  시안 v2 결정 6: 읽은 결과는 윗줄 '✓ n주' 하나, 원래 문장은 풍선(title)
-      assert.ok(X.ev("$('#rptmSrcMsg').textContent") === '3주' && X.ev("$('#rptmSrcMsg').title").startsWith('주간보고 기록 3주를 읽어 과제별로 모았습니다.') && X.ev("!!$('#rptmSrcMsg svg')"), '읽은 뒤 결과가 ✓ 3주(풍선에 원래 문장)가 아니다: ' + X.ev("$('#rptmSrcMsg').textContent"));
+      assert.ok(X.ev("$('#rptmSrcMsg').textContent") === '3주' && X.ev("$('#rptmSrcMsg').title") === '주간보고 기록 3주' && X.ev("!!$('#rptmSrcMsg svg')"), '읽은 뒤 결과가 ✓ 3주(풍선에 원래 문장)가 아니다: ' + X.ev("$('#rptmSrcMsg').textContent"));
       assert.strictEqual(X.ev('__rptM.fillSrc'), 'cal');
       //  인트라넷 주간으로 바꾸면 읽은 글은 그 출처의 것이 아니라서 읽어 오기를 기다린다(섞이지 않는다). 출처 열쇠는 ncMergeKey 가 정한다
       X.$('#rptSrcSeg [data-rsrc="week"]').click(); await tick();

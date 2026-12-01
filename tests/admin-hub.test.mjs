@@ -66,15 +66,16 @@ const S = {
     assert.match(m, /<div class="ah-seg" id="ahSeg" role="tablist" aria-label="관리 묶음">/, '묶음 버튼 줄이 tablist 가 아니다(H1)');
     const tabs = [...m.matchAll(/<button type="button" role="tab" id="(\w+)" data-ahgrp="(\w+)"[^>]*>([\s\S]*?)<\/button>/g)];
     assert.deepStrictEqual(tabs.map((t) => t[2]), ['people', 'proj', 'sched'], '묶음 버튼은 사람, 회사 과제, 일정 셋이다(SHARED-ROOMS 가안)');
-    assert.ok(/👥[\s\S]*사람[\s\S]*직원, 조직, 직급/.test(tabs[0][3]), '👥 사람(직원, 조직, 직급)');
-    assert.ok(/📁[\s\S]*회사 과제[\s\S]*공식 과제 원본\(DB\)과 기준 정보/.test(tabs[1][3]), '📁 회사 과제(공식 과제 원본(DB)과 기준 정보)');
-    assert.ok(/🗓[\s\S]*일정[\s\S]*모든 사용자가 쓰는 공용 목록/.test(tabs[2][3]), '🗓 일정(모든 사용자가 쓰는 공용 목록)');
-    const items = [...m.matchAll(/data-ahitem="(\w+)"[^>]*><span class="ah-ic" aria-hidden="true">([^<]+)<\/span>([^<]+)<span class="ah-n" id="ahN\1"><\/span>/g)]
-      .map((x) => [x[1], x[2], x[3]]);
+    //  2026-12-01(UI-COPY-AUDIT-1201 2.9): 묶음 단추의 장식 이모지와 부제(설명 줄)를 지웠다. 이름만 남는다.
+    assert.deepStrictEqual(tabs.map((t) => t[3].replace(/<[^>]+>/g, '')), ['사람', '회사 과제', '일정'], '묶음 단추가 이름만이 아니다(이모지, 부제 없음)');
+    assert.ok(!/ah-gic|ah-gd/.test(m), '묶음 단추에 아이콘이나 부제 자리가 남았다');
+    const items = [...m.matchAll(/data-ahitem="(\w+)"[^>]*>([^<]+)<span class="ah-n" id="ahN\1"><\/span>/g)]
+      .map((x) => [x[1], x[2]]);
+    assert.ok(!/ah-ic/.test(m), '항목에 장식 아이콘 자리가 남았다');
     //  ★ 2026-10-02(ADMIN-HUB-3 M2·M3) — 두 휴지통의 이름은 「🗑 휴지통」 하나다(예전: 「🚪 퇴사자」 · 「🗑 삭제된 항목」).
     //    묶음(👥 사람 / 📁 회사 과제)이 가른다 · 항목 id(gone · trash)는 그대로(기억·루프가 그 id 로 고른다).
-    assert.deepStrictEqual(items, [['members', '👤', '구성원'], ['title', '🏷', '직급'], ['unit', '🏢', '소속'], ['gone', '🗑', '휴지통'],
-      ['projects', '📁', '공식 과제'], ['cust', '🏭', '발주처'], ['section', '🗂️', '구분'], ['status', '🔖', '상태'], ['trash', '🗑', '휴지통'], ['rooms', '🚪', '회의실']], '항목 10개와 순서(H2, ADMIN-HUB-4 N4, SHARED-ROOMS)');
+    assert.deepStrictEqual(items, [['members', '구성원'], ['title', '직급'], ['unit', '소속'], ['gone', '휴지통'],
+      ['projects', '공식 과제'], ['cust', '발주처'], ['section', '구분'], ['status', '상태'], ['trash', '휴지통'], ['rooms', '회의실']], '항목 10개와 순서(H2, ADMIN-HUB-4 N4, SHARED-ROOMS)');
     assert.ok(/<div class="ah-navgrp hidden" data-ahnavgrp="sched">/.test(m), '처음엔 일정 묶음의 항목도 숨어 있다');
     assert.ok(/<div class="ah-navgrp hidden" data-ahnavgrp="proj">/.test(m), '처음엔 사람 묶음의 항목만 보인다');
     assert.match(m, /<select id="ahSel" aria-label="관리 항목"><\/select>/, '좁은 창 고르기 상자(H11)');
@@ -100,8 +101,7 @@ const S = {
     assert.match(segOn, /background-color:var\(--accent-soft\)/, '고른 묶음 = accent-soft 채움');
     assert.match(segOn, /border-color:var\(--accent\)/, '고른 묶음 = accent 테두리');
     assert.match(ruleOf(src, '.ah-seg button.on .ah-gt'), /color:var\(--accent-2\)/, '고른 묶음 글자 = accent 계열');
-    assert.match(ruleOf(src, '.ah-gic'), /filter:grayscale\(1\)/, '안 고른 묶음 아이콘 = 흑백');
-    assert.match(ruleOf(src, '.ah-seg button.on .ah-gic'), /filter:none/, '고른 묶음 아이콘 = 컬러');
+
     assert.match(ruleOf(src, '.ah-nav'), /background-color:var\(--panel\)/, '왼쪽 목록 바탕 = 패널색(회색 바탕 금지)');
     assert.match(ruleOf(src, '.ah-pane'), /background-color:var\(--panel\)/, '오른쪽 내용도 같은 패널색');
     assert.match(ruleOf(src, '.ah-navlbl'), /color:var\(--accent-2\)/, '왼쪽 목록 맨 위 묶음 이름 = accent');
@@ -340,7 +340,7 @@ if (!JSDOM) {
   });
 
   // ── R1 ──
-  test('(R1) 구조: 열면 머리 「관리자 · 이름」 · 사람 묶음 선택 · 구성원 항목 · 위치 줄 「👥 사람 › 👤 구성원」', async () => {
+  test('(R1) 구조: 열면 머리 「관리자 · 이름」 · 사람 묶음 선택 · 구성원 항목 · 위치 줄 「사람 › 구성원」(이모지 없음)', async () => {
     await reset(B);
     await openHub(B, 'members');
     assert.strictEqual(isOpen(B, 'adminHub'), true);
@@ -350,7 +350,7 @@ if (!JSDOM) {
     assert.strictEqual($(B, '#ahGrpProj').getAttribute('aria-selected'), 'false');
     assert.strictEqual(navOn(B), 'members');
     assert.strictEqual($(B, '#ahNav [data-ahitem="members"]').getAttribute('aria-current'), 'true');
-    assert.strictEqual(where(B), '👥 사람 ›👤 구성원');
+    assert.strictEqual(where(B), '사람 ›구성원');
     assert.ok(!$(B, '[data-ahnavgrp="people"]').classList.contains('hidden') && $(B, '[data-ahnavgrp="proj"]').classList.contains('hidden'), '지금 묶음 항목만 보인다');
     assert.deepStrictEqual(B.evJSON("[].map.call(document.querySelectorAll('#ahSel option'), function(o){ return o.value; })"), ['members', 'title', 'unit', 'gone'], '고르기 상자 = 지금 묶음 항목만(H11)');
   });
@@ -358,10 +358,10 @@ if (!JSDOM) {
   test('(R1) 전환: 묶음 버튼 → 그 묶음 첫(마지막) 항목 · 항목 버튼 → 그 항목 · 위치 줄·고르기 상자가 따라온다', async () => {
     $(B, '#ahGrpProj').click(); await settle(60);
     assert.strictEqual(segOn(B), 'proj'); assert.strictEqual(navOn(B), 'projects');
-    assert.strictEqual(where(B), '📁 회사 과제 ›📁 공식 과제');
+    assert.strictEqual(where(B), '회사 과제 ›공식 과제');
     assert.deepStrictEqual(B.evJSON("[].map.call(document.querySelectorAll('#ahSel option'), function(o){ return o.value; })"), ['projects', 'cust', 'section', 'status', 'trash']);
     await pick(B, 'status');
-    assert.strictEqual(navOn(B), 'status'); assert.strictEqual(where(B), '📁 회사 과제 ›🔖 상태');
+    assert.strictEqual(navOn(B), 'status'); assert.strictEqual(where(B), '회사 과제 ›상태');
     assert.strictEqual($(B, '#ahSel').value, 'status');
     //  고르기 상자로도 바꾼다(좁은 창의 길)
     const sel = $(B, '#ahSel'); sel.value = 'cust'; sel.dispatchEvent(new B.w.Event('change', { bubbles: true })); await settle(60);
@@ -743,7 +743,7 @@ if (!JSDOM) {
     assert.strictEqual(navOn(B), 'gone', '「휴지통」(#uaTrash)이 사람 휴지통 항목이 아니다'); assert.strictEqual(docked(B), 'trashModal');
     //  머리말은 두 문 모두 「휴지통」(ADMIN-HUB-3 M5 — 예전: 「퇴사자 휴지통」). 어느 쪽인지는 위치 줄·탭이 말한다.
     assert.strictEqual($(B, '#trTitle').textContent, '휴지통');
-    assert.ok(/👥 사람/.test($(B, '#ahWhere').textContent) && /휴지통/.test($(B, '#ahWhere').textContent), `위치 줄이 「👥 사람 › 🗑 휴지통」이 아니다: ${JSON.stringify($(B, '#ahWhere').textContent)}`);
+    assert.ok(/^사람 ›휴지통$/.test($(B, '#ahWhere').textContent), `위치 줄이 「사람 › 휴지통」이 아니다: ${JSON.stringify($(B, '#ahWhere').textContent)}`);
   });
 
   test('(R9) Esc: 안에 뜬 확인창을 닫는다 · 관리 창에서는 허브와 도킹 창이 맨 위면 Esc 로 창을 닫지 않는다 · 칸 안 요소는 inert 를 물려받지 않는다', async () => {
@@ -792,7 +792,7 @@ if (!JSDOM) {
     await pick(B, 'gone'); await settle(120);
     //  사람 휴지통 = 구성원 · 소속 · 직급 세 탭의 합(ADMIN-HUB-3 M3 — 회사 과제 휴지통과 같은 꼴: 숫자만). 이 본보기는 퇴사 1 · 숨긴 소속·직급 0.
     assert.strictEqual($(B, '#ahNgone').textContent, '1');
-    assert.ok(/🗑 휴지통 \(1\)/.test(B.evJSON("[].map.call(document.querySelectorAll('#ahSel option'), function(o){ return o.textContent; })").join('|')), '고르기 상자에 개수가 없다');
+    assert.ok(/(^|\|)휴지통 \(1\)/.test(B.evJSON("[].map.call(document.querySelectorAll('#ahSel option'), function(o){ return o.textContent; })").join('|')), '고르기 상자에 개수가 없다');
     B.ev('dbOnline = true;');
   });
 

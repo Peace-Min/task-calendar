@@ -935,7 +935,8 @@ if (!JSDOM) {
       ev("openQuickAdd('2026-07-08', 'event')");
       assert.strictEqual(ev("$('#qaRemSeg [data-remmode=\"def\"]').classList.contains('active')"), true, '기본 놓침 방지 active');
       assert.strictEqual(ev("$('#qaRemCust').classList.contains('hidden')"), true, '직접영역 숨김');
-      assert.strictEqual(ev("$('#qaRemHint').textContent"), '확인할 때까지 60, 30, 10, 5분 전 재알림', 'def 힌트');
+      assert.strictEqual(ev("!!$('#qaRemHint')"), false, '미리알림 아래 설명 줄은 없다(FORM-COPY-1201 1절)');
+      assert.strictEqual(ev("$('#qaRemSeg [data-remmode=\"def\"]').title"), '확인할 때까지 60, 30, 10, 5분 전 재알림', '재알림 순서는 [놓침 방지] 단추 title 에만');
       assert.strictEqual(evJSON("remReadValue('qa')"), null, '읽으면 null(=기본)');
     });
 
@@ -949,7 +950,6 @@ if (!JSDOM) {
       assert.strictEqual(ev("$('#qaRemUnit').value"), '60', '시간 단위 선택');
       assert.strictEqual(ev("$('#qaRemNum').value"), '2', '숫자 2');
       assert.strictEqual(ev("$('#qaRemCust').classList.contains('hidden')"), false, '직접영역 표시');
-      assert.strictEqual(ev("$('#qaRemHint').textContent"), '시작 2시간 전 1회 알림', 'cust 힌트');
       assert.strictEqual(evJSON("remReadValue('qa')"), 120, '읽으면 120 왕복');
     });
 
@@ -963,37 +963,36 @@ if (!JSDOM) {
       assert.strictEqual(ev("$('#qaRemNum').max"), '7', '일 단위 상한 = 7일');
     });
 
-    // 무언의 클램프 방지 — 힌트는 반드시 normRemind 통과 후의 '저장될 값'을 말해야 한다.
-    test('미리알림 힌트: 상한 초과 입력은 클램프된 실제 저장값으로 표시(999일 → 7일)', () => {
+    // 무언의 클램프 방지 — 설명 줄은 없어졌고(FORM-COPY-1201) 칸 max 가 상한을 막는다. 저장값은 클램프된 값이다.
+    test('미리알림: 상한 초과 입력은 클램프된 실제 저장값으로 저장(999일 → 7일), 칸 max 7', () => {
       uiSeed();
       ev("openQuickAdd('2026-07-08', 'event')");
       ev("_remState.qa.mode='cust'; _remState.qa.unit=1440; $('#qaRemNum').value='999'; qaRemResync();");
       assert.strictEqual(evJSON("remReadValue('qa')"), 10080, '저장값은 7일로 클램프');
-      assert.strictEqual(ev("$('#qaRemHint').textContent"), '시작 7일 전 1회 알림', '힌트도 클램프된 값');
+      assert.strictEqual(ev("$('#qaRemNum').max"), '7', '칸 max 가 상한(7일)을 보인다');
     });
 
     // 전역 '시작 알림' 스위치가 폐지되면서(2026-07-30) 무음 실패의 원인 자체가 사라졌다 —
     // 힌트는 이 행의 설정만 말하면 되고, 경고·'알림 켜기' 액션을 덧댈 일이 없다.
     // (부재 회귀는 global-toggles-removal.test.mjs가 지킨다.)
-    test('미리알림 힌트: 어떤 모드에서도 전역 경고를 덧대지 않는다', () => {
+    test('미리알림: 어떤 모드에서도 전역 경고나 설명 줄을 덧대지 않는다', () => {
       uiSeed();
       ev("openQuickAdd('2026-07-08', 'event')");
-      assert.strictEqual(ev("$('#qaRemHint').textContent"), '확인할 때까지 60, 30, 10, 5분 전 재알림', 'def 힌트 그대로');
-      assert.strictEqual(ev("!!$('#qaRemHint [data-remenable]')"), false, '켜기 액션 없음');
-      assert.strictEqual(ev("$('#qaRemHint').querySelectorAll('*').length"), 0, '힌트는 순수 텍스트(경고 마크업 없음)');
+      for (const m of ['def', 'none', 'cust']) {
+        ev("_remState.qa.mode='" + m + "'; qaRemResync();");
+        assert.strictEqual(ev("!!$('#qaRemHint')"), false, m + ': 설명 줄 없음');
+        assert.strictEqual(ev("!!$('#qaRemBlock [data-remenable]')"), false, m + ': 켜기 액션 없음');
+        assert.strictEqual(ev("$('#qaRemBlock').textContent.includes('재알림')"), false, m + ': 재알림 설명 글이 화면에 없다');
+      }
     });
 
-    // 힌트가 '왜 꺼졌는지' 설명하는 자리인데 블록 전체 opacity에 삼켜지면 안 된다(부모 opacity는 자식에 곱해짐).
-    test('미리알림 흐림(.rem-off): 힌트는 흐림 대상 밖 — 조상 opacity 곱이 1', () => {
+    // 흐림은 컨트롤 줄(.rem-row)만. 이름표(미리알림)는 블록 opacity 에 삼켜지지 않는다(설명 줄은 FORM-COPY-1201 에서 없앴다).
+    test('미리알림 흐림(.rem-off): 흐림은 컨트롤 줄만, 이름표는 흐림 대상 밖', () => {
       uiSeed();
       ev("openQuickAdd('2026-07-08', 'event')");
       ev("$('#qaAllDay').checked = true; qaSyncTimeRow();");
       assert.strictEqual(ev("$('#qaRemBlock').classList.contains('rem-off')"), true, 'rem-off 적용');
-      const eff = ev(
-        "(function(){var o=1,el=$('#qaRemHint');while(el&&el.nodeType===1){" +
-        "var v=window.getComputedStyle(el).opacity;if(v!==''&&v!=null)o*=parseFloat(v)||(parseFloat(v)===0?0:1);" +
-        "el=el.parentElement;}return o;})()");
-      assert.strictEqual(eff, 1, '힌트의 합성 불투명도 = 1(가독)');
+      assert.strictEqual(ev("window.getComputedStyle($('#qaRemBlock')).opacity === '0.45'"), false, '블록 전체를 흐리지 않는다');
       assert.strictEqual(ev("window.getComputedStyle($('#qaRemBlock .rem-row')).opacity"), '0.45', '흐림은 컨트롤(.rem-row)로 이동 — 사라진 게 아님');
     });
 
@@ -1023,13 +1022,13 @@ if (!JSDOM) {
       }
     });
 
-    test('미리알림 UI(한 화면 폼): 종일 → 행 흐림+비활성+종일 힌트', () => {
+    test('미리알림 UI(한 화면 폼): 종일 → 행 흐림+비활성, 설명 줄 없음', () => {
       uiSeed();
       ev("openQuickAdd('2026-07-08', 'event')");
       ev("$('#qaAllDay').checked = true; qaSyncTimeRow();");
       assert.strictEqual(ev("$('#qaRemBlock').classList.contains('rem-off')"), true, 'rem-off(흐림)');
       assert.strictEqual(ev("$('#qaRemSeg [data-remmode=\"def\"]').disabled"), true, '컨트롤 비활성');
-      assert.strictEqual(ev("$('#qaRemHint').textContent"), '종일 일정에는 미리알림이 적용되지 않습니다', '종일 힌트');
+      assert.strictEqual(ev("!!$('#qaRemHint')"), false, '종일 설명 줄 없음(줄이 흐려져 보인다)');
     });
 
     test('미리알림 UI(quick-add): 행은 #qaWhen 내부(일정 표시·할 일 숨김), 신규 기본=놓침 방지', () => {
@@ -1252,7 +1251,7 @@ if (!JSDOM) {
       ev("__applyProjects('')");
       ev('renderRelink();');
       const t = ev("document.getElementById('rlList').textContent");
-      assert.ok(/서버 연결이 필요합니다/.test(t), '재연결 도우미가 오프라인 사유를 알리지 않는다: ' + t);
+      assert.ok(/서버에 연결되지 않아 공식 과제를 불러올 수 없습니다/.test(t), '재연결 도우미가 오프라인 사유를 알리지 않는다: ' + t);
     });
 
     // ── 피커/과제관리 행 — 부제(발주처·구분) 제거 ──────────────────────
@@ -1308,7 +1307,7 @@ if (!JSDOM) {
       seedRelink();
       ev("openRelinkPick('p1')");
       assert.strictEqual(ev("document.getElementById('relinkPickModal').classList.contains('hidden')"), false, '팝업이 열리지 않았다');
-      assert.strictEqual(ev("document.getElementById('rlpForName').textContent"), '레이더 작업 →', '대상 개인 과제 배지가 없다');
+      assert.strictEqual(ev("document.getElementById('rlpForName').textContent"), '레이더 작업', '대상 개인 과제 배지가 없다(화살표 없음)');
       const rowsText = ev("[].slice.call(document.querySelectorAll('#rlpList .off-row')).map(function(r){return r.textContent;}).join('|')");
       // 두 동명 과제가 계약명(저장장치/처리장치)으로 구분돼 보여야 한다
       assert.ok(/저장장치/.test(rowsText) && /처리장치/.test(rowsText), '계약명이 목록에 노출되지 않는다(동명 식별 불가)');
@@ -1374,7 +1373,7 @@ if (!JSDOM) {
         '대상에 값이 있으면 건너뛴다 — DB가 주지도 않는 값을 권위처럼 취급하는 옛 정책이다');
       assert.ok(/filledNow/.test(body), '한 실행 내 중복 대상 보호(먼저 온 값 유지)가 없다');
       assert.ok(/k === 'color' && !\/\^#\[0-9a-fA-F\]\{6\}\$\/\.test\(v\)/.test(body), '깨진 헥사 색을 걸러내지 않는다');
-      assert.ok(/설명과 색상/.test(body) && /먼저 옮긴 값을 유지/.test(body), '이관/유지 결과를 사용자에게 알리지 않는다');
+      assert.ok(!/설명과 색상/.test(body) && !/먼저 옮긴 값을 유지/.test(body), '결과 토스트 뒤 설명(설명과 색상, 먼저 옮긴 값 유지)은 지웠다(UI-COPY-AUDIT-1201 2.10)');
       // 계약 재현 — 대상에 값이 있어도 개인 과제 값이 이긴다 / 같은 대상 두 번째는 먼저 온 것 유지
       const run = (froms, toCat) => {
         const to = { ...toCat }; const done = new Set();
@@ -1420,8 +1419,8 @@ if (!JSDOM) {
       assert.strictEqual(to.color, '#112233', '개인 과제의 색이 공식 과제로 따라오지 않았다 — 그동안 보던 색이 사라진다');
       assert.strictEqual(to.desc, '내 설명', '설명 이관이 회귀했다');
       assert.strictEqual(to.name, '레이더 성능개량', '이관이 공식 과제명을 덮었다(보고서 집계가 깨진다)');
-      assert.ok(/색상/.test(msg), '토스트가 실제 이관 대상(색상)과 어긋난다: ' + msg);
-      assert.ok(/설명과 색상/.test(msg), '이관 문구가 갱신되지 않았다: ' + msg);
+      assert.ok(!/설명과 색상/.test(msg), '결과 토스트 뒤 이관 설명은 지웠다(UI-COPY-AUDIT-1201 2.10): ' + msg);
+      assert.ok(/공식 과제로 연결했습니다/.test(msg), '연결 결과 토스트가 없다: ' + msg);
     });
 
     test('재연결(실행): 여럿을 한 공식 과제로 합치면 먼저 온 색이 이기고 kept가 오른다', async () => {
@@ -1433,7 +1432,7 @@ if (!JSDOM) {
       const msg = await runRelinkNow();
       const to = evJSON("state.categories.find(function(c){return c.id==='db-u2';})");
       assert.strictEqual(to.color, '#111111', '나중에 온 색이 먼저 온 색을 덮었다(먼저 온 것이 이긴다 규칙 위반)');
-      assert.ok(/먼저 옮긴 값을 유지/.test(msg), '밀린 값(색)을 조용히 버렸다 — 사용자에게 알려야 한다: ' + msg);
+      assert.ok(!/먼저 옮긴 값을 유지/.test(msg), '토스트 뒤 유지 설명은 지웠다(UI-COPY-AUDIT-1201 2.10): ' + msg);
     });
 
     test('재연결: 오프라인이면 팝업이 뜨지 않고 "서버 연결" 안내(대상 목록이 필요)', () => {

@@ -94,13 +94,14 @@ test('알림: 폼 힌트의 ⚠경고·[알림 켜기] 분기가 사라졌다(�
   assert.ok(!src.includes('알림 켜기'), '켜기 액션 라벨이 남아 있다');
   const fn = extractFunction(src, 'remRowSync');
   assert.ok(!fn.includes('insertAdjacentHTML'), 'remRowSync가 아직 힌트에 마크업을 덧붙인다');
-  assert.ok(/hint\.textContent = remHint\(/.test(fn), '힌트 갱신 자체가 사라졌다(경고만 걷어내야 한다)');
+  //  2026-12-01(FORM-COPY-1201 1절): 미리알림 아래 설명 줄(remHint)째 지웠다. 경고도 설명도 덧대지 않는다
+  assert.ok(!/remHint|RemHint/.test(fn) && !/function remHint\(/.test(src), '미리알림 설명 줄(remHint)이 되살아났다');
 });
 
 // ★ 부수피해 방지 — 알림 '기능'은 남는다. 지운 건 전역 킬 스위치뿐이다.
 //  (예전 기록 창의 #fRem* 행은 2026-10-26 Git 기능과 함께 기록 창째 없앴다. 일정 입력은 한 화면 폼 하나다.)
 test('알림: 일정별 미리알림 UI(한 화면 폼 3버튼)가 그대로다', () => {
-  for (const id of ['qaRemSeg', 'qaRemUnit', 'qaRemNum', 'qaRemHint', 'qaRemBlock']) {
+  for (const id of ['qaRemSeg', 'qaRemUnit', 'qaRemNum', 'qaRemBlock']) {   // #qaRemHint 는 FORM-COPY-1201 1절에서 지웠다
     assert.ok(new RegExp('id="' + id + '"').test(src), `미리알림 행 요소가 사라졌다: #${id}`);
   }
   for (const pfx of ['qaRemSeg']) {
@@ -337,7 +338,7 @@ test('호스트: 알림 타이머는 조건 없이 시작한다', () => {
 test('범위: 계정 표면과 과제 DB 섹션은 살아 있다(설정창 정리의 부수피해 아님)', () => {
   // ★ 계약 갱신(2026-08-03): 계정은 '지워진' 게 아니라 상단바 👤 「사용자 정보」 모달로 승격됐다.
   //   이 테스트가 지키려는 것(설정창 정리의 부수피해로 계정을 잃지 않았는가)은 그대로고, 확인할 id 만 옮겼다.
-  for (const id of ['userModal', 'usHint', 'usName', 'usTitle', 'usOrg', 'usLogout', 'usMsg']) {
+  for (const id of ['userModal', 'usName', 'usTitle', 'usOrg', 'usLogout', 'usMsg']) {   // #usHint(설명 줄)는 UI-COPY-AUDIT-1201 2.8 에서 지웠다
     assert.ok(new RegExp('id="' + id + '"').test(src), `사용자 정보 모달의 요소가 사라졌다: #${id}`);
   }
   for (const dead of ['accountSection', 'acctHint', 'acctName', 'acctTitle', 'acctOrg', 'acctLogout', 'acctMsg']) {

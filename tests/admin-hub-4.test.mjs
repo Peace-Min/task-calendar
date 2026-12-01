@@ -27,12 +27,14 @@ function mutate(text, find, repl) {
 // ══════════════════════════════════════════════════════════════════════
 const statics = {
   groups(src) {
-    assert.ok(src.includes("{ id: 'people', ic: '👥', t: '사람',      items: ['members', 'title', 'unit', 'gone'] },"), '👥 사람 = 구성원 · 직급 · 소속 · 휴지통이 아니다(N4)');
-    assert.ok(src.includes("{ id: 'proj',   ic: '📁', t: '회사 과제', items: ['projects', 'cust', 'section', 'status', 'trash'] },"), '📁 회사 과제 = 공식 과제 · 발주처 · 구분 · 상태 · 휴지통이 아니다(N4)');
-    assert.ok(src.includes("{ id: 'sched',  ic: '🗓', t: '일정',      items: ['rooms'] },"), '🗓 일정 = 회의실이 아니다(SHARED-ROOMS 가안)');
-    assert.ok(/rooms:\s+\{ ic: '🚪', t: '회의실',\s+ov: 'roomAdminModal', open: \(\) => openRoomAdmin\(\) \},/.test(src), "'회의실' 항목이 회의실 관리 창(#roomAdminModal)을 열지 않는다");
-    assert.ok(/title:\s+\{ ic: '🏷', t: '직급',\s+ov: 'orgTitleModal',\s+open: \(\) => openOrgTitle\('title'\), tab: 'title' \},/.test(src), '「직급」 항목이 직급·소속 화면을 직급 탭으로 열지 않는다(N4)');
-    assert.ok(/unit:\s+\{ ic: '🏢', t: '소속',\s+ov: 'orgTitleModal',\s+open: \(\) => openOrgTitle\('unit'\),\s+tab: 'unit' \},/.test(src), '「소속」 항목이 직급·소속 화면을 소속 탭으로 열지 않는다(N4)');
+    //  2026-12-01(UI-COPY-AUDIT-1201 2.9): 묶음과 항목의 장식 이모지(ic)를 지웠다
+    assert.ok(/\{ id: 'people', t: '사람',\s+items: \['members', 'title', 'unit', 'gone'\] \},/.test(src), '사람 = 구성원 · 직급 · 소속 · 휴지통이 아니다(N4)');
+    assert.ok(/\{ id: 'proj', t: '회사 과제', items: \['projects', 'cust', 'section', 'status', 'trash'\] \},/.test(src), '회사 과제 = 공식 과제 · 발주처 · 구분 · 상태 · 휴지통이 아니다(N4)');
+    assert.ok(/\{ id: 'sched', t: '일정',\s+items: \['rooms'\] \},/.test(src), '일정 = 회의실이 아니다(SHARED-ROOMS 가안)');
+    assert.ok(!/\bic: '/.test(src.slice(src.indexOf('const AH_GROUPS'), src.indexOf('const AH_ALIAS'))), '관리 묶음이나 항목에 장식 이모지(ic)가 남았다');
+    assert.ok(/rooms:\s+\{ t: '회의실',\s+ov: 'roomAdminModal', open: \(\) => openRoomAdmin\(\) \},/.test(src), "'회의실' 항목이 회의실 관리 창(#roomAdminModal)을 열지 않는다");
+    assert.ok(/title:\s+\{ t: '직급',\s+ov: 'orgTitleModal',\s+open: \(\) => openOrgTitle\('title'\), tab: 'title' \},/.test(src), '「직급」 항목이 직급·소속 화면을 직급 탭으로 열지 않는다(N4)');
+    assert.ok(/unit:\s+\{ t: '소속',\s+ov: 'orgTitleModal',\s+open: \(\) => openOrgTitle\('unit'\),\s+tab: 'unit' \},/.test(src), '「소속」 항목이 직급·소속 화면을 소속 탭으로 열지 않는다(N4)');
     assert.ok(/section:\s+\{[^}]*ov: 'codeModal',\s+open: \(\) => ahPress\('offCodeMgr'\), tab: 'section' \},/.test(src), '「구분」 항목이 지금 문(#offCodeMgr · 구분 탭)을 지나지 않는다(N4)');
     assert.ok(/status:\s+\{[^}]*ov: 'codeModal',\s+open: \(\) => offEditGuard\(\(\) => openCodeModal\('status'\)\), tab: 'status' \},/.test(src), '「상태」 항목이 같은 관문(offEditGuard)을 지나 상태 탭으로 열지 않는다(N4)');
     assert.ok(!/^\s*(orgtitle|codes):\s*\{/m.test(src), '옛 합친 항목(orgtitle · codes)이 남았다(N4)');
@@ -81,10 +83,11 @@ const follow = {
     const css = src.slice(src.indexOf('<style>'), src.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(css.includes('#orgTitleModal[data-note-tab="title"] [data-note="unit"],#orgTitleModal[data-note-tab="unit"] [data-note="title"],\n#codeModal[data-note-tab="section"] [data-note="status"],#codeModal[data-note-tab="status"] [data-note="section"]{display:none}'),
       '아랫줄 안내를 지금 칸의 문장만 남기는 규칙이 없다');
-    for (const k of ['title', 'unit', 'section', 'status']) assert.ok(new RegExp('<span data-note="' + k + '">[^<]*').test(src), `${k} 칸의 아랫줄 문장이 없다`);
+    //  2026-12-01(UI-COPY-AUDIT-1201 2.9): 칸 아래 작동 방식 문단(git-note)은 지웠다. 칸을 고르는 배선은 그대로 남는다
+    for (const k of ['title', 'unit', 'section', 'status']) assert.ok(!new RegExp('<span data-note="' + k + '">').test(src), `${k} 칸의 아랫줄 설명 문단이 남았다`);
     assert.ok(/ov\.dataset\.noteTab = __otTab;/.test(extractFunction(src, 'otRender')), '직급·소속 화면이 지금 칸을 아랫줄 안내에 알리지 않는다');
     assert.ok(/ov\.dataset\.noteTab = codeKind;/.test(extractFunction(src, 'codeSyncTabs')), '구분·상태 화면이 지금 칸을 아랫줄 안내에 알리지 않는다');
-    assert.ok(/숨긴 발주처는 새 과제의 발주처 선택과 이 목록에서 빠지지만, 기존 과제 표기는 유지됩니다\(복구는 🗑 휴지통\)/.test(src), '발주처 아랫줄 안내가 복구 자리(🗑 휴지통)를 말하지 않는다');
+    assert.ok(!/발주처는 <b>이름만<\/b> 관리합니다/.test(src), '발주처 아랫줄 설명 문단이 남았다');
   },
 };
 test('(S) 후속: 발주처 · 구분 · 상태 = 쓰는 항목과 [숨김]뿐 · 「숨긴 값도 표시」·제자리 [복구] 없음 · 숨김 토스트 = 직급·소속과 같은 말', () => follow.hideOnly(app));
@@ -179,16 +182,16 @@ if (!JSDOM) {
         assert.strictEqual(B.ev('__otTab'), 'title', '「직급」 항목이 직급 탭으로 열리지 않았다(N4)');
         assert.strictEqual($(B, '#orgTitleModal .modal-head h2').textContent, '직급', '도킹 중 머리 제목이 「직급」이 아니다(N4)');
         assert.strictEqual(shown(B, '#orgTitleModal .code-tabs'), false, '도킹 중 [직급 | 소속] 전환이 보인다(N4)');
-        assert.strictEqual(where(B), '👥 사람 ›🏷 직급');
-        assert.ok(shown(B, '#orgTitleModal [data-note="title"]') && !shown(B, '#orgTitleModal [data-note="unit"]'), '직급 칸의 아랫줄에 직급 문장만 서야 한다(후속)');
+        assert.strictEqual(where(B), '사람 ›직급');
+        assert.ok(!B.doc.querySelector('#orgTitleModal [data-note]'), '직급 칸 아래 설명 문단(data-note)은 지웠다(UI-COPY-AUDIT-1201 2.9)');
         assert.deepStrictEqual([...B.doc.querySelectorAll('#otList .cust-row')].map((r) => r.dataset.otkey), ['1', '2', '3']);
         assert.strictEqual($(B, '#ahNtitle').textContent, '3'); assert.strictEqual($(B, '#ahNunit').textContent, '2', '소속 개수(같은 회신)가 없다(N4)');
         await pick(B, 'unit');
         assert.strictEqual(navOn(B), 'unit'); assert.strictEqual(docked(B), 'orgTitleModal');
         assert.strictEqual(B.ev('__otTab'), 'unit', '「소속」 항목이 소속 탭으로 열리지 않았다(N4)');
         assert.strictEqual($(B, '#orgTitleModal .modal-head h2').textContent, '소속');
-        assert.strictEqual(where(B), '👥 사람 ›🏢 소속');
-        assert.ok(shown(B, '#orgTitleModal [data-note="unit"]') && !shown(B, '#orgTitleModal [data-note="title"]'), '소속 칸의 아랫줄에 소속 문장만 서야 한다(후속)');
+        assert.strictEqual(where(B), '사람 ›소속');
+        assert.ok(!B.doc.querySelector('#orgTitleModal [data-note]'), '소속 칸 아래 설명 문단(data-note)은 지웠다(UI-COPY-AUDIT-1201 2.9)');
         assert.deepStrictEqual([...B.doc.querySelectorAll('#otList .cust-row')].map((r) => r.dataset.otkey), ['1', '2']);
         await closeHub(B);
         B.ev('openOrgTitle()'); await settle(120);
@@ -208,14 +211,14 @@ if (!JSDOM) {
         assert.strictEqual($(B, '#codeModal .modal-head h2').textContent, '구분', '도킹 중 머리 제목이 「구분」이 아니다(N4)');
         assert.strictEqual(shown(B, '#codeModal .code-tabs'), false, '도킹 중 [구분 | 상태] 전환이 보인다(N4)');
         assert.strictEqual($(B, '#ahNsection').textContent, '2'); assert.strictEqual($(B, '#ahNstatus').textContent, '3');
-        assert.ok(shown(B, '#codeModal [data-note="section"]') && !shown(B, '#codeModal [data-note="status"]'), '구분 칸의 아랫줄에 구분 문장만 서야 한다(후속)');
+        assert.ok(!B.doc.querySelector('#codeModal [data-note]'), '구분 칸 아래 설명 문단(data-note)은 지웠다(UI-COPY-AUDIT-1201 2.9)');
         assert.ok(!$(B, '#codeShowHidden') && !/zz숨김/.test($(B, '#codeList').textContent), '구분 목록에 숨긴 값·「숨긴 값도 표시」가 섰다(후속)');
         await pick(B, 'status');
         assert.strictEqual(navOn(B), 'status'); assert.strictEqual(docked(B), 'codeModal');
         assert.strictEqual(B.ev('codeKind'), 'status', '「상태」 항목이 상태 탭으로 열리지 않았다(N4)');
         assert.strictEqual($(B, '#codeModal .modal-head h2').textContent, '상태');
-        assert.strictEqual(where(B), '📁 회사 과제 ›🔖 상태');
-        assert.ok(shown(B, '#codeModal [data-note="status"]') && !shown(B, '#codeModal [data-note="section"]'), '상태 칸의 아랫줄에 상태 문장만 서야 한다(후속)');
+        assert.strictEqual(where(B), '회사 과제 ›상태');
+        assert.ok(!B.doc.querySelector('#codeModal [data-note]'), '상태 칸 아래 설명 문단(data-note)은 지웠다(UI-COPY-AUDIT-1201 2.9)');
         const kinds = B.evJSON('__calls').filter((c) => c[0] === 'getCodesFull').map((c) => c[1].kind);
         assert.deepStrictEqual(kinds, ['section', 'status'], `조회가 그 탭으로 나가지 않았다: ${JSON.stringify(kinds)}`);
         assert.ok(/zz보류/.test($(B, '#codeList').textContent), '상태 목록이 그려지지 않았다');

@@ -489,7 +489,8 @@ if (!JSDOM) {
         assert.strictEqual(W.$('#qaEndDate').value, '', '할 일 종료일 기본값이 비어 있지 않다');
         assert.strictEqual(W.$('#qaDateLb').textContent, '기한');
         W.$('#qaEndDate').value = '2026-10-17'; W.$('#qaEndDate').dispatchEvent(new W.w.Event('input'));
-        assert.ok(/시작일 설명/.test(W.$('#qaMemoLb').textContent), '기간 할 일 설명 라벨이 바뀌지 않았다');
+        //  2026-12-01(UI-COPY-AUDIT-1201 2.2): 기간 할 일도 이름표는 "설명" 하나(괄호 안내 삭제). 저장은 그대로 시작일 dayNote
+        assert.strictEqual(W.$('#qaMemoLb').textContent, '설명', '기간 할 일 설명 이름표가 "설명" 이 아니다');
         //  할 일 저장: 저장 형식은 예전 addTodo 그대로(기간 할 일 설명은 시작일 dayNote)
         W.ev("$('#qaTitle').value = '(예시) 새 할 일'; $('#qaMemo').value = '(예시) 첫날 설명'; $('#qaPrio').checked = true; qaSave();");
         const t = W.evJSON("state.todos.find(function(t){ return t.text === '(예시) 새 할 일'; })");

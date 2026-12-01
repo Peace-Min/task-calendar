@@ -250,8 +250,10 @@ test('결과W④: 등록, 수정 창 참여자 칸은 다른 입력 칸과 같�
 //  제목, 참여자, 시작일과 종료일, 과제, 종일과 시각, 반복, 장소, 메모, 결과. 설명 문구(과제 아래 안내 글, 바닥 공유 안내)는 없다.
 //  마크업 순서가 곧 화면 순서이자 Tab 순서다(복제하지 않고 옮김). 변이 시험이 같은 검사기를 쓴다.
 //  앱에 80만 자짜리 줄이 있어 앞을 비워 둔 정규식은 줄 길이 제곱으로 느려진다. 줄 단위로 본다
-const FORM_ORDER = ['pcfTitle', 'pcfPplLb', 'pcfPplBox', 'pcfPpl', 'pcfPplN', 'pcfPplBtn', 'pcfPplIds', 'pcfStart', 'pcfEnd', 'pcfProj',
-  'pcfAllDay', 'pcfST', 'pcfET', 'pcfRecur', 'pcfLoc', 'pcfMemo', 'pcfResult'];
+//  2026-12-01(FORM-COPY-1201 1절): 날짜와 시각을 붙이려고 과제를 참여자 바로 아래로 올렸다(제목, 참여자, 과제, 시작일 종료일, 시각).
+//  종일은 종료 시각 이름표 줄 오른쪽 끝이라 시작 시각 뒤, 종료 시각 칸 앞이다.
+const FORM_ORDER = ['pcfTitle', 'pcfPplLb', 'pcfPplBox', 'pcfPpl', 'pcfPplN', 'pcfPplBtn', 'pcfPplIds', 'pcfProj', 'pcfStart', 'pcfEnd',
+  'pcfST', 'pcfAllDay', 'pcfET', 'pcfRecur', 'pcfLoc', 'pcfMemo', 'pcfResult'];
 function checkLayout(app = src) {
   const lines = app.split('\n');
   const i0 = lines.indexOf('<div class="overlay hidden" id="pcFormModal">');
@@ -269,10 +271,10 @@ function checkLayout(app = src) {
   assert.ok(fl[t + 2].startsWith('<div class="pcf-ppl" id="pcfPplBox">') && fl[t + 2].endsWith('</div><input type="hidden" id="pcfPplIds" value="">'), '참여자 라벨 아래 줄이 참여자 칸이 아니다');
   assert.ok(fl[t + 2].includes('aria-labelledby="pcfPplLb"'), '참여자 칩 줄이 라벨(#pcfPplLb)을 이름으로 쓰지 않는다');
   assert.strictEqual(fl[t + 3], '</div>');
-  assert.strictEqual(fl[t + 4], '<label class="pcf-f">시작일<input type="date" id="pcfStart"></label>', '참여자 아래가 시작일이 아니다');
-  assert.strictEqual(fl[t + 5], '<label class="pcf-f">종료일<input type="date" id="pcfEnd"></label>', '시작일 옆이 종료일이 아니다');
-  assert.strictEqual(fl[t + 6], '<label class="pcf-f pcf-full">과제<select id="pcfProj"></select></label>', '종료일 아래가 위 라벨 과제가 아니다(안내 글이 이어지거나 다른 칸이 끼었다)');
-  assert.strictEqual(fl[t + 7], '<div class="pcf-full qa-tblock" id="pcfWhen">', '과제 아래가 종일, 시각 묶음이 아니다');
+  assert.strictEqual(fl[t + 4], '<label class="pcf-f pcf-full">과제<select id="pcfProj"></select></label>', '참여자 아래가 위 라벨 과제가 아니다(다른 칸이 끼었다)');
+  assert.strictEqual(fl[t + 5], '<label class="pcf-f">시작일<input type="date" id="pcfStart"></label>', '과제 아래가 시작일이 아니다(안내 글이 이어지거나 다른 칸이 끼었다)');
+  assert.strictEqual(fl[t + 6], '<label class="pcf-f">종료일<input type="date" id="pcfEnd"></label>', '시작일 옆이 종료일이 아니다');
+  assert.strictEqual(fl[t + 7], '<div class="pcf-full qa-tblock" id="pcfWhen">', '종료일 아래가 시각 묶음이 아니다');
   //  위 라벨 모양: .pcf-f 가 세로로 쌓고, 참여자 줄에만 따로 가로 배치를 주는 규칙이 없다
   assert.ok(lines.some((l) => l.startsWith('.modal .pcf-f{display:flex;flex-direction:column;')), '칸 묶음(.pcf-f)이 라벨을 위에 두지 않는다');
   const side = lines.filter((l) => l.length < 4000 && /\.pcf-ppl-f\b[^{]*\{[^}]*(grid|flex-direction:row|display:flex)/.test(l));
@@ -288,7 +290,7 @@ function checkLayout(app = src) {
   const pp = extractFunction(app, 'pcFormPplPaint');
   assert.ok(pp.indexOf("getElementById('pcfPplN')") > 0 && pp.indexOf("getElementById('pcfPplN')") < pp.indexOf('pcChipsPaint(el, list)'), '사람 수를 칩 폭을 잰 뒤에 적는다(+n 이 넘친다)');
 }
-test('결과W④b: 등록, 수정 창은 상자 없이 위 라벨 칸으로 제목, 참여자, 시작일과 종료일, 과제, 종일 순(마크업 순서 = 화면 순서 = Tab 순서), 과제 안내 글과 바닥 설명 글 없음', () => checkLayout());
+test('결과W④b: 등록, 수정 창은 상자 없이 위 라벨 칸으로 제목, 참여자, 과제, 시작일과 종료일, 시각(종일은 종료 시각 줄) 순(마크업 순서 = 화면 순서 = Tab 순서), 과제 안내 글과 바닥 설명 글 없음', () => checkLayout());
 test('결과W④c: 변이: 과제를 참여자 위로, 시작일을 참여자 위로, 안내 글 되살리기(마크업, 스크립트), 바닥 설명 글 되살리기, 참여자 라벨을 옆으로, 사람 수를 칩 뒤에 적기, 복제를 모두 잡는다', () => {
   const m = (a, b, base = src) => { const o = base.replace(a, b); assert.notStrictEqual(o, base, '변이 준비 실패: ' + a.slice(0, 60)); return o; };
   const projLb = '        <label class="pcf-f pcf-full">과제<select id="pcfProj"></select></label>\n';
@@ -296,7 +298,7 @@ test('결과W④c: 변이: 과제를 참여자 위로, 시작일을 참여자 �
   assert.throws(() => checkLayout(m(pplHead, projLb + pplHead, m(projLb, ''))), /순서가 어긋났다/);
   const startLb = '        <label class="pcf-f">시작일<input type="date" id="pcfStart"></label>\n';
   assert.throws(() => checkLayout(m(pplHead, startLb + pplHead, m(startLb, ''))), /순서가 어긋났다/);
-  assert.throws(() => checkLayout(m(projLb, projLb + '        <div class="qa-hint pcf-full" id="pcfProjHint"></div>\n')), /과제 아래가 종일/);
+  assert.throws(() => checkLayout(m(projLb, projLb + '        <div class="qa-hint pcf-full" id="pcfProjHint"></div>\n')), /과제 아래가 시작일/);
   assert.throws(() => checkLayout(m('<select id="pcfProj"></select>', '<select id="pcfProj" aria-describedby="pcfProjHint"></select>')), /위 라벨 과제/);
   assert.throws(() => checkLayout(m("  if(e){\n    const p = pcProj(e.projectUid);", "  if(e){\n    $id('pcfProjHint').textContent = '과제는 바꿀 수 없습니다.';\n    const p = pcProj(e.projectUid);")), /pcfProjHint/);
   assert.throws(() => checkLayout(m('      <span class="spacer"></span>\n      <button type="button" class="btn" data-close>취소</button>\n      <button type="button" class="btn primary pc-w" id="pcfSave">',
@@ -840,21 +842,23 @@ if (!JSDOM) {
   const domOrder = (W, ids) => ids.map((id) => W.el(id)).every((e, i, a) => e && (i === 0 || (a[i - 1].compareDocumentPosition(e) & W.w.Node.DOCUMENT_POSITION_FOLLOWING)));
   const tabbable = (W) => W.qa('#pcFormModal .qa-body input:not([type=hidden]), #pcFormModal .qa-body select, #pcFormModal .qa-body textarea, #pcFormModal .qa-body [tabindex="0"]')
     .filter((e) => !e.disabled && e.tabIndex >= 0).map((e) => e.id);
-  test('화면⑯: 등록 창은 제목, 참여자, 시작일, 종료일, 과제, 종일 순의 위 라벨 칸(상자, 안내 글, 바닥 설명 글 없음), Tab 은 과제 전 제목, 시작일, 종료일, 과제이고 과제를 고르면 참여자가 제목 다음', async () => {
+  test('화면⑯: 등록 창은 제목, 참여자, 과제, 시작일, 종료일, 시각(종일은 종료 시각 줄) 순의 위 라벨 칸(상자, 안내 글, 바닥 설명 글 없음), Tab 은 과제 전 제목, 과제, 시작일, 종료일이고 과제를 고르면 참여자가 제목 다음', async () => {
     const W = await boot();
     try {
       await W.click('#pcTabProject');
       await W.reply('projectCalendarBootstrap', { ok: true, data: { projects: PROJECTS.concat([{ projectUid: P2, name: '가상 과제 감마', color: '#1f9d6b', active: true, writable: true, members: 2 }]), limits: { title: 200, location: 200, memo: 8000, result: 2000 } } });
       await W.reply('pcWatchList', { ok: true, data: { projects: [], max: 50 } });
       W.ev('pcOpenForm({})'); await settle();
-      assert.ok(domOrder(W, ['pcfTitle', 'pcfPplLb', 'pcfPplBox', 'pcfStart', 'pcfEnd', 'pcfProj', 'pcfAllDay', 'pcfST', 'pcfRecur', 'pcfLoc', 'pcfMemo', 'pcfResult']), '화면 순서가 제목, 참여자, 시작일, 종료일, 과제, 종일 … 메모, 결과가 아니다');
+      assert.ok(domOrder(W, ['pcfTitle', 'pcfPplLb', 'pcfPplBox', 'pcfProj', 'pcfStart', 'pcfEnd', 'pcfST', 'pcfAllDay', 'pcfET', 'pcfRecur', 'pcfLoc', 'pcfMemo', 'pcfResult']), '화면 순서가 제목, 참여자, 과제, 시작일, 종료일, 시작 시각, 종일, 종료 시각 … 메모, 결과가 아니다');
       const ppl = W.el('pcfPplLb').closest('.pcf-f');
       assert.strictEqual(W.el('pcfTitle').closest('label').nextElementSibling, ppl, '참여자가 제목 바로 아래가 아니다');
       assert.ok(ppl.firstElementChild.contains(W.el('pcfPplLb')) && ppl.firstElementChild.nextElementSibling === W.el('pcfPplBox'), '참여자 라벨이 칸 위 줄이 아니다');
       assert.ok(W.el('pcfPplBox').contains(W.el('pcfPplN')), '사람 수가 칸 안에 없다');
       const proj = W.el('pcfProj').closest('label');
-      assert.strictEqual(W.el('pcfEnd').closest('label').nextElementSibling, proj, '과제가 종료일 바로 아래가 아니다');
-      assert.strictEqual(proj.nextElementSibling, W.el('pcfWhen'), '과제 아래에 다른 것(안내 글)이 끼었다');
+      assert.strictEqual(ppl.nextElementSibling, proj, '과제가 참여자 바로 아래가 아니다');
+      assert.strictEqual(proj.nextElementSibling, W.el('pcfStart').closest('label'), '과제 아래에 다른 것(안내 글)이 끼었다');
+      assert.strictEqual(W.el('pcfEnd').closest('label').nextElementSibling, W.el('pcfWhen'), '종료일 바로 아래가 시각 묶음이 아니다');
+      assert.ok(W.el('pcfAllDay').closest('.qa-end-lb') && W.el('pcfAllDay').closest('.pcf-f').contains(W.el('pcfET')), '종일이 종료 시각 이름표 줄에 있지 않다');
       assert.strictEqual(proj.firstChild.textContent, '과제', '과제 라벨이 칸 위에 있지 않다');
       assert.ok(!W.el('pcfProps') && !W.el('pcfProjHint') && !W.q('#pcFormModal .pcf-share') && !W.el('pcfProj').hasAttribute('aria-describedby'), 'F18 상자나 안내 글이 남아 있다');
       assert.ok(!/저장할 과제를 고르세요|넣은 사람 모두에게/.test(W.q('#pcFormModal').textContent), '창에 설명 글이 보인다');
@@ -862,17 +866,17 @@ if (!JSDOM) {
       assert.strictEqual(W.el('pcfPpl').getAttribute('aria-labelledby'), 'pcfPplLb');
       //  과제 전: 참여자는 꺼져 Tab 이 건너뛴다
       assert.ok(W.el('pcfPplBox').classList.contains('off') && W.el('pcfPplBtn').disabled, '과제 전 참여자가 켜져 있다');
-      assert.deepStrictEqual(tabbable(W).slice(0, 5), ['pcfTitle', 'pcfStart', 'pcfEnd', 'pcfProj', 'pcfAllDay'], '과제 전 Tab 순서가 제목, 시작일, 종료일, 과제, 종일이 아니다');
+      assert.deepStrictEqual(tabbable(W).slice(0, 4), ['pcfTitle', 'pcfProj', 'pcfStart', 'pcfEnd'], '과제 전 Tab 순서가 제목, 과제, 시작일, 종료일이 아니다');
       const sel = W.el('pcfProj'); sel.value = P1; sel.dispatchEvent(new W.w.Event('change', { bubbles: true })); await settle();
       assert.ok(!W.el('pcfPplBox').classList.contains('off') && !W.el('pcfPplBtn').disabled, '과제를 골랐는데 참여자가 꺼져 있다');
-      assert.deepStrictEqual(tabbable(W).slice(0, 5), ['pcfTitle', 'pcfPpl', 'pcfStart', 'pcfEnd', 'pcfProj'], 'Tab 순서가 제목, 참여자, 시작일, 종료일, 과제가 아니다');
+      assert.deepStrictEqual(tabbable(W).slice(0, 5), ['pcfTitle', 'pcfPpl', 'pcfProj', 'pcfStart', 'pcfEnd'], 'Tab 순서가 제목, 참여자, 과제, 시작일, 종료일이 아니다');
       await W.click('#pcfPplBtn');
       assert.ok(W.el('pcPk'), '옮긴 뒤 단추가 고르기 창을 열지 않았다');
     } finally { W.close(); }
   });
   test('화면⑰: 수정 창도 같은 칸 순서에 지금 과제(잠김, 안내 글 없음)와 참여자 칩, 사람 수가 그대로 들어온다', () => withDetail([EV(1, { members: [MEM('k1', '김연구'), MEM('p1', '박시험', { sort: 30 })] })], async (W) => {
     await W.click('#pcDetailFoot [data-act="edit"]');
-    assert.ok(domOrder(W, ['pcfTitle', 'pcfPplBox', 'pcfStart', 'pcfEnd', 'pcfProj', 'pcfAllDay']), '수정 창 순서가 제목, 참여자, 시작일, 종료일, 과제, 종일이 아니다');
+    assert.ok(domOrder(W, ['pcfTitle', 'pcfPplBox', 'pcfProj', 'pcfStart', 'pcfEnd', 'pcfAllDay']), '수정 창 순서가 제목, 참여자, 과제, 시작일, 종료일, 종일이 아니다');
     assert.ok(W.el('pcfProj').disabled && W.el('pcfProj').value === P1, '수정 창의 과제가 지금 과제로 잠기지 않았다');
     assert.ok(!W.el('pcfProjHint') && !/과제는 바꿀 수 없습니다/.test(W.q('#pcFormModal').textContent), '수정 창에 과제 안내 글이 있다');
     assert.deepStrictEqual(W.qa('#pcfPpl .pcd-pc').map((c) => c.textContent), ['김연구', '박시험'], '수정 창의 참여자 칩이 지금 참여자가 아니다');

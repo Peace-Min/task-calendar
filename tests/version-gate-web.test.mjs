@@ -177,7 +177,7 @@ if (!JSDOM) {
     assert.strictEqual(c.getAttribute('aria-labelledby'), 'vgTitle');
     assert.strictEqual(c.getAttribute('aria-describedby'), 'vgBody');
     assert.strictEqual(W.text('vgTitle'), '새 버전이 필요합니다');
-    assert.ok(/일정을 읽거나 저장할 수 없습니다/.test(W.text('vgBody')), W.text('vgBody'));
+    assert.strictEqual(W.text('vgBody'), '서버가 갱신되어 업데이트가 필요합니다.');
     assert.strictEqual(c.querySelector('.vg-ver').textContent, '현재 0.23.0 → 새 버전 0.24.0');
     assert.deepStrictEqual(buttons(W), ['지금 업데이트', '복사']);
     assert.strictEqual(W.w.document.activeElement && W.w.document.activeElement.id, 'vgPrimary', '주 버튼에 포커스가 없다');
@@ -221,7 +221,7 @@ if (!JSDOM) {
     W.posts.length = 0;
     W.push(PUSH.updating);
     assert.strictEqual(W.text('vgTitle'), '서버를 갱신하고 있습니다');
-    assert.strictEqual(W.text('vgBody'), '잠시 후 자동으로 다시 연결합니다. 앱을 끄지 않아도 됩니다.');
+    assert.strictEqual(W.text('vgBody'), '잠시 후 자동으로 다시 연결합니다.');
     assert.deepStrictEqual(buttons(W), [], '갱신 중 카드에 버튼이 있다');
     assert.ok(W.w.document.activeElement === W.card(), '버튼이 없으면 카드 자체에 포커스가 가야 한다');
     assert.ok(/^마지막 확인 \d\d:\d\d, 30초마다 다시 확인$/.test(W.text('vgStatusText')), W.text('vgStatusText'));
@@ -313,7 +313,7 @@ if (!JSDOM) {
     W.push(PUSH.needUpdate);
     assert.ok(!W.el('vgWarn'), '미저장이 없는데 경고가 떴다');
     W.ev('setUnsaved(true)');
-    assert.strictEqual(W.text('vgWarn'), '저장되지 않은 변경이 있습니다. 업데이트하거나 앱을 다시 켜면 사라지니 필요한 내용은 따로 적어 두세요.');
+    assert.strictEqual(W.text('vgWarn'), '저장되지 않은 변경이 있습니다. 업데이트하면 사라집니다.');
     assert.strictEqual(W.el('vgWarn').querySelectorAll('li,button').length, 0, '경고에 목록이나 버튼이 있다(문구만, 2026-10-21 결정)');
     W.posts.length = 0;
     W.push({ state: 'ok' });

@@ -344,7 +344,7 @@ async function main() {
   //  2026-11-26 부터 근태 달의 제목과 이동은 상단바 이동 줄(#btnTitle, #btnPrev)이다
   ok('A1 격자 칸 수 = 주 수 x 7, 상단바 제목에 이번 달', st1.cells === R1.weeks * 7 && st1.range === `${R1.y}년 ${R1.m + 1}월` && st1.navShown, `${st1.cells}칸 ${st1.range}`);
   ok('A1 보고 표시 칸 수 = 읽은 행 수', st1.has === st1.rows, `칸 ${st1.has}, 행 ${st1.rows}(${L1.map((x) => x.n).join(',')})`);
-  ok('A1 요약 줄(앱으로 보고 n일, 초과 합계)', /이 달 앱으로 보고 \d+일/.test(st1.sum || '') && /초과 합계 \d+시간/.test(st1.sum || ''), st1.sum);
+  ok('A1 요약 줄(보고 n일, 초과 합계)', /^보고 \d+일/.test(st1.sum || '') && /초과 합계 \d+시간/.test(st1.sum || ''), st1.sum);
   ok('A1 미보고 표시는 없다', !/미보고/.test(st1.text || ''));
 
   /* ── A2 열기 ── */
@@ -475,7 +475,7 @@ async function main() {
   const sent3n = await A.J(`__atLoopW.posts.slice(${p3n}).map(function(p){ return p.cmd; })`);
   ok('A3c reportDailyList 로 읽었고 회사 사이트 명령은 없다', sent3n.includes('reportDailyList') && !sent3n.some((c) => /^netcus/i.test(c)) && same(await A.J('__atLoopW.blocked'), []), JSON.stringify(sent3n));
   ok('A3c 회신이 왔고 오류가 없다', got3n && n3.err === '', JSON.stringify(n3));
-  ok('A3c 보고가 있으면 카드(자유 메모, 블록, 과제 미정), 없으면 없는 날 안내', n3.has ? (n3.items === n3.cards) : /보낸 보고가 없습니다/.test(n3.none), JSON.stringify(n3));
+  ok('A3c 보고가 있으면 카드(자유 메모, 블록, 과제 미정), 없으면 없는 날 안내', n3.has ? (n3.items === n3.cards) : /^보고 없음$/.test(n3.none), JSON.stringify(n3));
   if (n3.items > 0) {
     await A.ev(`(function(){ window.__pre3n = ATE.blocks.map(function(b){ return [b.name, b.hours, b.text]; }); return 1; })()`);
     await click(A, 'atLoad'); await sleep(150);
@@ -643,7 +643,7 @@ async function main() {
   if (!(await interceptOkA())) throw new Error('전송 가로채기가 제자리에 없다. 실제 전송 위험이라 누르지 않는다');
   const n7a = await A.ev('__atLoopW.cap.length');
   await click(A, 'atSend'); await sleep(100);
-  ok('A7 시간이 범위 밖이면 보내지 않고 빨간 블록과 안내(근무시간 확인 창도 없다)', (await A.ev('__atLoopW.cap.length')) === n7a && (await A.ev(`document.querySelector('#atBlocks .at-blk[data-bi="0"]').classList.contains('bad') && /고칠 과제가 1개/.test(document.getElementById('atMsg').textContent) && !ATE.sending
+  ok('A7 시간이 범위 밖이면 보내지 않고 빨간 블록과 안내(근무시간 확인 창도 없다)', (await A.ev('__atLoopW.cap.length')) === n7a && (await A.ev(`document.querySelector('#atBlocks .at-blk[data-bi="0"]').classList.contains('bad') && /고칠 과제 1개/.test(document.getElementById('atMsg').textContent) && !ATE.sending
     && document.getElementById('confirmModal').classList.contains('hidden') && !ATE.asking`)));
   //  구조 22 부터 내용 있는 0시간 블록은 막지 않는다(`[과제] : 0` 아래 내용이 나간다). 정근 8시간과 합계 0시간이 달라 근무시간 확인만 묻고, [취소]면 보내지 않는다
   ok('A7 내용 있는 0시간 블록을 만들었다', (await setBlocks('', [{ name: P[0], hours: 0, text: '- 시간을 안 적은 줄' }])) === 'ok');

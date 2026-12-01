@@ -72,7 +72,7 @@ function harnessJs(src) {
   ].join('\n');
 }
 
-const AUTO_HINT = '계약 기간에서 자동으로 채웠습니다. 바꿀 수 있습니다.';
+const AUTO_HINT = '계약 기간에서 자동으로 채웠습니다.';   // 둘째 문장은 지웠다(UI-COPY-AUDIT-1201 2.9)
 
 const checks = {
   //  ① 새 과제: 계약 날짜 둘 다 고르면 개발 날짜 둘 다 채우고 안내를 보인다. 하나만 골라도 그쪽만 채운다.

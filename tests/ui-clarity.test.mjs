@@ -18,9 +18,10 @@ const mainwin = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url
 
 const OLD = '넓게 보기';
 const TIP = {
-  focusOff:  '맨 앞에 띄우기: 크기와 위치는 그대로 두고 다른 창 위에 띄웁니다 (다시 누르거나 Esc 로 해제)',
+  //  2026-12-01(UI-COPY-AUDIT-1201 2.10): 작동 방식 설명을 뺐다(이름만)
+  focusOff:  '맨 앞에 띄우기',
   focusOn:   '맨 앞 해제 (Esc)',
-  closeTray: '닫기: 트레이로 숨깁니다. 미리알림은 계속 동작하고, 완전히 끄려면 ☰ 메뉴의 종료를 누릅니다.',
+  closeTray: '닫기(트레이로)',
   closeQuit: '닫기(종료)',
 };
 
@@ -87,7 +88,9 @@ const S = {
   // U1 · V1 — 제목줄 버튼: 새 이름·새 아이콘. 툴팁 문구는 HB_TIP 한 곳.
   hostBarFocus(src) {
     for (const [k, v] of Object.entries(TIP)) {
-      assert.ok(src.includes(`  ${k}:`) && src.includes(`'${v}'`), `HB_TIP.${k} 가 「${v}」 가 아니다`);
+      //  값이 짧아져(맨 앞에 띄우기) 다른 글에도 나온다. 그 키의 줄 하나로 본다
+      const esc = v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      assert.ok(new RegExp(`^\\s+${k}:\\s+'${esc}',`, 'm').test(src), `HB_TIP.${k} 가 「${v}」 가 아니다`);
     }
     const mk = hostBarMarkup(src);
     assert.ok(/<button data-host="focus" id="hbFocus" title="\$\{HB_TIP\.focusOff\}" aria-label="\$\{HB_TIP\.focusOff\}" aria-pressed="false">\$\{ICON\.front\}<\/button>/.test(mk),
@@ -178,9 +181,10 @@ test('S8 (V2): 사용 안내·설정 안내가 새 이름을 말한다', () => {
   //  WINDOW-UI §2: 맨 앞에 띄우기는 크기를 바꾸지 않는다. 크게 보기는 창 버튼 최대화가 맡는다.
   assert.ok(app.includes('<li><b>맨 앞에 띄우기</b>(제목줄 버튼이나 ☰ 메뉴)는 크기와 위치는 그대로 두고 다른 창 위에 띄웁니다.'), '사용 안내(창 모드와 크기)가 새 동작을 말하지 않는다');
   assert.ok(app.includes("'맨 앞에 띄우기'(크기는 그대로 다른 창 위에) 지원"), '도움말(창 모드)이 새 동작을 말하지 않는다');
-  assert.ok(app.includes('제목줄의 최대화 버튼으로 창을 크게 펼치면 가장 잘 보입니다.'), '설정(월 보기 밀도) 안내가 최대화를 말하지 않는다');
+  //  2026-12-01(UI-COPY-AUDIT-1201 2.8): 설정의 월 보기 밀도 안내와 회사 일간보고 안내 문단은 지웠다
+  assert.ok(!app.includes('제목줄의 최대화 버튼으로 창을 크게 펼치면 가장 잘 보입니다.'), '설정(월 보기 밀도) 설명 문단이 남았다');
   assert.ok(!/다른 창 위에 크게/.test(app.slice(0, patchRange(app)[0]) + app.slice(patchRange(app)[1])), '안내에 예전 동작(다른 창 위에 크게)이 남아 있다');
-  assert.ok(app.includes('<b>실제로 제출</b>합니다(근태 탭 일간의 [보고]를 누르면 바로 보냅니다)'), '설정(회사 일간보고) 안내가 「늘 실제 제출」을 말하지 않는다');
+  assert.ok(!app.includes('<b>실제로 제출</b>합니다(근태 탭 일간의 [보고]를 누르면 바로 보냅니다)'), '설정(회사 일간보고) 설명 문단이 남았다');
 });
 
 // ── (M) 정적 변이 ────────────────────────────────────────────────────
@@ -289,7 +293,7 @@ if (!JSDOM) {
       assert.ok(!bar.textContent.includes(OLD) && ![...bar.querySelectorAll('[title]')].some((e) => e.title.includes(OLD)), '제목줄에 「넓게 보기」 가 보인다');
     });
 
-    test('R2 (V4): 제목줄에 「_」 없음 · 닫기 툴팁 = 트레이 켬 「닫기: 트레이로 숨깁니다…」 / 끔 「닫기(종료)」', () => {
+    test('R2 (V4): 제목줄에 「_」 없음 · 닫기 툴팁 = 트레이 켬 「닫기(트레이로)」 / 끔 「닫기(종료)」', () => {
       const bar = M.doc.getElementById('hostbar');
       assert.ok(bar, '#hostbar 가 없다(위젯 모드 부팅 실패)');
       assert.strictEqual(M.doc.getElementById('hbHide'), null, '#hbHide 가 있다');

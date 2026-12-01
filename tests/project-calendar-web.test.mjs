@@ -552,8 +552,7 @@ if (!JSDOM) {
     //  읽기 전용 = 숨긴 과제(is_active = 0)다. 상태 '종료'와 헷갈리지 않게 '숨긴 과제'라 적는다(PROJECT-ADMIN-UX §1.4).
     const roRow = W.q(`#pcView .pc-row input[data-uid="${P3}"]`).closest('.pc-row').textContent;
     assert.ok(/숨긴 과제, 읽기 전용/.test(roRow) && !/종료/.test(roRow), '숨긴 과제에 "숨긴 과제, 읽기 전용" 표시가 없거나 아직 "종료"라 적는다: ' + roRow);
-    const hint = W.q('#pcView .pc-hint').textContent;
-    assert.ok(/체크하면 달력에 보이고, 해제하면 숨깁니다/.test(hint) && /내 과제에서 빠지지 않습니다/.test(hint) && !/이름/.test(hint), '목록 안내가 체크만 말하지 않는다: ' + hint);
+    assert.ok(!W.q('#pcView .pc-hint') && !/체크하면 달력에 보이고/.test(W.el('pcView').textContent), '목록 아래 설명 줄(체크하면 달력에 보이고...)은 지웠다(UI-COPY-AUDIT-1201 2.4)');
     await W.click(`#pcView input[data-uid="${P2}"]`);
     assert.deepStrictEqual(W.last('projectCalendarLoad').projectUids, [P1, P3], '체크를 끄면 그 과제를 읽지 않아야 한다');
     await W.load([]);
@@ -931,12 +930,13 @@ if (!JSDOM) {
     assert.strictEqual(W.last('projectCalendarSave').expectedVersion, 3);
     const latest = EV(1, { title: '남이 고침', rowVersion: 4, updatedBy: '김철수', location: '회의실 B' });
     await W.reply('projectCalendarSave', { ok: false, data: { latest }, error: { kind: 'conflict', message: '다른 사람이 먼저 고쳤습니다. 최신 내용을 확인한 뒤 다시 저장하세요.' } });
-    assert.ok(/다른 사람이 먼저 고쳤습니다/.test(W.el('pcfConflict').textContent) && /김철수/.test(W.el('pcfConflict').textContent));
+    assert.ok(/다른 사람이 먼저 고쳤습니다/.test(W.el('pcfConflict').textContent) && /저장하지 않았습니다/.test(W.el('pcfConflict').textContent) && !/김철수/.test(W.el('pcfConflict').textContent), '충돌 안내가 두 문장(먼저 고쳤습니다, 저장하지 않았습니다)이 아니다');
     assert.strictEqual(W.el('pcfTitle').value, '내가 고침', '충돌에서 내 입력이 사라졌다');
     const n = W.cmds('projectCalendarSave').length;
     await W.click('#pcfSave');
     assert.strictEqual(W.cmds('projectCalendarSave').length, n, '고르기 전인데 저장을 보냈다');
     await W.click('#pcfConflict [data-act="cfKeep"]');
+    assert.strictEqual(W.el('pcfConflict').textContent, '', '내 입력 유지 뒤 안내 글(내 입력을 유지합니다...)은 없다(UI-COPY-AUDIT-1201 2.4)');
     await W.click('#pcfSave');
     const k = W.last('projectCalendarSave');
     assert.deepStrictEqual([k.expectedVersion, k.event.title], [4, '내가 고침'], '내 입력 유지가 최신 판 위에 내 입력으로 저장하지 않았다');
@@ -1071,7 +1071,7 @@ if (!JSDOM) {
     assert.ok(exp && W.q('#pccBody .pcc-mb.clamp'), '긴 메모가 접혀 있지 않다');
     await W.click(exp);
     assert.ok(!W.q('#pccBody .pcc-mb.clamp') && exp.textContent === '접기', '펼치기가 동작하지 않는다');
-    assert.ok(/더 있음/.test(W.el('pccMeta').textContent) && !W.el('pccMore').disabled);
+    assert.ok(/^\d+건$/.test(W.el('pccMeta').textContent.trim()) && !W.el('pccMore').disabled, '최근 변경 머리 줄이 n건 하나가 아니다: ' + W.el('pccMeta').textContent);
     await W.click('#pccMore');
     q = W.last('projectCalendarChanges');
     assert.deepStrictEqual(q.cursor, { changedAt: at, changeNo: 8 }, '더 보기가 커서를 보내지 않았다');
@@ -1258,7 +1258,7 @@ if (!JSDOM) {
     assert.strictEqual(rq.projectUid, P1);
     assert.strictEqual(W.el('pcmHead').textContent, '<b>장비</b> 개발 참여자 6명', '창 제목이 "<과제> 참여자 n명" 이 아니다');
     assert.ok(/읽는 중/.test(W.el('pcmBox').textContent), '읽는 동안 안내가 없다');
-    assert.ok(/내 과제에 넣은 사람/.test(W.q('#pcMembersModal .pcm-sub').textContent), '설명 한 줄이 없다');
+    assert.ok(!W.q('#pcMembersModal .pcm-sub') && !/내 과제에 넣은 사람/.test(W.el('pcMembersModal').textContent), '참여자 창 설명 줄은 지웠다(UI-COPY-AUDIT-1201 2.4)');
     await W.reply('projectCalendarMembers', MB());
     assert.deepStrictEqual(mbGroups(W), ['(예시) 개발1팀', '(예시) 개발2팀', '<b>시험</b>팀', '소속 없음'], '묶음이 호스트가 준 순서(소속 없음은 맨 뒤)가 아니다');
     assert.deepStrictEqual(mbNames(W), ['(예시) 김철수', '(예시) 홍길동', '(예시) 정하늘', '<img src=x onerror="window.__pwned=3">', '(예시) 윤가을'], '묶음 안 순서가 호스트 순서가 아니다');
@@ -1405,7 +1405,7 @@ if (!JSDOM) {
     try { await assert.rejects(() => checkBarDate(W), /그날 일정 목록이 떴다/); } finally { W.close(); }
   });
   test('변이R④: 상세를 "등록됨" 으로 끄면(옛 동작) 화면⑫ 의 두 번째 등록 검사가 잡는다', async () => {
-    const bad = mutate("  else toast('개인 일정에 등록했습니다. 개인 탭에서 볼 수 있습니다.', 'success');", "  else toast('개인 일정에 등록했습니다. 개인 탭에서 볼 수 있습니다.', 'success'); const zb = document.querySelector('#pcDetailFoot [data-act=\"copy\"]'); if(zb){ zb.disabled = true; zb.textContent = '개인 일정에 등록됨'; }");
+    const bad = mutate("  else toast('개인 일정에 등록했습니다', 'success');", "  else toast('개인 일정에 등록했습니다', 'success'); const zb = document.querySelector('#pcDetailFoot [data-act=\"copy\"]'); if(zb){ zb.disabled = true; zb.textContent = '개인 일정에 등록됨'; }");
     const W = await boot({ source: bad });
     try {
       await W.enter([EV(1, { rowVersion: 2 })]);

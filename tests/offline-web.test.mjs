@@ -667,11 +667,11 @@ if (!JSDOM) {
     W.applyState();
     W.clear();
     W.call('__reportRecordFailed', { which: 'daily', date: '2026-10-01', error: 'Unable to connect' });
-    const msg = W.toasts().find((m) => /보고는 전송됐지만 기록 저장에 실패했습니다/.test(m));
+    const msg = W.toasts().find((m) => /보고는 보냈고 기록 저장에 실패했습니다/.test(m));
     assert.ok(msg && msg.includes('2026-10-01'), '경고가 없거나 날짜가 없다: ' + JSON.stringify(W.toasts()));
     assert.strictEqual(W.log.filter((x) => x.req || x.post).length, 0, '웹이 무언가를 다시 보냈다 — 재시도는 호스트가 이미 했다');
     await W.run(5000);
-    const el = [...W.w.document.querySelectorAll('#toastStackErr .toast')].find((t) => /보고는 전송됐지만/.test(t.textContent));
+    const el = [...W.w.document.querySelectorAll('#toastStackErr .toast')].find((t) => /보고는 보냈고/.test(t.textContent));
     assert.ok(el && !el._leaving, '경고가 5초도 안 돼 사라졌다 — 2.6초 토스트로는 읽기 전에 사라진다');
   }));
 

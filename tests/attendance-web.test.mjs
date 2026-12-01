@@ -584,7 +584,7 @@ if (!JSDOM) {
       assert.strictEqual(cap(), 0, '범위 밖 시간인데 보냈다');
       assert.ok(isBad(X, 1) && !isBad(X, 0) && !isBad(X, 2), '그 블록만 빨갛지 않다');
       assert.ok(X.$('#atBlocks .at-blk[data-bi="1"] [data-bmsg]').textContent.includes('0 이상 24 이하'));
-      assert.ok(X.$('#atMsg').textContent.includes('고칠 과제가 1개'));
+      assert.strictEqual(X.$('#atMsg').textContent, '보내지 않았습니다. 고칠 과제 1개');
       assert.strictEqual(X.doc.activeElement, X.$('#atBlocks input[data-bh="1"]'), '첫 빨간 블록의 시간 칸으로 가지 않았다');
       //  고치면 바로 풀린다
       setHours(X, 1, '0');
@@ -797,7 +797,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(X.evJSON('__clip'), [X.evJSON('__cap[0]').fields.content.replace(/&nbsp;/g, ' ')], '보낼 글(&nbsp; 는 공백)을 복사하지 않았다');
       assert.ok(X.evJSON('__clip')[0].includes('[알파] : 0\n  - 들여쓴 줄'), '복사한 글이 조립한 글이 아니다: ' + X.evJSON('__clip')[0]);
       assert.strictEqual(X.$('#atSend').disabled, false, '브라우저에서 잠갔다(회신이 오지 않는다)');
-      assert.strictEqual(X.$('#atMsg').textContent, '복사했습니다. 회사 사이트에 붙여 넣으세요.');
+      assert.strictEqual(X.$('#atMsg').textContent, '복사했습니다.');
       //  복사가 안 되면(클립보드 API 거부, execCommand 도 실패) 다시 누르라는 안내
       X.ev("navigator.clipboard.writeText = function(){ return Promise.reject(new Error('no')); }; document.execCommand = function(){ return false; };");
       X.$('#atSend').click();
@@ -1012,7 +1012,7 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
 
-  test('(A) 내 과제 열기: [내 과제 열기]는 attendCatNew 하나를 보내고 안내한다(근태 창은 과제를 만들지 않는다)', () => {
+  test('(A) 내 과제 열기: [내 과제 열기]는 attendCatNew 하나를 보내고 안내 글은 없다(근태 창은 과제를 만들지 않는다, UI-COPY-AUDIT-1201 2.5)', () => {
     const A = bootAttend();
     try {
       openA(A);
@@ -1021,8 +1021,7 @@ if (!JSDOM) {
       A.$('#atAddNew').click();
       assert.deepStrictEqual(A.posted.slice(n), [{ cmd: 'attendCatNew' }], 'attendCatNew 를 보내지 않았다');
       assert.ok(!shown(A, '#atAddMenu'), '메뉴가 닫히지 않았다');
-      assert.ok(A.$('#atMsg').textContent.includes('메인 창의 내 과제 창'), '안내가 없다');
-      assert.ok(!A.$('#atMsg').textContent.includes('만든 뒤'), '안내가 아직 과제를 만든다고 한다');
+      assert.strictEqual(A.$('#atMsg').textContent, '', '작동 방식 안내(메인 창의 내 과제 창에서...)는 지웠다');
       assert.strictEqual(A.$('#atAddNew').textContent.trim(), '내 과제 열기');
       assert.ok(!shown(A, '#categoryModal'), '근태 창에서 과제 창을 열었다');
     } finally { A.close(); }
@@ -1120,7 +1119,7 @@ if (!JSDOM) {
       A.ev(`window.__prevReply = function(p){ return { ok: true, rows: [] }; }`);
       const Z = A.ev('addDays(todayYmd(), -2)');
       sd.value = Z; sd.dispatchEvent(new A.w.Event('change', { bubbles: true })); await tick();
-      assert.ok(A.$('#atCards').textContent.includes('보낸 보고가 없습니다'), '없는 날 안내가 없다');
+      assert.ok(A.$('#atCards').textContent.includes('보고 없음') && !A.$('#atCards').textContent.includes('보낸 보고가 없습니다'), '없는 날 안내가 "보고 없음" 이 아니다');
       assert.strictEqual(A.$('#atLoad').disabled, true);
       //  오류, 다시 읽기
       A.ev(`window.__prevReply = function(p){ return { ok: false, error: 'db' }; }`);

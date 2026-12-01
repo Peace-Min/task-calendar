@@ -724,13 +724,11 @@ test('D3/F3: 진행 중 버튼은 disabled만으로 죽지 않는다(채움색 �
   assert.ok(/opacity:1/.test(r[1]), 'opacity:.5(.btn:disabled)를 되돌리지 않아 여전히 흐리다');
 });
 
-test('D3/F4: 카드 컴팩트 — 안내문 1줄 · DPAPI 설명 없음 · 간격은 기존 스케일', () => {
+test('D3/F4: 카드 컴팩트 — 바닥 안내문 없음(UI-COPY-AUDIT-1201 2.8) · DPAPI 설명 없음 · 간격은 기존 스케일', () => {
   const g = gateMarkup();
   const note = /<div class="lg-note">([\s\S]*?)<\/div>/.exec(g);
-  assert.ok(note, '.lg-note를 찾지 못함');
+  assert.ok(!note && !/다음부터는 자동으로 로그인됩니다/.test(g), '로그인 카드 바닥의 작동 방식 안내문(이 PC에 저장되어...)이 남았다');
   assert.ok(!/DPAPI/.test(g), '로그인 화면에 DPAPI 같은 기술 설명이 남아 있다(아무도 읽지 않는 4줄이 카드의 23%였다)');
-  assert.ok(note[1].length <= 40, `안내문이 ${note[1].length}자다 — 한 줄로 줄여야 한다`);
-  assert.ok(!/<b>/.test(note[1]), '안내문에 강조 태그가 남아 있다(줄이 늘어난다)');
   // 라벨과 placeholder가 같은 말을 반복하지 않는다.
   assert.ok(!/placeholder="회사 시스템 ID"/.test(g) && !/placeholder="회사 시스템 비밀번호"/.test(g),
     'placeholder가 라벨을 그대로 반복한다');
@@ -1091,8 +1089,8 @@ test('변이⑮②: #lgIdHint 를 지우면 idHint 가 실패한다', () => {
 });
 
 test('변이⑮②-b: 안내에서 「이메일」을 빼면 idHint 가 실패한다', () => {
-  const bad = lgMutate(src, '이메일 주소가 아닙니다. 주간보고 로그인에 쓰는 <b>ID</b>를 입력하세요.',
-                            '주간보고 로그인에 쓰는 <b>ID</b>를 입력하세요.');
+  const bad = lgMutate(src, '>주간보고 ID(이메일 아님)</div>',
+                            '>주간보고 ID</div>');
   assert.throws(() => lgChecks.idHint(bad), /'이메일'을 명시하지 않는다/);
 });
 

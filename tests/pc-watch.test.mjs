@@ -207,7 +207,7 @@ test('보기만W①-2: 관심 과제를 숨긴 과제로 적지 않는다(주간
   assert.ok(/p\.writable \? '' : '<span class="pc-state">' \+ \(p\.mine === false \? '관심 과제' : '숨긴 과제, 읽기 전용'\)/.test(src), '주간 보기 과제 줄이 관심 과제에 "숨긴 과제, 읽기 전용"을 붙인다');
   assert.ok(!/toast\('숨긴 과제라 읽기 전용입니다\.'/.test(src), '고치기 막힘 안내가 관심 과제에도 "숨긴 과제라"고 한다');
   const f = extractFunction(src, 'pcRoMsg');
-  assert.ok(/p\.mine === false/.test(f) && /관심 과제라 고칠 수 없습니다\. 참여자만 고칩니다\./.test(f), 'pcRoMsg 가 관심 과제를 가르지 않는다');
+  assert.ok(/p\.mine === false/.test(f) && /'관심 과제라 고칠 수 없습니다'/.test(f) && !/참여자만 고칩니다/.test(f), 'pcRoMsg 가 관심 과제를 가르지 않는다');
 });
 test('보기만W②: 보기 모드의 상태 체크는 이 창 안에서만 센다(공용 기억 tc_projStatusOff 를 쓰지 않는다)', () => {
   const m = src.slice(src.indexOf('const CAW = '), src.indexOf('function caWhoOpen('));

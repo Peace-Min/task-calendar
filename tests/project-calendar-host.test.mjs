@@ -581,7 +581,7 @@ const f3 = {
       '저장의 일정 삭제가 스냅샷 번호 맵만 돌지 않는다(F3 의 rev 맞추기가 안전하지 않다)');
     assert.ok(/if \(!replaceAll && newRev != prev\.Rev \+ 1\)/.test(c), '저장의 rev 검사(1c)가 바뀌었다');
     //  웹: 다시 읽기 실패면 짧은 안내, 아니면 지금 문구
-    const m = /if\(r\.data && r\.data\.personalReloaded === false\) toast\('([^']+)', 'warn'\);\s*else toast\('개인 일정에 등록했습니다\. 개인 탭에서 볼 수 있습니다\.', 'success'\);/.exec(html);
+    const m = /if\(r\.data && r\.data\.personalReloaded === false\) toast\('([^']+)', 'warn'\);\s*else toast\('개인 일정에 등록했습니다', 'success'\);/.exec(html);
     assert.ok(m, 'pcCopy 가 다시 읽기 실패 표시(personalReloaded false)로 안내를 바꾸지 않는다');
     assert.ok(m[1].length <= 40, '다시 읽기 실패 안내가 길다: ' + m[1]);
   },

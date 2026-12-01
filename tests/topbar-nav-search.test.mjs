@@ -391,7 +391,7 @@ if (!JSDOM) {
     assert.deepStrictEqual(kinds(W), ['일간*', '주간', '월간'], '근태 보기 단추가 [일간 | 주간 | 월간]이 아니다');
     assert.strictEqual(W.el('btnTitle').textContent, monthTitle(W, today()), '근태 일간의 제목이 이번 달이 아니다');
     assert.ok(!W.q('#atMonth .at-bar, #atMonth [data-atact], #atMonth [data-atkind], #atMonth .at-range, #atView #asBar'), '근태 화면 안에 둘째 이동 줄이 남았다');
-    assert.ok(W.el('atMonSum').parentNode === W.el('pcTabs') && sumOn(W) && /이 달 앱으로 보고 \d+일/.test(W.el('atMonSum').textContent) && /초과 합계 \d+시간/.test(W.el('atMonSum').textContent), '이 달 합계가 탭 줄 오른쪽에 없다');
+    assert.ok(W.el('atMonSum').parentNode === W.el('pcTabs') && sumOn(W) && /^보고 \d+일/.test(W.el('atMonSum').textContent) && !/앱으로/.test(W.el('atMonSum').textContent) && /초과 합계 \d+시간/.test(W.el('atMonSum').textContent), '이 달 합계가 탭 줄 오른쪽에 없다');
     //  ◀ ▶ 오늘이 근태 달력을 옮기고 제목이 따른다(개인 달력은 그대로)
     const view0 = W.ev('JSON.stringify(view)'), a0 = W.ev('ATT.anchor');
     await W.click('#btnNext');
@@ -586,7 +586,8 @@ if (!JSDOM) {
     const groups = [...sel.querySelectorAll('optgroup')].map((g) => [g.label, [...g.querySelectorAll('option')].map((o) => o.value)]);
     assert.deepStrictEqual(groups, [['내 과제', [P1, P2, P3]], ['관심 과제', [W1]]], '고르기 칸 목록이 내 과제, 관심 과제(숨은 관심 과제 제외)가 아니다');
     assert.strictEqual(W.cmds('projectCalendarSearch').length, 0, '빈 말인데 물었다');
-    assert.ok(/찾을 말을 입력하면 달력에 보이는 과제 4개의 일정/.test(W.el('sSummary').textContent), W.el('sSummary').textContent);
+    assert.strictEqual(W.el('sSummary').textContent, '', '빈 말일 때 작동 방식 안내(찾을 말을 입력하면...)는 지웠다(UI-COPY-AUDIT-1201 2.4)');
+    assert.ok(/검색어를 입력하세요/.test(W.el('sResults').textContent), '빈 말의 할 일 안내(검색어를 입력하세요.)가 없다');
   }));
 
   test('검색R②: 입력 300ms 뒤 projectCalendarSearch(보이는 과제, 앞뒤 공백 지운 말), 체크 해제와 과제 고르기가 대상에 든다', () => withBoot({}, async (W) => {
@@ -645,8 +646,7 @@ if (!JSDOM) {
     assert.ok(W.q('#sResults .s-title mark'), '제목 강조가 없다');
     assert.strictEqual(W.qa('#sResults .s-date').length, 4);
     const sum = W.el('sSummary').textContent;
-    assert.ok(sum.startsWith("'회의': 과제 일정 4건 (달력에 보이는 과제 4개, 전체 기간, 최신순, 누르면 과제 달력의 그 날짜로 이동)"), sum);
-    assert.ok(/앞의 4건만 보입니다/.test(sum), '넘침(truncated)을 알리지 않는다');
+    assert.strictEqual(sum, "'회의': 과제 일정 4건 앞의 4건만 보입니다.", '요약이 말과 건수, 넘침 한 문장이 아니다(괄호 나열과 둘째 문장은 지웠다): ' + sum);
     assert.ok(res.querySelector('.s-row'));
     //  없음
     await W.type('없는말'); W.clock.advance(300); await settle();
@@ -757,7 +757,7 @@ if (!JSDOM) {
     assert.strictEqual(W.el('sTitle').textContent, '검색');
     assert.ok(!W.el('sTabs').classList.contains('hidden') && W.el('sProjSelect').classList.contains('hidden'), '개인 검색에 과제 모드 모양이 남았다');
     assert.strictEqual(W.el('sInput').value, '개인말', '개인 검색어를 잊었다');
-    assert.strictEqual(W.el('sInput').placeholder, '검색할 키워드를 입력하세요 (제목, 메모, 과제명)');
+    assert.strictEqual(W.el('sInput').placeholder, '검색');
     //  과제 모드의 말도 따로 기억한다
     W.ev("closeModal('#searchModal')"); W.clock.advance(500); await settle();
     await W.click('#pcTabProject'); await W.bootstrap(); await W.load([]);

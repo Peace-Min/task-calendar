@@ -45,7 +45,7 @@ test('(S) 설정 톱니는 [프리셋] 옆(작성 보조 도구 줄 바로 뒤, 
     && app.includes("function awFormSave(f){ atsSet('weekly.form', f === 'blk' ? 'blk' : 'free'); }")
     && app.includes('function atsWho(){ return atPrefWho(); }'), '입력 방식 기억이 설정(계정별 atPrefWho)을 거치지 않는다');
 });
-test('(S) 가져오기(W7): 주 칸(‹ 가운데 ›), 그 주 보고 폼(읽기만), 바닥 [← 전체 가져오기] 하나. 출처 세그, 칸별 넣기, 주 목록 팝업, 옛 단추와 안내 글이 없다', () => {
+test('(S) 가져오기(W7): 주 칸(‹ 가운데 ›), 그 주 보고 폼(읽기만), 바닥 [전체 가져오기] 하나(화살표 없음). 출처 세그, 칸별 넣기, 주 목록 팝업, 옛 단추와 안내 글이 없다', () => {
   const p0 = app.indexOf('<div class="at-panel-in hidden" id="awImp"'), p1 = app.indexOf('</aside>', p0);
   const imp = app.slice(p0, p1);
   assert.ok(/id="awImPrev"[\s\S]*<span class="aw-wpick" data-wp="imp"><button type="button" class="btn sm" id="awImWkBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awImCal"[^>]*><span id="awImWk"><\/span> ▾<\/button>\s*<div class="aw-wcal aw-wcal-fx hidden" id="awImCal" role="dialog" aria-label="주 고르기"><\/div><\/span>[\s\S]*id="awImNext"/.test(imp),
@@ -57,8 +57,8 @@ test('(S) 가져오기(W7): 주 칸(‹ 가운데 ›), 그 주 보고 폼(읽�
   assert.ok(!/addDays\(def, -49\)/.test(app), '가져오기의 7주 전 하한이 남아 있다');
   assert.ok(imp.includes('<div class="nf hidden" id="awImNf"></div>'), '그 주 보고를 미리보기와 같은 폼(.nf)으로 그릴 자리가 없다');
   assert.ok(/<div class="at-none" id="awImNone">없음<\/div>/.test(imp), '보고가 없을 때 없음 한 줄이 아니다');
-  assert.deepStrictEqual([...imp.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]), ['‹', '›', '← 전체 가져오기'], '가져오기의 단추가 ‹ › 와 전체 가져오기 하나가 아니다');
-  assert.ok(imp.includes('<div class="at-panel-foot hidden" id="awImFoot">\n            <button type="button" class="btn primary sm" id="awImAll" disabled>← 전체 가져오기</button>'), '바닥에 주 단추(primary) 하나가 아니다');
+  assert.deepStrictEqual([...imp.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]), ['‹', '›', '전체 가져오기'], '가져오기의 단추가 ‹ › 와 전체 가져오기 하나가 아니다');
+  assert.ok(imp.includes('<div class="at-panel-foot hidden" id="awImFoot">\n            <button type="button" class="btn primary sm" id="awImAll" disabled>전체 가져오기</button>'), '바닥에 주 단추(primary) 하나가 아니다');
   //  출처(F12): 줄 왼쪽 굵은 글자 단추와 두 줄 메뉴(설정 메뉴와 같은 at-menu, menuitemradio, ✓), 기억 키는 계정별
   assert.ok(/<div class="at-row aw-im-row">\s*<span class="aw-ims-w"><button type="button" class="aw-ims" id="awImSrc" aria-haspopup="menu" aria-expanded="false" aria-controls="awImSrcMenu"><span id="awImSrcT">주간 보고<\/span> ▾<\/button>/.test(imp),
     '출처 글자 단추가 가져오기 줄 맨 왼쪽이 아니다');

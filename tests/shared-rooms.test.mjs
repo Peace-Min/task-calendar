@@ -92,8 +92,8 @@ const checks = {
   },
   //  관리 화면: 묶음 일정 › 회의실, 도킹, 명령 다섯
   adminPanel(src, mw) {
-    assert.ok(src.includes("{ id: 'sched',  ic: '🗓', t: '일정',      items: ['rooms'] },"), "관리 화면에 묶음 '일정'(회의실)이 없다(가안)");
-    assert.ok(/rooms:\s+\{ ic: '🚪', t: '회의실',\s+ov: 'roomAdminModal', open: \(\) => openRoomAdmin\(\) \},/.test(src), '회의실 항목이 #roomAdminModal 을 열지 않는다');
+    assert.ok(src.includes("{ id: 'sched', t: '일정',      items: ['rooms'] },"), "관리 화면에 묶음 '일정'(회의실)이 없다(가안)");
+    assert.ok(/rooms:\s+\{ t: '회의실',\s+ov: 'roomAdminModal', open: \(\) => openRoomAdmin\(\) \},/.test(src), '회의실 항목이 #roomAdminModal 을 열지 않는다');
     assert.ok(/const AH_DOCK_OV  = new Set\(\[[^\]]*'roomAdminModal'[^\]]*\]\);/.test(src), '#roomAdminModal 이 도킹 대상이 아니다');
     const hubAt = src.indexOf('<div class="overlay hidden" id="adminHub">'), ovAt = src.indexOf('<div class="overlay hidden" id="roomAdminModal">');
     assert.ok(hubAt > 0 && ovAt > hubAt, '#roomAdminModal 이 #adminHub 뒤에 없다(안에서 뜬 확인창이 아래에 깔린다)');

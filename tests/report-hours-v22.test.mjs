@@ -502,7 +502,7 @@ if (!JSDOM) {
       X.ev(`ATE.blocks = ${JSON.stringify(L.slice(0, 2).map((b) => Object.assign({ raw: '' }, b)))}; atBlocksRender();`);
       const sent = X.ev('(function(){ var n = 0, o = Platform.report.submitDaily; Platform.report.submitDaily = function(){ n++; }; atSubmit(); Platform.report.submitDaily = o; return n; })()');
       assert.strictEqual(sent, 0, '같은 과제 합이 24 를 넘는데 보냈다');
-      assert.ok(/고칠 과제가 2개/.test(X.$('#atMsg').textContent), `막은 블록 수가 다르다: ${X.$('#atMsg').textContent}`);
+      assert.ok(/고칠 과제 2개/.test(X.$('#atMsg').textContent), `막은 블록 수가 다르다: ${X.$('#atMsg').textContent}`);
     } finally { X.close(); }
   });
 

@@ -305,11 +305,11 @@ async function main() {
   log('H3b 두 휴지통 이름 · 위치 줄 · 공식 과제(도킹)에 내 캘린더 표시 없음');
   {
     const names = await evj(`JSON.stringify(['gone','trash'].map(function(k){ var b = document.querySelector('#ahNav [data-ahitem="' + k + '"]'); return b ? b.textContent.replace(/\\d+$/, '').trim() : null; }))`);
-    ok('H3b 왼쪽 두 휴지통 항목 = 「🗑휴지통」(사람 · 회사 과제)', names.every((t) => t && /^🗑\s*휴지통$/.test(t)), J(names));
+    ok('H3b 왼쪽 두 휴지통 항목 = 「휴지통」(사람 · 회사 과제, 장식 이모지 없음)', names.every((t) => t && /^휴지통$/.test(t)), J(names));
     await click('#ahNav [data-ahitem="gone"]');
     const sg = await waitPage((x) => x.docked === 'trashModal' && !x.trBusy, { timeout: 20000 });
     const wg = await ev(`(document.getElementById('ahWhere').textContent || '').replace(/\\s+/g, ' ').trim()`);
-    ok('H3b 사람 휴지통 위치 줄 「👥 사람 › 🗑 휴지통」 · 탭 구성원 · 직급 · 소속(ADMIN-HUB-4 N6)', !!sg && /👥 사람 ›\s*🗑 휴지통/.test(wg)
+    ok('H3b 사람 휴지통 위치 줄 「사람 › 휴지통」 · 탭 구성원 · 직급 · 소속(ADMIN-HUB-4 N6)', !!sg && /^사람 ›\s*휴지통$/.test(wg)
       && J(await evj(`JSON.stringify([].map.call(document.querySelectorAll('#trTabs [data-trtab]'), function(b){ return b.dataset.trtab; }))`)) === J(['user', 'title', 'unit']), wg);
     await click('#ahGrpProj');
     await click('#ahNav [data-ahitem="projects"]');

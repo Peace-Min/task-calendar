@@ -231,7 +231,7 @@ test('추출 버튼: 결과 0건이면 비활성(빈 파일 뽑기 방지)', () 
   assert.strictEqual(b.disabled, true);
   ctxWithBtn(b).offSyncExportBtn(5);
   assert.strictEqual(b.disabled, false);
-  assert.strictEqual(b.textContent, '⬇ Excel 추출');
+  assert.strictEqual(b.textContent, 'Excel 추출');   // 장식 아이콘(⬇)은 UI-COPY-AUDIT-1201 에서 뺐다
 });
 
 test('추출 버튼: 브라우저 모드(HOST=false)에서는 숨김 — 호스트만 파일을 쓸 수 있다', () => {
