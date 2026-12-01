@@ -40,8 +40,10 @@ test('(S) 설정 톱니는 [프리셋] 옆(작성 보조 도구 줄 바로 뒤, 
   assert.ok(app.includes("  { key: 'weekly.form', tab: 'weekly', label: '입력 방식', options: [['free', '자유 입력'], ['blk', '과제별']], def: 'free', store: 'local' },"), '설정 항목에 주간 입력 방식(자유 입력, 과제별, 처음 자유 입력)이 없다');
   assert.ok(app.includes('settings: svgIc(\'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18'), 'ICON.settings 가 Lucide settings 경로가 아니다');
   assert.ok(app.includes("const AW_FORM_PREFIX = 'tc_awForm:';") && app.includes("const AW_HEAD_PREFIX = 'tc_awHead:';"), '옛 입력 방식(옮겨 담기), 머리 글 기억 키가 다르다');
-  assert.ok(app.includes("function awFormLoad(){ return atsGet('weekly.form', awWho()) === 'blk' ? 'blk' : 'free'; }")
-    && app.includes("function awFormSave(f){ atsSet('weekly.form', f === 'blk' ? 'blk' : 'free', awWho()); }"), '입력 방식 기억이 설정(계정별 awWho)을 거치지 않는다');
+  //  계정은 설정과 고정 과제가 같이 쓰는 atPrefWho 하나(docs/ATTEND-SETTINGS.md 7.3). atsGet, atsSet 이 who 없이 그것을 쓴다
+  assert.ok(app.includes("function awFormLoad(){ return atsGet('weekly.form') === 'blk' ? 'blk' : 'free'; }")
+    && app.includes("function awFormSave(f){ atsSet('weekly.form', f === 'blk' ? 'blk' : 'free'); }")
+    && app.includes('function atsWho(){ return atPrefWho(); }'), '입력 방식 기억이 설정(계정별 atPrefWho)을 거치지 않는다');
 });
 test('(S) 가져오기(W7): 주 칸(‹ 가운데 ›), 그 주 보고 폼(읽기만), 바닥 [← 전체 가져오기] 하나. 출처 세그, 칸별 넣기, 주 목록 팝업, 옛 단추와 안내 글이 없다', () => {
   const p0 = app.indexOf('<div class="at-panel-in hidden" id="awImp"'), p1 = app.indexOf('</aside>', p0);

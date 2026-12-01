@@ -73,3 +73,10 @@ if (res.skipReasons && res.skipReasons.has(SKIP_NO_JSDOM)) {
 }
 
 // 종료코드는 run()이 설정한다 — fail>0 → 1 · skip>0 → 2(판정 없음) · 그 외 0.
+
+// 요약을 찍은 뒤 스스로 끝낸다(2026-12-01). 어떤 시험이 jsdom 창이나 타이머를 닫지 않고 남겨도
+// 러너가 영원히 기다리지 않게 하는 안전장치다(그 일로 시험 반복문이 4시간 멈춘 적이 있다).
+// 종료코드는 run() 이 정한 process.exitCode 그대로.
+//  Windows 에서 파이프로 받는 stdout 은 비동기라 바로 끝내면 마지막 줄이 잘릴 수 있다. 다 써진 뒤 끝낸다.
+const __code = process.exitCode ?? 0;
+process.stdout.write('', () => process.stderr.write('', () => process.exit(__code)));

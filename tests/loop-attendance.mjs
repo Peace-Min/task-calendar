@@ -19,6 +19,8 @@
  *    A3d  근태 보고 설정(docs/ATTEND-SETTINGS.md): 일간 톱니가 설정 창을 일간 분류로 연다(자동 가져오기 세 선택지, 지금 값 개인 일정). 안 함으로 바꾸고
  *         [작성 취소]면 처음 블록이 고정 과제(루프 동안 비움)뿐이고 패널은 개인 일정, 이전 보고로 바꾸고 [작성 취소]면 전날(2099-12-01) 보고를 읽어
  *         (DB 읽기만) 그 블록으로 한 번에 채운다(고친 것 없음, 임시 저장 없음). 끝에 개인 일정으로 되돌리고 처음 상태로
+ *    A3e  근태 보고 설정 고정 과제(7.2, 7.3): 공통 분류의 선택 n개 단추가 여는 팝업(휴가 묶음 없음, 개수 열 없음)에서 과제 하나를 켜면 tc_attPin:<계정>(메인 창과
+ *         같은 키)에 들어가고 블록 머리와 과제 추가 목록 핀, 선택 1개가 바로 같다. 블록 머리 핀으로 끄면 팝업 체크와 선택 0개가 같다. 블록은 그대로, 끝에 비움
  *    A4   임시 저장: 입력 뒤 2초 안에 tc_attDraft:<who>:2099-12-02 가 근태 창 저장소에 생기고({v:2, memo, blocks}) 메인 창에서도 보인다(같은 출처).
  *         메인 근태 달력의 그 칸에 ✎ 작성 중
  *    A5   닫기: 쓰던 글이 있어도 __winCloseRequest() = 'close', 묻는 창 없이 [닫기]면 창이 숨겨진다(키는 남는다, 2026-10-30).
@@ -526,6 +528,42 @@ async function main() {
   await cancelNow();
   ok('A3d 정리: 출처 개인 일정, 보는 날짜, 처음 블록 = 개인 일정 기본 체크 블록, 고친 것 없음', await A.ev(`ATE.src === 'cal' && ATE.srcDate === ${JSON.stringify(D)} && !atDirty() && attDraftGet(ATE.date) == null
     && JSON.stringify(ATE.blocks.map(function(b){ return b.name; })) === JSON.stringify(atSortedCopy(atLoadBlocks(), atProjNames()).map(function(b){ return b.name; }))`));
+
+  /* ── A3e 근태 보고 설정 고정 과제(docs/ATTEND-SETTINGS.md 7.2, 7.3) ── */
+  head('A3e 근태 보고 설정 고정 과제: 공통 분류 선택 n개 팝업으로 켜고 끄면 블록 머리와 과제 추가 목록 핀, 선택 n개, 팝업 체크가 같고 블록은 그대로, 끝에 비움');
+  //  고정 과제는 O0 에서 비워 두었다(끝에 처음 값으로 되돌린다). 블록이 있는 과제(없으면 첫 과제) 하나를 팝업으로 켜고, 블록 머리 핀(없으면 과제 추가 목록 핀)으로 끈다
+  const s3g = await A.J(`(function(){
+    const q = function(s){ return document.querySelector(s); };
+    const pins = atProjects().filter(atPinnable); if(!pins.length) return { none: true };
+    const keys = ATE.blocks.map(function(b){ return b.catId; }).filter(Boolean);
+    const P = pins.find(function(x){ return keys.indexOf(x.key) >= 0; }) || pins[0];
+    const before = JSON.stringify(ATE.blocks);
+    q('#atAdd').click();
+    q('#atGear').click(); const ov = q('#atsModal'); const open = isOverlayOpen(ov);
+    q('#atsT-common').click();
+    const t0 = q('#atsPinBtn .pv').textContent;
+    q('#atsPinBtn').click();
+    const pop = q('#atsPinPop');
+    const names = pop ? [].map.call(pop.querySelectorAll('.fb-opt .nm'), function(e){ return e.textContent; }) : [];
+    const vacOut = atProjects().filter(function(x){ return !atPinnable(x); }).every(function(x){ return names.indexOf(x.name) < 0; });
+    const opt = pop && pop.querySelector('.fb-opt[data-id="' + P.key + '"]'); if(opt) opt.click();
+    const hp = q('#atBlocks button.at-pin[data-pin="' + P.key + '"]'), ap = q('#atAddList button.at-pin[data-pin="' + P.key + '"]');
+    const on = { store: Array.from(atPinLoad()), head: hp ? hp.getAttribute('aria-pressed') : '', add: ap ? ap.getAttribute('aria-pressed') : '', text: q('#atsPinBtn .pv').textContent,
+      same: JSON.stringify(ATE.blocks) === before, key: AT_PIN_PREFIX + atPrefWho(), cnt: !!pop && !pop.querySelector('.fb-opt .n, .fb-opt .n2') };
+    if(hp || ap) (hp || ap).click();
+    const off = { store: Array.from(atPinLoad()), sel: opt ? opt.getAttribute('aria-selected') : '', text: q('#atsPinBtn .pv').textContent, same: JSON.stringify(ATE.blocks) === before };
+    atpClose(false); closeModal(ov); atAddOpen(false);
+    return { open: open, P: P.key, hasHead: !!hp, t0: t0, pop: !!pop, n: names.length, all: pins.length, vacOut: vacOut, on: on, off: off, closed: !isOverlayOpen(ov) && !q('#atsPinPop') };
+  })()`);
+  if (s3g.none) undecide('A3e 고정 과제', '고정할 수 있는 과제가 없다');
+  else {
+    ok('A3e 공통 분류의 고정 과제 단추가 선택 0개(루프 동안 비움)이고 팝업이 휴가 묶음 말고 과제마다 한 줄(개수 열 없음)로 열린다', s3g.open && s3g.t0 === '선택 0개' && s3g.pop && s3g.n === s3g.all && s3g.vacOut && s3g.on.cnt, JSON.stringify(s3g));
+    ok('A3e 팝업에서 켜면 고정 과제 저장(메인 창과 같은 계정 키)에 들어가고 블록 머리와 과제 추가 목록 핀, 선택 1개가 바로 같다, 블록은 그대로',
+      same(s3g.on.store, [s3g.P]) && s3g.on.key === pinKey && s3g.on.add === 'true' && (!s3g.hasHead || s3g.on.head === 'true') && s3g.on.text === '선택 1개' && s3g.on.same, JSON.stringify(s3g.on));
+    ok('A3e 블록 머리(또는 과제 추가 목록) 핀으로 끄면 팝업 체크와 선택 0개가 같다, 블록은 그대로', same(s3g.off.store, []) && s3g.off.sel === 'false' && s3g.off.text === '선택 0개' && s3g.off.same, JSON.stringify(s3g.off));
+    const mp = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(pinKey)}); } catch (_) { return null; } })()`);
+    ok('A3e 메인 창도 같은 저장(같은 출처)을 본다: 고정 과제 비움, 팝업과 설정 창은 닫힘', s3g.closed && (mp == null || same(JSON.parse(mp).ids, [])), String(mp));
+  }
 
   /* ── A4 임시 저장 ── */
   head('A4 임시 저장: 입력 뒤 2초 안에 키가 생기고({v:2, memo, blocks}) 메인 창에서도 보인다');

@@ -21,7 +21,7 @@
 //     ③ 월별 주간보고(F23): 주간에서 이동 단추와 제목이 보이고(at-nodate 아님) ◀ ▶ 오늘과 단축키가 그 달을 읽는다. 기간 자리에는 월간 실적 단추만.
 //     ④ 근태 보고 검색(F15): 일간 메모, 줄, 옛 글과 주간 칸에서 찾기, 최근 것부터, 누르면 그 보고, 브라우저는 결과 없음.
 //   (M) 변이: 위 검사가 실제로 무는지 원본을 고쳐 본다.
-import { test, skip, assert, loadAppSource, extractFunction, readText, extractCsMember, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, readText, extractCsMember, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END } from './harness.mjs';
 
 const app = loadAppSource();
 const R = (p) => new URL('../' + p, import.meta.url);
@@ -303,7 +303,7 @@ if (!JSDOM) {
     location: '', memo: '', rowVersion: 1, deleted: false, createdBy: '(예시) 홍길동', updatedBy: '(예시) 홍길동', createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-02T00:00:00.000Z',
     recurFreq: null, recurExcept: [] }, o);
 
-  async function boot({ host = true, src = app } = {}) {
+  async function boot({ host = true, src = app, today = null } = {}) {
     const clock = fakeClock();
     const posts = [];
     const dom = new JSDOM(src, {
@@ -312,6 +312,9 @@ if (!JSDOM) {
         if (host) win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posts.push(o || {}); }, addEventListener() {}, removeEventListener() {} } };
         win.scrollTo = () => {};
         win.setTimeout = clock.setTimeout; win.clearTimeout = clock.clearTimeout;
+        //  오늘 고정(2026-12-01): 12/1 에 돌리면 ▶ 가 2027-01 로 가고, 그 달은 끝 줄(1/31 일요일 줄)에 월~토 1월 날이 없어
+        //  앱이 그 줄을 읽지 않는다(0.30.0 규칙). 이동R⑤ 의 기대 범위(달력 여섯 줄)가 그날만 어긋났다. 돌린 날에 기대지 않게 그 시험만 고정한다(boot today).
+        if (today) pinToday(win, today);
       },
     });
     const w = dom.window, doc = w.document;
@@ -469,7 +472,7 @@ if (!JSDOM) {
     const a1 = W.ev('ATT.anchor');
     assert.deepStrictEqual([lastList(W), W.el('btnTitle').textContent], [JSON.parse(M(a1)), monthTitle(W, a1)], '▶ 뒤 주간이 다음 달을 읽지 않았다');
     await W.click('#btnToday');
-    assert.strictEqual(W.ev('ATT.anchor'), today());
+    assert.strictEqual(W.ev('ATT.anchor'), W.ev('todayYmd()'));   //  창의 오늘(고정한 날짜)
     //  월간: 실적 단추가 그 자리에
     await W.click('#atKindTop [data-atkind="sum"]');
     assert.deepStrictEqual(flow(), flowDay, '월간으로 바꾸니 이동 줄의 흐름 안 칸이 바뀌었다');
@@ -484,10 +487,10 @@ if (!JSDOM) {
     await W.click('#atKindTop [data-atkind="day"]');
     assert.ok(!shownCls(W, 'asActBtn'), '일간인데 기간 자리 단추가 남았다');
   }
-  test('이동R⑤(F13, F23): 주간은 월별이라 이동 단추와 제목이 보이고 ◀ ▶ 오늘이 그 달을 읽는다, 월간 실적 단추는 상단바에서 연다, 보기 단추 자리는 그대로', () => withBoot({}, weekMonthFlow));
+  test('이동R⑤(F13, F23): 주간은 월별이라 이동 단추와 제목이 보이고 ◀ ▶ 오늘이 그 달을 읽는다, 월간 실적 단추는 상단바에서 연다, 보기 단추 자리는 그대로', () => withBoot({ today: PIN_MONTH_END }, weekMonthFlow));
   test('변이R⑤(F23): 주간에서 달을 옮겨도 다시 읽지 않으면 흐름 시험이 잡는다', async () => {
     const bad = mutate(app, "  if(ATT.kind === 'week'){ awListLoad(); return; }   // [주간]이면 달력 대신 주간 목록\n", "  if(ATT.kind === 'week'){ awListRender(); return; }\n");
-    await assert.rejects(withBoot({ src: bad }, weekMonthFlow), /그 달 범위로 읽지 않았다|다음 달을 읽지 않았다/);
+    await assert.rejects(withBoot({ src: bad, today: PIN_MONTH_END }, weekMonthFlow), /그 달 범위로 읽지 않았다|다음 달을 읽지 않았다/);
   });
 
   test('이동R②: 단추는 지금 탭의 달력으로, 제목과 눌림은 지금 탭 상태, 탭을 오가도 섞이지 않는다', () => withBoot({}, async (W) => {

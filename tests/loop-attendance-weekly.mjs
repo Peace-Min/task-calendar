@@ -21,6 +21,9 @@
  *         자유 입력으로 돌아오면 자유 입력 글 그대로
  *    W6d  가져오기 일간 보고(F12): 출처 메뉴로 일간 보고(기억), 기본 주는 편집 중인 주와 › 꺼짐, 2099 주는 없음과 꺼짐, 지난주 일간 캐시에 흉내 줄을 넣고
  *         폼(메모 맨 앞, 같은 줄은 한 번, 시간 합계)과 넣기(진행사항과 시간, 시간은 그 주 합계로 바꾸고 다른 과제는 그대로, F20) 확인, 되돌리고 주간 보고로
+ *    W6e  주간 자동 가져오기(docs/ATTEND-SETTINGS.md 7.2): 설정 창 주간 분류에서 안 함을 고르고 처음 여는 주(2099-12-21)를 열면 자유 입력은 빈칸, 과제별은
+ *         고정 과제 빈 과제만(지난주 보고를 읽지 않음). 이전 보고를 고르고 2099-12-28 을 열면 지난주(12-21) 주간 보고 읽기 하나만 흉내 기록으로 돌려주고
+ *         (읽기 가로채기, DB 에 쓰지 않음) 가져오기 패널 주간 보고와 같은 규칙으로 두 입력 방식에 채운다. 일간 보고로 되돌리고 시험 주로 돌아온다
  *    W8   닫기: 고친 글이 있어도 __winCloseRequest() = close(묻지 않는다), [닫기]면 창이 숨겨지고(0.25.1, 대상은 남는다) 키는 남는다
  *    정리 근태 창 닫기(숨김)와 숨겨 둔 창의 기록기 걷기, 두 창의 2099 주간 임시 저장 키 삭제, 탭과 [일간][주간] 기억, 근태 보고 설정(tc_attSet)과 가져오기 출처 기억 되돌리기, 잔재 0 확인
  *
@@ -283,7 +286,7 @@ async function main() {
   formWho = await M.ev('rptDraftWho()');
   formKey = 'tc_attSet:' + formWho;
   form0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(formKey)}); } catch (_) { return null; } })()`);
-  await M.ev(`(function(){ atsSet('weekly.form', 'free', ${JSON.stringify(formWho)}); return 1; })()`);
+  await M.ev(`(function(){ atsSet('weekly.form', 'free', ${JSON.stringify(formWho)}); atsSet('weekly.auto', 'daily', ${JSON.stringify(formWho)}); return 1; })()`);   // 자동 가져오기도 처음 값(일간 보고, W2 가 본다)
   //  가져오기 출처 기억(tc_awImSrc:<계정>, F12): W6b 는 주간 보고로 보므로 처음엔 주간 보고로 두고 끝에 되돌린다
   srcKey = 'tc_awImSrc:' + (await M.ev('rptDraftWho()'));
   src0 = await M.ev(`(function(){ try { return localStorage.getItem(${JSON.stringify(srcKey)}); } catch (_) { return null; } })()`);
@@ -587,6 +590,50 @@ async function main() {
   const b6 = await A.J(`(function(){ document.getElementById('awGear').click(); document.querySelector('#atsPane [data-atskey="weekly.form"][data-atsval="free"]').click(); closeModal('#atsModal');
     return { form: AWE.form, mem: atsGet('weekly.form', awWho()), shown: !document.getElementById('awScroll').classList.contains('hidden') }; })()`);
   ok('W6b 자유 입력으로 돌아오면 자유 입력 글과 시간 그대로', b6.form === 'free' && b6.mem === 'free' && b6.shown && same(await curWeek(), free6b), JSON.stringify(b6));
+
+  /* ── W6e 주간 자동 가져오기(docs/ATTEND-SETTINGS.md 7.2): 안 함, 이전 보고 ── */
+  head('W6e 주간 자동 가져오기: 설정 창에서 안 함과 이전 보고를 골라 처음 여는 주(2099-12-21, 12-28)를 열고, 일간 보고로 되돌린다');
+  const W3e = '2099-12-21', W4e = '2099-12-28';
+  //  설정 창(주간 분류)에서 자동 가져오기 하나를 고르고 닫는다
+  const pickWAuto = async (v) => A.J(`(function(){ document.getElementById('awGear').click(); const ov = document.getElementById('atsModal'); const open = isOverlayOpen(ov);
+    const items = [].map.call(document.querySelectorAll('#atsPane [data-atskey="weekly.auto"]'), function(b){ return b.textContent + ':' + b.getAttribute('aria-checked'); });
+    document.querySelector('#atsPane [data-atskey="weekly.auto"][data-atsval="' + ${JSON.stringify(v)} + '"]').click();
+    const saved = atsGet('weekly.auto'); closeModal(ov);
+    return { open: open, items: items, saved: saved, closed: !isOverlayOpen(ov) }; })()`);
+  const e1 = await pickWAuto('none');
+  ok('W6e 설정 창 주간 분류에 자동 가져오기 세 선택지(지금 값 일간 보고), 안 함을 고르면 바로 저장', e1.open && same(e1.items, ['일간 보고:true', '이전 보고:false', '안 함:false']) && e1.saved === 'none' && e1.closed, JSON.stringify(e1));
+  const n6e = (await A.J('__awLoopW.log')).length;
+  await A.ev(`awGoWeek(${JSON.stringify(W3e)}); 1`);
+  ok('W6e 안 함: 처음 여는 주를 열었다', !!(await attachWeek(W3e, 25000)));
+  const e2 = await A.J(`(function(){ const pins = awPinLoad(); return { prog: AWE.prog, plan: AWE.plan, hrs: AWE.hrs.length, meet: AWE.meet, dirty: awDirty(), draft: awDraftGet(AWE.mon) != null,
+    tasks: AWE.blk ? AWE.blk.tasks.map(function(t){ return [t.name, !!(t.catUid && pins.has(t.catUid)), t.prog + t.todo + t.plan, t.hours]; }) : null }; })()`);
+  const L6e = (await A.J('__awLoopW.log')).slice(n6e);
+  ok('W6e 안 함: 자유 입력은 빈칸, 과제별은 고정 과제 빈 과제만, 지난주 보고와 이번 주 일간을 채우지 않았다(지난주 읽기는 가져오기 패널 한 번만), 고친 것과 임시 저장 없음',
+    e2.prog === '' && e2.plan === '' && e2.hrs === 0 && e2.meet === '' && Array.isArray(e2.tasks) && e2.tasks.every((t) => t[1] && t[2] === '' && t[3] === 0) && !e2.dirty && !e2.draft
+    //  지난주 읽기는 가져오기 패널이 그 주를 보여 주려고 한 번 하는 것만 된다(자동 가져오기는 읽은 것을 채우지 않는다, 위 빈칸 단언). 2026-12-01: 두 번 묻던 것을 awWeekRead 하나로 묶음
+    && L6e.filter((x) => x.req === 'reportWeeklyList' && x.from === '2099-12-14').length <= 1, JSON.stringify({ e2, L6e }));
+  //  이전 보고: 지난주(12-21) 기록은 DB 에 없으므로 그 주 읽기 하나만 흉내 기록으로 돌려준다(읽기 가로채기, DB 에 쓰지 않음)
+  const e3 = await pickWAuto('prev');
+  ok('W6e 이전 보고를 골랐다(바로 저장)', e3.saved === 'prev' && e3.closed, JSON.stringify(e3));
+  const FAKE = { periodStart: W3e, periodEnd: '', subject: '', content: `[${P[0]}] : 3\n-----\n합계 : 3`, endwork: `[${P[0]}]\n- 루프 지난주`, plan: `[${P[0]}]\n- 루프 계획`, meeting: '- 루프 회의', notendwork: '', composedAt: '' };
+  await A.ev(`(function(){ window.__w6eOrig = hostRequest; hostRequest = function(cmd, p, t){
+    if (cmd === 'reportWeeklyList' && p && p.from === ${JSON.stringify(W3e)} && p.to === ${JSON.stringify(W3e)}) { window.__w6eHit = (window.__w6eHit || 0) + 1; return Promise.resolve({ ok: true, rows: [${JSON.stringify(FAKE)}] }); }
+    return window.__w6eOrig(cmd, p, t); }; return 1; })()`);
+  try {
+    await A.ev(`awGoWeek(${JSON.stringify(W4e)}); 1`);
+    ok('W6e 이전 보고: 처음 여는 주를 열었다', !!(await attachWeek(W4e, 25000)));
+    const e4 = await A.J(`({ hit: window.__w6eHit || 0, prog: AWE.prog, plan: AWE.plan, meet: AWE.meet, h: AWE.hours[${JSON.stringify(P[0])}], dirty: awDirty(), draft: awDraftGet(AWE.mon) != null, busy: AWE.busy,
+      t: (function(){ const x = AWE.blk && AWE.blk.tasks.find(function(t){ return t.name === ${JSON.stringify(P[0])}; }); return x ? [x.prog, x.plan, x.hours] : null; })() })`);
+    ok('W6e 이전 보고: 지난주 주간 보고를 한 번 읽어 가져오기 패널 주간 보고와 같은 규칙으로 두 입력 방식에 채웠다(고친 것과 임시 저장 없음)',
+      e4.hit === 1 && e4.prog === `[${P[0]}]\n- 루프 지난주` && e4.plan === `[${P[0]}]\n- 루프 계획` && e4.meet === '- 루프 회의' && e4.h === 3
+      && same(e4.t, ['- 루프 지난주', '- 루프 계획', 3]) && !e4.dirty && !e4.draft && !e4.busy, JSON.stringify(e4));
+  } finally {
+    await A.ev(`(function(){ if (window.__w6eOrig) { hostRequest = window.__w6eOrig; delete window.__w6eOrig; } delete window.__w6eHit; return 1; })()`);
+  }
+  const e5 = await pickWAuto('daily');
+  ok('W6e 일간 보고로 되돌렸다(설정 처음 값)', e5.saved === 'daily' && e5.closed, JSON.stringify(e5));
+  await A.ev(`awGoWeek(${JSON.stringify(W)}); 1`);
+  ok('W6e 정리: 시험 주(2099-12-07)로 돌아왔다', !!(await attachWeek(W, 25000)));
 
   /* ── W7 창 안 목록 ── */
   head('W7 창 안 목록: [‹ 목록], [작성]은 이번 주를 그 자리에서');

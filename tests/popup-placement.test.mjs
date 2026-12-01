@@ -6,7 +6,7 @@
 // 이 파일이 지키는 것:
 //   (S) 정적: 다시 붙이던 자리가 없다(atBlocksRender, atAddApplied, #atList 스크롤, awBlkRender, #awPaRows 스크롤, pkRender 의 pkPlace,
 //       pcPkLoad, pcRenderDetail, 창 본문 스크롤의 pcPkPlace, tfPlace 의 스크롤과 animationend, locRender 의 매번 .up 과 scrollIntoView,
-//       보기 팝업의 막대 크기 감시). 좁은 창 자유 입력의 흐름 배치 CSS 가 없고, 참여자 고르기 명단 상자는 높이 고정이다.
+//       보기 팝업의 막대 크기 감시, 근태 보고 설정 고정 과제 팝업의 다시 칠하기). 좁은 창 자유 입력의 흐름 배치 CSS 가 없고, 참여자 고르기 명단 상자는 높이 고정이다.
 //   (B) jsdom: 팝업마다 열 때 자리를 재고, 고르는 동안(목록이 늘거나 줄고 기준 칸이 움직여도) top, left, maxHeight, 방향이 그대로이며,
 //       창 크기가 바뀌면 다시 잡는다(시각 고르기는 닫힌다).
 //   (M) 변이: 다시 붙이는 호출을 되살리면 (B) 가 잡는다.
@@ -38,6 +38,9 @@ test('(S) 다시 붙이던 호출이 없다: 일간, 주간 체크 목록은 열
   assert.ok(fn('awImSrcOpen').includes('awImSrcPlace()') && !fn('awImRender').includes('awImSrcPlace'), '가져오기 출처 메뉴가 열 때만 자리를 재지 않는다');
   assert.ok(/\.at-menu\.aw-gm\.aw-ims-m\{position:fixed;/.test(app), '가져오기 출처 메뉴가 화면 기준이 아니다(패널 스크롤 상자에 잘린다)');
   assert.ok(/\.aw-wcal\.aw-wcal-fx\{position:fixed;/.test(app) && app.includes('<div class="aw-wcal aw-wcal-fx hidden" id="awImCal"'), '가져오기 달력이 화면 기준(.aw-wcal-fx)이 아니다(패널 스크롤 상자에 잘린다)');
+  //  근태 보고 설정 고정 과제 팝업(ATTEND-SETTINGS 7.2): 열 때(atpOpen)와 창 크기에만 자리를 잰다. 다시 칠하기(atpPaint, atPinChanged)는 재지 않는다
+  assert.ok(fn('atpOpen').includes('atpPlace(true)') && !fn('atpPaint').includes('atpPlace') && !fn('atPinChanged').includes('atpPlace'), '고정 과제 팝업이 열 때만 자리를 재지 않는다');
+  assert.ok(app.includes("window.addEventListener('resize', () => { if(ATP.pop) atpPlace(true); });") && /\.fb-pop\.ats-pop\{position:fixed;/.test(app), '고정 과제 팝업이 화면 기준이 아니거나 창 크기에 다시 잡지 않는다');
 });
 test('(S) 사람 고르기, 참여자 고르기, 시각, 장소, 보기 팝업도 다시 붙이지 않는다', () => {
   const r = fn('pkRender');
@@ -373,5 +376,35 @@ if (!JSDOM) {
       X.view(1000, 800); X.resize();
       assert.strictEqual(pop.style.left, '240px', '창 폭이 바뀌었는데 다시 잡지 않았다');
     } finally { X.close(); }
+  });
+
+  // ── C 근태 보고 설정 고정 과제 팝업 #atsPinPop(docs/ATTEND-SETTINGS.md 7.2, 설정 창 안, 화면 기준) ──
+  const atsPinCheck = (src) => {
+    const X = boot(src);
+    try {
+      X.view(1000, 760);
+      X.ev("pcSetTab('attend')"); X.ev('atOpen(todayYmd())');
+      X.$('#atGear').click(); X.$('#atsT-common').click();
+      X.rect('atsPinBtn', 300, 150, 120, 30);   // 공통 분류의 [선택 n개 ▾]
+      X.$('#atsPinBtn').click();
+      const pop = X.$('#atsPinPop');
+      assert.ok(pop && pop.classList.contains('ats-pop') && pop.parentElement === X.$('#atsModal'), '고정 과제 팝업이 설정 창 안에 열리지 않았다(판정 불가)');
+      const pos = () => [pop.style.left, pop.style.top, pop.style.width, X.$('#atsPinList').style.height].join('|');
+      const p0 = pos();
+      assert.strictEqual(p0, '300px|184px|300px|260px', '열 때 자리(단추 아래 4px, 폭 300, 목록 높이 한 번)가 아니다: ' + p0);
+      X.rect('atsPinBtn', 320, 200, 120, 30);   // 단추가 움직였다(창 안 스크롤 등)
+      X.$('#atsPinPop .fb-opt[data-id="c-1"]').click();
+      X.ev("(function(q){ q.value = '감'; q.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('#atsPinPop .fb-q'))");
+      assert.ok(X.$('#atsPinPop'), '고르는 동안 닫혔다(판정 불가)');
+      assert.strictEqual(pos(), p0, '고르거나 찾는 동안 고정 과제 팝업을 다시 붙였다');
+      //  창 크기가 바뀌면 다시 잡는다(창 오른쪽을 넘으면 당긴다)
+      X.view(500, 760); X.resize();
+      assert.strictEqual(pop.style.left + '|' + pop.style.top, '192px|234px', '창 크기가 바뀌었는데 고정 과제 팝업 자리를 다시 잡지 않았다');
+    } finally { X.close(); }
+  };
+  test('(B) 근태 보고 설정 고정 과제 팝업: 열 때 단추 아래 화면 기준 자리와 목록 높이, 고르고 찾는 동안 그대로, 창 크기가 바뀌면 다시 잡는다(창 오른쪽 끝 안)', () => atsPinCheck(app));
+  test('변이 P5: 고정 과제를 다시 칠할 때 팝업 자리를 다시 재면 고정 과제 팝업 시험이 잡는다', () => {
+    const bad = mutate(app, "function atpPaint(){\n  if(!ATP.pop) return;\n", "function atpPaint(){\n  if(!ATP.pop) return;\n  atpPlace(true);\n");
+    assert.throws(() => atsPinCheck(bad), /다시 붙였다/);
   });
 }
