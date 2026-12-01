@@ -11,7 +11,7 @@
 
 DB 구조 변경 없음(24 그대로).
 
-- 설정 창 560 x 400 고정(오른쪽 칸만 스크롤), 고른 선택지 굵게 뺌. 주간 `자동 가져오기`(일간 보고, 이전 보고, 안 함, `awAutoImport`, `awAutoNone`, `awAutoPrev`). 공통 `고정 과제` 의 `선택 n개` 단추와 캘린더 보기 모양 팝업(`#atsPinPop`, `fbFill` 재사용).
+- 설정 창 560 x 400 고정(오른쪽 칸만 스크롤), 고른 선택지 굵게 뺌. 주간 `자동 가져오기`(일간 보고, 이전 보고, 미사용, `awAutoImport`, `awAutoNone`, `awAutoPrev`). 공통 `고정 과제` 의 `선택 n개` 단추와 캘린더 보기 모양 팝업(`#atsPinPop`, `fbFill` 재사용).
 - 공용 데이터: 고정 과제는 `atPinLoad`, `atPinSave` 만, 다시 칠하기는 `atPinChanged` 하나(일간, 주간 핀, 과제 추가 목록, 설정 창, 팝업), storage 받기, 계정은 `atPrefWho` 하나(모르면 쓰지 않음, `me` 키 금지).
 - 한 주 주간 기록 읽기 `awWeekRead`(같은 편집 세대에서 같은 약속 공유): 자동 가져오기와 가져오기 패널이 지난주를 두 번 묻던 것을 한 번으로(실DB 루프 W6e 에서 찾음).
 - 시험이 끝나지 않던 것: app-context 가 부팅한 jsdom 창을 닫지 않아 요약 뒤에도 node 가 남았다(하위 에이전트의 시험 반복문이 4시간 멈춘 원인, strict 가 늘 124). 끝에서 창 닫기, `run-tests.mjs` 는 요약 뒤 출력을 다 쓰고 스스로 끝냄.
@@ -24,7 +24,7 @@ DB 구조 변경 없음(24 그대로).
 DB 구조 변경 없음(24 그대로).
 
 - 일간과 주간 편집 머리의 톱니(`#atGear`, `#awGear`)가 `근태 보고 설정` 창(`#atsModal`)을 연다. 왼쪽 분류(일간, 주간), 오른쪽 항목. 항목 목록 `ATS_DEFS`, 저장 `tc_attSet:<계정>`(`atsGet`, `atsSet`), 옛 `tc_awForm` 은 처음 읽을 때 옮겨 담음. 주간 톱니 메뉴(`#awGearMenu`)는 없앴다. 근태 창 숨김 허용 목록에 `#atsModal`.
-- 일간 `자동 가져오기`(개인 일정, 이전 보고, 안 함): 보고하지 않았고 임시 저장도 없는 날을 열 때와 작성 취소의 처음 블록. 이전 보고는 다 읽은 뒤 한 번에 채운다(`atInitWaitArm`, `atInitFill`). 고정 과제 빈 블록은 셋 모두.
+- 일간 `자동 가져오기`(개인 일정, 이전 보고, 미사용): 보고하지 않았고 임시 저장도 없는 날을 열 때와 작성 취소의 처음 블록. 이전 보고는 다 읽은 뒤 한 번에 채운다(`atInitWaitArm`, `atInitFill`). 고정 과제 빈 블록은 셋 모두.
 - 일간 과제 추가와 주간 과제별 체크 목록: 내용이 있어도 체크를 풀면 블록을 뺀다(`c794f02`, 잠금 삭제). 전체 해제는 빈 블록만.
 - 시험: attend-settings 새로, weekly-blocks, attendance-weekly-web, writing-assist, popup-placement, report-preset 의 톱니 메뉴 단언을 새 창으로, loop-attendance A3d, loop-attendance-weekly W6b.
 

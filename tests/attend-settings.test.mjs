@@ -7,18 +7,18 @@
 //   (B) jsdom 브라우저(메인 창): 일간 톱니가 일간 분류로 열기(분류 둘, 공통 없음, 분류에 초점, 연 자리 톱니), 주간 톱니는 주간 분류,
 //       분류 위아래 키, 항목 줄(이름, 세로 라디오, 지금 값 표시), 고르면 바로 저장(확인 창, 알림 없음), 라디오 방향키, Esc 로 닫기,
 //       항목 목록에 한 줄 더하면 창에 나온다(공통 분류도), 저장 읽기(맞지 않는 값은 기본값, 다른 값 보존, 깨진 저장), 옛 tc_awForm 옮겨 담기,
-//       일간 자동 가져오기 셋(개인 일정, 이전 보고, 안 함)의 처음 블록과 가져오기 패널 처음 값, [작성 취소]도 설정을 따른다.
+//       일간 자동 가져오기 셋(개인 일정, 이전 보고, 미사용)의 처음 블록과 가져오기 패널 처음 값, [작성 취소]도 설정을 따른다.
 //   (A) jsdom 근태 창(?win=attend): 이전 보고 자동 가져오기(전날 reportDailyList, 읽는 동안 블록 없음, 한 번에 채움, 보고 없는 날은 고정 과제만,
 //       기다리는 동안 쓴 메모는 남김, [작성 취소]), 보고한 날과 임시 저장 있는 날은 그대로, 창은 body 바로 아래.
-//   (M) 변이: 설정을 무시한 가져오기 처음 값, 안 함 무시, 기다림 없이 고정 과제 먼저, 채우기 빼기, 옮겨 담기 빼기, 맞지 않는 값 거르기 빼기,
+//   (M) 변이: 설정을 무시한 가져오기 처음 값, 미사용 무시, 기다림 없이 고정 과제 먼저, 채우기 빼기, 옮겨 담기 빼기, 맞지 않는 값 거르기 빼기,
 //       허용 목록 빼기를 같은 검사가 잡는다.
 //   2차(7절, 2026-12-01):
 //   (S) 창 크기 고정(560 x 400, 오른쪽 칸만 스크롤), 선택지 굵기 없음, 줄 사이 가는 선, 고정 과제 팝업은 보기 팝업 부품(fbFill)을 쓰되 상태(FB)와 섞지 않음,
 //       공용 데이터 한 곳(tc_attPin 은 atPinLoad, atPinSave 와 storage 받기만, 다시 칠하기 atPinChanged 하나), 계정 atPrefWho 에 'me' 없음.
 //   (B) 공용 데이터(메인 창): 설정 팝업으로 바꾸면 일간과 주간 핀 단추와 과제 추가 목록이 바로 같음, 블록 머리 핀으로 바꾸면 선택 n개와 팝업 체크가 같음,
 //       열린 보고의 블록은 팝업으로 바뀌지 않음, storage 이벤트로 받은 tc_attPin, tc_attSet 도 같은 다시 칠하기.
-//   (A) 근태 창: 주간 자동 가져오기 셋(일간 보고, 이전 보고, 안 함)을 자유 입력과 과제별 각각(이전 보고는 읽는 동안 잠그고 한 번에, 지난주 보고 없으면
-//       안 함과 같음, 보낸 주와 임시 저장 있는 주는 그대로), 고정 과제 팝업(머리, 검색, 전체 선택과 해제, 묶음 머리, 휴가와 개수 열 없음, 고르면 저장,
+//   (A) 근태 창: 주간 자동 가져오기 셋(일간 보고, 이전 보고, 미사용)을 자유 입력과 과제별 각각(이전 보고는 읽는 동안 잠그고 한 번에, 지난주 보고 없으면
+//       미사용과 같음, 보낸 주와 임시 저장 있는 주는 그대로), 고정 과제 팝업(머리, 검색, 전체 선택과 해제, 묶음 머리, 휴가와 개수 열 없음, 고르면 저장,
 //       Esc 와 바깥과 × 는 팝업만), 계정 키(id 를 모르면 쓰지 않음, tc_attSet:me 없음, 아는 쪽 id 를 씀).
 //   (M) 변이: 주간 설정 무시, 이전 보고 잠금 빼기, 주간 핀 다시 칠하기 빼기, 팝업이 블록을 더함, storage 받기 빼기, 계정 me, 선택 n개 안 고침, 팝업 Esc,
 //       선택지 굵게, 정적 계정 me 를 같은 검사가 잡는다.
@@ -52,9 +52,9 @@ test('(S) 창은 앱 모달 모양(제목 근태 보고 설정, ×), 왼쪽 분�
   assert.ok(app.includes("const ATS_TABS = [['daily', '일간'], ['weekly', '주간'], ['common', '공통']];"), '분류 이름표가 일간, 주간, 공통 순서가 아니다');
   const defs = between(app, 'const ATS_DEFS = [', '];');
   assert.deepStrictEqual(defs.split('\n').filter((l) => l.includes('key:')).map((l) => l.trim()), [
-    "{ key: 'daily.auto', tab: 'daily', label: '자동 가져오기', options: [['cal', '개인 일정'], ['prev', '이전 보고'], ['none', '안 함']], def: 'cal', store: 'local' },",
+    "{ key: 'daily.auto', tab: 'daily', label: '자동 가져오기', options: [['cal', '개인 일정'], ['prev', '이전 보고'], ['none', '미사용']], def: 'cal', store: 'local' },",
     "{ key: 'weekly.form', tab: 'weekly', label: '입력 방식', options: [['free', '자유 입력'], ['blk', '과제별']], def: 'free', store: 'local' },",
-    "{ key: 'weekly.auto', tab: 'weekly', label: '자동 가져오기', options: [['daily', '일간 보고'], ['prev', '이전 보고'], ['none', '안 함']], def: 'daily', store: 'local' },",
+    "{ key: 'weekly.auto', tab: 'weekly', label: '자동 가져오기', options: [['daily', '일간 보고'], ['prev', '이전 보고'], ['none', '미사용']], def: 'daily', store: 'local' },",
     "{ key: 'common.pin', tab: 'common', label: '고정 과제', kind: 'pin', store: 'local' },",
   ], '항목 목록(이름, 선택지, 기본값, store)이 문서 2절, 7.2절과 다르다');
   assert.ok(app.includes("const ATS_PREFIX = 'tc_attSet:';"), '저장 키가 tc_attSet: 가 아니다');
@@ -209,13 +209,13 @@ if (!JSDOM) {
         assert.strictEqual(X.doc.activeElement, X.$('#atsT-daily'), '열면 고른 분류에 초점이 가지 않는다');
         assert.strictEqual(X.ev("_modalStack[_modalStack.length - 1].opener === document.getElementById('atGear')"), true, '닫으면 돌아갈 자리가 일간 톱니가 아니다');
         const rows = () => X.evJSON("[].map.call(document.querySelectorAll('#atsPane .ats-row'), function(r){ return [r.querySelector('.ats-k').textContent, r.querySelector('[role=radiogroup]').getAttribute('aria-labelledby') === r.querySelector('.ats-k').id, [].map.call(r.querySelectorAll('[role=radio]'), function(b){ return b.textContent + ':' + b.getAttribute('aria-checked') + ':' + b.tabIndex + ':' + !!b.querySelector('.ats-dot'); })]; })");
-        assert.deepStrictEqual(rows(), [['자동 가져오기', true, ['개인 일정:true:0:true', '이전 보고:false:-1:true', '안 함:false:-1:true']]], '일간 항목 줄(이름, 세로 라디오, 지금 값)이 다르다');
-        assert.strictEqual(X.$('#atsPane').textContent, '자동 가져오기개인 일정이전 보고안 함', '항목 칸에 설명이나 안내 글이 있다');
+        assert.deepStrictEqual(rows(), [['자동 가져오기', true, ['개인 일정:true:0:true', '이전 보고:false:-1:true', '미사용:false:-1:true']]], '일간 항목 줄(이름, 세로 라디오, 지금 값)이 다르다');
+        assert.strictEqual(X.$('#atsPane').textContent, '자동 가져오기개인 일정이전 보고미사용', '항목 칸에 설명이나 안내 글이 있다');
         //  분류: ↓ 로 주간, ↑ 로 일간
         key(X, X.$('#atsT-daily'), 'ArrowDown');
         assert.strictEqual(X.doc.activeElement, X.$('#atsT-weekly'), '↓ 로 주간 분류에 가지 않는다');
         assert.deepStrictEqual(rows(), [['입력 방식', true, ['자유 입력:true:0:true', '과제별:false:-1:true']],
-          ['자동 가져오기', true, ['일간 보고:true:0:true', '이전 보고:false:-1:true', '안 함:false:-1:true']]], '주간 항목 줄(입력 방식, 자동 가져오기)이 다르다');
+          ['자동 가져오기', true, ['일간 보고:true:0:true', '이전 보고:false:-1:true', '미사용:false:-1:true']]], '주간 항목 줄(입력 방식, 자동 가져오기)이 다르다');
         key(X, X.$('#atsT-weekly'), 'ArrowUp');
         assert.strictEqual(tabs()[0][1], 'true', '↑ 로 일간 분류에 돌아오지 않는다');
         X.$('#atsT-weekly').click();
@@ -324,18 +324,18 @@ if (!JSDOM) {
       assert.deepStrictEqual(names(X), ['알파', '베타', '감마', '델타'], '개인 일정 처음 블록이 아니다');
       assert.deepStrictEqual([X.ev('ATE.src'), X.ev('ATE.srcDate')], ['cal', T]);
       X.ev('atCloseEditor()');
-      //  안 함: 고정 과제 빈 블록만, 패널은 지금처럼 개인 일정
+      //  미사용: 고정 과제 빈 블록만, 패널은 지금처럼 개인 일정
       setAuto(X, 'me', 'none');
       openB(X);
-      assert.deepStrictEqual(blk(X), [['델타', 0, '']], '안 함인데 고정 과제 빈 블록만이 아니다');
-      assert.deepStrictEqual([X.ev('ATE.src'), X.ev('ATE.srcDate')], ['cal', T], '안 함인데 패널 출처가 개인 일정이 아니다');
+      assert.deepStrictEqual(blk(X), [['델타', 0, '']], '미사용인데 고정 과제 빈 블록만이 아니다');
+      assert.deepStrictEqual([X.ev('ATE.src'), X.ev('ATE.srcDate')], ['cal', T], '미사용인데 패널 출처가 개인 일정이 아니다');
       assert.strictEqual(X.ev('atDirty()'), false, '처음 상태가 화면과 다르다');
       //  패널은 설정과 상관없이 직접 쓴다
       X.$('#atLoad').click();
-      assert.deepStrictEqual(names(X), ['알파', '베타', '감마', '델타'], '안 함이어도 가져오기 패널로 직접 불러오지 못한다');
+      assert.deepStrictEqual(names(X), ['알파', '베타', '감마', '델타'], '미사용이어도 가져오기 패널로 직접 불러오지 못한다');
       //  [작성 취소]도 설정을 따른다(지금 값으로 다시 계산)
       X.$('#atCancel').click();
-      assert.deepStrictEqual(blk(X), [['델타', 0, '']], '[작성 취소]가 안 함 처음 상태로 돌리지 않았다');
+      assert.deepStrictEqual(blk(X), [['델타', 0, '']], '[작성 취소]가 미사용 처음 상태로 돌리지 않았다');
       setAuto(X, 'me', 'cal');
       X.$('#atLoad').click(); X.$('#atBlocks .at-blk[data-bi="0"] .at-bx').click();
       X.$('#atCancel').click();
@@ -350,7 +350,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   }
-  test('(B) 일간 자동 가져오기(브라우저): 개인 일정, 안 함(고정 과제만, 패널은 개인 일정, 직접 불러오기는 그대로), [작성 취소]는 지금 설정, 이전 보고는 패널 출처와 전날', () => autoBrowserCheck());
+  test('(B) 일간 자동 가져오기(브라우저): 개인 일정, 미사용(고정 과제만, 패널은 개인 일정, 직접 불러오기는 그대로), [작성 취소]는 지금 설정, 이전 보고는 패널 출처와 전날', () => autoBrowserCheck());
 
   // ── (A) 근태 창: 이전 보고 ───────────────────────────────────────────
   const ATTEND_URL = 'https://tcapp.local/index.html?win=attend';
@@ -427,7 +427,7 @@ if (!JSDOM) {
     } finally { await tick(); B.close(); }
   });
 
-  test('(A) 보고한 날과 임시 저장 있는 날은 설정과 상관없이 그대로 연다(이전 보고, 안 함)', async () => {
+  test('(A) 보고한 날과 임시 저장 있는 날은 설정과 상관없이 그대로 연다(이전 보고, 미사용)', async () => {
     const saved = { status: '1', overtime: 0, content: '[알파] : 8\n- 보낸 글', sentAt: '2026-11-30T09:00:00.000Z' };
     for (const auto of ['prev', 'none']) {
       const A = bootAttend(app, auto);
@@ -614,14 +614,14 @@ if (!JSDOM) {
           assert.strictEqual(wcalls(A).filter((c) => c === 'reportWeeklyList:' + WLAST).length, 1, form + ': 가져오기 패널이 지난주를 다시 읽었다');
           assert.deepStrictEqual(A.errors, []);
         } finally { await tick(); A.close(); }
-        //  안 함, 그리고 지난주 보고가 없는 이전 보고는 안 함과 같다: 자유 입력은 빈칸, 과제별은 고정 과제 빈 과제만
+        //  미사용, 그리고 지난주 보고가 없는 이전 보고는 미사용과 같다: 자유 입력은 빈칸, 과제별은 고정 과제 빈 과제만
         for (const [auto, hasLast] of [['none', true], ['prev', false]]) {
           A = bootWeek(src, auto, form, hasLast);
           try {
             openW(A); await tick(40);
-            if (auto === 'none') assert.deepStrictEqual(wcalls(A), ['reportDailyList:' + WMON], form + ': 안 함인데 보고를 가져왔다');
-            assert.deepStrictEqual(wfree(A), EMPTY, form + ' ' + auto + ': 안 함(자유 입력)이 빈칸이 아니다');
-            assert.deepStrictEqual(wtasks(A), [['델타', '', '', 0]], form + ' ' + auto + ': 안 함(과제별)이 고정 과제 빈 과제만이 아니다');
+            if (auto === 'none') assert.deepStrictEqual(wcalls(A), ['reportDailyList:' + WMON], form + ': 미사용인데 보고를 가져왔다');
+            assert.deepStrictEqual(wfree(A), EMPTY, form + ' ' + auto + ': 미사용(자유 입력)이 빈칸이 아니다');
+            assert.deepStrictEqual(wtasks(A), [['델타', '', '', 0]], form + ' ' + auto + ': 미사용(과제별)이 고정 과제 빈 과제만이 아니다');
             assert.strictEqual(A.ev('awDirty()'), false);
             assert.deepStrictEqual(A.errors, []);
           } finally { await tick(); A.close(); }
@@ -647,7 +647,7 @@ if (!JSDOM) {
       }
     })();
   }
-  test('(A) 7.2 주간 자동 가져오기: 일간 보고(지금 동작), 이전 보고(가져오기 규칙, 읽는 동안 잠금, 한 번에), 안 함과 지난주 없는 이전 보고(빈칸, 고정 과제만)를 자유 입력과 과제별 각각, 보낸 주와 임시 저장 있는 주는 그대로', () => weeklyAutoCheck());
+  test('(A) 7.2 주간 자동 가져오기: 일간 보고(지금 동작), 이전 보고(가져오기 규칙, 읽는 동안 잠금, 한 번에), 미사용과 지난주 없는 이전 보고(빈칸, 고정 과제만)를 자유 입력과 과제별 각각, 보낸 주와 임시 저장 있는 주는 그대로', () => weeklyAutoCheck());
 
   function popupCheck(src = app) {
     return (async () => {
@@ -756,8 +756,8 @@ if (!JSDOM) {
   test('(M) 변이 A1: 가져오기 처음 값이 설정을 무시하면(늘 개인 일정) 이전 보고 검사가 잡는다', async () => {
     await fails(() => prevAutoCheck(mutate(app, "  const prev = atsGet('daily.auto') === 'prev';", '  const prev = false;')), /이전 보고/);
   });
-  test('(M) 변이 A2: 처음 블록이 안 함을 무시하면 브라우저 자동 가져오기 검사가 잡는다', async () => {
-    await fails(() => autoBrowserCheck(mutate(app, "const out = auto === 'none' ? [] : atLoadBlocks(), pins", 'const out = atLoadBlocks(), pins')), /안 함/);
+  test('(M) 변이 A2: 처음 블록이 미사용을 무시하면 브라우저 자동 가져오기 검사가 잡는다', async () => {
+    await fails(() => autoBrowserCheck(mutate(app, "const out = auto === 'none' ? [] : atLoadBlocks(), pins", 'const out = atLoadBlocks(), pins')), /미사용/);
   });
   test('(M) 변이 A3: 읽는 동안 기다리지 않으면(고정 과제 먼저) 한 번에 채우기 검사가 잡는다', async () => {
     await fails(() => prevAutoCheck(mutate(app, "  if(auto === 'prev' && atInitPending()) return [];\n", '')), /출렁임|한 번에/);
@@ -775,7 +775,7 @@ if (!JSDOM) {
     await fails(() => windowCheck(mutate(app, '  if(!atsSet(key, val)) return;\n  if(key', '  if(!atsValid(atsDef(key), val)) return;\n  if(key')), /저장/);
   });
   test('(M) 변이 B1: 주간 자동 가져오기가 설정을 무시하면(늘 일간 보고) 주간 자동 가져오기 검사가 잡는다', async () => {
-    await fails(() => weeklyAutoCheck(mutate(app, "  const auto = atsGet('weekly.auto');\n", "  const auto = 'daily';\n")), /이전 보고|안 함/);
+    await fails(() => weeklyAutoCheck(mutate(app, "  const auto = atsGet('weekly.auto');\n", "  const auto = 'daily';\n")), /이전 보고|미사용/);
   });
   test('(M) 변이 B2: 이전 보고를 읽는 동안 잠그지 않으면 주간 자동 가져오기 검사가 잡는다', async () => {
     await fails(() => weeklyAutoCheck(mutate(app, "  awSetBusy(true); awMsg('지난주 주간보고를 가져오는 중…', 'busy');\n", '')), /처리 중/);

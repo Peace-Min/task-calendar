@@ -22263,9 +22263,9 @@ function atInitBlocks(p){
 const ATS_PREFIX = 'tc_attSet:';
 const ATS_TABS = [['daily', '일간'], ['weekly', '주간'], ['common', '공통']];
 const ATS_DEFS = [
-  { key: 'daily.auto', tab: 'daily', label: '자동 가져오기', options: [['cal', '개인 일정'], ['prev', '이전 보고'], ['none', '안 함']], def: 'cal', store: 'local' },
+  { key: 'daily.auto', tab: 'daily', label: '자동 가져오기', options: [['cal', '개인 일정'], ['prev', '이전 보고'], ['none', '미사용']], def: 'cal', store: 'local' },
   { key: 'weekly.form', tab: 'weekly', label: '입력 방식', options: [['free', '자유 입력'], ['blk', '과제별']], def: 'free', store: 'local' },
-  { key: 'weekly.auto', tab: 'weekly', label: '자동 가져오기', options: [['daily', '일간 보고'], ['prev', '이전 보고'], ['none', '안 함']], def: 'daily', store: 'local' },
+  { key: 'weekly.auto', tab: 'weekly', label: '자동 가져오기', options: [['daily', '일간 보고'], ['prev', '이전 보고'], ['none', '미사용']], def: 'daily', store: 'local' },
   { key: 'common.pin', tab: 'common', label: '고정 과제', kind: 'pin', store: 'local' },
 ];
 //  kind 'pin' = 선택지 대신 고정 과제 단추(선택 n개). 값은 tc_attSet 이 아니라 고정 과제 저장(tc_attPin, atPinLoad, atPinSave) 하나에 둔다(7.3).
@@ -24324,7 +24324,7 @@ async function awAutoImport(){
   awRender(); awOnEdit(false);
   awMsg(a || b);
 }
-//  안 함: 자유 입력은 빈칸, 과제별은 고정 과제 빈 과제만. 그것이 처음 상태다. 과제 추가 시간의 처음 값을 위해 이번 주 일간 보고는 읽어 둔다.
+//  미사용: 자유 입력은 빈칸, 과제별은 고정 과제 빈 과제만. 그것이 처음 상태다. 과제 추가 시간의 처음 값을 위해 이번 주 일간 보고는 읽어 둔다.
 function awAutoNone(){
   AWE.blk = awBlkFromDaily(null, awProjects(), awProjectsAll(), awPinLoad());
   AWE.cur = AWE.blk.tasks.length ? AWE.blk.tasks[0].name : ''; AWE.view = 'task';

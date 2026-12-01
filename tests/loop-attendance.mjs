@@ -16,7 +16,7 @@
  *    A3b  가져오기 캘린더(다른 날짜 = 오늘): attendSourceReq, 호스트, 메인 창 __attendSourceFor, attendSourcePush, 근태 창 __attendSource 중계로
  *         메인 창이 만든 그날 기록이 오고 카드와 불러오기가 그 기록이다
  *    A3c  가져오기 이전 보고(어제): reportDailyList(DB 읽기만) 하루로 읽는다(오류 없음, 보고가 있으면 카드, 없으면 없는 날 안내). 회사 사이트 명령은 없다
- *    A3d  근태 보고 설정(docs/ATTEND-SETTINGS.md): 일간 톱니가 설정 창을 일간 분류로 연다(자동 가져오기 세 선택지, 지금 값 개인 일정). 안 함으로 바꾸고
+ *    A3d  근태 보고 설정(docs/ATTEND-SETTINGS.md): 일간 톱니가 설정 창을 일간 분류로 연다(자동 가져오기 세 선택지, 지금 값 개인 일정). 미사용으로 바꾸고
  *         [작성 취소]면 처음 블록이 고정 과제(루프 동안 비움)뿐이고 패널은 개인 일정, 이전 보고로 바꾸고 [작성 취소]면 전날(2099-12-01) 보고를 읽어
  *         (DB 읽기만) 그 블록으로 한 번에 채운다(고친 것 없음, 임시 저장 없음). 끝에 개인 일정으로 되돌리고 처음 상태로
  *    A3e  근태 보고 설정 고정 과제(7.2, 7.3): 공통 분류의 선택 n개 단추가 여는 팝업(휴가 묶음 없음, 개수 열 없음)에서 과제 하나를 켜면 tc_attPin:<계정>(메인 창과
@@ -496,8 +496,8 @@ async function main() {
   await A.ev(`(function(){ document.querySelector('[data-atsrc="cal"]').click(); const s = document.getElementById('atSrcDate'); s.value = ${JSON.stringify(D)}; s.dispatchEvent(new Event('change', { bubbles: true })); atFillSelects(ATE.base.status, ATE.base.overtime); ATE.memo = ATE.base.memo || ''; ATE.blocks = ATE.base.blocks.map(function(b){ return Object.assign({}, b); }); atBlocksRender(); attDraftDel(ATE.date); atOnEdit(false); return 1; })()`);
   ok('A3c 정리: 출처 캘린더, 날짜는 보는 날짜, 고친 것 없음', await A.ev(`ATE.src === 'cal' && ATE.srcDate === ${JSON.stringify(D)} && !atDirty()`));
 
-  /* ── A3d 근태 보고 설정: 자동 가져오기(안 함, 이전 보고)와 [작성 취소] ── */
-  head('A3d 근태 보고 설정: 일간 톱니로 창 열기, 자동 가져오기 안 함과 이전 보고를 [작성 취소]로 확인, 개인 일정으로 되돌리기');
+  /* ── A3d 근태 보고 설정: 자동 가져오기(미사용, 이전 보고)와 [작성 취소] ── */
+  head('A3d 근태 보고 설정: 일간 톱니로 창 열기, 자동 가져오기 미사용과 이전 보고를 [작성 취소]로 확인, 개인 일정으로 되돌리기');
   //  설정 창에서 자동 가져오기 하나를 고르고 닫는다. 그다음 메모를 고쳐 [작성 취소]를 눌러 처음 상태를 다시 만든다
   const pickAuto = async (v) => A.J(`(function(){ document.getElementById('atGear').click(); const ov = document.getElementById('atsModal'); const open = isOverlayOpen(ov);
     const tab = (document.querySelector('#atsTabs .ats-t.on') || { dataset: {} }).dataset.atstab || '';
@@ -507,10 +507,10 @@ async function main() {
     return { open: open, tab: tab, items: items, saved: saved, closed: !isOverlayOpen(ov) }; })()`);
   const cancelNow = async () => { await A.ev(`(function(){ const t = document.querySelector('#atBlocks textarea[data-memo]'); t.value = '* 루프 설정'; t.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); return click(A, 'atCancel'); };
   const s3d = await pickAuto('none');
-  ok('A3d 일간 톱니가 설정 창을 일간 분류로 연다(자동 가져오기 세 선택지, 지금 값 개인 일정), 안 함을 고르면 바로 저장하고 창은 닫힌다',
-    s3d.open && s3d.tab === 'daily' && same(s3d.items, ['개인 일정:true', '이전 보고:false', '안 함:false']) && s3d.saved === 'none' && s3d.closed, JSON.stringify(s3d));
-  ok('A3d 안 함: [작성 취소]를 눌렀다', (await cancelNow()) === 'ok');
-  ok('A3d 안 함: 처음 블록 없음(고정 과제는 루프 동안 비움), 패널은 개인 일정, 고친 것과 임시 저장 없음', await A.ev(`ATE.blocks.length === 0 && ATE.src === 'cal' && ATE.srcDate === ${JSON.stringify(D)} && !atDirty() && attDraftGet(ATE.date) == null`),
+  ok('A3d 일간 톱니가 설정 창을 일간 분류로 연다(자동 가져오기 세 선택지, 지금 값 개인 일정), 미사용을 고르면 바로 저장하고 창은 닫힌다',
+    s3d.open && s3d.tab === 'daily' && same(s3d.items, ['개인 일정:true', '이전 보고:false', '미사용:false']) && s3d.saved === 'none' && s3d.closed, JSON.stringify(s3d));
+  ok('A3d 미사용: [작성 취소]를 눌렀다', (await cancelNow()) === 'ok');
+  ok('A3d 미사용: 처음 블록 없음(고정 과제는 루프 동안 비움), 패널은 개인 일정, 고친 것과 임시 저장 없음', await A.ev(`ATE.blocks.length === 0 && ATE.src === 'cal' && ATE.srcDate === ${JSON.stringify(D)} && !atDirty() && attDraftGet(ATE.date) == null`),
     JSON.stringify(await A.J(`({ n: ATE.blocks.length, src: ATE.src, d: ATE.srcDate })`)));
   const PD = await A.ev(`addDays(${JSON.stringify(D)}, -1)`);
   const p3d = await A.ev('__atLoopW.posts.length');

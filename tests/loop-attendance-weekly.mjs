@@ -21,7 +21,7 @@
  *         자유 입력으로 돌아오면 자유 입력 글 그대로
  *    W6d  가져오기 일간 보고(F12): 출처 메뉴로 일간 보고(기억), 기본 주는 편집 중인 주와 › 꺼짐, 2099 주는 없음과 꺼짐, 지난주 일간 캐시에 흉내 줄을 넣고
  *         폼(메모 맨 앞, 같은 줄은 한 번, 시간 합계)과 넣기(진행사항과 시간, 시간은 그 주 합계로 바꾸고 다른 과제는 그대로, F20) 확인, 되돌리고 주간 보고로
- *    W6e  주간 자동 가져오기(docs/ATTEND-SETTINGS.md 7.2): 설정 창 주간 분류에서 안 함을 고르고 처음 여는 주(2099-12-21)를 열면 자유 입력은 빈칸, 과제별은
+ *    W6e  주간 자동 가져오기(docs/ATTEND-SETTINGS.md 7.2): 설정 창 주간 분류에서 미사용을 고르고 처음 여는 주(2099-12-21)를 열면 자유 입력은 빈칸, 과제별은
  *         고정 과제 빈 과제만(지난주 보고를 읽지 않음). 이전 보고를 고르고 2099-12-28 을 열면 지난주(12-21) 주간 보고 읽기 하나만 흉내 기록으로 돌려주고
  *         (읽기 가로채기, DB 에 쓰지 않음) 가져오기 패널 주간 보고와 같은 규칙으로 두 입력 방식에 채운다. 일간 보고로 되돌리고 시험 주로 돌아온다
  *    W8   닫기: 고친 글이 있어도 __winCloseRequest() = close(묻지 않는다), [닫기]면 창이 숨겨지고(0.25.1, 대상은 남는다) 키는 남는다
@@ -591,8 +591,8 @@ async function main() {
     return { form: AWE.form, mem: atsGet('weekly.form', awWho()), shown: !document.getElementById('awScroll').classList.contains('hidden') }; })()`);
   ok('W6b 자유 입력으로 돌아오면 자유 입력 글과 시간 그대로', b6.form === 'free' && b6.mem === 'free' && b6.shown && same(await curWeek(), free6b), JSON.stringify(b6));
 
-  /* ── W6e 주간 자동 가져오기(docs/ATTEND-SETTINGS.md 7.2): 안 함, 이전 보고 ── */
-  head('W6e 주간 자동 가져오기: 설정 창에서 안 함과 이전 보고를 골라 처음 여는 주(2099-12-21, 12-28)를 열고, 일간 보고로 되돌린다');
+  /* ── W6e 주간 자동 가져오기(docs/ATTEND-SETTINGS.md 7.2): 미사용, 이전 보고 ── */
+  head('W6e 주간 자동 가져오기: 설정 창에서 미사용과 이전 보고를 골라 처음 여는 주(2099-12-21, 12-28)를 열고, 일간 보고로 되돌린다');
   const W3e = '2099-12-21', W4e = '2099-12-28';
   //  설정 창(주간 분류)에서 자동 가져오기 하나를 고르고 닫는다
   const pickWAuto = async (v) => A.J(`(function(){ document.getElementById('awGear').click(); const ov = document.getElementById('atsModal'); const open = isOverlayOpen(ov);
@@ -601,14 +601,14 @@ async function main() {
     const saved = atsGet('weekly.auto'); closeModal(ov);
     return { open: open, items: items, saved: saved, closed: !isOverlayOpen(ov) }; })()`);
   const e1 = await pickWAuto('none');
-  ok('W6e 설정 창 주간 분류에 자동 가져오기 세 선택지(지금 값 일간 보고), 안 함을 고르면 바로 저장', e1.open && same(e1.items, ['일간 보고:true', '이전 보고:false', '안 함:false']) && e1.saved === 'none' && e1.closed, JSON.stringify(e1));
+  ok('W6e 설정 창 주간 분류에 자동 가져오기 세 선택지(지금 값 일간 보고), 미사용을 고르면 바로 저장', e1.open && same(e1.items, ['일간 보고:true', '이전 보고:false', '미사용:false']) && e1.saved === 'none' && e1.closed, JSON.stringify(e1));
   const n6e = (await A.J('__awLoopW.log')).length;
   await A.ev(`awGoWeek(${JSON.stringify(W3e)}); 1`);
-  ok('W6e 안 함: 처음 여는 주를 열었다', !!(await attachWeek(W3e, 25000)));
+  ok('W6e 미사용: 처음 여는 주를 열었다', !!(await attachWeek(W3e, 25000)));
   const e2 = await A.J(`(function(){ const pins = awPinLoad(); return { prog: AWE.prog, plan: AWE.plan, hrs: AWE.hrs.length, meet: AWE.meet, dirty: awDirty(), draft: awDraftGet(AWE.mon) != null,
     tasks: AWE.blk ? AWE.blk.tasks.map(function(t){ return [t.name, !!(t.catUid && pins.has(t.catUid)), t.prog + t.todo + t.plan, t.hours]; }) : null }; })()`);
   const L6e = (await A.J('__awLoopW.log')).slice(n6e);
-  ok('W6e 안 함: 자유 입력은 빈칸, 과제별은 고정 과제 빈 과제만, 지난주 보고와 이번 주 일간을 채우지 않았다(지난주 읽기는 가져오기 패널 한 번만), 고친 것과 임시 저장 없음',
+  ok('W6e 미사용: 자유 입력은 빈칸, 과제별은 고정 과제 빈 과제만, 지난주 보고와 이번 주 일간을 채우지 않았다(지난주 읽기는 가져오기 패널 한 번만), 고친 것과 임시 저장 없음',
     e2.prog === '' && e2.plan === '' && e2.hrs === 0 && e2.meet === '' && Array.isArray(e2.tasks) && e2.tasks.every((t) => t[1] && t[2] === '' && t[3] === 0) && !e2.dirty && !e2.draft
     //  지난주 읽기는 가져오기 패널이 그 주를 보여 주려고 한 번 하는 것만 된다(자동 가져오기는 읽은 것을 채우지 않는다, 위 빈칸 단언). 2026-12-01: 두 번 묻던 것을 awWeekRead 하나로 묶음
     && L6e.filter((x) => x.req === 'reportWeeklyList' && x.from === '2099-12-14').length <= 1, JSON.stringify({ e2, L6e }));
