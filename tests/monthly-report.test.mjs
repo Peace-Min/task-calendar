@@ -474,6 +474,8 @@ if (!JSDOM) {
       assert.ok(Array.isArray(req.projects) && req.etc && Array.isArray(req.etc.lines), 'payload 모양(projects, etc.lines)이 아니다');
       assert.ok(!('images' in req) && !JSON.stringify(req).includes('base64'), 'payload 에 그림 바이트가 실렸다');
       assert.ok($id(W, 'rptmSave').disabled, '저장 중 버튼이 잠기지 않았다');
+      assert.strictEqual($id(W, 'rptmSave').textContent, 'DOCX 저장', '저장 중에 단추 글자를 바꿨다(단추 폭이 바뀐다, docs/UI-SHIFT-FIX-1202.md 4번)');
+      assert.ok($id(W, 'rptmOpenDir').classList.contains('hidden'), '첫 저장 전인데 폴더 열기가 보인다(자리만 잡고 감춘다)');
       reply(W, 'exportMonthlyDocx', { ok: true, path: 'C:\\시험\\월간보고_시험자_261023.docx', dir: 'C:\\시험', projects: 3, images: 0, imageSource: 'cache', notice: '서버에 연결되지 않아 PC 에 받아 둔 그림으로 넣었습니다.' });
       await tick();
       const ts = W.evJSON('__toasts');

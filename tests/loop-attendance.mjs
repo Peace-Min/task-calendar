@@ -670,11 +670,12 @@ async function main() {
   ok('A7 근태 = 출장(5), 초과 없음', (await setSel('atStatus', '5')) === '5');
   if (!(await interceptOkA())) throw new Error('전송 가로채기가 제자리에 없다. 실제 전송 위험이라 누르지 않는다');
   const n7 = await A.ev('__atLoopW.cap.length');
-  const r7 = await A.J(`(function(){ const b = document.getElementById('atSend'); b.click(); const busy = { disabled: b.disabled, label: b.textContent, ta: document.querySelector('#atBlocks textarea[data-bt="0"]').disabled,
+  const r7 = await A.J(`(function(){ const b = document.getElementById('atSend'); b.click(); const busy = { disabled: b.disabled, label: b.textContent, msg: document.getElementById('atMsg').textContent, ta: document.querySelector('#atBlocks textarea[data-bt="0"]').disabled,
     memo: document.querySelector('#atBlocks textarea[data-memo]').disabled, add: document.getElementById('atAdd').disabled,
     st: document.getElementById('atStatus').disabled, prev: document.getElementById('atPrev').disabled, cls: document.getElementById('atEd').classList.contains('busy'), sending: ATE.sending };
     b.click(); atSubmit(); return busy; })()`);
-  ok('A7 처리 중 잠금(단추 문구 보고하는 중…, 블록과 메모, 과제 추가, 근태, 날짜 이동, busy)', r7.disabled && r7.label === '보고하는 중…' && r7.ta && r7.memo && r7.add && r7.st && r7.prev && r7.cls && r7.sending, JSON.stringify(r7));
+  //  단추 글자는 그대로 [보고](흐림만), 진행은 안내 줄(docs/UI-SHIFT-FIX-1202.md 1번)
+  ok('A7 처리 중 잠금(단추 글자 그대로 보고, 안내 줄 보고하는 중…, 블록과 메모, 과제 추가, 근태, 날짜 이동, busy)', r7.disabled && r7.label === '보고' && r7.msg === '보고하는 중…' && r7.ta && r7.memo && r7.add && r7.st && r7.prev && r7.cls && r7.sending, JSON.stringify(r7));
   ok('A7 연속 클릭과 다시 부르기에도 한 번만 붙잡았다', (await A.ev('__atLoopW.cap.length')) === n7 + 1, String((await A.ev('__atLoopW.cap.length')) - n7));
   const cap7 = await A.J('__atLoopW.cap[__atLoopW.cap.length - 1]');
   ok('A7 payload kind daily, 날짜, dryRun false', !!cap7 && cap7.kind === 'daily' && same(cap7.date, { y: 2099, m: 12, d: 2 }) && cap7.dryRun === false && cap7.__tc === 'netcus-report', JSON.stringify(cap7 && { kind: cap7.kind, date: cap7.date, dryRun: cap7.dryRun }));

@@ -1039,7 +1039,9 @@ if (!JSDOM) {
       assert.ok(!b.hidden && !b.disabled && b.textContent === '인트라넷에서 확인', '보고한 날인데 링크가 없다');
       b.click();
       assert.strictEqual(b.disabled, true, '여는 동안 잠그지 않았다');
-      assert.strictEqual(b.textContent, '인트라넷 여는 중…');
+      //  여는 동안 단추 글자는 그대로(흐림만), 진행은 안내 줄(docs/UI-SHIFT-FIX-1202.md 바쁨 단추)
+      assert.strictEqual(b.textContent, '인트라넷에서 확인', '여는 동안 단추 글자를 바꿨다(단추 폭이 바뀐다)');
+      assert.strictEqual(A.$('#atMsg').textContent, '인트라넷 여는 중…', '여는 동안 안내 줄에 진행이 없다');
       await tick();
       const [y, m, d] = A.T.split('-').map(Number);
       assert.deepStrictEqual(A.evJSON("__calls.filter(function(c){ return c[0] === 'netcusViewMonth'; })"), [['netcusViewMonth', { y, m, d }]]);
@@ -1258,7 +1260,8 @@ if (!JSDOM) {
       assert.strictEqual(s.dryRun, false);
       for (const sel of ['#atBlocks textarea[data-bt="0"]', '#atBlocks textarea[data-memo]', '#atBlocks input[data-bh="0"]', '#atBlocks [data-bx="0"]', '#atAdd', '#atStatus', '#atOt', '#atSend', '#atClose', '#atLoad', '#atPrev'])
         assert.strictEqual(A.$(sel).disabled, true, sel + ' 가 처리 중에 잠기지 않았다');
-      assert.strictEqual(A.$('#atSend').textContent, '보고하는 중…');
+      assert.strictEqual(A.$('#atSend').textContent, '보고', '보내는 동안 [보고] 글자를 바꿨다(단추 폭이 바뀌어 [닫기]가 밀린다, docs/UI-SHIFT-FIX-1202.md 1번)');
+      assert.strictEqual(A.$('#atMsg').textContent, '보고하는 중…', '보내는 동안 안내 줄에 진행이 없다');
       assert.ok(A.ev(`localStorage.getItem(${JSON.stringify(A.KEY)})`), '보내기 직전에 임시 저장을 쓰지 않았다');
       assert.strictEqual(A.ev('__winCloseRequest()'), 'busy', '보내는 중인데 창 닫기를 막지 않았다');
       A.ev("__netcusProgress('로그인 중')");

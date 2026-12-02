@@ -407,9 +407,10 @@ async function main() {
   ok('W6 칸을 다시 채웠다', (await setWeek(LIST, MEET)) === 'ok' && same(await curWeek(), keep6));
   if (!(await interceptOkA())) throw new Error('전송 가로채기가 제자리에 없다. 실제 전송 위험이라 누르지 않는다');
   const n6 = await A.ev('__awLoopW.cap.length');
-  const r6 = await A.J(`(function(){ const b = document.getElementById('awSend'); b.click(); const busy = { disabled: b.disabled, label: b.textContent, meet: document.getElementById('awMeet').disabled,
+  const r6 = await A.J(`(function(){ const b = document.getElementById('awSend'); b.click(); const busy = { disabled: b.disabled, label: b.textContent, msg: document.getElementById('awMsg').textContent, meet: document.getElementById('awMeet').disabled,
     back: document.getElementById('awBack').disabled, next: document.getElementById('awNext').disabled, sending: AWE.sending }; b.click(); awSubmit(); return busy; })()`);
-  ok('W6 처리 중 잠금(보고하는 중…, 회의내용, 목록, 이동)', r6.disabled && r6.label === '보고하는 중…' && r6.meet && r6.back && r6.next && r6.sending, JSON.stringify(r6));
+  //  단추 글자는 그대로 [보고](흐림만), 진행은 안내 줄(docs/UI-SHIFT-FIX-1202.md 2번)
+  ok('W6 처리 중 잠금(단추 글자 그대로 보고, 안내 줄 보고하는 중…, 회의내용, 목록, 이동)', r6.disabled && r6.label === '보고' && r6.msg === '보고하는 중…' && r6.meet && r6.back && r6.next && r6.sending, JSON.stringify(r6));
   ok('W6 연속 클릭과 다시 부르기에도 한 번만 붙잡았다', (await A.ev('__awLoopW.cap.length')) === n6 + 1);
   const cap6 = await A.J('__awLoopW.cap[__awLoopW.cap.length - 1]');
   ok('W6 payload kind weekly, 기간(월~토), 제목', !!cap6 && cap6.kind === 'weekly' && cap6.fields.sdate === W && cap6.fields.edate === '2099-12-12' && cap6.fields.subject === '12월 둘째주', JSON.stringify(cap6 && cap6.fields));

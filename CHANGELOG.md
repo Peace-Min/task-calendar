@@ -7,6 +7,19 @@
 
 ---
 
+## 🆕 2026-12-02, 다음 판: 값에 따라 UI 자리가 움직이던 15곳 고침(docs/UI-SHIFT-FIX-1202.md)
+
+DB 구조 변경 없음(24 그대로). 근거는 실위젯 점검 docs/UI-SHIFT-AUDIT-1202.md(밀림 14곳, 잘림 1곳).
+
+- 바쁨 단추: 일하는 동안 단추 글자를 바꾸지 않는다(`disabled` 흐림만). 근태 일간과 주간 [보고](`atSetBusy`, `awSetBusy`), 월간 [DOCX 저장](`rptMSave`), [Excel 추출], [인트라넷에서 확인](`intraBtnRender`). 진행은 그 화면 안내 줄(`#atMsg`, `#awMsg`, `#offMsg`). `intraOpen` 은 여는 동안 안내 줄에 "인트라넷 여는 중…" 을 쓰고 열리면 그 전 글로 되돌린다(새 인자 msgEl). 알릴 다른 자리가 없는 [로그인](`#lgMsg` 는 실패 자리)과 일정 폼 [저장](`#pcfErr` 는 오류 자리)은 글자를 그대로 바꾸고 그 폭을 `min-width:6em` 으로 잡았다.
+- 숫자 고정 폭: 근태 머리 날짜(`atDateLabelHtml`, `.dp-num`), 월간 [작성 ▾](`asDtSync`), 이 달 합계(`.at-sum-d` 2ch, `.at-sum-h` 4.5ch), 과제 탭 n/m(7ch), n명(7ch), 지남 n(3ch), 시간 칩 시각(4.5ch, 좁은 칸 문턱 103, 89 그대로).
+- 자리 예약: [폴더 열기](`#rptmOpenDir.hidden{visibility:hidden}`), 근태 탭의 [다른 사람 일정](`visibility:hidden`), 과제 탭 확인 시각(9ch, 빈 값도), 주간보고 카드 기간(12ch), 연결 끊김 띠 상태 글(`#dbUnsavedSt` inline-block 13em).
+- 근태 창 바닥 줄: 안내 글이 남는 폭 칸(`flex:1 1 0`, 말줄임, `title` 에 전체), 빈 칸 `.spacer` 는 `flex:none` 이라 [인트라넷에서 확인]은 늘 [닫기] 바로 왼쪽.
+- 개인 패널 머리: 날짜와 요일을 `.dp-dm`(줄지 않음)으로 묶고 공휴일 이름만 말줄임, 날짜 칸과 이름 칸에 title. 기본 패널 폭(239px)에서는 이름 칸이 0 폭이다.
+- 시험: ui-shift-fix 새로(22개: 정적 15, 변이 3, jsdom 4), attendance-web, attendance-weekly-web, monthly-report, topbar-nav-search, dp-head-fixed-width 를 새 규칙으로. loop-attendance A7, loop-attendance-weekly W6 도(단추 글자 그대로, 안내 줄 진행).
+
+---
+
 ## 🆕 2026-12-02, 다음 판: 개인 달력 흐린 칸을 눌러도 달 그대로(docs/PERSONAL-OUTMONTH-SELECT.md)
 
 - 사용자 피드백: 11월 달력에 보이는 12/1 을 누르면 12월로 넘어간다, 11월 화면에서 그 날을 고르고 싶다.

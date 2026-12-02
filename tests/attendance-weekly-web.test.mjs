@@ -902,7 +902,8 @@ if (!JSDOM) {
       assert.strictEqual(s.resultwork, NB.repeat(2) + '- 주간회의');
       for (const sel of ['#awSend', '#awClose', '#awBack', '#awPrev', '#awWeekBtn', '#awMeet', '#awSubj', '#awReset', '#awImSrc', '#awImPrev', '#awImWkBtn', '#awImAll', '#awGear'])
         assert.strictEqual(A.$(sel).disabled, true, sel + ' 가 처리 중에 잠기지 않았다');
-      assert.strictEqual(A.$('#awSend').textContent, '보고하는 중…');
+      assert.strictEqual(A.$('#awSend').textContent, '보고', '보내는 동안 [보고] 글자를 바꿨다(docs/UI-SHIFT-FIX-1202.md 2번)');
+      assert.strictEqual(A.$('#awMsg').textContent, '보고하는 중…', '보내는 동안 안내 줄에 진행이 없다');
       assert.ok(A.ev(`localStorage.getItem('${KEYA}')`), '보내기 직전에 임시 저장을 쓰지 않았다');
       assert.strictEqual(A.ev('__winCloseRequest()'), 'busy', '보내는 중인데 창 닫기를 막지 않았다');
       const n = A.posted.length;
@@ -965,7 +966,8 @@ if (!JSDOM) {
       const msg0 = A.$('#awMsg').textContent;
       b.click();
       assert.strictEqual(b.disabled, true, '여는 동안 잠그지 않았다');
-      assert.strictEqual(b.textContent, '인트라넷 여는 중…');
+      assert.strictEqual(b.textContent, '인트라넷에서 확인', '여는 동안 단추 글자를 바꿨다');
+      assert.strictEqual(A.$('#awMsg').textContent, '인트라넷 여는 중…', '여는 동안 안내 줄에 진행이 없다');
       A.ev('awIntraClick()');   // 여는 중에 또 눌러도 한 번
       await tick();
       assert.deepStrictEqual(A.evJSON("__calls.filter(function(c){ return c[0] === 'netcusViewWeek'; })"), [['netcusViewWeek', { sdate: MON, edate: SAT }]], 'netcusViewWeek 를 그 주 기간으로 한 번 청하지 않았다');
