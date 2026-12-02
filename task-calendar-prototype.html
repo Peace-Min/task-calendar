@@ -3345,6 +3345,11 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
 .rptm-ur .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-meta)}
 .rptm-ur.set .t{color:var(--accent-2)}
 .rptm-ur > select{flex:none;max-width:160px;height:28px;padding:0 4px}
+/* 못 읽은 글 칸: 주 기간 한 줄과 원문 상자(자르지 않고, 골라 복사할 수 있게) */
+.rptm-lw{padding:6px 12px 8px;border-top:1px solid var(--line);min-width:0}
+.rptm-lw:first-of-type{border-top:0}
+.rptm-lw .p{font-size:var(--fs-meta);color:var(--muted)}
+.rptm-lt{margin:4px 0 0;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);font:inherit;font-size:var(--fs-meta);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;cursor:text}
 .rptm-empty{padding:18px;text-align:center;color:var(--muted);font-size:var(--fs-body)}
 /* 오른쪽 미리 보기: 종이는 DOCX 와 같은 A4 가로이고 칸 폭에 맞춰 줄인다(--fz, rptMFit).
    치수는 모두 DocxWriter.cs 값을 pt 로(twip / 20) 옮긴 것이다. Word 가 그리는 모양이 기준이다. 쪽 나눔은 흉내 내지 않는다(한 장으로 이어진다) */
@@ -3503,6 +3508,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         </div>
         <button id="btnSettings">설정</button>
         <button id="btnUpdateCheck">업데이트 확인</button>
+        <button id="btnInstallerDir">설치 파일 폴더</button>
         <!-- '회의실 관리'(#btnRooms)는 2026-10-21 에 없앴다. 회의실은 회사 공용 목록이고 관리자만 ⚙ 관리 › 일정 › 회의실에서 고친다(SHARED-ROOMS). -->
         <hr>
         <!-- XML 내보내기와 과제 데이터 내보내기는 2026-11 에 없앴다(보안상 내보내기 최소화, docs/FEEDBACK-1118-EXPORT.md). 데이터는 서버 DB 에 있다.
@@ -3584,6 +3590,8 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <div class="as-box" id="rptmPickBox"><div class="as-boxh grp-off"><label class="check as-all"><input type="checkbox" id="rptmPickAll" aria-label="과제 모두 선택">과제</label> <span class="rptm-cnt" id="rptmPickCnt"></span></div><div class="rptm-list" id="rptmPick"></div></div>
           <div class="as-box" id="rptmEtcBox"><div class="as-boxh"><label class="check as-all"><input type="checkbox" id="rptmEtcAll" aria-label="기타 모두 선택">기타</label> <span class="rptm-cnt" id="rptmEtcCnt"></span></div><div class="rptm-list" id="rptmEtc"></div></div>
           <div class="as-box hidden" id="rptmUnid"></div>
+          <!-- 못 읽은 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 읽은 주 가운데 과제로 나누지 못한 원문. 주마다 기간과 원문 상자, 없으면 숨김 -->
+          <div class="as-box hidden" id="rptmLost"></div>
         </div>
         <div class="as-out" id="asOutCard">
           <!-- 머리 줄: 보고서 양식 [SW|HW], 주간보고 제목 넣기(v6 결정 23), 작성, (SW) 계획, 오른쪽 끝 DOCX 저장과 폴더 열기 -->
@@ -17807,6 +17815,9 @@ function buildNetcusPlanText(parsed){
 // 꼬리가 잰 모양(reHeadTail)이 아닌 줄('[완료] 설계서 제출')은 머리가 아니라 본문이다.
 // 시간은 [X] : N, [X] N, [X]N, [X] - N, [X : N], Nh, .5 를 읽는다. 월간 보고 실적 글과 미식별이 쓴다.
 // 반환: 월간 보고 실적 글(buildNetcusWeeklyText, rptMBuildWeek)이 쓰는 순수 데이터.
+// 2026-12-02(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 버리던 글을 주마다 lost: [{ period, text }] 로 돌려준다(월간 '못 읽은 글' 칸).
+//   text = 첫 머리 앞 글(빈 줄과 '-' 만인 줄 뺀 원문, 들여쓰기 유지) 다음에 남는 과제가 없는 시간 줄(과제투입시간 원문 줄, 시간 0 은 버린 것이 없어 뺀다).
+//   못 읽은 것이 없는 주는 넣지 않는다. 다른 반환(tasks, order, hoursByTask, weekCount)은 그대로.
 function parseNetcusWeekly(weeks, categories){
   const cats = Array.isArray(categories) ? categories : [];
   const rows = Array.isArray(weeks) ? weeks : [];
@@ -17826,6 +17837,7 @@ function parseNetcusWeekly(weeks, categories){
   const tasks = [];            // first-seen 순서
   const byNorm = {};           // norm → task
   const hoursByNorm = {};      // norm → { name, sum }
+  const lostWeeks = [];        // 주마다 { period, pre: [머리 앞 줄], hrs: [{ key, line }] }
   let weekCount = 0;
 
   const getTask = (rawName) => {
@@ -17846,6 +17858,8 @@ function parseNetcusWeekly(weeks, categories){
     const regdate = ((w.regdate == null) ? '' : String(w.regdate)).replace(/\s+/g, ' ').trim();
     if(!endwork.trim() && !content.trim()) continue;   // 완전 빈 주 스킵(주 카운트 안 함)
     weekCount++;
+    const lw = { period, pre: [], hrs: [] };
+    lostWeeks.push(lw);
 
     // 과제투입시간 → 과제별 주간 시간 누적(과제별 총합). '합계'·구분선은 대괄호 없어 자연 제외.
     for(const rawLine of content.split(/\r\n|\r|\n/)){
@@ -17859,6 +17873,7 @@ function parseNetcusWeekly(weeks, categories){
       const k = norm(nm);
       if(!Object.prototype.hasOwnProperty.call(hoursByNorm, k)) hoursByNorm[k] = { name: nm, sum: 0 };
       hoursByNorm[k].sum += v;
+      if(v > 0) lw.hrs.push({ key: k, line: rawLine.replace(/\s+$/, '') });   // 남는 과제가 없으면 못 읽은 글(아래에서 고른다)
     }
 
     // 진행사항 → 과제 블록화(그 주의 (제목/기간 + 라인들))
@@ -17879,7 +17894,7 @@ function parseNetcusWeekly(weeks, categories){
       const hn = (mh && reHeadTail.test(trimmed.slice(mh[0].length))) ? mh[1].replace(reInner, '').trim() : '';   // 이름이 비거나([], [: 3]) 꼬리가 잰 모양이 아니면 머리 아님
       const isHead = !!hn && (lead === 0 || !cur);   // 컬럼0 [과제]=헤더 / 첫 헤더는 관대(셀 첫 줄 HTML 들여쓰기). '- [과제]' 처럼 기호 뒤는 '[' 로 시작하지 않아 본문
       if(isHead){ flush(); cur = getTask(hn); curLines = []; continue; }
-      if(!cur) continue;   // 헤더 이전 내용(주간엔 드묾) — 무시
+      if(!cur){ if(trimmed !== '-') lw.pre.push(rawLine.replace(/\s+$/, '')); continue; }   // 머리 앞 글: 과제에는 넣지 않고 못 읽은 글로
       curLines.push(rawLine.replace(/\s+$/, ''));   // 원문(들여쓰기 보존), 우측 공백만 제거
     }
     flush();
@@ -17890,7 +17905,13 @@ function parseNetcusWeekly(weeks, categories){
   const order = kept.map(t => t.name);
   const hoursByTask = {};
   for(const t of kept) hoursByTask[t.name] = t.hours;
-  return { tasks: kept, order, hoursByTask, weekCount };
+  const keptNorm = new Set(kept.map(t => t.norm));
+  const lost = [];
+  for(const lw of lostWeeks){
+    const lines = lw.pre.concat(lw.hrs.filter(h => !keptNorm.has(h.key)).map(h => h.line));
+    if(lines.length) lost.push({ period: lw.period, text: lines.join('\n') });
+  }
+  return { tasks: kept, order, hoursByTask, weekCount, lost };
 }
 // netcus 주간보고 병합 복사/미리보기 텍스트 — 순수·결정론(WYSIWYG). 과제별로 묶고 그 아래 주차별 소제목 + 진행사항.
 function buildNetcusWeeklyText(parsed, flat){
@@ -18345,7 +18366,7 @@ function rptMRenderAll(){
   const S = __rptM; if(!S) return;
   const note = $('#rptmHostNote'); if(note) note.classList.toggle('hidden', HOST);
   const od = $('#rptmOpenDir'); if(od) od.classList.toggle('hidden', !(HOST && __rptMDir));
-  rptMTplUi(); rptMRenderSettings(); rptMRenderPick(); rptMRenderEtc(); rptMRenderUnid(); rptMPreview();
+  rptMTplUi(); rptMRenderSettings(); rptMRenderPick(); rptMRenderEtc(); rptMRenderUnid(); rptMRenderLost(); rptMPreview();
   const wh = $('#rptmWeekHead'); if(wh) wh.checked = !weeklyFlat;
   asStageSync();
 }
@@ -18505,6 +18526,26 @@ function rptMUnidSet(key, to){
   const w = rptMAuto(S);
   rptMUnidBadge(S, w && w.unid);
   rptMPreview();
+}
+//  못 읽은 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 지금 기간과 출처로 읽어 둔 결과의 parsed.lost(주마다 { period, text }).
+function rptMLostList(S){
+  const c = netcusWeeklyMerge;
+  return (rptMAuto(S) && c && c.parsed && Array.isArray(c.parsed.lost)) ? c.parsed.lost : [];
+}
+//  주 기간 짧게: 날짜 둘(YYYY-MM-DD, YYYY.MM.DD, YYYY/MM/DD)이 있으면 'M/D~M/D', 아니면 받은 글 그대로.
+function rptMLostPeriod(p){
+  const t = String(p == null ? '' : p).replace(/\s+/g, ' ').trim();
+  const m = [...t.matchAll(/(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})/g)];
+  return m.length >= 2 ? (+m[0][2]) + '/' + (+m[0][3]) + '~' + (+m[1][2]) + '/' + (+m[1][3]) : t;
+}
+//  미식별 칸 아래 칸. 머리 = '못 읽은 글' 과 주 수 배지, 주마다 기간과 원문(자르지 않음). 없으면 숨긴다. 읽기가 끝난 뒤 rptMRenderAll 에서 한 번에 그린다.
+function rptMRenderLost(){
+  const box = $('#rptmLost'); if(!box) return;
+  const list = rptMLostList(__rptM);
+  box.classList.toggle('hidden', !list.length);
+  if(!list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="as-boxh">못 읽은 글 <span class="rptm-badge">' + list.length + '</span></div>'
+    + list.map(l => `<div class="rptm-lw"><div class="p">${esc(rptMLostPeriod(l.period))}</div><pre class="rptm-lt">${esc(l.text)}</pre></div>`).join('');
 }
 //  그 공식 과제로 고른 미식별 머리가 있는가
 function rptMUnidHas(S, id){ return !!(S && S.unidTo && [...S.unidTo.values()].includes(id)); }
@@ -18754,8 +18795,9 @@ async function rptMFill(S, fresh){
   S.fillSrc = src;
   const nu = netcusWeeklyMerge.auto.unid.length, n = r.parsed.weekCount || 0;
   const nuMsg = nu ? '. 미식별 ' + nu + '개' : '';
+  const nl = (r.parsed.lost || []).length, nlMsg = nl ? ', 못 읽은 글 ' + nl + '주' : '';   // 못 읽은 글이 있는 주 수(평소 색, 2절)
   if(src === 'cal' && !netcusWeeklyMerge.weeksRead) rptMSrcMsg('0주', 'none', '이 기간에 이 앱으로 쓴 주간보고가 없습니다.');
-  else rptMSrcMsg(n + '주', 'ok', (src === 'week' ? 'netcus 주간보고 ' : '주간보고 기록 ') + n + '주' + nuMsg);
+  else rptMSrcMsg(n + '주' + nlMsg, 'ok', (src === 'week' ? 'netcus 주간보고 ' : '주간보고 기록 ') + n + '주' + nlMsg + nuMsg);
   __rptMHas = rptMHasSet(S);
   if(fresh || first) for(const id of S.order) S.checked[id] = __rptMHas.has(id);
   rptMRenderAll();
@@ -20507,6 +20549,9 @@ function bind(){
     hpost({ cmd: 'updateCheck' });   // 결과 = __updateResult(최신/실패 토스트) · 새 버전이면 __updateAvailable(상단 배너)
   });
   if(!HOST){ const _uc = $('#btnUpdateCheck'); if(_uc) _uc.style.display = 'none'; }   // 업데이트=위젯 전용 → 브라우저 메뉴에선 숨김
+  // 설치 파일 폴더(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 1절): 업데이트로 받은 최신 Setup 이 있는 폴더를 연다. 경로는 호스트만 안다(인자 없음).
+  $('#btnInstallerDir').addEventListener('click', () => { closeMore(); if(HOST) hpost({ cmd: 'openInstallerFolder' }); });
+  if(!HOST){ const _id = $('#btnInstallerDir'); if(_id) _id.style.display = 'none'; }   // 위젯 전용, 브라우저 메뉴에선 숨김
   $$('#settingsModal input[name="calDensity"]').forEach(r => r.addEventListener('change', () => { if(r.checked) setCalDensity(r.value); }));
   // ── 로그인 게이트 · 사용자 정보 ── (로그인 진입점은 게이트 하나 — 사용자 정보 모달에도 입력칸은 없다)
   { const b = $('#lgBtn'); if(b) b.addEventListener('click', submitLogin); }

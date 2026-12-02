@@ -167,6 +167,8 @@ namespace TaskCalendarWidget
                     return;
                 }
                 Log("해시 검증 통과");
+                // 설치 파일 폴더에 최신 Setup 하나를 남긴다(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 1절). 해시를 통과한 파일만, 실패해도 업데이트는 계속.
+                await Task.Run(() => KeepInstallerCopy(dest, file));
 
                 // 설치기 실행(/SILENT). /UPDATED=1 로 무인 재시작 트리거(.iss [Run] Check:IsAutoUpdate).
                 // 그다음 앱 종료 → exe 잠금 해제 → 설치기가 교체 후 새 앱을 재시작.
@@ -428,6 +430,42 @@ namespace TaskCalendarWidget
         private static void TryDelete(string path)
         {
             try { if (!string.IsNullOrEmpty(path) && File.Exists(path)) File.Delete(path); } catch { }
+        }
+
+        // ---------- 설치 파일 폴더(%LOCALAPPDATA%\TaskCalendar\installer, docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 1절) ----------
+        //  다른 사람에게 줄 설치 파일을 찾을 수 있게, 업데이트로 받은 Setup 을 이 폴더에도 둔다. 최신 하나만.
+        private static string InstallerDir =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TaskCalendar", "installer");
+
+        //  해시를 통과한 Setup(src)을 설치 파일 폴더로 복사한다. 복사가 되면 그 폴더의 다른 Setup 은 지운다.
+        //  실패는 로그만 남긴다(업데이트를 막지 않는다). 이름은 파일 이름만 쓴다(경로 조작 방지).
+        private void KeepInstallerCopy(string src, string file)
+        {
+            try
+            {
+                string name = Path.GetFileName(file ?? "");
+                if (name.Length == 0 || !File.Exists(src)) return;
+                string dir = InstallerDir;
+                Directory.CreateDirectory(dir);
+                string to = Path.Combine(dir, name);
+                File.Copy(src, to, true);
+                foreach (var old in Directory.GetFiles(dir, "TaskCalendarWidget-Setup-*.exe"))
+                    if (!string.Equals(Path.GetFileName(old), name, StringComparison.OrdinalIgnoreCase)) TryDelete(old);
+                Log("설치 파일 폴더에 복사: " + name);
+            }
+            catch (Exception ex) { Log("설치 파일 폴더 복사 실패(업데이트는 계속): " + ex.Message); }
+        }
+
+        //  ⋯ 메뉴 '설치 파일 폴더'(명령 openInstallerFolder). 웹은 경로를 보내지 않는다. 폴더가 없으면 만들고 탐색기로 연다.
+        private void OpenInstallerFolder()
+        {
+            try
+            {
+                string dir = InstallerDir;
+                Directory.CreateDirectory(dir);
+                Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true });
+            }
+            catch (Exception ex) { Log("설치 파일 폴더 열기 실패: " + ex.Message); }
         }
     }
 }

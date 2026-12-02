@@ -16,6 +16,9 @@
  *    M4  그림 목록: 과제 줄마다 scheduleImageList 회신(정상이면 목록, 끊겼으면 사본 목록과 안내)과 그림 단추(그림 n 또는 + 그림). 넣기, 지우기는 하지 않는다
  *    M5  저장 payload 모양(rptMPayload): 기간, 과제 uid, 본문 {level, text}, 계획 두 칸과 변경이력은 빈 배열.
  *        실제 저장은 저장 창이 떠서 사람이 한다(아래 안내)
+ *    M6  못 읽은 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절, 3절): 시험용 주간 기록 한 건(로그인한 사람, 2001-01-01 ~ 2001-01-06 주)에
+ *        머리 앞 글을 넣고 캘린더 기록으로 그 기간을 읽어 #rptmLost 칸(주 수 배지 1, 기간 1/1~1/6, 원문 그대로)과 결과 줄 ', 못 읽은 글 1주' 를 본다.
+ *        끝에 그 한 건을 키 조건(user_id, period_start)으로 지운다. DB 비밀번호(TC_TEST_DB_ADMIN_PW)가 없거나 그 주에 이미 기록이 있으면 판정 불가(건드리지 않는다).
  *    정리 가로채기를 풀고, 개인 탭으로 돌아간다(pcSetTab('personal')). 루프 동안 월간 키(rptM)를 저장소에 쓴 것이 없는지 본다(기억하는 값이 없다, 2026-10-23)
  *  2026-10-23: 월간 탭은 모으기와 읽기 전용 미리 보기만 한다(docs/MONTHLY-REPORT-PLAN.md 11.3, 15장).
  *
@@ -34,6 +37,20 @@ const ARG = new Map(process.argv.slice(2).map((a) => {
 }));
 const OPT = { port: Number(ARG.get('port') || process.env.TC_DEBUG_PORT || 9222), verbose: ARG.has('verbose') || ARG.has('v') };
 if (ARG.has('help') || ARG.has('h')) { console.log(`사용법: node tests/loop-monthly-report.mjs [--port=${OPT.port}] [-v]`); process.exit(0); }
+
+import { spawnSync } from 'node:child_process';
+const DBO = { mysql: process.env.TC_TEST_MYSQL || 'C:/Program Files/MySQL/MySQL Server 8.4/bin/mysql.exe', user: process.env.TC_TEST_DB_ADMIN_USER || 'root',
+  pw: process.env.TC_TEST_DB_ADMIN_PW || '', db: process.env.TC_TEST_DB_NAME || 'taskcalendar' };
+//  M6 시험용 주간 기록 쓰기와 지우기(mysql). 종결 마커가 없으면 믿지 않는다(loop-report-wiring 과 같은 규칙, 쓰기는 한 번만 보낸다).
+function dbSql(q, what) {
+  const EOFM = '__TCEOF__';
+  const r = spawnSync(DBO.mysql, ['-u' + DBO.user, '--get-server-public-key', '--default-character-set=utf8mb4', '-N', '-B', '-D', DBO.db],
+    { input: Buffer.from(q + `;\nSELECT '${EOFM}';\n`, 'utf8'), env: { ...process.env, MYSQL_PWD: DBO.pw }, maxBuffer: 16 << 20, timeout: 30000 });
+  const out = (r.stdout || Buffer.alloc(0)).toString('utf8'), err = (r.stderr || Buffer.alloc(0)).toString('utf8');
+  if (r.status !== 0 || !out.includes(EOFM)) throw new Error(`${what} 실패: ${err.trim() || '종결 마커 없음'}`);
+  return out.split(/\r?\n/).filter((l) => l.length && l !== EOFM).map((l) => l.split('\t'));
+}
+const sqlStr = (v) => "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
 
 const T0 = Date.now();
 const el = () => ((Date.now() - T0) / 1000).toFixed(1).padStart(6) + 's';
@@ -226,6 +243,8 @@ async function main() {
     if (blocked.blocked.length) note('막은 netcus 명령: ' + blocked.blocked.join(', '));
     ok('월간 키를 저장소에 쓰지 않았다(기억하는 값이 없다)', !blocked.ls.some((k) => /rptM|rptm|monthly/i.test(k)), JSON.stringify(blocked.ls));
 
+    await lostStep();
+
     console.log(`\n${el()} [PM 이 눈으로 볼 것: DOCX 저장은 저장 창이 떠서 루프가 누르지 않는다]
     1. 근태 [취합] 월간 보고 문서의 [DOCX 저장] → 저장 창 기본 이름이 월간보고_<이름>_<작성일 YYMMDD>.docx 인지, 임시 폴더(예: %TEMP%)에 저장
     2. 성공 토스트에 경로와 [폴더 열기], 아래쪽 [폴더 열기] 버튼이 그 폴더를 여는지
@@ -244,6 +263,41 @@ async function main() {
       await cdp.ev(`(function(){ ['#confirmModal'].forEach(function(s){ try { const m = document.querySelector(s); if (m && !m.classList.contains('hidden')) closeModal(s); } catch (_) {} }); pcSetTab('personal'); return 1; })()`);
     } catch (e) { console.log('정리 실패: ' + e.message); fail++; }
     cdp.close();
+  }
+}
+//  M6 못 읽은 글: 시험용 주간 기록(머리 앞 글, 둘째 줄은 들여 씀)을 넣고 캘린더 기록으로 읽은 뒤 지운다. 실제 과제명은 쓰지 않는다.
+async function lostStep() {
+  head('M6 못 읽은 글(캘린더 기록 출처)');
+  if (!DBO.pw) { undecide('M6 못 읽은 글', 'TC_TEST_DB_ADMIN_PW 가 없어 시험용 주간 기록을 넣지 못한다'); return; }
+  const PS = '2001-01-01', PE = '2001-01-06';
+  const PRE = '(예시) 머리 없이 쓴 첫 줄\n  들여 쓴 둘째 줄';
+  const login = await cdp.ev(`(currentUser && currentUser.loginId) || ''`);
+  const u = (dbSql(`SELECT user_id FROM app_user WHERE login_id=${sqlStr(login)}`, '사용자 번호')[0] || [])[0];
+  if (!u || !/^\d+$/.test(u)) { undecide('M6 못 읽은 글', '로그인한 사람의 user_id 를 찾지 못했다'); return; }
+  const had = Number((dbSql(`SELECT COUNT(*) FROM cal_report_weekly WHERE user_id=${u} AND period_start=${sqlStr(PS)}`, '기존 기록 확인')[0] || [])[0] || 0);
+  if (had) { undecide('M6 못 읽은 글', PS + ' 주에 이미 기록이 있다(건드리지 않는다)'); return; }
+  let put = false;
+  try {
+    dbSql(`INSERT INTO cal_report_weekly (user_id, period_start, period_end, subject, content, endwork, plan, composed_at) VALUES (${u}, ${sqlStr(PS)}, ${sqlStr(PE)}, ${sqlStr('(예시) 시험 주간')}, '', ${sqlStr(PRE + '\n-\n[(예시) 시험 과제]\n- 본문 한 줄')}, '', NOW(3))`, '시험용 주간 기록 넣기');
+    put = true;
+    await cdp.ev(`(function(){ const b = document.querySelector('#rptSrcSeg [data-rsrc="cal"]'); if (b) b.click(); document.getElementById('rptFrom').value = ${JSON.stringify(PS)}; document.getElementById('rptTo').value = ${JSON.stringify(PE)}; document.getElementById('asLoad').click(); return 1; })()`);
+    const done = await waitFor(`__rptM && __rptM.from === ${JSON.stringify(PS)} && !__rptMReading && __rptM.fillSrc === 'cal'`, 15000);
+    const v = await J(`(function(){ var b = document.getElementById('rptmLost'), t = b && b.querySelector('.rptm-lt'); return { shown: !!b && !b.classList.contains('hidden'), badge: b && b.querySelector('.rptm-badge') ? b.querySelector('.rptm-badge').textContent : null,
+      per: [].map.call(document.querySelectorAll('#rptmLost .rptm-lw .p'), function(e){ return e.textContent; }), text: [].map.call(document.querySelectorAll('#rptmLost .rptm-lt'), function(e){ return e.textContent; }),
+      sel: t ? getComputedStyle(t).userSelect : null, msg: document.getElementById('rptmSrcMsg').textContent }; })()`);
+    vlogJSON(v);
+    ok('M6 읽기가 끝났다', done, JSON.stringify(v && v.msg));
+    ok('M6 못 읽은 글 칸이 보이고 배지가 1(주 수)', v.shown && v.badge === '1', JSON.stringify([v.shown, v.badge]));
+    ok('M6 주 기간 1/1~1/6 과 원문 그대로(들여쓰기 유지, - 줄 뺌)', JSON.stringify(v.per) === '["1/1~1/6"]' && JSON.stringify(v.text) === JSON.stringify([PRE]), JSON.stringify([v.per, v.text]));
+    ok('M6 원문을 마우스로 고를 수 있다(user-select: text)', v.sel === 'text', String(v.sel));
+    ok('M6 결과 줄 "1주, 못 읽은 글 1주"', /1주, 못 읽은 글 1주/.test(v.msg || ''), String(v.msg));
+  } catch (e) { ok('M6 못 읽은 글 단계', false, e.message); }
+  finally {
+    if (put) {
+      try { dbSql(`DELETE FROM cal_report_weekly WHERE user_id=${u} AND period_start=${sqlStr(PS)}`, '시험용 주간 기록 지우기'); ok('M6 시험용 주간 기록을 지웠다', true); }
+      catch (e) { ok('M6 시험용 주간 기록 지우기', false, e.message + ' (손으로 지울 것: user_id=' + u + ', period_start=' + PS + ')'); }
+    }
+    try { await cdp.ev(`atSumInit(); 1`); } catch (_) {}
   }
 }
 function vlogJSON(o) { if (OPT.verbose) console.log(el(), '   >', JSON.stringify(o)); }

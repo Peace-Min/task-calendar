@@ -693,6 +693,9 @@ namespace TaskCalendarWidget
                     case "updateApply":     // 배너 '지금 업데이트' — 내려받기·검증·설치·재시작
                         _ = ApplyUpdateAsync();
                         break;
+                    case "openInstallerFolder":   // ⋯ 메뉴 '설치 파일 폴더'(메인 창만). 웹이 보낸 값은 읽지 않는다
+                        OpenInstallerFolder();
+                        break;
                     case "updateSetSource": // 설정에서 소스 URL 저장
                         _settings.UpdateSourceUrl = GetStr(doc, "url").Trim();
                         SaveSettings();
