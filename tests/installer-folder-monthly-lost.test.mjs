@@ -72,6 +72,29 @@ function checkFixture(parse) {
 test('(P) parseNetcusWeekly lost: 머리 앞 글, 시간만 있는 과제, 같은 주 묶기, 원문 보존, 빈 주 없음, 기존 반환 그대로', () => checkParse(parserFrom(app)));
 test('(P) 익명 사례(weekly-head-cases.json) c05, c12, c01', () => checkFixture(parserFrom(app)));
 
+//  설명 붙은 첫 머리(docs/MONTHLY-HEAD-MAPPING.md 끝 절, 2026-12-02 보수적 보완)
+function checkFirstHead(parse) {
+  //  첫 머리 자리: 대괄호 이름이 그 주 과제투입시간에 있으면 꼬리(설명)가 있어도 머리. 들여 쓴 첫 머리도(원래 관대)
+  const a = parse([W(PER1, '      [(예시) 알파] 가상 사업 전체 이름\n< 세부 묶음 >\n- 설계\n  . 세부\n[완료] 설계서 제출', '      [(예시) 알파] : 40')], []);
+  assert.deepStrictEqual(a.order, ['(예시) 알파'], '설명 붙은 첫 머리를 머리로 보지 않았다(그 주 과제투입시간에 있는 이름)');
+  assert.deepStrictEqual(a.tasks[0].blocks[0].lines, ['< 세부 묶음 >', '- 설계', '  . 세부', '[완료] 설계서 제출'], '설명 붙은 첫 머리 뒤 본문이 다르다([완료] 줄은 본문)');
+  assert.strictEqual(a.hoursByTask['(예시) 알파'], 40, '설명 붙은 첫 머리 과제의 시간이 빠졌다');
+  assert.deepStrictEqual(a.lost, [], '설명 붙은 첫 머리인데 빠진 글이 있다');
+  //  본문 중간에는 쓰지 않는다: 다른 과제를 언급한 줄은 지금 과제의 본문
+  const b = parse([W(PER1, '[(예시) 베타]\n- 일\n[(예시) 알파] 관련 회의 참석\n- 뒤 줄', '[(예시) 베타] : 4\n[(예시) 알파] : 2')], []);
+  assert.deepStrictEqual(b.order, ['(예시) 베타'], '본문 중간의 대괄호 줄을 새 머리로 잘랐다');
+  assert.deepStrictEqual(b.tasks[0].blocks[0].lines, ['- 일', '[(예시) 알파] 관련 회의 참석', '- 뒤 줄'], '본문 중간 줄이 지금 과제 본문에 남지 않았다');
+  //  과제투입시간에 없는 이름이면 지금처럼 머리 아님(머리 앞 글로 빠진 글)
+  const c = parse([W(PER1, '[(예시) 감마] 설명 문장\n- 본문', '[(예시) 델타] : 3')], []);
+  assert.deepStrictEqual(c.order, [], '과제투입시간에 없는 이름을 머리로 봤다');
+  assert.ok(c.lost.length === 1 && /\[\(예시\) 감마\] 설명 문장/.test(c.lost[0].text), '과제투입시간에 없는 설명 붙은 줄이 빠진 글로 가지 않았다');
+}
+test('(P) 설명 붙은 첫 머리: 그 주 과제투입시간에 있으면 첫 머리 자리에서만 머리, 본문 중간과 없는 이름은 그대로', () => checkFirstHead(parserFrom(app)));
+test('(M) 변이: 첫 머리 보완을 빼거나 본문 중간까지 넓히면 잡는다', () => {
+  assert.ok(caught(() => checkFirstHead(parserFrom(mutate(app, "if(!hn && !cur && mh){", "if(false && !hn && !cur && mh){")))), '보완을 빼도 통과했다');
+  assert.ok(caught(() => checkFirstHead(parserFrom(mutate(app, "if(!hn && !cur && mh){", "if(!hn && mh){")))), '본문 중간까지 넓혀도 통과했다');
+});
+
 // ── (S) 웹 정적 ───────────────────────────────────────────────────────────
 function checkWeb(src) {
   assert.ok(/<div class="as-box hidden" id="rptmUnid"><\/div>\n(?:\s*<!--[^\n]*-->\n)?\s*<div class="as-box hidden" id="rptmLost"><\/div>/.test(src), '#rptmLost 가 #rptmUnid 바로 다음의 같은 상자가 아니다');

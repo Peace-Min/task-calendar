@@ -17862,12 +17862,14 @@ function parseNetcusWeekly(weeks, categories){
     lostWeeks.push(lw);
 
     // 과제투입시간 → 과제별 주간 시간 누적(과제별 총합). '합계'·구분선은 대괄호 없어 자연 제외.
+    const weekHourNames = new Set();   // 그 주 과제투입시간의 과제 이름(설명 붙은 첫 머리 보완, docs/MONTHLY-HEAD-MAPPING.md 끝 절)
     for(const rawLine of content.split(/\r\n|\r|\n/)){
       const mh = reHours.exec(rawLine);
       if(!mh) continue;
       const mi = reInner.exec(mh[1]);   // 안쪽 시간([과제 : 0])이 있으면 그것, 없으면 ']' 뒤
       const nm = (mi ? mh[1].slice(0, mi.index) : mh[1]).trim();
       if(!nm || norm(nm) === '합계') continue;
+      weekHourNames.add(norm(nm));
       const mt = mi ? null : reTail.exec(mh[2]);
       const v = parseFloat(mi ? mi[1] : mt ? mt[1] : ''); if(isNaN(v)) continue;
       const k = norm(nm);
@@ -17891,7 +17893,10 @@ function parseNetcusWeekly(weeks, categories){
       if(trimmed === ''){ if(curLines) curLines.push(''); continue; }
       const lead = rawLine.length - rawLine.replace(/^\s+/, '').length;   // 선두 공백(브라우저 &nbsp;=U+00A0도 \s에 포함)
       const mh = reHead.exec(trimmed);
-      const hn = (mh && reHeadTail.test(trimmed.slice(mh[0].length))) ? mh[1].replace(reInner, '').trim() : '';   // 이름이 비거나([], [: 3]) 꼬리가 잰 모양이 아니면 머리 아님
+      let hn = (mh && reHeadTail.test(trimmed.slice(mh[0].length))) ? mh[1].replace(reInner, '').trim() : '';   // 이름이 비거나([], [: 3]) 꼬리가 잰 모양이 아니면 머리 아님
+      //  설명 붙은 첫 머리('[과제약칭] 사업 전체 이름'): 아직 머리를 찾기 전에만, 대괄호 이름이 그 주 과제투입시간에 있으면 머리로 본다.
+      //  본문 중간에는 쓰지 않는다(다른 과제를 언급한 본문 줄을 머리로 잘라 뒤 줄을 옮기지 않게, 2026-12-02 보수적 보완).
+      if(!hn && !cur && mh){ const nm = mh[1].replace(reInner, '').trim(); if(nm && weekHourNames.has(norm(nm))) hn = nm; }
       const isHead = !!hn && (lead === 0 || !cur);   // 컬럼0 [과제]=헤더 / 첫 헤더는 관대(셀 첫 줄 HTML 들여쓰기). '- [과제]' 처럼 기호 뒤는 '[' 로 시작하지 않아 본문
       if(isHead){ flush(); cur = getTask(hn); curLines = []; continue; }
       if(!cur){ if(trimmed !== '-') lw.pre.push(rawLine.replace(/\s+$/, '')); continue; }   // 머리 앞 글: 과제에는 넣지 않고 빠진 글로
