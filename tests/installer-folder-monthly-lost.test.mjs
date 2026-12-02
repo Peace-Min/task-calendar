@@ -77,7 +77,7 @@ function checkFirstHead(parse) {
   //  첫 머리 자리: 대괄호 이름이 그 주 과제투입시간에 있으면 꼬리(설명)가 있어도 머리. 들여 쓴 첫 머리도(원래 관대)
   const a = parse([W(PER1, '      [(예시) 알파] 가상 사업 전체 이름\n< 세부 묶음 >\n- 설계\n  . 세부\n[완료] 설계서 제출', '      [(예시) 알파] : 40')], []);
   assert.deepStrictEqual(a.order, ['(예시) 알파'], '설명 붙은 첫 머리를 머리로 보지 않았다(그 주 과제투입시간에 있는 이름)');
-  assert.deepStrictEqual(a.tasks[0].blocks[0].lines, ['< 세부 묶음 >', '- 설계', '  . 세부', '[완료] 설계서 제출'], '설명 붙은 첫 머리 뒤 본문이 다르다([완료] 줄은 본문)');
+  assert.deepStrictEqual(a.tasks[0].blocks[0].lines, ['가상 사업 전체 이름', '< 세부 묶음 >', '- 설계', '  . 세부', '[완료] 설계서 제출'], '설명 붙은 첫 머리 뒤 본문이 다르다(설명은 본문 첫 줄, [완료] 줄은 본문)');
   assert.strictEqual(a.hoursByTask['(예시) 알파'], 40, '설명 붙은 첫 머리 과제의 시간이 빠졌다');
   assert.deepStrictEqual(a.lost, [], '설명 붙은 첫 머리인데 빠진 글이 있다');
   //  본문 중간에는 쓰지 않는다: 다른 과제를 언급한 줄은 지금 과제의 본문
@@ -93,6 +93,7 @@ test('(P) 설명 붙은 첫 머리: 그 주 과제투입시간에 있으면 첫 
 test('(M) 변이: 첫 머리 보완을 빼거나 본문 중간까지 넓히면 잡는다', () => {
   assert.ok(caught(() => checkFirstHead(parserFrom(mutate(app, "if(!hn && !cur && mh){", "if(false && !hn && !cur && mh){")))), '보완을 빼도 통과했다');
   assert.ok(caught(() => checkFirstHead(parserFrom(mutate(app, "if(!hn && !cur && mh){", "if(!hn && mh){")))), '본문 중간까지 넓혀도 통과했다');
+  assert.ok(caught(() => checkFirstHead(parserFrom(mutate(app, 'curLines = firstTail ? [firstTail] : [];', 'curLines = [];')))), '설명을 버려도 통과했다');
 });
 
 // ── (S) 웹 정적 ───────────────────────────────────────────────────────────

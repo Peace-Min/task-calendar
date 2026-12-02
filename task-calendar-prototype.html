@@ -17896,9 +17896,11 @@ function parseNetcusWeekly(weeks, categories){
       let hn = (mh && reHeadTail.test(trimmed.slice(mh[0].length))) ? mh[1].replace(reInner, '').trim() : '';   // 이름이 비거나([], [: 3]) 꼬리가 잰 모양이 아니면 머리 아님
       //  설명 붙은 첫 머리('[과제약칭] 사업 전체 이름'): 아직 머리를 찾기 전에만, 대괄호 이름이 그 주 과제투입시간에 있으면 머리로 본다.
       //  본문 중간에는 쓰지 않는다(다른 과제를 언급한 본문 줄을 머리로 잘라 뒤 줄을 옮기지 않게, 2026-12-02 보수적 보완).
-      if(!hn && !cur && mh){ const nm = mh[1].replace(reInner, '').trim(); if(nm && weekHourNames.has(norm(nm))) hn = nm; }
+      //  대괄호 뒤 설명은 버리지 않고 그 과제 본문 첫 줄로 둔다(원문이 어디에도 안 보이게 되지 않게, 2026-12-02 사용자)
+      let firstTail = '';
+      if(!hn && !cur && mh){ const nm = mh[1].replace(reInner, '').trim(); if(nm && weekHourNames.has(norm(nm))){ hn = nm; firstTail = trimmed.slice(mh[0].length).trim(); } }
       const isHead = !!hn && (lead === 0 || !cur);   // 컬럼0 [과제]=헤더 / 첫 헤더는 관대(셀 첫 줄 HTML 들여쓰기). '- [과제]' 처럼 기호 뒤는 '[' 로 시작하지 않아 본문
-      if(isHead){ flush(); cur = getTask(hn); curLines = []; continue; }
+      if(isHead){ flush(); cur = getTask(hn); curLines = firstTail ? [firstTail] : []; continue; }
       if(!cur){ if(trimmed !== '-') lw.pre.push(rawLine.replace(/\s+$/, '')); continue; }   // 머리 앞 글: 과제에는 넣지 않고 빠진 글로
       curLines.push(rawLine.replace(/\s+$/, ''));   // 원문(들여쓰기 보존), 우측 공백만 제거
     }
