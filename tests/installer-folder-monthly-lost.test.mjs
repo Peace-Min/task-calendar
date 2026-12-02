@@ -1,4 +1,4 @@
-// 설치 파일 폴더와 월간 못 읽은 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 1~3절)
+// 설치 파일 폴더와 월간 빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 1~3절)
 //
 //   (P) 파서: parseNetcusWeekly 가 버리던 것을 주마다 lost: [{ period, text }] 로 돌려준다.
 //       머리 앞 글(빈 줄과 '-' 만인 줄 뺀 원문, 들여쓰기 유지), 남는 과제가 없는 시간 줄(원문, 시간 0 은 버린 것이 없어 뺀다),
@@ -8,7 +8,7 @@
 //       ⋯ 메뉴 '설치 파일 폴더' 가 '업데이트 확인' 바로 아래, 경로 없이 openInstallerFolder, 브라우저 모드에서 숨김.
 //   (H) 호스트 정적: 해시 통과 뒤에만 설치 파일 폴더로 복사, 최신 하나(다른 Setup 지움), 실패해도 업데이트 계속(로그만),
 //       openInstallerFolder 는 웹 값을 읽지 않고 폴더를 만들고 explorer 로 연다, 다른 창 허용 목록에 없음.
-//   (W) jsdom 위젯 모드: 읽기 전 숨김, 읽은 뒤 주 수 배지와 주 기간, 원문 그대로, 결과 줄 ', 못 읽은 글 k주' 와 풍선, 없으면 숨김, 메뉴 단추 명령.
+//   (W) jsdom 위젯 모드: 읽기 전 숨김, 읽은 뒤 주 수 배지와 주 기간, 원문 그대로, 결과 줄 ', 빠진 글 k주' 와 풍선, 없으면 숨김, 메뉴 단추 명령.
 //   (M) 변이: 위 검사에 망가뜨린 소스를 넣어 실패를 확인한다.
 // ★ 날짜는 고정 값만 쓴다(오늘에 기대지 않는다). 과제 이름은 지어낸 (예시) 값이다.
 import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM,
@@ -44,9 +44,9 @@ function checkParse(parse) {
   //  같은 주의 둘은 한 덩어리: 머리 앞 글 다음 시간 줄
   const c = parse([W(PER1, '  앞 글\n[(예시) 가]\n- 일', '[(예시) 나] : 2\n[(예시) 가] : 1')], []);
   assert.deepStrictEqual(c.lost, [{ period: PER1, text: '  앞 글\n[(예시) 나] : 2' }], '같은 주의 머리 앞 글과 시간 줄이 한 덩어리(앞 글 먼저)가 아니다');
-  //  주마다, 못 읽은 것이 없는 주와 빈 주는 없음. 다른 주에서 남는 과제의 시간은 못 읽은 글이 아니다(그 과제 시간에 들어간다)
+  //  주마다, 못 읽은 것이 없는 주와 빈 주는 없음. 다른 주에서 남는 과제의 시간은 빠진 글이 아니다(그 과제 시간에 들어간다)
   const d = parse([W(PER1, '[(예시) 나]\n- 일', '[(예시) 가] : 2'), W('2026-11-05 ~ 2026-11-06', '', ''), W(PER2, '없는 머리 글\n[(예시) 가]\n- 일', '[(예시) 가] : 4')], []);
-  assert.deepStrictEqual(d.lost, [{ period: PER2, text: '없는 머리 글' }], '빈 주나 못 읽은 것이 없는 주가 들어갔거나 다른 주의 과제 시간을 못 읽은 글로 보았다');
+  assert.deepStrictEqual(d.lost, [{ period: PER2, text: '없는 머리 글' }], '빈 주나 못 읽은 것이 없는 주가 들어갔거나 다른 주의 과제 시간을 빠진 글로 보았다');
   assert.strictEqual(d.weekCount, 2, '주 수가 바뀌었다');
   assert.strictEqual(d.hoursByTask['(예시) 가'], 6, '다른 주의 시간이 과제 시간에 더해지지 않았다');
   //  깨끗한 주뿐이면 빈 배열, 기존 반환 모양 그대로
@@ -63,11 +63,11 @@ function checkFixture(parse) {
   const want05 = c05['진행사항'].split(/\r\n|\r|\n/).map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim() !== '' && l.trim() !== '-')
     .concat(c05['과제투입시간'].split('\n').filter((l) => /^\[/.test(l) && !/:\s*0\s*$/.test(l)).map((l) => l.replace(/\s+$/, '')));
   assert.strictEqual(p05.order.length, 0, 'c05 전제: 과제 없음');
-  assert.deepStrictEqual(p05.lost, [{ period: PER1, text: want05.join('\n') }], 'c05: 머리 없는 주가 통째로 못 읽은 글이 아니다');
+  assert.deepStrictEqual(p05.lost, [{ period: PER1, text: want05.join('\n') }], 'c05: 머리 없는 주가 통째로 빠진 글이 아니다');
   //  c12: 시간만 있는 과제 하나([과제O] : 40)
   assert.deepStrictEqual(one('c12')[1].lost, [{ period: PER1, text: '[과제O] : 40' }], 'c12: 시간만 있는 과제 줄이 아니다');
-  //  c01: 남지 않는 과제의 시간은 모두 0 이라 못 읽은 글이 없다
-  assert.deepStrictEqual(one('c01')[1].lost, [], 'c01: 시간 0 줄을 못 읽은 글로 넣었다');
+  //  c01: 남지 않는 과제의 시간은 모두 0 이라 빠진 글이 없다
+  assert.deepStrictEqual(one('c01')[1].lost, [], 'c01: 시간 0 줄을 빠진 글로 넣었다');
 }
 test('(P) parseNetcusWeekly lost: 머리 앞 글, 시간만 있는 과제, 같은 주 묶기, 원문 보존, 빈 주 없음, 기존 반환 그대로', () => checkParse(parserFrom(app)));
 test('(P) 익명 사례(weekly-head-cases.json) c05, c12, c01', () => checkFixture(parserFrom(app)));
@@ -75,15 +75,15 @@ test('(P) 익명 사례(weekly-head-cases.json) c05, c12, c01', () => checkFixtu
 // ── (S) 웹 정적 ───────────────────────────────────────────────────────────
 function checkWeb(src) {
   assert.ok(/<div class="as-box hidden" id="rptmUnid"><\/div>\n(?:\s*<!--[^\n]*-->\n)?\s*<div class="as-box hidden" id="rptmLost"><\/div>/.test(src), '#rptmLost 가 #rptmUnid 바로 다음의 같은 상자가 아니다');
-  assert.ok(/rptMRenderUnid\(\); rptMRenderLost\(\);/.test(extractFunction(src, 'rptMRenderAll')), '다시 그리기 길(rptMRenderAll)에서 못 읽은 글 칸을 그리지 않는다');
+  assert.ok(/rptMRenderUnid\(\); rptMRenderLost\(\);/.test(extractFunction(src, 'rptMRenderAll')), '다시 그리기 길(rptMRenderAll)에서 빠진 글 칸을 그리지 않는다');
   const rl = extractFunction(src, 'rptMRenderLost');
-  assert.ok(/classList\.toggle\('hidden', !list\.length\)/.test(rl), '못 읽은 글이 없을 때 칸을 숨기지 않는다');
-  assert.ok(/못 읽은 글 <span class="rptm-badge">' \+ list\.length/.test(rl), '머리가 "못 읽은 글" 과 주 수 배지가 아니다');
+  assert.ok(/classList\.toggle\('hidden', !list\.length\)/.test(rl), '빠진 글이 없을 때 칸을 숨기지 않는다');
+  assert.ok(/빠진 글 <span class="rptm-badge">' \+ list\.length/.test(rl), '머리가 "빠진 글" 과 주 수 배지가 아니다');
   assert.ok(/esc\(l\.text\)/.test(rl) && !/slice\(|substr|<button|copy|복사|toast/.test(rl), '원문을 자르거나 복사 단추, 알림을 넣었다');
   assert.ok(/\.rptm-lt\{[^}]*white-space:pre-wrap[^}]*user-select:text/.test(src), '원문 상자가 줄바꿈 유지와 user-select:text 가 아니다');
-  for (const fn of ['rptMPayload', 'rptMPreview', 'rptMBuildWeek']) assert.ok(!/lost|rptMLost/.test(extractFunction(src, fn)), fn + ' 이 못 읽은 글을 문서에 넣는다');
+  for (const fn of ['rptMPayload', 'rptMPreview', 'rptMBuildWeek']) assert.ok(!/lost|rptMLost/.test(extractFunction(src, fn)), fn + ' 이 빠진 글을 문서에 넣는다');
   const fill = extractFunction(src, 'rptMFill');
-  assert.ok(/nlMsg = nl \? ', 못 읽은 글 ' \+ nl \+ '주' : ''/.test(fill) && /rptMSrcMsg\(n \+ '주' \+ nlMsg, 'ok', [^;]*n \+ '주' \+ nlMsg/.test(fill), '결과 줄과 풍선에 ", 못 읽은 글 k주" 가 없다');
+  assert.ok(/nlMsg = nl \? ', 빠진 글 ' \+ nl \+ '주' : ''/.test(fill) && /rptMSrcMsg\(n \+ '주' \+ nlMsg, 'ok', [^;]*n \+ '주' \+ nlMsg/.test(fill), '결과 줄과 풍선에 ", 빠진 글 k주" 가 없다');
   //  ⋯ 메뉴
   assert.ok(src.includes('<button id="btnUpdateCheck">업데이트 확인</button>\n        <button id="btnInstallerDir">설치 파일 폴더</button>\n'), "'설치 파일 폴더' 가 '업데이트 확인' 바로 아래에 없다");
   const h = /\$\('#btnInstallerDir'\)\.addEventListener\('click', \(\) => \{([^\n]*)\}\);/.exec(src);
@@ -91,7 +91,7 @@ function checkWeb(src) {
   assert.ok(/if\(!HOST\)\{ const _id = \$\('#btnInstallerDir'\); if\(_id\) _id\.style\.display = 'none'; \}/.test(src), '브라우저 모드에서 단추를 숨기지 않는다');
   assert.strictEqual((src.match(/btnInstallerDir/g) || []).length, 3, '설치 파일 폴더 단추가 메인 창 메뉴 밖에도 있다');
 }
-test('(S) 웹 정적: 못 읽은 글 칸 자리와 그리기, 문서에 없음, 결과 줄, ⋯ 메뉴 설치 파일 폴더', () => checkWeb(app));
+test('(S) 웹 정적: 빠진 글 칸 자리와 그리기, 문서에 없음, 결과 줄, ⋯ 메뉴 설치 파일 폴더', () => checkWeb(app));
 
 // ── (H) 호스트 정적 ───────────────────────────────────────────────────────
 function hostSet(cs, name) {
@@ -208,25 +208,25 @@ if (!JSDOM) {
     try {
       M.ev(`__rptM = rptMFresh(${JSON.stringify(FROM)}, ${JSON.stringify(TO)}, 'cal', null); rptMRenderAll();`);
       const v0 = view(M);
-      assert.ok(v0.hidden && v0.prev === 'rptmUnid', '읽기 전에 못 읽은 글 칸이 보이거나 미식별 칸 바로 아래가 아니다');
+      assert.ok(v0.hidden && v0.prev === 'rptmUnid', '읽기 전에 빠진 글 칸이 보이거나 미식별 칸 바로 아래가 아니다');
       await readWith(M, WEEKS);
       const v = view(M);
-      assert.ok(!v.hidden && /\bas-box\b/.test(v.cls), '못 읽은 글이 있는데 칸이 숨었다');
-      assert.strictEqual(v.head.replace(/\s+/g, ' ').trim(), '못 읽은 글 2', '머리가 "못 읽은 글" 과 주 수(2)가 아니다');
+      assert.ok(!v.hidden && /\bas-box\b/.test(v.cls), '빠진 글이 있는데 칸이 숨었다');
+      assert.strictEqual(v.head.replace(/\s+/g, ' ').trim(), '빠진 글 2', '머리가 "빠진 글" 과 주 수(2)가 아니다');
       assert.strictEqual(v.badge, '2', '배지가 주 수가 아니다');
       assert.deepStrictEqual(v.per, ['11/3~11/8', '11/10~11/15'], '주 기간이 짧은 모양(M/D~M/D)이 아니다');
       assert.deepStrictEqual(v.text, ['(예시) 머리 없이 쓴 줄\n    들여 쓴 줄\n[(예시) 없는 과제] : 8', '[(예시) 다른 과제] : 2'], '원문이 그대로가 아니다');
       assert.strictEqual(v.btns, 0, '복사 단추 같은 것을 넣었다');
-      assert.strictEqual(v.msg, '3주, 못 읽은 글 2주', '결과 줄이 "n주, 못 읽은 글 k주" 가 아니다');
-      assert.ok(v.tip.includes('3주, 못 읽은 글 2주'), '풍선 문장에 같은 개수가 없다: ' + v.tip);
+      assert.strictEqual(v.msg, '3주, 빠진 글 2주', '결과 줄이 "n주, 빠진 글 k주" 가 아니다');
+      assert.ok(v.tip.includes('3주, 빠진 글 2주'), '풍선 문장에 같은 개수가 없다: ' + v.tip);
       //  문서 미리 보기와 payload 에 없다
       const doc = M.ev(`JSON.stringify(rptMPayload(__rptM)) + (document.getElementById('asDoc') || {}).textContent`);
-      assert.ok(!/머리 없이 쓴 줄|없는 과제|다른 과제/.test(doc), '못 읽은 글이 문서 미리 보기나 payload 에 들어갔다');
-      //  다시 읽어 못 읽은 글이 없으면 숨김, 결과 줄은 n주만
+      assert.ok(!/머리 없이 쓴 줄|없는 과제|다른 과제/.test(doc), '빠진 글이 문서 미리 보기나 payload 에 들어갔다');
+      //  다시 읽어 빠진 글이 없으면 숨김, 결과 줄은 n주만
       await readWith(M, CLEAN);
       const v2 = view(M);
-      assert.ok(v2.hidden && v2.per.length === 0, '못 읽은 글이 없는데 칸이 보인다');
-      assert.strictEqual(v2.msg, '1주', '못 읽은 글이 없는데 결과 줄에 붙였다');
+      assert.ok(v2.hidden && v2.per.length === 0, '빠진 글이 없는데 칸이 보인다');
+      assert.strictEqual(v2.msg, '1주', '빠진 글이 없는데 결과 줄에 붙였다');
       //  ⋯ 메뉴 '설치 파일 폴더': 업데이트 확인 바로 아래, 누르면 openInstallerFolder 하나(인자 없음)
       const b = M.$('#btnInstallerDir');
       assert.ok(b && b.previousElementSibling && b.previousElementSibling.id === 'btnUpdateCheck' && b.style.display !== 'none' && !b.disabled, '위젯 모드에서 단추가 업데이트 확인 바로 아래에 켜져 있지 않다');
@@ -237,7 +237,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(Object.keys(sent[0]), ['cmd'], 'openInstallerFolder 에 인자를 실었다');
     } finally { M.close(); }
   }
-  test('(W) 위젯 모드: 못 읽은 글 칸(숨김, 주 수 배지, 주 기간, 원문 그대로), 결과 줄과 풍선, 문서에 없음, 메뉴 단추 명령', async () => { await checkRender(app); });
+  test('(W) 위젯 모드: 빠진 글 칸(숨김, 주 수 배지, 주 기간, 원문 그대로), 결과 줄과 풍선, 문서에 없음, 메뉴 단추 명령', async () => { await checkRender(app); });
   test('(W) 변이: 결과 줄 문구 빠짐, 칸을 다시 그리지 않음은 화면 검사가 잡는다', async () => {
     for (const [name, bad] of [
       ['결과 줄 문구 빠짐', mutate(app, "rptMSrcMsg(n + '주' + nlMsg, 'ok',", "rptMSrcMsg(n + '주', 'ok',")],

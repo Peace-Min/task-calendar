@@ -3345,7 +3345,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
 .rptm-ur .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-meta)}
 .rptm-ur.set .t{color:var(--accent-2)}
 .rptm-ur > select{flex:none;max-width:160px;height:28px;padding:0 4px}
-/* 못 읽은 글 칸: 주 기간 한 줄과 원문 상자(자르지 않고, 골라 복사할 수 있게) */
+/* 빠진 글 칸: 주 기간 한 줄과 원문 상자(자르지 않고, 골라 복사할 수 있게) */
 .rptm-lw{padding:6px 12px 8px;border-top:1px solid var(--line);min-width:0}
 .rptm-lw:first-of-type{border-top:0}
 .rptm-lw .p{font-size:var(--fs-meta);color:var(--muted)}
@@ -3590,7 +3590,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
           <div class="as-box" id="rptmPickBox"><div class="as-boxh grp-off"><label class="check as-all"><input type="checkbox" id="rptmPickAll" aria-label="과제 모두 선택">과제</label> <span class="rptm-cnt" id="rptmPickCnt"></span></div><div class="rptm-list" id="rptmPick"></div></div>
           <div class="as-box" id="rptmEtcBox"><div class="as-boxh"><label class="check as-all"><input type="checkbox" id="rptmEtcAll" aria-label="기타 모두 선택">기타</label> <span class="rptm-cnt" id="rptmEtcCnt"></span></div><div class="rptm-list" id="rptmEtc"></div></div>
           <div class="as-box hidden" id="rptmUnid"></div>
-          <!-- 못 읽은 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 읽은 주 가운데 과제로 나누지 못한 원문. 주마다 기간과 원문 상자, 없으면 숨김 -->
+          <!-- 빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 읽은 주 가운데 과제로 나누지 못한 원문. 주마다 기간과 원문 상자, 없으면 숨김 -->
           <div class="as-box hidden" id="rptmLost"></div>
         </div>
         <div class="as-out" id="asOutCard">
@@ -17815,7 +17815,7 @@ function buildNetcusPlanText(parsed){
 // 꼬리가 잰 모양(reHeadTail)이 아닌 줄('[완료] 설계서 제출')은 머리가 아니라 본문이다.
 // 시간은 [X] : N, [X] N, [X]N, [X] - N, [X : N], Nh, .5 를 읽는다. 월간 보고 실적 글과 미식별이 쓴다.
 // 반환: 월간 보고 실적 글(buildNetcusWeeklyText, rptMBuildWeek)이 쓰는 순수 데이터.
-// 2026-12-02(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 버리던 글을 주마다 lost: [{ period, text }] 로 돌려준다(월간 '못 읽은 글' 칸).
+// 2026-12-02(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 버리던 글을 주마다 lost: [{ period, text }] 로 돌려준다(월간 '빠진 글' 칸).
 //   text = 첫 머리 앞 글(빈 줄과 '-' 만인 줄 뺀 원문, 들여쓰기 유지) 다음에 남는 과제가 없는 시간 줄(과제투입시간 원문 줄, 시간 0 은 버린 것이 없어 뺀다).
 //   못 읽은 것이 없는 주는 넣지 않는다. 다른 반환(tasks, order, hoursByTask, weekCount)은 그대로.
 function parseNetcusWeekly(weeks, categories){
@@ -17873,7 +17873,7 @@ function parseNetcusWeekly(weeks, categories){
       const k = norm(nm);
       if(!Object.prototype.hasOwnProperty.call(hoursByNorm, k)) hoursByNorm[k] = { name: nm, sum: 0 };
       hoursByNorm[k].sum += v;
-      if(v > 0) lw.hrs.push({ key: k, line: rawLine.replace(/\s+$/, '') });   // 남는 과제가 없으면 못 읽은 글(아래에서 고른다)
+      if(v > 0) lw.hrs.push({ key: k, line: rawLine.replace(/\s+$/, '') });   // 남는 과제가 없으면 빠진 글(아래에서 고른다)
     }
 
     // 진행사항 → 과제 블록화(그 주의 (제목/기간 + 라인들))
@@ -17894,7 +17894,7 @@ function parseNetcusWeekly(weeks, categories){
       const hn = (mh && reHeadTail.test(trimmed.slice(mh[0].length))) ? mh[1].replace(reInner, '').trim() : '';   // 이름이 비거나([], [: 3]) 꼬리가 잰 모양이 아니면 머리 아님
       const isHead = !!hn && (lead === 0 || !cur);   // 컬럼0 [과제]=헤더 / 첫 헤더는 관대(셀 첫 줄 HTML 들여쓰기). '- [과제]' 처럼 기호 뒤는 '[' 로 시작하지 않아 본문
       if(isHead){ flush(); cur = getTask(hn); curLines = []; continue; }
-      if(!cur){ if(trimmed !== '-') lw.pre.push(rawLine.replace(/\s+$/, '')); continue; }   // 머리 앞 글: 과제에는 넣지 않고 못 읽은 글로
+      if(!cur){ if(trimmed !== '-') lw.pre.push(rawLine.replace(/\s+$/, '')); continue; }   // 머리 앞 글: 과제에는 넣지 않고 빠진 글로
       curLines.push(rawLine.replace(/\s+$/, ''));   // 원문(들여쓰기 보존), 우측 공백만 제거
     }
     flush();
@@ -18527,7 +18527,7 @@ function rptMUnidSet(key, to){
   rptMUnidBadge(S, w && w.unid);
   rptMPreview();
 }
-//  못 읽은 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 지금 기간과 출처로 읽어 둔 결과의 parsed.lost(주마다 { period, text }).
+//  빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절): 지금 기간과 출처로 읽어 둔 결과의 parsed.lost(주마다 { period, text }).
 function rptMLostList(S){
   const c = netcusWeeklyMerge;
   return (rptMAuto(S) && c && c.parsed && Array.isArray(c.parsed.lost)) ? c.parsed.lost : [];
@@ -18538,13 +18538,13 @@ function rptMLostPeriod(p){
   const m = [...t.matchAll(/(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})/g)];
   return m.length >= 2 ? (+m[0][2]) + '/' + (+m[0][3]) + '~' + (+m[1][2]) + '/' + (+m[1][3]) : t;
 }
-//  미식별 칸 아래 칸. 머리 = '못 읽은 글' 과 주 수 배지, 주마다 기간과 원문(자르지 않음). 없으면 숨긴다. 읽기가 끝난 뒤 rptMRenderAll 에서 한 번에 그린다.
+//  미식별 칸 아래 칸. 머리 = '빠진 글' 과 주 수 배지, 주마다 기간과 원문(자르지 않음). 없으면 숨긴다. 읽기가 끝난 뒤 rptMRenderAll 에서 한 번에 그린다.
 function rptMRenderLost(){
   const box = $('#rptmLost'); if(!box) return;
   const list = rptMLostList(__rptM);
   box.classList.toggle('hidden', !list.length);
   if(!list.length){ box.innerHTML = ''; return; }
-  box.innerHTML = '<div class="as-boxh">못 읽은 글 <span class="rptm-badge">' + list.length + '</span></div>'
+  box.innerHTML = '<div class="as-boxh">빠진 글 <span class="rptm-badge">' + list.length + '</span></div>'
     + list.map(l => `<div class="rptm-lw"><div class="p">${esc(rptMLostPeriod(l.period))}</div><pre class="rptm-lt">${esc(l.text)}</pre></div>`).join('');
 }
 //  그 공식 과제로 고른 미식별 머리가 있는가
@@ -18795,7 +18795,7 @@ async function rptMFill(S, fresh){
   S.fillSrc = src;
   const nu = netcusWeeklyMerge.auto.unid.length, n = r.parsed.weekCount || 0;
   const nuMsg = nu ? '. 미식별 ' + nu + '개' : '';
-  const nl = (r.parsed.lost || []).length, nlMsg = nl ? ', 못 읽은 글 ' + nl + '주' : '';   // 못 읽은 글이 있는 주 수(평소 색, 2절)
+  const nl = (r.parsed.lost || []).length, nlMsg = nl ? ', 빠진 글 ' + nl + '주' : '';   // 빠진 글이 있는 주 수(평소 색, 2절)
   if(src === 'cal' && !netcusWeeklyMerge.weeksRead) rptMSrcMsg('0주', 'none', '이 기간에 이 앱으로 쓴 주간보고가 없습니다.');
   else rptMSrcMsg(n + '주' + nlMsg, 'ok', (src === 'week' ? 'netcus 주간보고 ' : '주간보고 기록 ') + n + '주' + nlMsg + nuMsg);
   __rptMHas = rptMHasSet(S);

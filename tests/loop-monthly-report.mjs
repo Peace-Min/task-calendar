@@ -16,8 +16,8 @@
  *    M4  그림 목록: 과제 줄마다 scheduleImageList 회신(정상이면 목록, 끊겼으면 사본 목록과 안내)과 그림 단추(그림 n 또는 + 그림). 넣기, 지우기는 하지 않는다
  *    M5  저장 payload 모양(rptMPayload): 기간, 과제 uid, 본문 {level, text}, 계획 두 칸과 변경이력은 빈 배열.
  *        실제 저장은 저장 창이 떠서 사람이 한다(아래 안내)
- *    M6  못 읽은 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절, 3절): 시험용 주간 기록 한 건(로그인한 사람, 2001-01-01 ~ 2001-01-06 주)에
- *        머리 앞 글을 넣고 캘린더 기록으로 그 기간을 읽어 #rptmLost 칸(주 수 배지 1, 기간 1/1~1/6, 원문 그대로)과 결과 줄 ', 못 읽은 글 1주' 를 본다.
+ *    M6  빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 2절, 3절): 시험용 주간 기록 한 건(로그인한 사람, 2001-01-01 ~ 2001-01-06 주)에
+ *        머리 앞 글을 넣고 캘린더 기록으로 그 기간을 읽어 #rptmLost 칸(주 수 배지 1, 기간 1/1~1/6, 원문 그대로)과 결과 줄 ', 빠진 글 1주' 를 본다.
  *        끝에 그 한 건을 키 조건(user_id, period_start)으로 지운다. DB 비밀번호(TC_TEST_DB_ADMIN_PW)가 없거나 그 주에 이미 기록이 있으면 판정 불가(건드리지 않는다).
  *    정리 가로채기를 풀고, 개인 탭으로 돌아간다(pcSetTab('personal')). 루프 동안 월간 키(rptM)를 저장소에 쓴 것이 없는지 본다(기억하는 값이 없다, 2026-10-23)
  *  2026-10-23: 월간 탭은 모으기와 읽기 전용 미리 보기만 한다(docs/MONTHLY-REPORT-PLAN.md 11.3, 15장).
@@ -265,17 +265,17 @@ async function main() {
     cdp.close();
   }
 }
-//  M6 못 읽은 글: 시험용 주간 기록(머리 앞 글, 둘째 줄은 들여 씀)을 넣고 캘린더 기록으로 읽은 뒤 지운다. 실제 과제명은 쓰지 않는다.
+//  M6 빠진 글: 시험용 주간 기록(머리 앞 글, 둘째 줄은 들여 씀)을 넣고 캘린더 기록으로 읽은 뒤 지운다. 실제 과제명은 쓰지 않는다.
 async function lostStep() {
-  head('M6 못 읽은 글(캘린더 기록 출처)');
-  if (!DBO.pw) { undecide('M6 못 읽은 글', 'TC_TEST_DB_ADMIN_PW 가 없어 시험용 주간 기록을 넣지 못한다'); return; }
+  head('M6 빠진 글(캘린더 기록 출처)');
+  if (!DBO.pw) { undecide('M6 빠진 글', 'TC_TEST_DB_ADMIN_PW 가 없어 시험용 주간 기록을 넣지 못한다'); return; }
   const PS = '2001-01-01', PE = '2001-01-06';
   const PRE = '(예시) 머리 없이 쓴 첫 줄\n  들여 쓴 둘째 줄';
   const login = await cdp.ev(`(currentUser && currentUser.loginId) || ''`);
   const u = (dbSql(`SELECT user_id FROM app_user WHERE login_id=${sqlStr(login)}`, '사용자 번호')[0] || [])[0];
-  if (!u || !/^\d+$/.test(u)) { undecide('M6 못 읽은 글', '로그인한 사람의 user_id 를 찾지 못했다'); return; }
+  if (!u || !/^\d+$/.test(u)) { undecide('M6 빠진 글', '로그인한 사람의 user_id 를 찾지 못했다'); return; }
   const had = Number((dbSql(`SELECT COUNT(*) FROM cal_report_weekly WHERE user_id=${u} AND period_start=${sqlStr(PS)}`, '기존 기록 확인')[0] || [])[0] || 0);
-  if (had) { undecide('M6 못 읽은 글', PS + ' 주에 이미 기록이 있다(건드리지 않는다)'); return; }
+  if (had) { undecide('M6 빠진 글', PS + ' 주에 이미 기록이 있다(건드리지 않는다)'); return; }
   let put = false;
   try {
     dbSql(`INSERT INTO cal_report_weekly (user_id, period_start, period_end, subject, content, endwork, plan, composed_at) VALUES (${u}, ${sqlStr(PS)}, ${sqlStr(PE)}, ${sqlStr('(예시) 시험 주간')}, '', ${sqlStr(PRE + '\n-\n[(예시) 시험 과제]\n- 본문 한 줄')}, '', NOW(3))`, '시험용 주간 기록 넣기');
@@ -287,11 +287,11 @@ async function lostStep() {
       sel: t ? getComputedStyle(t).userSelect : null, msg: document.getElementById('rptmSrcMsg').textContent }; })()`);
     vlogJSON(v);
     ok('M6 읽기가 끝났다', done, JSON.stringify(v && v.msg));
-    ok('M6 못 읽은 글 칸이 보이고 배지가 1(주 수)', v.shown && v.badge === '1', JSON.stringify([v.shown, v.badge]));
+    ok('M6 빠진 글 칸이 보이고 배지가 1(주 수)', v.shown && v.badge === '1', JSON.stringify([v.shown, v.badge]));
     ok('M6 주 기간 1/1~1/6 과 원문 그대로(들여쓰기 유지, - 줄 뺌)', JSON.stringify(v.per) === '["1/1~1/6"]' && JSON.stringify(v.text) === JSON.stringify([PRE]), JSON.stringify([v.per, v.text]));
     ok('M6 원문을 마우스로 고를 수 있다(user-select: text)', v.sel === 'text', String(v.sel));
-    ok('M6 결과 줄 "1주, 못 읽은 글 1주"', /1주, 못 읽은 글 1주/.test(v.msg || ''), String(v.msg));
-  } catch (e) { ok('M6 못 읽은 글 단계', false, e.message); }
+    ok('M6 결과 줄 "1주, 빠진 글 1주"', /1주, 빠진 글 1주/.test(v.msg || ''), String(v.msg));
+  } catch (e) { ok('M6 빠진 글 단계', false, e.message); }
   finally {
     if (put) {
       try { dbSql(`DELETE FROM cal_report_weekly WHERE user_id=${u} AND period_start=${sqlStr(PS)}`, '시험용 주간 기록 지우기'); ok('M6 시험용 주간 기록을 지웠다', true); }

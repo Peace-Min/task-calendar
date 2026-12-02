@@ -7,14 +7,14 @@
 
 ---
 
-## 🆕 2026-12-02, 다음 판: 설치 파일 폴더와 월간 못 읽은 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md)
+## 🆕 2026-12-02, 다음 판: 설치 파일 폴더와 월간 빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md)
 
 DB 구조 변경 없음(24 그대로).
 
 - 호스트 `Update.cs`: 해시를 통과한 Setup 을 실행 전에 `%LOCALAPPDATA%\TaskCalendar\installer` 에 복사(`KeepInstallerCopy`, 최신 하나만, 실패해도 업데이트 계속). 명령 `openInstallerFolder`(메인 창만, 폴더 만들고 explorer). 웹 ⋯ 메뉴 `#btnInstallerDir` "설치 파일 폴더"(늘 켜짐, 호스트 없으면 숨김).
-- 월간: `parseNetcusWeekly` 가 버리던 글(첫 머리 앞 글, 머리 없거나 글이 `-` 뿐인 과제의 0 보다 큰 시간 줄)을 `lost: [{ period, text }]` 로 돌려준다. 미식별 칸 아래 `#rptmLost` "못 읽은 글"(주 기간과 원문, 골라 복사), 결과 줄 `, 못 읽은 글 k주`. 문서와 DOCX 에는 넣지 않는다.
+- 월간: `parseNetcusWeekly` 가 버리던 글(첫 머리 앞 글, 머리 없거나 글이 `-` 뿐인 과제의 0 보다 큰 시간 줄)을 `lost: [{ period, text }]` 로 돌려준다. 미식별 칸 아래 `#rptmLost` "빠진 글"(주 기간과 원문, 골라 복사), 결과 줄 `, 빠진 글 k주`. 문서와 DOCX 에는 넣지 않는다.
 - 시험: installer-folder-monthly-lost 새로, loop-monthly-report M6(시험용 주간 기록 한 건을 넣고 지움).
-- 실제 인트라넷(내 주간보고 6개월, 읽기만): 주 31개 모두 읽힘, 못 읽은 글 0주. 이 개발 PC 의 내 과제는 시험용 이름이라 자동 식별은 휴가, 기타 정도이고 실제 과제 머리는 미식별로 나온다(폐쇄망 실제 내 과제로 다시 볼 것).
+- 실제 인트라넷(내 주간보고 6개월, 읽기만): 주 31개 모두 읽힘, 빠진 글 0주. 이 개발 PC 의 내 과제는 시험용 이름이라 자동 식별은 휴가, 기타 정도이고 실제 과제 머리는 미식별로 나온다(폐쇄망 실제 내 과제로 다시 볼 것).
 
 ---
 
