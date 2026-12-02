@@ -128,11 +128,11 @@ test('(S) 새 함수와 CSS: 금지 기호 없음, hex 색 없음(토큰만)', (
   assert.ok(mine.every((l) => !/#[0-9a-fA-F]{3,8}\b/.test(noId(l))), '새 CSS 에 hex 색이 있다: ' + mine.find((l) => /#[0-9a-fA-F]{3,8}\b/.test(noId(l))));
   checkTodoClamp(app);
 });
-//  할 일 제목 자르기(docs/DAY-PANEL-TODO-TITLE.md): 날짜 패널은 자르지 않고 첫 줄 맞춤, 밀린 할 일 팝업만 두 줄까지
+//  할 일 제목 자르기(docs/DAY-PANEL-TODO-TITLE.md): 날짜 패널은 자르지 않고 첫 줄 맞춤, 할 일 목록 팝업만 두 줄까지
 function checkTodoClamp(src) {
   const c = src.slice(0, src.indexOf('</style>'));
   const pop = /\n#todoAllModal \.dp-todos \.todo-text\{([^}]*)\}/.exec(c);
-  assert.ok(pop && /-webkit-line-clamp:2/.test(pop[1]) && /overflow:hidden/.test(pop[1]), '밀린 할 일 팝업의 할 일 제목이 두 줄 자르기가 아니다');
+  assert.ok(pop && /-webkit-line-clamp:2/.test(pop[1]) && /overflow:hidden/.test(pop[1]), '할 일 목록 팝업의 할 일 제목이 두 줄 자르기가 아니다');
   const dp = /\n#dpBody \.dp-todos \.todo-text\{([^}]*)\}/.exec(c);
   assert.ok(dp && !/line-clamp|overflow:hidden|text-overflow|max-height/.test(dp[1]) && /overflow-wrap:anywhere/.test(dp[1]), '날짜 패널의 할 일 제목이 잘린다(전부 보여야 한다)');
   //  .todo-text 에 자르기를 거는 규칙은 팝업(#todoAllModal) 한정이어야 한다. 맨 .dp-todos .todo-text 같은 규칙은 날짜 패널에도 걸린다

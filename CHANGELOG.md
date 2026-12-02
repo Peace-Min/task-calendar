@@ -7,6 +7,18 @@
 
 ---
 
+## 🆕 2026-12-02, 다음 판: "밀린 할 일" 을 "할 일 목록" 으로, "지남" 을 "기한 초과" 로(docs/TODO-LIST-WORDING-1202.md)
+
+DB 구조 변경 없음(24 그대로). 사용자 지적 "밀린 할 일 / 지남 이것도 AI slop 문구 같다", 사용자가 확인한 표 그대로.
+
+- 패널 맨 아래 줄(`dayFootHtml`): 왼쪽 "할 일 목록", 오른쪽은 기한 초과가 있으면 "기한 초과 n건 ›"(숫자는 그대로 `.dp-foot-n.od` 빨간 고정 폭), 없으면 "›" 만. 기한 없음 개수와 둘 다 0 일 때의 흐린 "밀린 할 일 없음" 은 뺐다. 그래서 `todoNoDateCount` 와 `.dp-foot-mute` 를 지웠다. 줄 틀(`.dp-foot-t`, `.dp-foot-r`)은 세 경우 모두 같다.
+- 팝업(`#todoAllModal`) 제목 "할 일 목록", 묶음 label "기한 초과"(기한 없음, 완료 그대로). 판정(`todoIsOverdue`)은 그대로.
+- 도움말: 오른쪽 패널, 6. 할 일 문장을 새 이름으로, "지난 기한의 미완료 할 일은 '지남'으로 강조됩니다." 는 지금 화면과 맞지 않아 지웠다. 처음 쓰는 사람 안내도 새 이름. 지난 판 패치노트(#patchModal), RELEASE_NOTES 는 그대로.
+- 코드 주석, docs/PERSONAL-PANEL.md, 위키(개인-달력-패널, 과제-필터, 다른-사람-일정-보기, Home), USAGE.md, README.md 를 새 이름으로. 사용법 영상은 다시 녹화가 필요해 이번 범위 밖.
+- 시험: personal-panel 맨 아래 줄 세 경우(기한 초과 있음, 기한 없는 것만, 둘 다 없음) 글자와 같은 틀, 화면 문자열(주석, 지난 패치노트 제외)에 "밀린 할 일" 과 "지남" 없음, 도움말 지남 문장 없음. 변이 셋 새로(기한 없음 개수 되살림, 흐린 모양 되살림, 옛 문구 되살림). peer-view-full, pc-watch-7, filter-multi, ui-shift-fix, day-panel-fold 와 loop-peer-frame, loop-ui-visual 은 문구만. strict 4077/0/0.
+
+---
+
 ## 🆕 2026-12-02, 다음 판: 값에 따라 UI 자리가 움직이던 15곳 고침(docs/UI-SHIFT-FIX-1202.md)
 
 DB 구조 변경 없음(24 그대로). 근거는 실위젯 점검 docs/UI-SHIFT-AUDIT-1202.md(밀림 14곳, 잘림 1곳).

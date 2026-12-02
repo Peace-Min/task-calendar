@@ -5,9 +5,9 @@
 //   (U) 단위: 요약 글자(전체, 일정만, 할 일만, 과제 n, 쉼표로 이어 붙임), 기록 종류 한 줄 고르기(둘 다 꺼진 상태 없음), 옛 저장값 무시,
 //       칸 안 하루짜리 순서(일정 다음 할 일, 할 일은 ★ 먼저. 2026-11-05 할 일 구역과 개수 칩을 걷음, docs/MONTH-TODO-POPUP-CLOSE.md §1).
 //   (R) 런타임(jsdom): 탭 없음, 일정 n과 할 일 n 두 묶음 고정(없음, 보기에서 숨김), [+ 추가] 하나와 종류 기본값, 보기 팝업 구성과 동작(seg 셋, disabled 없음),
-//       월간 칸 한 줄 채우기(일정 다음 할 일, 할 일 구역과 점선과 개수 칩 없음), ★ 정렬, 밀린 할 일 팝업(묶음 셋, 이번 주와 나중 없음, ★ 묶음 없음, 완료 접힘, 이동과 강조), 맨 아래 줄 글자와 0 일 때,
+//       월간 칸 한 줄 채우기(일정 다음 할 일, 할 일 구역과 점선과 개수 칩 없음), ★ 정렬, 할 일 목록 팝업(묶음 셋, 이번 주와 나중 없음, ★ 묶음 없음, 완료 접힘, 이동과 강조), 맨 아래 줄 글자(기한 초과 있음, 기한 없는 것만, 둘 다 없음),
 //       칩 누르면 날짜 선택과 강조(탭 전환 없음), 주간 줄, 기억(옛 done, star 값은 무시), 좁은 창 시트 안 [+ 추가], 열람 프레임 읽기 전용.
-//   (M) 변이: 일정 끔 무시, 기한 지남 기준(끝 날짜), 완료 접힘, 기록 종류 고르기, 칸 안 순서, ★ 정렬, 종류 기본값, 열람 프레임 [+ 추가], 기억을 되돌리면 위 시험이 실패한다.
+//   (M) 변이: 일정 끔 무시, 기한 초과 기준(끝 날짜), 맨 아래 줄 기한 없음 개수와 흐린 모양 되살리기, 완료 접힘, 기록 종류 고르기, 칸 안 순서, ★ 정렬, 종류 기본값, 열람 프레임 [+ 추가], 기억을 되돌리면 위 시험이 실패한다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다(호스트 postMessage 는 버린다).
 import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
@@ -29,6 +29,10 @@ function withoutPatchNotes(src) {
   if (a < 0) return src;
   const b = src.indexOf('\n</div>\n', a);
   return src.slice(0, a) + src.slice(b);
+}
+//  화면에 나오는 글만(HTML, CSS, JS 주석을 뺀다). 문구가 없는지 보는 검사라 주석 아닌 것을 조금 더 지워도 된다
+function withoutComments(src) {
+  return src.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -74,16 +78,25 @@ function checkStatic(src) {
   assert.ok(extractFunction(live, 'passFilter').includes('if(!viewKinds.ev) return false;'), '일정 끔이 passFilter 에 없다');
   assert.ok(extractFunction(live, 'pmMonthItems').includes('viewTodoPass(t)'), '월간 칸과 주간 줄의 할 일이 보기를 따르지 않는다');
   assert.ok(extractFunction(live, 'dayTodosList').includes('viewTodoPass(t)'), '패널 할 일이 보기를 따르지 않는다');
-  assert.ok(extractFunction(live, 'todoAllGroups').includes('viewTodoPass(t, true)'), '밀린 할 일 팝업이 보기를 따르지 않는다');
-  //  밀린 할 일 팝업: 묶음은 기한 지남, 기한 없음, 완료 셋뿐(★ 중요, 이번 주, 나중은 없다). 완료는 처음엔 접힘. 맨 아래 줄 글자
+  assert.ok(extractFunction(live, 'todoAllGroups').includes('viewTodoPass(t, true)'), '할 일 목록 팝업이 보기를 따르지 않는다');
+  //  할 일 목록 팝업: 묶음은 기한 초과, 기한 없음, 완료 셋뿐(★ 중요, 이번 주, 나중은 없다). 완료는 처음엔 접힘. 맨 아래 줄 글자
   const ga = extractFunction(live, 'todoAllGroups');
-  assert.deepStrictEqual([...ga.matchAll(/key: '(\w+)'/g)].map((m) => m[1]), ['over', 'nodate', 'done'], '밀린 할 일 팝업의 묶음이 기한 지남, 기한 없음, 완료 셋이 아니다');
+  assert.deepStrictEqual([...ga.matchAll(/key: '(\w+)'/g)].map((m) => m[1]), ['over', 'nodate', 'done'], '할 일 목록 팝업의 묶음이 기한 초과, 기한 없음, 완료 셋이 아니다');
+  assert.ok(ga.includes("label: '기한 초과'") && ga.includes("label: '기한 없음'") && ga.includes("label: '완료'"), '할 일 목록 팝업의 묶음 이름이 기한 초과, 기한 없음, 완료가 아니다');
   assert.ok(!/weekEnd|calRowWeek|key: 'star'|key: 'week'|key: 'later'/.test(ga), '없앤 이번 주, 나중, ★ 중요 묶음의 계산이 남았다');
   assert.ok(/let taDoneOpen = false;/.test(live) && /function openTodoAll\(\)\{ taDoneOpen = false;/.test(live), '완료 묶음이 처음엔 접혀 있지 않다');
-  assert.ok(live.includes('<h2>밀린 할 일</h2>') && !live.includes('<h2>할 일 전체</h2>'), '팝업 제목이 밀린 할 일이 아니다');
+  assert.ok(live.includes('<h2>할 일 목록</h2>') && !live.includes('<h2>할 일 전체</h2>') && !live.includes('<h2>밀린 할 일</h2>'), '팝업 제목이 할 일 목록이 아니다');
   const foot = extractFunction(live, 'dayFootHtml');
-  assert.ok(foot.includes('밀린 할 일 없음') && foot.includes('>밀린 할 일<') && foot.includes('기한 없음 <span') && foot.includes('지남 <span'), '맨 아래 줄 글자가 규칙과 다르다');
-  assert.ok(/\.dp-foot-n\.od\{[^}]*var\(--danger/.test(css) && /\.ta-h\.od\{[^}]*var\(--danger/.test(css), '기한 지남 머리와 알약이 위험 색 토큰이 아니다');
+  assert.ok(foot.includes('>할 일 목록<') && foot.includes('기한 초과 <span') && foot.includes('</span>건</span>'), '맨 아래 줄 글자가 규칙과 다르다(할 일 목록 … 기한 초과 n건 ›)');
+  assert.ok(!foot.includes('기한 없음') && !foot.includes('dp-foot-mute') && !foot.includes('없음<'), '맨 아래 줄에 기한 없음 개수나 흐린 "없음" 모양이 남았다(docs/TODO-LIST-WORDING-1202.md)');
+  assert.ok(!/\.dp-foot-mute\b/.test(css) && !/function todoNoDateCount\(/.test(live), '쓰지 않게 된 .dp-foot-mute 나 todoNoDateCount 가 남았다');
+  assert.ok(/\.dp-foot-n\.od\{[^}]*var\(--danger/.test(css) && /\.ta-h\.od\{[^}]*var\(--danger/.test(css), '기한 초과 머리와 알약이 위험 색 토큰이 아니다');
+  //  화면 문구(주석과 지난 판 패치노트 제외)에 옛 이름이 없다. 도움말의 "'지남'으로 강조" 문장도 지웠다(docs/TODO-LIST-WORDING-1202.md)
+  const screen = withoutComments(live);
+  assert.ok(!screen.includes('밀린 할 일'), '화면 문구에 "밀린 할 일" 이 남았다');
+  assert.ok(!screen.includes('지남'), '화면 문구에 "지남" 이 남았다');
+  assert.ok(!/[‘'"]지남[’'"]으로 강조/.test(live), "도움말에 \"'지남'으로 강조\" 문장이 남았다");
+  assert.ok(screen.includes('맨 아래 <b>할 일 목록</b>을 누르면 기한 초과, 기한 없음, 완료') && screen.includes("'기한 없는 할 일은 패널 맨 아래 할 일 목록에서 확인합니다.'"), '도움말이나 처음 안내가 새 문구가 아니다');
   assert.ok(/function viewPersist\(\)\{[\s\S]*localStorage\.setItem\(viewStoreKey\(\)/.test(live) && extractFunction(live, 'filterApply').includes('viewPersist()'), '보기를 기억하지 않는다');
   assert.ok(extractFunction(live, 'viewStoreKey').includes("'tc_view:' + rptDraftWho()"), '기억 키가 계정별이 아니다');
   //  새로 쓴 글(함수 본문)에 금지 기호가 없다
@@ -355,7 +368,7 @@ if (!JSDOM) {
         click(pop.querySelector('[data-act="reset"]'));
         assert.strictEqual(btn.querySelector('.pv').textContent, '전체'); assert.ok(!btn.classList.contains('filtered'));
         assert.ok(calIds().includes('eA') && chipsOf(W, T).some((c) => c.dataset.todo), '처음대로인데 달력이 처음 모양이 아니다');
-        //  과제 2: 요약과 모든 자리(달력, 패널, 밀린 할 일 팝업)가 같은 보기
+        //  과제 2: 요약과 모든 자리(달력, 패널, 할 일 목록 팝업)가 같은 보기
         const nm = (o) => o.querySelector('.nm').textContent;
         const opt = (name) => W.$$('#fbPop .fb-opt').find((o) => nm(o) === name);
         click(opt('기타')); click(opt('휴가'));   // 기본 과제 둘을 끈다
@@ -365,7 +378,7 @@ if (!JSDOM) {
         assert.deepStrictEqual(rowIds(W), ['tC', 'tD'], '과제를 끈 할 일이 패널에 있다');
         assert.ok(!calIds().includes('eA') && calIds().includes('eB') && !calIds().includes('tE') && calIds().includes('tF'), '과제를 끈 기록이 달력에 있다');
         W.ev('openTodoAll()');
-        assert.ok([...W.$('#taBody').querySelectorAll('.todo-row')].every((r) => !['tA', 'tB', 'tE', 'tG', 'tI'].includes(r.dataset.id)), '밀린 할 일 팝업이 과제 보기를 따르지 않는다');
+        assert.ok([...W.$('#taBody').querySelectorAll('.todo-row')].every((r) => !['tA', 'tB', 'tE', 'tG', 'tI'].includes(r.dataset.id)), '할 일 목록 팝업이 과제 보기를 따르지 않는다');
         assert.ok(W.$('#taBody .todo-row[data-id="tJ"]'), '고른 과제의 기한 없는 할 일이 팝업에 없다');
         W.ev("closeModal('#todoAllModal')");
         //  전체 선택 → 처음 상태
@@ -472,12 +485,12 @@ if (!JSDOM) {
         assert.ok(row('tB').classList.contains('done'));
       } finally { await end(W); }
     },
-    //  밀린 할 일 팝업과 맨 아래 줄
+    //  할 일 목록 팝업과 맨 아래 줄
     async todoAll(src) {
       const W = await bootMine(src);
       try {
         const { T } = W.M;
-        //  여러 날 할 일: 시작은 지났어도 끝 날짜가 오늘 이후면 밀린 게 아니다. 끝 날짜가 지났으면 밀린 것
+        //  여러 날 할 일: 시작은 지났어도 끝 날짜가 오늘 이후면 기한 초과가 아니다. 끝 날짜가 지났으면 기한 초과
         W.ev(`state.todos.push(${JSON.stringify(TODO('tSpan', 'c-a', ymdAdd(T, -2), { endDate: ymdAdd(T, 1), text: '진행 중인 여러 날 할 일' }))}, ${JSON.stringify(TODO('tPast', 'c-b', ymdAdd(T, -5), { endDate: ymdAdd(T, -3), text: '끝난 여러 날 할 일' }))}); renderAll();`);
         const todos = W.ev('state.todos'), open = todos.filter((t) => !t.done);
         const endOf = (t) => (t.endDate && t.endDate > t.due ? t.endDate : t.due);
@@ -486,38 +499,39 @@ if (!JSDOM) {
         const want = { over: over.length, nodate: nod.length, done: dn.length };
         assert.ok(W.$('#todoAllModal').classList.contains('hidden'));
         const foot = W.$('#dpFoot'), ft = () => W.$('#dpFoot').textContent.replace(/\s+/g, ' ').trim();
-        assert.strictEqual(ft(), `밀린 할 일 기한 없음 ${want.nodate} 지남 ${want.over} ›`, '맨 아래 줄 글자가 "밀린 할 일 … 기한 없음 n, 지남 n ›" 이 아니다: ' + ft());
-        assert.ok(foot.querySelector('.dp-foot-n.od') && foot.querySelector('.dp-foot-n.od').textContent === String(want.over), '지남 알약이 위험 색 알약(.od)이 아니다');
-        assert.ok(!foot.querySelector('.dp-foot-n:not(.od)').classList.contains('od'));
+        assert.ok(want.over > 0 && want.nodate > 0, '시험 자료가 어긋났다(기한 초과와 기한 없음이 둘 다 있어야 한다)');
+        assert.strictEqual(ft(), `할 일 목록 기한 초과 ${want.over}건 ›`, '맨 아래 줄 글자가 "할 일 목록 … 기한 초과 n건 ›" 이 아니다: ' + ft());
+        assert.ok(foot.querySelector('.dp-foot-n.od') && foot.querySelector('.dp-foot-n.od').textContent === String(want.over), '기한 초과 숫자가 위험 색 알약(.od)이 아니다');
+        assert.strictEqual(foot.querySelectorAll('.dp-foot-n').length, 1, '맨 아래 줄에 기한 초과 말고 다른 개수가 있다');
         click(foot);
-        assert.ok(!W.$('#todoAllModal').classList.contains('hidden'), '맨 아래 줄이 밀린 할 일 팝업을 열지 않았다');
-        assert.strictEqual(W.$('#todoAllModal h2').textContent, '밀린 할 일');
+        assert.ok(!W.$('#todoAllModal').classList.contains('hidden'), '맨 아래 줄이 할 일 목록 팝업을 열지 않았다');
+        assert.strictEqual(W.$('#todoAllModal h2').textContent, '할 일 목록');
         const heads = () => W.$$('#taBody .ta-h').map((h) => h.textContent.replace(/\s+/g, ' ').replace(/ ?(펼치기|접기)$/, '').trim());
-        assert.deepStrictEqual(heads(), [`기한 지남 ${want.over}`, `기한 없음 ${want.nodate}`, `완료 ${want.done}`], '묶음이 기한 지남, 기한 없음, 완료 셋이 아니다');
+        assert.deepStrictEqual(heads(), [`기한 초과 ${want.over}`, `기한 없음 ${want.nodate}`, `완료 ${want.done}`], '묶음이 기한 초과, 기한 없음, 완료 셋이 아니다');
         assert.deepStrictEqual(W.$$('#taBody .ta-grp').map((g) => g.dataset.grp), ['over', 'nodate', 'done']);
         assert.ok(!/★ 중요|이번 주|나중/.test(W.$('#taBody').textContent), '없앤 ★ 중요, 이번 주, 나중 묶음이 남았다');
-        assert.ok(W.$('#taBody .ta-h.od') && W.$('#taBody .ta-grp[data-grp="over"] .ta-h').classList.contains('od') && !W.$('#taBody .ta-grp[data-grp="nodate"] .ta-h').classList.contains('od'), '기한 지남 머리만 위험 색이어야 한다');
+        assert.ok(W.$('#taBody .ta-h.od') && W.$('#taBody .ta-grp[data-grp="over"] .ta-h').classList.contains('od') && !W.$('#taBody .ta-grp[data-grp="nodate"] .ta-h').classList.contains('od'), '기한 초과 머리만 위험 색이어야 한다');
         const ids = (key) => W.$$(`#taBody .ta-grp[data-grp="${key}"] .todo-row`).map((r) => r.dataset.id);
         //  날짜가 있고 안 지난 할 일(오늘, 앞으로)은 팝업에 없다
         const all = W.$$('#taBody .todo-row').map((r) => r.dataset.id);
         for (const id of ['tA', 'tB', 'tC', 'tH', 'tSpan']) assert.ok(!all.includes(id), `안 지난 할 일 ${id} 이 팝업에 있다`);
-        assert.ok(ids('over').includes('tG') && ids('over').includes('tPast') && !ids('over').includes('tSpan'), '기한 지남 기준이 끝 날짜가 아니다');
-        //  각 묶음 안: 중요 먼저, 그다음 날짜순(기한 지난 중요한 할 일은 기한 지남에 남는다)
+        assert.ok(ids('over').includes('tG') && ids('over').includes('tPast') && !ids('over').includes('tSpan'), '기한 초과 기준이 끝 날짜가 아니다');
+        //  각 묶음 안: 중요 먼저, 그다음 날짜순(기한 지난 중요한 할 일은 기한 초과에 남는다)
         //  2차(docs/PC-WATCH-2.md §7.2): 묶음 안은 과제별 소제목(과제 목록 순서), 과제 안이 중요 먼저
         assert.deepStrictEqual(ids('nodate'), ['tI', 'tJ'], '기한 없음 묶음이 과제 목록 순서의 과제별이 아니다');
         W.ev('todoById("tI").categoryId = "c-b"; renderTodoAll();');
         assert.deepStrictEqual(ids('nodate'), ['tJ', 'tI'], '기한 없음 묶음의 과제 안이 중요 먼저가 아니다');
         W.ev('todoById("tI").categoryId = "c-a"; renderTodoAll();');
-        //  중요 먼저, 그다음 날짜순은 과제(소제목) 안에서다. 묶음 전체로 보면 날짜가 지나 다른 과제의 할 일이 새로 지남에 들어올 때 틀린다(2026-11-25)
+        //  중요 먼저, 그다음 날짜순은 과제(소제목) 안에서다. 묶음 전체로 보면 날짜가 지나 다른 과제의 할 일이 새로 기한 초과에 들어올 때 틀린다(2026-11-25)
         const catOf = (id) => W.ev(`todoById("${id}").categoryId`);
         const endById = (id) => W.ev(`(function(t){ return t.endDate && t.endDate > t.due ? t.endDate : t.due; })(todoById("${id}"))`);
         const checkOver = () => {
           const ov = ids('over');
           for (const c of [...new Set(ov.map(catOf))]) {
             const inCat = ov.filter((id) => catOf(id) === c), hi = inCat.filter((id) => W.ev(`todoById("${id}").prio`) === 'high');
-            assert.deepStrictEqual(inCat.slice(0, hi.length), hi, '기한 지남 묶음의 과제 안이 중요 먼저가 아니다');
+            assert.deepStrictEqual(inCat.slice(0, hi.length), hi, '기한 초과 묶음의 과제 안이 중요 먼저가 아니다');
             const lo = inCat.slice(hi.length).map(endById);
-            assert.deepStrictEqual(lo, lo.slice().sort(), '기한 지남 묶음의 과제 안이 날짜순이 아니다');
+            assert.deepStrictEqual(lo, lo.slice().sort(), '기한 초과 묶음의 과제 안이 날짜순이 아니다');
           }
           return ov;
         };
@@ -545,7 +559,7 @@ if (!JSDOM) {
         click(W.$('#taBody .todo-row[data-id="tI"] .todo-star-btn'));
         click(W.$('#taBody .todo-row[data-id="tJ"] .todo-check'));
         assert.strictEqual(W.ev('todoById("tJ").done'), true);
-        assert.strictEqual(ft(), `밀린 할 일 기한 없음 ${want.nodate - 1} 지남 ${want.over} ›`, '체크한 뒤 맨 아래 개수가 줄지 않았다');
+        assert.strictEqual(ft(), `할 일 목록 기한 초과 ${want.over}건 ›`, '기한 없는 할 일을 체크한 뒤 맨 아래 줄이 바뀌었다(기한 없음 개수는 세지 않는다)');
         assert.ok(heads().includes(`완료 ${want.done + 1}`), '체크한 할 일이 완료 묶음으로 가지 않았다');
         //  기한 없는 행을 누르면 아무 일 없다(팝업 그대로)
         click(W.$('#taBody .todo-row[data-id="tI"] .todo-text'));
@@ -563,39 +577,44 @@ if (!JSDOM) {
         assert.ok(W.$('#taBody .ta-grp[data-grp="over"] .todo-due.od'), '기한 지난 줄의 날짜가 위험 색이 아니다');
       } finally { await end(W); }
     },
-    //  맨 아래 줄: 둘 다 0 이면 흐린 글자, 자리와 높이는 늘 같다, 과제 보기를 따른다
+    //  맨 아래 줄: 기한 초과가 없으면 "할 일 목록 ›" 만(흐리지 않음), 자리와 높이는 늘 같다, 과제 보기를 따른다
     async footLine(src) {
       const W = await bootMine(src);
       try {
         const ft = () => W.$('#dpFoot').textContent.replace(/\s+/g, ' ').trim();
         const shape = () => { const f = W.$('#dpFoot'); return [f.tagName, f.parentElement === W.$('#dayPanel') || f.parentElement.id, [...f.children].map((c) => c.className.split(' ')[0]).join()]; };
         const T = W.M.T;
-        //  기한 지남 0, 기한 없음 2(tI, tJ) 만 있는 상태, 그다음 둘 다 0
+        const tcls = () => W.$('#dpFoot .dp-foot-t').className;
+        //  기한 초과 0, 기한 없음 2(tI, tJ) 만 있는 상태, 그다음 둘 다 0
         W.ev(`state.todos = state.todos.filter(function(t){ return !(t.due && t.due < "${T}"); }); renderAll();`);
-        assert.strictEqual(ft(), '밀린 할 일 기한 없음 2 ›', '지남이 0 인데 보인다: ' + ft());
-        assert.ok(!W.$('#dpFoot .dp-foot-n.od'));
-        const top = W.$('#dpFoot').getBoundingClientRect().top;
+        assert.strictEqual(ft(), '할 일 목록 ›', '기한 없는 것만 있는데 "할 일 목록 ›" 이 아니다(기한 없음 개수는 맨 아래 줄에서 뺐다): ' + ft());
+        assert.ok(!W.$('#dpFoot .dp-foot-n'), '기한 초과가 0 인데 숫자 알약이 있다');
+        assert.strictEqual(tcls(), 'dp-foot-t', '"할 일 목록" 글자 모양이 다르다(흐린 모양 없음)');
+        const top = W.$('#dpFoot').getBoundingClientRect().top, sh0 = shape();
         W.ev('state.todos = state.todos.filter(function(t){ return t.due; }); renderAll();');
-        assert.strictEqual(ft(), '밀린 할 일 없음 ›', '둘 다 0 인데 "밀린 할 일 없음 ›" 이 아니다: ' + ft());
-        assert.ok(W.$('#dpFoot .dp-foot-mute') && !W.$('#dpFoot .dp-foot-n'), '둘 다 0 인데 흐린 글자가 아니다');
+        assert.strictEqual(ft(), '할 일 목록 ›', '둘 다 0 인데 "할 일 목록 ›" 이 아니다: ' + ft());
+        assert.ok(!W.$('#dpFoot .dp-foot-mute') && !W.$('#dpFoot .dp-foot-n') && tcls() === 'dp-foot-t', '둘 다 0 인데 흐린 글자이거나 숫자가 있다(기한 없는 것만 있을 때와 같은 모양이어야 한다)');
+        assert.deepStrictEqual(shape(), sh0, '둘 다 0 일 때 맨 아래 줄 틀이 기한 없는 것만 있을 때와 다르다');
         assert.strictEqual(W.$('#dpFoot').getBoundingClientRect().top, top);
         click(W.$('#dpFoot'));
-        assert.ok(!W.$('#todoAllModal').classList.contains('hidden'), '밀린 게 없어도 줄을 누르면 팝업이 열려야 한다');
+        assert.ok(!W.$('#todoAllModal').classList.contains('hidden'), '할 일이 없어도 줄을 누르면 팝업이 열려야 한다');
         assert.deepStrictEqual(W.$$('#taBody .ta-none').map((n) => n.textContent), ['없음', '없음'], '묶음이 비었는데 "없음" 이 아니다(완료는 접혀 있어 본문이 없다)');
         W.ev("closeModal('#todoAllModal')"); await later();
-        //  지남만 있는 상태, 둘 다 있는 상태, 같은 틀
+        //  기한 초과만 있는 상태, 둘 다 있는 상태, 같은 틀
         W.ev(`state.todos.push(${JSON.stringify(TODO('tLate', 'c-a', ymdAdd(T, -3)))}); renderAll();`);
-        assert.strictEqual(ft(), '밀린 할 일 지남 1 ›'); assert.ok(W.$('#dpFoot .dp-foot-n.od'));
+        assert.strictEqual(ft(), '할 일 목록 기한 초과 1건 ›', '기한 초과 1 인데 "할 일 목록 기한 초과 1건 ›" 이 아니다: ' + ft()); assert.ok(W.$('#dpFoot .dp-foot-n.od'));
+        assert.deepStrictEqual(shape(), sh0, '기한 초과가 생기니 맨 아래 줄 틀이 바뀌었다');
+        assert.strictEqual(tcls(), 'dp-foot-t');
         W.ev(`state.todos.push(${JSON.stringify(TODO('tNone', 'c-a', ''))}); renderAll();`);
-        assert.strictEqual(ft(), '밀린 할 일 기한 없음 1 지남 1 ›');
+        assert.strictEqual(ft(), '할 일 목록 기한 초과 1건 ›', '기한 없는 할 일이 더해지니 맨 아래 줄이 바뀌었다: ' + ft());
         const a = shape(); W.ev('selectDate(addDays(todayYmd(), 1))');
         assert.deepStrictEqual(shape(), a, '날짜를 바꾸니 맨 아래 줄 모양이 바뀌었다');
         //  과제 보기를 따른다
         W.ev('filterCats = new Set(["c-b"]); renderAll();');
-        assert.strictEqual(ft(), '밀린 할 일 없음 ›', '과제 보기를 따르지 않는다: ' + ft());
-        //  기록 종류를 일정만으로 해도 밀린 할 일은 그대로 센다(기록 종류 끔은 따지지 않는다)
+        assert.strictEqual(ft(), '할 일 목록 ›', '과제 보기를 따르지 않는다: ' + ft());
+        //  기록 종류를 일정만으로 해도 기한 초과는 그대로 센다(기록 종류 끔은 따지지 않는다)
         W.ev('filterCats = null; viewSetKind("ev"); renderAll();');
-        assert.strictEqual(ft(), '밀린 할 일 기한 없음 1 지남 1 ›', '일정만 보기에서 맨 아래 개수가 사라졌다');
+        assert.strictEqual(ft(), '할 일 목록 기한 초과 1건 ›', '일정만 보기에서 맨 아래 개수가 사라졌다');
       } finally { await end(W); }
     },
     //  칩 누르면 날짜 선택과 강조(탭 전환 없음, 일정 칩과 같은 동작)
@@ -627,12 +646,12 @@ if (!JSDOM) {
 
   test('(R) 패널: 탭 없음, 일정 n과 할 일 n 두 묶음 고정(없음, 보기에서 숨김), 머리의 [+ 추가] 하나, 맨 아래 고정 줄', () => checks.panelShape());
   test('(R) [+ 추가]와 날짜 두 번 누르기의 종류 기본값, 도구줄에 새 기록 단추 없음, 좁은 창 시트 안 추가', () => checks.addKinds());
-  test('(R) 보기 팝업: 구성(머리, 기록 종류 seg 셋, 과제), 막는 칸과 보기 옵션 없음, 요약 글자, 단추 강조, 달력과 패널과 밀린 할 일 팝업이 같은 보기, 처음대로', () => checks.viewPop());
+  test('(R) 보기 팝업: 구성(머리, 기록 종류 seg 셋, 과제), 막는 칸과 보기 옵션 없음, 요약 글자, 단추 강조, 달력과 패널과 할 일 목록 팝업이 같은 보기, 처음대로', () => checks.viewPop());
   test('(R) 고른 보기는 계정별로 이 PC 에 기억되고, 다시 켜면 되살아나고, 처음대로는 기억을 지운다', () => checks.remember());
   test('(R) 달력 칸: 한 줄 채우기(일정 다음 할 일, 할 일 구역과 개수 칩 없음, 옆 칸에 영향 없음), 한 종류만이면 그 종류만, 주간 줄도 같은 보기', () => checks.cellLane());
   test('(R) 패널 할 일: 배열 순서 그대로(★, 완료로 자리가 바뀌지 않는다, 0.28.0), 줄 끝 ★ 로 켜고 끄고, 체크로 완료', () => checks.starSort());
-  test('(R) 밀린 할 일 팝업: 묶음 셋(기한 지남, 기한 없음, 완료), 이번 주와 나중과 ★ 묶음 없음, 완료 접힘, 팝업 안 조작, 누르면 그 날짜로 이동하고 강조', () => checks.todoAll());
-  test('(R) 맨 아래 줄: 밀린 할 일, 기한 없음 n, 지남 n, 둘 다 0 이면 흐린 글자, 자리와 모양 고정, 과제 보기를 따른다', () => checks.footLine());
+  test('(R) 할 일 목록 팝업: 묶음 셋(기한 초과, 기한 없음, 완료), 이번 주와 나중과 ★ 묶음 없음, 완료 접힘, 팝업 안 조작, 누르면 그 날짜로 이동하고 강조', () => checks.todoAll());
+  test('(R) 맨 아래 줄: 할 일 목록, 기한 초과 n건(있을 때만), 기한 없음 개수와 흐린 모양 없음, 자리와 모양 고정, 과제 보기를 따른다', () => checks.footLine());
   test('(R) 달력 칩을 누르면 그 날짜가 선택되고 패널에서 강조된다(탭 전환 없음, 일정 칩과 같은 동작)', () => checks.chipClick());
 
   //  열람 프레임: 같은 함수를 쓰되 읽기 전용(추가, ★, 체크 단추가 없고 눌러도 아무 일 없다)
@@ -663,20 +682,20 @@ if (!JSDOM) {
       assert.ok(P.$('#dpBody .dp-tdet') && !P.$('#dpBody .dp-tdet [data-act]') && !P.$('#dpBody .todo-edit'), '열람 프레임에서 할 일 제목은 읽기 전용 상세만 펼쳐야 한다([수정] [삭제]와 수정 폼 없음)');
       P.$(`#grid .cell[data-date="${day}"]`).dispatchEvent(new P.w.MouseEvent('dblclick', { bubbles: true }));
       assert.ok(P.$('#quickAdd').classList.contains('hidden'), '열람 프레임에서 날짜 두 번 누르기가 입력 창을 열었다');
-      //  맨 아래 줄과 밀린 할 일 팝업은 읽기 전용으로 열린다
+      //  맨 아래 줄과 할 일 목록 팝업은 읽기 전용으로 열린다
       click(P.$('#dpFoot'));
       assert.ok(!P.$('#todoAllModal').classList.contains('hidden'));
-      assert.strictEqual(P.$('#dpFoot').textContent.replace(/\s+/g, ' ').trim(), '밀린 할 일 기한 없음 1 지남 1 ›', '열람 프레임 맨 아래 줄이 같은 규칙이 아니다');
+      assert.strictEqual(P.$('#dpFoot').textContent.replace(/\s+/g, ' ').trim(), '할 일 목록 기한 초과 1건 ›', '열람 프레임 맨 아래 줄이 같은 규칙이 아니다');
       click(P.$('#taBody .ta-tog'));   // 완료 묶음 펼치기는 읽기 전용에서도 된다
-      assert.ok(P.$$('#taBody .todo-row').length === 3 && P.$$('#taBody button:not(.ta-tog):not(.ta-pj)').length === 0, '밀린 할 일 팝업에 조작 단추가 있다(완료 펼치기와 과제 소제목 접기만 된다)');
-      click(P.$('#taBody span.todo-check')); click(P.$('#taBody .todo-star-btn')); assert.strictEqual(P.ev('JSON.stringify(state.todos)'), before, '밀린 할 일 팝업에서 할 일이 바뀌었다');
+      assert.ok(P.$$('#taBody .todo-row').length === 3 && P.$$('#taBody button:not(.ta-tog):not(.ta-pj)').length === 0, '할 일 목록 팝업에 조작 단추가 있다(완료 펼치기와 과제 소제목 접기만 된다)');
+      click(P.$('#taBody span.todo-check')); click(P.$('#taBody .todo-star-btn')); assert.strictEqual(P.ev('JSON.stringify(state.todos)'), before, '할 일 목록 팝업에서 할 일이 바뀌었다');
       //  보기는 바꿀 수 있지만 기억하지 않는다
       P.ev('viewSetKind("td"); filterApply();');
       assert.strictEqual(P.$('#filterbar .fb-btn .pv').textContent, '할 일만');
       assert.ok(![...Array(P.w.localStorage.length).keys()].some((i) => String(P.w.localStorage.key(i)).startsWith('tc_view')), '열람 프레임이 보기를 기억했다');
     } finally { await end(P); }
   }
-  test('(R) 열람 프레임: 같은 패널 함수, [+ 추가], ★, 체크 단추가 없고 눌러도 아무 일 없다(밀린 할 일 팝업, 두 번 누르기도), 보기는 기억하지 않는다', () => peerFlow());
+  test('(R) 열람 프레임: 같은 패널 함수, [+ 추가], ★, 체크 단추가 없고 눌러도 아무 일 없다(할 일 목록 팝업, 두 번 누르기도), 보기는 기억하지 않는다', () => peerFlow());
 
   // ══════════════════════════════════════════════════════════════════════
   // (M) 변이: 위 시험이 실제로 잡는가
@@ -685,11 +704,11 @@ if (!JSDOM) {
     const bad = mutate(app, '  if(!viewKinds.ev) return false;   // 보기에서 일정을 껐다', '  if(false) return false;   // 보기에서 일정을 껐다');
     await assert.rejects(() => checks.viewPop(bad), /할 일만인데 달력에 일정이 보인다/);
   });
-  test('변이M②: 기한 지남을 시작일로 따지면(끝 날짜가 아니라) 밀린 할 일 시험이 실패한다', async () => {
+  test('변이M②: 기한 초과를 시작일로 따지면(끝 날짜가 아니라) 할 일 목록 시험이 실패한다', async () => {
     const bad = mutate(app, 'todoEndDate(t) < (today || todayYmd())', 't.due < (today || todayYmd())');
     await assert.rejects(() => checks.todoAll(bad), /끝 날짜|시험 자료|맨 아래 줄 글자/);
   });
-  test('변이M②b: 완료 묶음이 처음부터 펴져 있으면 밀린 할 일 시험이 실패한다', async () => {
+  test('변이M②b: 완료 묶음이 처음부터 펴져 있으면 할 일 목록 시험이 실패한다', async () => {
     const bad = mutate(app, 'function openTodoAll(){ taDoneOpen = false;', 'function openTodoAll(){ taDoneOpen = true;');
     await assert.rejects(() => checks.todoAll(bad), /처음부터 펴져/);
     assert.throws(() => checkStatic(bad), /접혀 있지 않다/);
@@ -698,9 +717,28 @@ if (!JSDOM) {
     const bad = mutate(app, "else if(mode === 'td') viewKinds = { ev: false, td: true };", "else if(mode === 'td') viewKinds = { ev: true, td: true };");
     await assert.rejects(() => checks.viewPop(bad), /할 일만/);
   });
-  test('변이M②d: 맨 아래 줄에서 지남 개수를 빼면 시험이 실패한다', async () => {
-    const bad = mutate(app, "    + (od ? `<span class=\"dp-foot-g\">지남 <span class=\"dp-foot-n od\">${od}</span></span> ` : '')\n", "\n");
-    await assert.rejects(() => checks.footLine(bad), /지남/);
+  test('변이M②d: 맨 아래 줄에서 기한 초과 개수를 빼면 시험이 실패한다', async () => {
+    const bad = mutate(app, "    + (od ? `<span class=\"dp-foot-g\">기한 초과 <span class=\"dp-foot-n od\">${od}</span>건</span> ` : '')\n", "\n");
+    await assert.rejects(() => checks.footLine(bad), /기한 초과/);
+  });
+  //  docs/TODO-LIST-WORDING-1202.md: 기한 없음 개수와 흐린 모양을 되살리면 잡는다
+  const FOOT_HEAD = "  const od = todoOverdueCount();\n";
+  const ND = "(state.todos || []).filter(t => !t.done && !t.due && viewTodoPass(t, true)).length";
+  test('변이M②e: 맨 아래 줄에 기한 없음 개수를 되살리면 시험이 실패한다', async () => {
+    const bad = mutate(app, "    + (od ? `<span class=\"dp-foot-g\">기한 초과", "    + (" + ND + " ? `<span class=\"dp-foot-g\">기한 없음 <span class=\"dp-foot-n\">${" + ND + "}</span></span> ` : '')\n    + (od ? `<span class=\"dp-foot-g\">기한 초과");
+    await assert.rejects(() => checks.footLine(bad), /기한 없는 것만 있는데/);
+    assert.throws(() => checkStatic(bad), /기한 없음 개수/);
+  });
+  test('변이M②f: 둘 다 없을 때 흐린 모양을 되살리면 시험이 실패한다', async () => {
+    const bad = mutate(app, FOOT_HEAD, FOOT_HEAD + "  if(!od && !" + ND + ") return '<span class=\"dp-foot-t dp-foot-mute\">할 일 목록</span> <span class=\"dp-foot-r\">›</span>';\n");
+    await assert.rejects(() => checks.footLine(bad), /흐린 글자/);
+  });
+  test('변이M②g: 화면 문구에 옛 이름이나 도움말 지남 문장을 되살리면 정적 시험이 실패한다', () => {
+    assert.throws(() => checkStatic(mutate(app, '<h2>할 일 목록</h2>', '<h2>밀린 할 일</h2>')), /팝업 제목/);
+    assert.throws(() => checkStatic(mutate(app, "label: '기한 초과'", "label: '기한 지남'")), /묶음 이름|지남/);
+    assert.throws(() => checkStatic(mutate(app, "'기한 없는 할 일은 패널 맨 아래 할 일 목록에서 확인합니다.'", "'기한 없는 할 일은 패널 맨 아래 밀린 할 일에서 확인합니다.'")), /밀린 할 일/);
+    const helpAnchor = '날짜 있는 할 일을 누르면 그 날짜로 이동합니다.</li>';
+    assert.throws(() => checkStatic(mutate(app, helpAnchor, helpAnchor + '\n          <li>지난 기한의 미완료 할 일은 ‘지남’으로 강조됩니다.</li>')), /지남/);
   });
   test('변이M③: 칸 안에서 할 일을 일정보다 먼저 놓으면 칸 시험이 실패한다', async () => {
     const bad = mutate(app, "if(!!a.todo !== !!b.todo) return a.todo ? 1 : -1;", "if(!!a.todo !== !!b.todo) return a.todo ? -1 : 1;");
@@ -731,7 +769,7 @@ if (!JSDOM) {
       app.replace('<div class="dp-head" id="dpHead"></div>', '<div class="dp-tabs" id="dpTabs"></div><div class="dp-head" id="dpHead"></div>'),
       app.replace('<aside class="day-panel" id="dayPanel">', '<button class="btn primary" id="btnNew">＋ 새 기록</button><aside class="day-panel" id="dayPanel">'),
       app.replace('<div class="seg vp-seg" role="group"', '<label class="vp-ck"><input type="checkbox" data-vo="done"> 완료한 할 일 표시</label><div class="seg vp-seg" role="group"'),
-      app.replace('<h2>밀린 할 일</h2>', '<h2>할 일 전체</h2>'),
+      app.replace('<h2>할 일 목록</h2>', '<h2>할 일 전체</h2>'),
     ]) assert.throws(() => checkStatic(bad));
   });
 }

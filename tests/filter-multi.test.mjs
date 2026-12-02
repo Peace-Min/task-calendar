@@ -1,7 +1,7 @@
 // 과제 필터 다중 선택(docs/FILTER-MULTI.md)과 그것을 품은 보기 하나(docs/PERSONAL-PANEL.md §2.3, 2026-11-03).
 //
 // 2026-11-03: 필터 줄이 ⚲ 보기 단추 하나로 넓어졌다. 고른 과제 칩, +N 은 없고(단추 요약 "과제 n"), 팝업 안 과제 목록(검색, 전체 선택/해제, 다중 선택, 키보드)은 그대로다.
-// 할 일 탭은 없어졌으니 "할 일도 같은 필터" 는 패널과 밀린 할 일 팝업이 본다. 기록 종류(한 줄 고르기)는 tests/personal-panel.test.mjs. 보기 옵션은 없다.
+// 할 일 탭은 없어졌으니 "할 일도 같은 필터" 는 패널과 할 일 목록 팝업이 본다. 기록 종류(한 줄 고르기)는 tests/personal-panel.test.mjs. 보기 옵션은 없다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: 옛 단일 필터(filterCatId), 할 일 탭 전용 필터(noteFilterCat, noteFilterBarHtml, .nd-filter-rs, tc_filterMax),
@@ -9,7 +9,7 @@
 //       보기 단추는 aria-haspopup="dialog", 과제 목록은 다중 선택 listbox. 통과 판정은 filterCats === null || filterCats.has(...).
 //   (R) 런타임(jsdom):
 //       내 창: 단추 요약(전체, 과제 0, 과제 n), 팝업(검색칸 포커스, 내 과제 순서와 묶음 머리, 0건은 제자리 흐리게, docs/CATEGORY-LIST-GROUPS.md),
-//       전체 해제와 두 과제 켜기 뒤 월간 막대와 주간 과제별 줄이 고른 과제만, 밀린 할 일 팝업도 같은 필터,
+//       전체 해제와 두 과제 켜기 뒤 월간 막대와 주간 과제별 줄이 고른 과제만, 할 일 목록 팝업도 같은 필터,
 //       켜고 끄는 동안 팝업이 열린 채 목록에 포커스, 목록에서 하나 빼기, 전체 선택으로 null, Esc 로 닫고 버튼으로.
 //       과제 삭제 정리(묶음에서 빼고, 비면 전체로), 새 기록 기본 과제.
 //       열람 창: 같은 단추가 그 사람의 과제로 그려지고, 필터를 바꿔도 내 일정 겹은 그대로.
@@ -66,10 +66,10 @@ test('정적③: 보기 단추는 aria-haspopup="dialog", 과제 목록은 aria-
   assert.ok(bf.includes('ev.isComposing || ev.keyCode === 229'), '한글 조합 중 키 건너뛰기가 없다');
 });
 
-test('정적④: 통과 판정과 할 일 거르기가 filterCats 하나를 본다(월간 막대와 주간 줄, 패널, 밀린 할 일 팝업이 모두 그 판정을 부른다)', () => {
+test('정적④: 통과 판정과 할 일 거르기가 filterCats 하나를 본다(월간 막대와 주간 줄, 패널, 할 일 목록 팝업이 모두 그 판정을 부른다)', () => {
   assert.ok(extractFunction(app, 'passFilter').includes('return filterCats === null || filterCats.has(e.categoryId);'), 'passFilter 가 filterCats 를 보지 않는다');
   assert.ok(extractFunction(app, 'viewTodoPass').includes('filterCats !== null && !filterCats.has(t.categoryId)'), '할 일 판정이 상단 필터를 따르지 않는다');
-  for (const [fn, call] of [['pmMonthItems', 'viewTodoPass(t)'], ['dayTodosList', 'viewTodoPass(t)'], ['todoAllGroups', 'viewTodoPass(t, true)'], ['todoNoDateCount', 'viewTodoPass(t, true)']]) {
+  for (const [fn, call] of [['pmMonthItems', 'viewTodoPass(t)'], ['dayTodosList', 'viewTodoPass(t)'], ['todoAllGroups', 'viewTodoPass(t, true)'], ['todoOverdueCount', 'viewTodoPass(t, true)']]) {
     assert.ok(extractFunction(app, fn).includes(call), `${fn} 가 같은 할 일 판정(${call})을 쓰지 않는다`);
   }
 });
@@ -161,7 +161,7 @@ if (!JSDOM) {
   const optText = (o) => o.querySelector('.nm').textContent + ' ' + [...o.querySelectorAll('.n2')].map((x) => x.textContent).join('/');
   const optOf = (W, name) => W.$$('#fbPop .fb-opt').find((o) => o.querySelector('.nm').textContent === name);
   const click = (el) => { assert.ok(el, '누를 요소가 없다'); el.click(); };
-  //  밀린 할 일 팝업의 행(기록 종류를 끄지 않은 보기에서 과제 필터를 따른다)
+  //  할 일 목록 팝업의 행(기록 종류를 끄지 않은 보기에서 과제 필터를 따른다)
   const todoIds = (W) => [...new Set([...W.ev('todoAllHtml()').matchAll(/data-id="([^"]+)"/g)].map((m) => m[1]))].sort();
 
   //  내 창 흐름: 런타임과 변이 시험이 같이 쓴다
@@ -214,8 +214,8 @@ if (!JSDOM) {
         assert.ok(!W.doc.getElementById('fbPop'), 'Esc 로 닫히지 않았다');
         assert.strictEqual(W.doc.activeElement, btn, '닫은 뒤 포커스가 버튼으로 돌아오지 않았다');
         assert.strictEqual(btn.getAttribute('aria-expanded'), 'false');
-        //  밀린 할 일 팝업도 같은 필터(시험 자료의 날짜는 모두 지난 기한이라 기한 지남 묶음이다)
-        assert.deepStrictEqual(todoIds(W), ['ta', 'tc'], '밀린 할 일 팝업이 상단 필터를 따르지 않는다');
+        //  할 일 목록 팝업도 같은 필터(시험 자료의 날짜는 모두 지난 기한이라 기한 초과 묶음이다)
+        assert.deepStrictEqual(todoIds(W), ['ta', 'tc'], '할 일 목록 팝업이 상단 필터를 따르지 않는다');
         //  주간 과제별 줄: 고른 과제 줄만, 분류 없음 줄 없음
         W.ev('setCalView("week")');
         assert.deepStrictEqual(W.$$('#grid .wr-name').map((n) => n.textContent.trim()), ['알파', '감마'], '주간 과제별 줄이 고른 과제만이 아니다');

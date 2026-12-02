@@ -9,7 +9,7 @@
 //       7.1 일정은 카드(꼬리표, 시각 범위와 장소, 기간 n일째 / n일, 반복, 메모, [수정] [삭제]), 누르면 펼치는 갈래는 없다.
 //           할 일 제목을 누르면 들여쓴 상세(기한, 과제, 설명). 펼침은 할 일끼리 하나.
 //           할 일 [수정] = [+ 추가] 창(openQuickAdd)의 할 일 수정: 제목 "할 일 수정", 종류 단추 숨김, 칸 채움, 저장, 취소, 삭제(실행 취소), 여러 날 할 일의 그날 설명.
-//       7.2 밀린 할 일 팝업의 과제별 소제목(과제 목록 순서, 과제 없음은 끝, 개수, 기한 지남은 가장 오래된 기한), 소제목 접기(기억 안 함), 줄에 과제 색점 없음.
+//       7.2 할 일 목록 팝업의 과제별 소제목(과제 목록 순서, 과제 없음은 끝, 개수, 기한 초과은 가장 오래된 기한), 소제목 접기(기억 안 함), 줄에 과제 색점 없음.
 //   (M) 변이: 카드에서 기간 줄을 빼거나, 할 일 [수정]이 창을 열지 않거나, 소제목을 빼면 위 시험이 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다(호스트 postMessage 는 버린다).
 import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
@@ -122,7 +122,7 @@ if (!JSDOM) {
       todos: [
         TODO('tOne', T, { note: '설명 한 줄', prio: 'high' }),
         TODO('tSpan', ymdAdd(T, -1), { endDate: ymdAdd(T, 1), categoryId: 'c-b', dayNotes: { [T]: '오늘 설명' } }),
-        //  밀린 할 일: 기한 지남(알파 둘, 감마 하나, 과제 없음 하나), 기한 없음(베타)
+        //  할 일 목록: 기한 초과(알파 둘, 감마 하나, 과제 없음 하나), 기한 없음(베타)
         TODO('o1', ymdAdd(T, -10), { categoryId: 'c-a' }), TODO('o2', ymdAdd(T, -30), { categoryId: 'c-a', prio: 'high' }),
         TODO('o3', ymdAdd(T, -5), { categoryId: 'c-c' }), TODO('o4', ymdAdd(T, -3), { categoryId: 'gone' }),
         TODO('n1', '', { categoryId: 'c-b' }),
@@ -239,14 +239,14 @@ if (!JSDOM) {
         assert.strictEqual(W.ev('state.todos.length'), 8, '새 할 일 추가가 깨졌다');
       } finally { await end(W); }
     },
-    //  7.2 밀린 할 일 팝업: 과제별 소제목, 접기(기억 안 함), 줄에 색점 없음
+    //  7.2 할 일 목록 팝업: 과제별 소제목, 접기(기억 안 함), 줄에 색점 없음
     async overdue(src) {
       const W = await boot(src);
       try {
         W.$('#dpFoot').click(); await settle();
         const pj = (g) => W.$$(`#taBody .ta-grp[data-grp="${g}"] .ta-pj`).map((b) => b.querySelector('.ta-pj-nm').textContent + ' ' + b.querySelector('.ta-pj-n').textContent + (b.querySelector('.ta-pj-old') ? ' ' + b.querySelector('.ta-pj-old').textContent : ''));
         const f = (d) => { const x = new Date(d + 'T00:00:00'); return (x.getMonth() + 1) + '/' + x.getDate(); };
-        assert.deepStrictEqual(pj('over'), [`알파 2 가장 오래됨 ${f(ymdAdd(W.T, -30))}`, `감마 1 가장 오래됨 ${f(ymdAdd(W.T, -5))}`, `과제 없음 1 가장 오래됨 ${f(ymdAdd(W.T, -3))}`], '기한 지남 소제목이 과제 목록 순서, 개수, 가장 오래된 기한이 아니다(과제 없음은 끝)');
+        assert.deepStrictEqual(pj('over'), [`알파 2 가장 오래됨 ${f(ymdAdd(W.T, -30))}`, `감마 1 가장 오래됨 ${f(ymdAdd(W.T, -5))}`, `과제 없음 1 가장 오래됨 ${f(ymdAdd(W.T, -3))}`], '기한 초과 소제목이 과제 목록 순서, 개수, 가장 오래된 기한이 아니다(과제 없음은 끝)');
         assert.deepStrictEqual(pj('nodate'), ['베타 1'], '기한 없음 소제목에 가장 오래된 기한이 붙었거나 과제별이 아니다');
         assert.ok(W.$('#taBody .ta-pj .ta-pj-dot[style*="background"]'), '소제목에 과제 색점이 없다');
         assert.strictEqual(W.$$('#taBody .todo-row .todo-dot').length, 0, '소제목에 색점이 있는데 줄에도 과제 색점이 있다');
@@ -274,7 +274,7 @@ if (!JSDOM) {
 
   test('(R) 7.1 일정은 카드(꼬리표, 시각과 장소, 기간, 반복, 메모, 있는 줄만), 할 일은 들여쓴 상세(할 일끼리 하나), 카드 [수정]은 일정 수정', () => checks.detail());
   test('(R) 7.1 할 일 [수정] = [+ 추가] 창의 할 일 수정(칸 채움, 취소, 저장, 여러 날 할 일의 그날 설명, 삭제와 실행 취소), 새 기록은 그대로', () => checks.todoEdit());
-  test('(R) 7.2 밀린 할 일 팝업: 과제별 소제목(과제 순서, 개수, 가장 오래된 기한, 과제 없음은 끝), 소제목 접기(기억 안 함), 줄에 색점 없음', () => checks.overdue());
+  test('(R) 7.2 할 일 목록 팝업: 과제별 소제목(과제 순서, 개수, 가장 오래된 기한, 과제 없음은 끝), 소제목 접기(기억 안 함), 줄에 색점 없음', () => checks.overdue());
   test('(R) 7.3 정렬 머리 공용 함수: 세 상태 순환과 aria-sort', async () => {
     const W = await boot();
     try {
@@ -295,7 +295,7 @@ if (!JSDOM) {
     const bad = mutate(app, "function openTodoEdit(id){ if(todoById(id)) openQuickAdd(null, 'todo', null, id); }", 'function openTodoEdit(id){}');
     await assert.rejects(() => checks.todoEdit(bad), /\[\+ 추가\] 창을 열지 않았다/);
   });
-  test('(M) 밀린 할 일 팝업에서 과제별 소제목을 빼면 팝업 시험이 잡는다', async () => {
+  test('(M) 할 일 목록 팝업에서 과제별 소제목을 빼면 팝업 시험이 잡는다', async () => {
     const bad = mutate(app, "todoAllByProject(x.items).map(p => todoAllPjHtml(x.key, p)).join('')", "`<div class=\"dp-todos\">${x.items.map(t => todoRowHtml(t, { all: true })).join('')}</div>`");
     await assert.rejects(() => checks.overdue(bad), /소제목/);
   });

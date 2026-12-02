@@ -118,8 +118,8 @@ const LAYOUT = {
   },
   //  9번 과제 탭 n/m
   sideTab(s) { has(rule(s, '.pc-stabs .tab i'), /display:inline-block;min-width:7ch;text-align:left;font-variant-numeric:tabular-nums/, '[내 과제 n/m] 개수 칸이 고정 폭이 아니다'); },
-  //  10번 지남 n
-  footN(s) { has(rule(s, '.dp-foot-n'), /min-width:calc\(3ch \+ 10px\).*tabular-nums/, '지남 n 알약이 세 자리 폭이 아니다'); },
+  //  10번 기한 초과 n
+  footN(s) { has(rule(s, '.dp-foot-n'), /min-width:3ch;.*tabular-nums/, '기한 초과 n 숫자가 세 자리 폭이 아니다'); },
   //  11번 다른 사람 일정
   peer(s) {
     assert.ok(/\nbody\.at-on #btnPeerPick\{visibility:hidden\}/.test(s), '근태 탭에서 다른 사람 일정을 자리를 남기고 감추지 않는다');
@@ -159,7 +159,7 @@ test('변이: 자리 고정 규칙을 예전으로 돌리면 잡는다', () => {
     ['monSum', '.at-sum b.at-sum-h{min-width:4.5ch}', '.at-sum b.at-sum-h{}'],
     ['foot', '.at-ed-foot .at-msg{flex:1 1 0;', '.at-ed-foot .at-msg{'],
     ['sideTab', 'margin-left:4px;display:inline-block;min-width:7ch;', 'margin-left:4px;'],
-    ['footN', 'min-width:calc(3ch + 10px)', 'min-width:1.3em'],
+    ['footN', 'min-width:3ch;', 'min-width:1.3em'],
     ['peer', 'body.at-on #btnPeerPick{visibility:hidden}', 'body.at-on #btnPeerPick{display:none}'],
     ['members', 'white-space:nowrap;min-width:7ch;text-align:right;font-variant-numeric:tabular-nums}', 'white-space:nowrap}'],
     ['awPeriod', 'white-space:nowrap;min-width:12ch}', 'white-space:nowrap}'],

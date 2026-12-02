@@ -534,24 +534,23 @@ body.cal-week #weekdays,body.cal-week #weekdaysMine{display:none}   /* 주간 �
 .dp-more{display:block;width:calc(100% - 32px);margin:0 16px 12px;padding:4px;border:1px dashed var(--line-2);border-radius:var(--r-sm);background:none;font:inherit;font-size:var(--fs-meta);color:var(--accent-2);cursor:pointer}
 .dp-more:hover{border-color:var(--accent);background:var(--accent-soft)}
 .dp-more:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#todoAllModal .dp-todos .todo-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}   /* 밀린 할 일 팝업은 두 줄까지(그대로). 폭이 넓고 줄을 누르면 그 날짜로 간다 */
+#todoAllModal .dp-todos .todo-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}   /* 할 일 목록 팝업은 두 줄까지(그대로). 폭이 넓고 줄을 누르면 그 날짜로 간다 */
 /* 날짜 패널은 제목을 자르지 않는다. 두 줄 자르기로는 좁은 패널(240px)에서 할 일끼리 구분이 안 됐다(docs/DAY-PANEL-TODO-TITLE.md). block 은 줄 높이를 13px 글자 기준(17px)으로 두려고 */
 #dpBody .dp-todos .todo-text{display:block;overflow-wrap:anywhere}
 /* 여러 줄 제목에서 체크, 색 점, 별을 첫 줄(높이 17px, 가운데 8.5px)에 맞춘다. 체크와 별 아이콘은 17px 라 위에 붙이면 가운데가 맞고, 8px 색 점만 4.5px 내린다 */
 #dpBody .dp-todos .todo-row{align-items:flex-start}
 #dpBody .dp-todos .todo-dot{margin-top:4.5px}
-/* 패널 맨 아래 고정 한 줄: 밀린 할 일 … 기한 없음 n, 지남 n › */
+/* 패널 맨 아래 고정 한 줄: 할 일 목록 … 기한 초과 n건 › */
 .dp-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:40px;padding:8px 12px 8px 16px;border:0;border-top:1px solid var(--line);background:var(--panel);color:var(--accent-2);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer}
 .dp-foot:hover{background:var(--hover-bg)}
 .dp-foot:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .dp-foot-t{flex:none;white-space:nowrap}
 .dp-foot-r{display:inline-flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
-.dp-foot-g{display:inline-flex;align-items:center;gap:3px}
-.dp-foot-mute{color:var(--faint-text)}
-/* 세 자리 고정 폭(9, 10, 128 에서 "지남", "기한 없음" 글자가 움직이지 않게, docs/UI-SHIFT-FIX-1202.md 10번). border-box 라 좌우 여백 10px 을 더한다 */
-.dp-foot-n{display:inline-block;min-width:calc(3ch + 10px);padding:0 5px;border-radius:999px;background:var(--accent-soft);color:var(--accent-2);font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
-.dp-foot-n.od{background:var(--danger-soft);color:var(--danger-text)}
-/* 밀린 할 일 팝업(#todoAllModal) */
+.dp-foot-g{display:inline-flex;align-items:center;gap:0}
+/* 세 자리 고정 폭(9, 10, 128 에서 "기한 초과", "건" 글자가 움직이지 않게, docs/UI-SHIFT-FIX-1202.md 10번). border-box 라 좌우 여백 10px 을 더한다 */
+.dp-foot-n{display:inline-block;min-width:3ch;margin-left:4px;text-align:right;font-weight:600;color:var(--accent-2);font-variant-numeric:tabular-nums}   /* 알약 없이 숫자만, 오른쪽 맞춤이라 "9건" 처럼 건에 붙는다 */
+.dp-foot-n.od{color:var(--danger-text)}
+/* 할 일 목록 팝업(#todoAllModal) */
 .ta-h{display:flex;align-items:center;gap:6px;margin:14px 0 2px;font-size:var(--fs-meta);font-weight:700;color:var(--muted)}
 .ta-h.od{color:var(--danger-text)}
 .ta-tog{margin-left:auto;border:0;background:none;padding:2px 4px;font:inherit;font-weight:400;color:var(--accent-2);cursor:pointer}
@@ -3578,7 +3577,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
        aria-orientation="vertical" aria-label="좌우 패널 너비 조절" aria-valuenow="0" aria-valuemin="240" aria-valuemax="0"></div>
   <aside class="day-panel" id="dayPanel">
     <button class="dp-sheet-handle" id="dpSheetClose" title="닫기" aria-label="패널 닫기"><span class="grab"></span></button>
-    <!-- 패널 = 고른 날짜만(docs/PERSONAL-PANEL.md). 탭은 없다. 머리(날짜, 요일, [+ 추가]), 본문(일정 n, 할 일 n), 맨 아래 한 줄(밀린 할 일)은 renderPanel 이 채운다. -->
+    <!-- 패널 = 고른 날짜만(docs/PERSONAL-PANEL.md). 탭은 없다. 머리(날짜, 요일, [+ 추가]), 본문(일정 n, 할 일 n), 맨 아래 한 줄(할 일 목록)은 renderPanel 이 채운다. -->
     <div class="dp-head" id="dpHead"></div>
     <div class="dp-body" id="dpBody" role="region" tabindex="0" aria-label="고른 날짜의 일정과 할 일"></div>
     <button type="button" class="dp-foot" id="dpFoot" aria-haspopup="dialog"></button>
@@ -4341,10 +4340,10 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   </div>
 </div>
 
-<!-- ===== 밀린 할 일 팝업(docs/PERSONAL-PANEL.md). 패널 맨 아래 한 줄이 연다. todoAllHtml 이 채운다. ===== -->
+<!-- ===== 할 일 목록 팝업(docs/PERSONAL-PANEL.md). 패널 맨 아래 한 줄이 연다. todoAllHtml 이 채운다. ===== -->
 <div class="overlay hidden" id="todoAllModal">
   <div class="modal">
-    <div class="modal-head"><h2>밀린 할 일</h2><button class="x" data-close>×</button></div>
+    <div class="modal-head"><h2>할 일 목록</h2><button class="x" data-close>×</button></div>
     <div class="modal-body" id="taBody"></div>
   </div>
 </div>
@@ -4747,7 +4746,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <h3>1. 화면 구성</h3>
         <ul>
           <li><b>왼쪽 월 달력</b>: 날짜 칸 안에 일정·할 일이 칩으로 표시됩니다. 칸 안은 여러 날 막대, 그날 일정, 그날 할 일 순서이고 넘치면 <b>+n개 더보기</b>입니다. 위쪽 <b>‹ 오늘 ›</b>로 월을 이동합니다.</li>
-          <li><b>오른쪽 패널</b>: 달력에서 고른 날짜의 <b>일정</b>과 <b>할 일</b>이 늘 같은 자리에 나뉘어 보입니다. 머리의 <b>＋ 추가</b>로 그 날짜에 넣고, 맨 아래 한 줄 <b>밀린 할 일</b>로 기한이 지난 할 일과 기한 없는 할 일을 봅니다.</li>
+          <li><b>오른쪽 패널</b>: 달력에서 고른 날짜의 <b>일정</b>과 <b>할 일</b>이 늘 같은 자리에 나뉘어 보입니다. 머리의 <b>＋ 추가</b>로 그 날짜에 넣고, 맨 아래 <b>할 일 목록</b>으로 기한 초과, 기한 없음, 완료 할 일을 봅니다.</li>
           <li><b>⚲ 보기</b>(달력 위): 달력에 보일 것을 고릅니다. 기록 종류(전체, 일정, 할 일 중 하나), 과제. 끝낸 할 일은 늘 줄을 그어 보입니다. [처음대로]로 되돌리고, 고른 보기는 이 PC에 기억됩니다.</li>
           <li><b>헤더 버튼</b>: 검색, 내 과제, 문의, 모양, ? 도움말, ⋯ 더보기(<b>설정</b>, 데이터).</li>
           <li><b>보고</b>는 달력 위 <b>근태</b> 탭에서 합니다. 머리의 <b>일간</b>, <b>주간</b>, <b>월간</b>에서 고릅니다.</li>
@@ -4802,9 +4801,8 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <ul>
           <li>오른쪽 패널의 <b>＋ 추가</b>(또는 날짜 더블클릭)에서 입력 창 위의 <b>할 일</b>을 골라 추가합니다. 보기가 할 일만이면 처음부터 할 일로 열립니다. 기한(날짜)은 선택이며, 비우면 ‘기한 없음’으로 분류됩니다.</li>
           <li>오른쪽 패널의 <b>할 일</b> 묶음에서 <b>체크</b>로 완료 처리, 줄 끝 <b>★</b>로 중요 표시합니다. 중요한 할 일이 먼저 나옵니다.</li>
-          <li>패널 맨 아래 <b>밀린 할 일</b>을 누르면 기한 지남, 기한 없음, 완료(처음엔 접힘)로 묶어 봅니다. 날짜 있는 할 일을 누르면 그 날짜로 이동합니다.</li>
+          <li>패널 맨 아래 <b>할 일 목록</b>을 누르면 기한 초과, 기한 없음, 완료(처음엔 접힘)로 묶어 봅니다. 날짜 있는 할 일을 누르면 그 날짜로 이동합니다.</li>
           <li>여러 날에 걸친 <b>기간 할 일</b>도 가능하며, 칩을 드래그하면 기한이 이동합니다.</li>
-          <li>지난 기한의 미완료 할 일은 ‘지남’으로 강조됩니다.</li>
         </ul>
       </section>
 
@@ -11164,7 +11162,7 @@ const _t = new Date();
 let view = {y:_t.getFullYear(), m:_t.getMonth()};
 let selectedDate = todayYmd();
 let focusDs = null;          // 그리드 키보드 포커스(roving tabindex) 대상 날짜 — 선택과 별개로 이동
-//  과제 필터(docs/FILTER-MULTI.md). 화면 전체에 하나다(달력, 주간 과제별 줄, 우측 패널, 밀린 할 일 팝업이 같이 따른다).
+//  과제 필터(docs/FILTER-MULTI.md). 화면 전체에 하나다(달력, 주간 과제별 줄, 우측 패널, 할 일 목록 팝업이 같이 따른다).
 //    null = 전체(필터 없음). Set = 고른 과제 id. 빈 Set = 선택 없음(아무 기록도 안 보인다). 저장하지 않는다.
 let filterCats = null;
 //  보기(docs/PERSONAL-PANEL.md §2.3): 과제(filterCats) 말고 기록 종류. 월간 칸, 주간 과제별 줄, 우측 패널이 같이 따른다.
@@ -11224,7 +11222,7 @@ function viewSummary(){
   if(filterCats !== null) p.push('과제 ' + filterCats.size);
   return p.length ? p.join(', ') : '전체';
 }
-//  이 할 일을 지금 보기가 보이는가(과제와 기록 종류만 따진다). anyKind = 기록 종류 끔은 따지지 않는다(밀린 할 일 팝업, 맨 아래 줄 개수)
+//  이 할 일을 지금 보기가 보이는가(과제와 기록 종류만 따진다). anyKind = 기록 종류 끔은 따지지 않는다(할 일 목록 팝업, 맨 아래 줄 개수)
 function viewTodoPass(t, anyKind){
   if(!t) return false;
   if(!anyKind && !viewKinds.td) return false;
@@ -12465,7 +12463,7 @@ function peerScrollLink(from, to){
 
 /* ---------- 우측 패널 = 고른 날짜만(docs/PERSONAL-PANEL.md §2.1) ----------
    탭은 없다. 머리(날짜, 요일, [+ 추가] 하나), 본문(일정 n, 할 일 n 두 묶음이 늘 같은 자리. 비면 "없음", 보기에서 끈 종류는 "보기에서 숨김"),
-   맨 아래 고정 한 줄(밀린 할 일 … 기한 없음 n, 지남 n ›). 머리와 맨 아래 줄은 본문 밖이라 날짜를 바꿔도 모양이 출렁이지 않는다.
+   맨 아래 고정 한 줄(할 일 목록 … 기한 초과 n건 ›). 머리와 맨 아래 줄은 본문 밖이라 날짜를 바꿔도 모양이 출렁이지 않는다.
    열람 창(PEER)도 같은 함수를 쓴다: [+ 추가], ★, 체크 단추는 그리지 않는다(상태 표시만). */
 function dayHeadHtml(){
   const d = parseYmd(selectedDate), dow = d.getDay(), hol = holidayOn(selectedDate);
@@ -12678,16 +12676,13 @@ function dayDetailHtml(){
   return dayGrpHtml('ev', '일정', evOn, list.length, evInner)
     + dayGrpHtml('td', '할 일', tdOn, tds.length, tdInner, tds.length ? `${left}/${tds.length}` : null, tds.length ? `남은 할 일 ${left}개, 전체 ${tds.length}개` : '');
 }
-//  맨 아래 한 줄의 개수(과제는 따르고 기록 종류 끔은 따지지 않는다). 밀린 할 일 팝업의 '기한 없음', '기한 지남' 묶음과 같은 수.
-function todoNoDateCount(){ return (state.todos || []).filter(t => !t.done && !t.due && viewTodoPass(t, true)).length; }
+//  맨 아래 한 줄의 기한 초과 개수(과제는 따르고 기록 종류 끔은 따지지 않는다). 할 일 목록 팝업의 '기한 초과' 묶음과 같은 수.
 function todoOverdueCount(){ const d = todayYmd(); return (state.todos || []).filter(t => todoIsOverdue(t, d) && viewTodoPass(t, true)).length; }
-//  글자, 자리, 높이는 늘 같다(개수만 바뀐다). 둘 다 0 이면 흐린 '밀린 할 일 없음'.
+//  왼쪽 '할 일 목록' 글자, 자리, 높이는 늘 같다. 기한 초과가 있으면 오른쪽에 'n건'(빨간 고정 폭 숫자), 없으면 › 만.
 function dayFootHtml(){
-  const nd = todoNoDateCount(), od = todoOverdueCount();
-  if(!nd && !od) return '<span class="dp-foot-t dp-foot-mute">밀린 할 일 없음</span> <span class="dp-foot-r">›</span>';
-  return '<span class="dp-foot-t">밀린 할 일</span> <span class="dp-foot-r">'
-    + (nd ? `<span class="dp-foot-g">기한 없음 <span class="dp-foot-n">${nd}</span></span> ` : '')
-    + (od ? `<span class="dp-foot-g">지남 <span class="dp-foot-n od">${od}</span></span> ` : '')
+  const od = todoOverdueCount();
+  return '<span class="dp-foot-t">할 일 목록</span> <span class="dp-foot-r">'
+    + (od ? `<span class="dp-foot-g">기한 초과 <span class="dp-foot-n od">${od}</span>건</span> ` : '')
     + '›</span>';
 }
 // 우측 패널 렌더: 머리, 본문, 맨 아래 줄을 갈아 끼운다(탭은 없다)
@@ -19305,9 +19300,9 @@ function todoPeriodLabel(t){
   const s = dueLabel(t.due);
   return (t.endDate && t.endDate > t.due) ? `${s}~${dueLabel(t.endDate)}` : s;
 }
-//  opts.panel = 우측 패널의 그날 목록(기한 글자는 기간 할 일에만, 제목은 자르지 않음). opts.all = 밀린 할 일 팝업(기한 글자 늘, 행을 누르면 그 날짜로: data-go).
+//  opts.panel = 우측 패널의 그날 목록(기한 글자는 기간 할 일에만, 제목은 자르지 않음). opts.all = 할 일 목록 팝업(기한 글자 늘, 행을 누르면 그 날짜로: data-go).
 //  줄 끝 ✕ 는 어느 쪽에도 없다. 지우기는 날짜 패널에서 제목을 눌러 펼친 상세의 [삭제](docs/DAY-PANEL-TODO-TITLE.md).
-//  opts.noDot = 줄 끝 과제 색점을 빼기(밀린 할 일 팝업은 과제별 소제목에 색점이 있다, §7.2).
+//  opts.noDot = 줄 끝 과제 색점을 빼기(할 일 목록 팝업은 과제별 소제목에 색점이 있다, §7.2).
 //  ★ 날짜 패널의 제목은 일정 줄처럼 누르면 아래에 들여쓴 상세(dpTdDetHtml)를 펼친다(docs/PC-WATCH-2.md §7.1). 패널 안 수정 폼은 없다.
 //    설명(메모)은 줄이 아니라 그 상세에 나온다. 고치기는 상세의 [수정] = [+ 추가] 창의 할 일 수정(openTodoEdit).
 function todoRowHtml(t, opts){
@@ -19338,16 +19333,16 @@ function todoRowHtml(t, opts){
     ${star}
   </div>` + (open ? dpTdDetHtml(t) : '');
 }
-/* ---------- 밀린 할 일 팝업(docs/PERSONAL-PANEL.md §2.1) ----------
-   패널 맨 아래 한 줄(#dpFoot)이 연다. 공용 모달(openModal) 골격(#todoAllModal)이고, 묶음은 기한 지남, 기한 없음, 완료 셋이다.
+/* ---------- 할 일 목록 팝업(docs/PERSONAL-PANEL.md §2.1) ----------
+   패널 맨 아래 한 줄(#dpFoot)이 연다. 공용 모달(openModal) 골격(#todoAllModal)이고, 묶음은 기한 초과, 기한 없음, 완료 셋이다.
    날짜가 있고 아직 안 지난 할 일은 달력과 패널에서 보니 여기에 넣지 않는다. 완료는 처음엔 접혀 있다(taDoneOpen).
-   각 묶음 안은 과제별 소제목(과제 색점, 이름, 개수. 기한 지남은 끝에 그 과제의 가장 오래된 기한)으로 나눈다(docs/PC-WATCH-2.md §7.2).
+   각 묶음 안은 과제별 소제목(과제 색점, 이름, 개수. 기한 초과는 끝에 그 과제의 가장 오래된 기한)으로 나눈다(docs/PC-WATCH-2.md §7.2).
    소제목 순서는 과제 목록 순서, 과제 없는 할 일은 끝. 소제목을 누르면 그 과제만 접힌다(taPjFold, 팝업을 다시 열면 다 펼침, 기억하지 않음).
    과제 안은 ★ 중요 먼저, 그다음 날짜순(완료는 최근에 끝낸 순). 소제목에 색점이 있으니 줄의 과제 색점은 뺀다.
    같은 보기의 과제를 따른다. 날짜 있는 할 일을 누르면 그 날짜로 가서 패널에서 강조한다. */
 let taDoneOpen = false;
 const taPjFold = new Set();   // 접은 과제 소제목 열쇠('묶음|과제 id', 과제 없음은 빈 id)
-//  기한 지남: 안 끝낸 할 일, 기한(여러 날이면 끝 날짜)이 오늘보다 앞
+//  기한 초과: 안 끝낸 할 일, 기한(여러 날이면 끝 날짜)이 오늘보다 앞
 function todoIsOverdue(t, today){ return !!(t && !t.done && t.due && todoEndDate(t) < (today || todayYmd())); }
 function todoAllGroups(){
   const today = todayYmd();
@@ -19358,7 +19353,7 @@ function todoAllGroups(){
     || String(x.createdAt).localeCompare(String(y.createdAt));
   const done = all.filter(t => t.done).sort((x, y) => String(y.completedAt || y.updatedAt).localeCompare(String(x.completedAt || x.updatedAt)));
   return [
-    { key: 'over', label: '기한 지남', items: open.filter(t => todoIsOverdue(t, today)).sort(sortS) },
+    { key: 'over', label: '기한 초과', items: open.filter(t => todoIsOverdue(t, today)).sort(sortS) },
     { key: 'nodate', label: '기한 없음', items: open.filter(t => !t.due).sort(sortS) },
     { key: 'done', label: '완료', items: done },
   ];
@@ -19372,7 +19367,7 @@ function todoAllByProject(items){
   if(by.has('')) out.push({ cid: '', cat: null, items: by.get('') });
   return out;
 }
-//  과제 소제목 하나(누르면 그 과제만 접힘). 기한 지남은 끝에 가장 오래된 기한(끝 날짜 기준, 기한 지남의 판정과 같다)
+//  과제 소제목 하나(누르면 그 과제만 접힘). 기한 초과는 끝에 가장 오래된 기한(끝 날짜 기준, 기한 초과의 판정과 같다)
 function todoAllPjHtml(gk, p){
   const k = gk + '|' + p.cid, folded = taPjFold.has(k);
   const oldest = gk === 'over' ? p.items.map(todoEndDate).filter(Boolean).sort()[0] : '';
@@ -19861,7 +19856,7 @@ function qaSave(){
       return;
     }
     addTodo(title, {categoryId:cat, due, endDate, prio, note:memo});
-    if(due) selectedDate = due;   // 추가한 할 일이 보이도록 기한 있으면 그 날로(기한 없는 할 일은 패널 맨 아래 한 줄의 개수와 밀린 할 일 팝업에서)
+    if(due) selectedDate = due;   // 추가한 할 일이 보이도록 기한 있으면 그 날로(기한 없는 할 일은 패널 맨 아래 할 일 목록 팝업에서)
     viewShowKind('td');
     closeModal('#quickAdd'); renderAll(); toast('할 일을 추가했습니다', 'success');
   }
@@ -20141,7 +20136,7 @@ function renderVisualGuide(){
       ['todo_1','입력 창 위의 일정, 할 일 중 할 일을 선택합니다.'],
       ['todo_2','할 일 제목, 기한 날짜, 과제를 입력합니다.'],
       ['todo_3','오른쪽 패널의 할 일 묶음에서 체크, 중요 표시, 삭제를 관리합니다.']
-    ],'기한 없는 할 일은 패널 맨 아래 밀린 할 일에서 확인합니다.'],
+    ],'기한 없는 할 일은 패널 맨 아래 할 일 목록에서 확인합니다.'],
     ['report','보고서 작성','근태 탭에서 일간, 주간 보고를 쓰고 월간 보고 문서를 만듭니다.',[
       ['report_1','달력 위의 근태 탭을 엽니다.'],
       ['report_2','머리의 일간, 주간, 월간 중 필요한 화면을 고릅니다.'],
@@ -20666,7 +20661,7 @@ function bind(){
   $('#btnClear').addEventListener('click', () => { closeMore(); clearAll(); });
 
   bindFilterbar();   // 보기 단추와 팝업(docs/PERSONAL-PANEL.md, docs/FILTER-MULTI.md)
-  { const ta = $('#taBody'); if(ta) ta.addEventListener('click', todoAllClick); }   // 밀린 할 일 팝업
+  { const ta = $('#taBody'); if(ta) ta.addEventListener('click', todoAllClick); }   // 할 일 목록 팝업
 
   /* 그리드: 선택 / 칩 수정 / 더블클릭 새 기록 / 드래그 이동 */
   const grid = $('#grid');
