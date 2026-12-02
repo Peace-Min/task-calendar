@@ -5,7 +5,7 @@
 //      다른 칸에서 누르면 시작일 달로 넘어갔다 — 10월 달력의 10/1 칸에서 9/29~10/2 막대를 누르면 9월로.
 //   ② 드러내기는 그대로(B2) — 일정 칩 → 「일정 상세」 탭 + 그 카드 강조, 할 일 칩 → 「할 일」 탭 + 그 행 강조.
 //      고른 날짜(시작일이 아닌 날)에서도 그 카드·행이 **실제로 목록에 있다**.
-//   ③ 흐린 칸(다른 달)은 누른 칸 기준으로 그 달로 넘어간다(B3) · 칸 밖 칩은 data-occ 로 대체(B4).
+//   ③ 흐린 칸(다른 달)도 누른 칸 기준으로 고르고 달은 그대로(B3, 2026-12-02 docs/PERSONAL-OUTMONTH-SELECT.md) · 칸 밖 칩은 data-occ 로 대체(B4).
 //   ④ 끌어 옮기기는 잡은 자리 기준이다(docs/PERSONAL-IMPROVE-PLAN.md 결정 3, 2026-10-23, K6). 예전 B5(시작일 기준)를 바꿨다.
 //
 // 2026-10-23 개인 월간 기간 막대(PERSONAL-IMPROVE-PLAN 결정 1~4)로 내 창의 기록은 칸 안 칩이 아니라 주 줄(.gridrow)의
@@ -56,8 +56,8 @@ const MUT = {
     s),
   //  할 일 칩이 패널의 그 행을 강조하지 않는다(B2, 어느 행인지 모른다)
   noTodoFlash: (s) => mutate(
-    'if(chip.dataset.todo){ flashTodoId = chip.dataset.todo; selectDate(chipDs); return; }',
-    'if(chip.dataset.todo){ selectDate(chipDs); return; }',
+    'if(chip.dataset.todo){ flashTodoId = chip.dataset.todo; selectDate(chipDs, {stay:true}); return; }',
+    'if(chip.dataset.todo){ selectDate(chipDs, {stay:true}); return; }',
     s),
 };
 
@@ -84,10 +84,10 @@ const statics = {
     assert.ok(ic < b.indexOf('chip.dataset.occ'), '누른 칸보다 data-occ 를 먼저 본다(B1)');
     assert.ok(!/selectDate\(\s*chip\.dataset\.occ/.test(b), '칩 클릭이 아직 data-occ(시작일)로 날짜를 고른다(B1)');
     //  2026-11-05: 칸 맨 위 "할 일 n" 개수 칩을 걷어 할 일 칩과 일정 칩 두 갈래다(docs/MONTH-TODO-POPUP-CLOSE.md §1)
-    assert.strictEqual((b.match(/selectDate\(chipDs\)/g) || []).length, 2, '할 일 칩과 일정 칩 두 갈래가 모두 chipDs 로 고르지 않는다');
+    assert.strictEqual((b.match(/selectDate\(chipDs, \{stay:true\}\)/g) || []).length, 2, '할 일 칩과 일정 칩 두 갈래가 모두 chipDs 로 고르지 않는다');
     //  드러내기(B2): 탭 전환 없이 그 날짜를 고르면서 패널의 그 행, 카드를 강조한다(docs/PERSONAL-PANEL.md §2.1)
-    assert.ok(/flashTodoId = chip\.dataset\.todo;\s*selectDate\(chipDs\)/.test(b), '할 일 칩의 드러내기(날짜 선택 + 행 강조)가 사라졌다(B2)');
-    assert.ok(/flashTargetId = chip\.dataset\.id;\s*selectDate\(chipDs\)/.test(b), '일정 칩의 드러내기(날짜 선택 + 카드 강조)가 사라졌다(B2)');
+    assert.ok(/flashTodoId = chip\.dataset\.todo;\s*selectDate\(chipDs, \{stay:true\}\)/.test(b), '할 일 칩의 드러내기(날짜 선택 + 행 강조)가 사라졌다(B2)');
+    assert.ok(/flashTargetId = chip\.dataset\.id;\s*selectDate\(chipDs, \{stay:true\}\)/.test(b), '일정 칩의 드러내기(날짜 선택 + 카드 강조)가 사라졌다(B2)');
     assert.ok(!/noteTab/.test(b), '칩 클릭이 아직 패널 탭을 전환한다');
   },
   //  끌어 옮기기는 잡은 자리 기준(결정 3): 끌기 시작이 잡은 날(grab)과 data-occ 를 싣고, 놓기는 (놓은 날 - 잡은 날)만큼 옮긴다
@@ -261,14 +261,15 @@ if (!JSDOM) {
         assert.ok(W.card('e-r') && W.card('e-r').classList.contains('flash'), '10/2 의 상세에 그 카드가 강조되지 않았다(B2)');
       });
     },
-    //  K3 — 9월 달력, 흐린 10/1 칸의 막대 → 10월로 넘어가고 선택 10/1(누른 칸 기준 · B3)
+    //  K3: 9월 달력, 흐린 10/1 칸의 막대 → 9월에 머물고 선택 10/1(누른 칸 기준, B3. 2026-12-02 부터 달을 옮기지 않는다)
     async k3(source) {
       await withBoot(source, async (W) => {
         W.show(2026, 8, '2026-09-15');
         const chip = W.evChip('2026-10-01', 'e-r');
         assert.ok(chip && W.doc.querySelector('#grid .cell[data-date="2026-10-01"]').classList.contains('dim'), '9월 달력의 10/1 칸이 흐린 칸이 아니다(시드 문제)');
         press(chip, '9월 달력 흐린 10/1 칸의 기간 막대');
-        assert.deepStrictEqual(W.view(), V(2026, 9), '흐린 10/1 칸 막대를 눌렀는데 10월로 넘어가지 않았다(B3)');
+        assert.deepStrictEqual(W.view(), V(2026, 8), '흐린 10/1 칸 막대를 눌렀는데 달이 10월로 바뀌었다(보이는 다른 달 칸은 달을 옮기지 않는다)');
+        assert.ok(W.doc.querySelector('#grid .cell[data-date="2026-10-01"]').classList.contains('sel'), '9월 달력의 10/1 칸에 선택 표시가 없다');
         assert.strictEqual(W.sel(), '2026-10-01', '선택 날짜가 누른 칸(10/1)이 아니다(B3)');
         assert.ok(W.card('e-r') && W.card('e-r').classList.contains('flash'), '10/1 의 상세에 그 카드가 강조되지 않았다(B2)');
         //  같은 9월 달력에서 9/30(이 달 칸) 막대 → 9월에 머문다
@@ -332,7 +333,7 @@ if (!JSDOM) {
         assert.strictEqual(orphan.closest('.cell'), null, '시험 칩이 칸 안에 들어갔다(전제)');
         press(orphan, '칸 밖 칩');
         assert.strictEqual(W.sel(), '2026-09-29', '칸 밖 칩이 data-occ 로 대체되지 않았다(B4)');
-        assert.deepStrictEqual(W.view(), V(2026, 8), '칸 밖 칩의 data-occ 달(9월)로 넘어가지 않았다(B4)');
+        assert.deepStrictEqual(W.view(), V(2026, 9), '칸 밖 칩의 data-occ(9/29)는 10월 달력에 보이는 칸인데 달이 바뀌었다(B4)');
         assert.strictEqual(W.tabs(), 0);
         assert.ok(W.card('e-r') && W.card('e-r').classList.contains('flash'), '칸 밖 칩: 카드가 강조되지 않았다');
       });
@@ -366,17 +367,17 @@ if (!JSDOM) {
 
   test('K1: 10월 달력 · 9/29~10/2 기간 일정의 10/1 칸 막대 클릭 → 달 그대로 · 선택 10/1 · 상세 탭에 그 카드 강조', () => checks.k1(src));
   test('K2: 같은 막대의 10/2 칸 클릭 → 선택 10/2 · 달 그대로', () => checks.k2(src));
-  test('K3: 9월 달력 · 흐린 10/1 칸의 막대 클릭 → 10월로 넘어가고 선택 10/1(누른 칸 기준)', () => checks.k3(src));
+  test('K3: 9월 달력 · 흐린 10/1 칸의 막대 클릭 → 9월에 머물고 선택 10/1(누른 칸 기준)', () => checks.k3(src));
   test('K4: 기간 할 일 막대 10/1 클릭 → 달 그대로, 패널의 그 할 일 행 강조(탭 전환 없음), 10/2 에서도 같은 행', () => checks.k4(src));
   test('K5: 단일일·주간 반복 칩은 누른 칸(= 그 발생일)을 고른다', () => checks.k5(src));
   test('B4: 칸 밖 칩은 data-occ 로 대체한다', () => checks.b4(src));
   test('K6: 끌어 옮기기는 잡은 자리 기준. 10/1 칸에서 잡아 10/3 에 놓으면 9/29~10/2 → 10/1~10/4', () => checks.k6(src));
 
   test('변이①: data-occ 를 누른 칸보다 먼저 쓰면 K1 이 실패한다', async () => {
-    await assert.rejects(() => checks.k1(MUT.occFirst(src)), /달이 바뀌었다/);
+    await assert.rejects(() => checks.k1(MUT.occFirst(src)), /누른 칸\(10\/1\)이 아니다/);
   });
   test('변이②: data-occ 를 먼저 쓰면 K4(할 일 막대)도 실패한다', async () => {
-    await assert.rejects(() => checks.k4(MUT.occFirst(src)), /달이 바뀌었다/);
+    await assert.rejects(() => checks.k4(MUT.occFirst(src)), /누른 칸\(10\/1\)이 아니다/);
   });
   test('변이③: 할 일 칩이 패널의 그 행을 강조하지 않으면 K4 가 실패한다', async () => {
     await assert.rejects(() => checks.k4(MUT.noTodoFlash(src)), /강조\(flash\)되지 않았다/);

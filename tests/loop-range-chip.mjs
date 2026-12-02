@@ -74,10 +74,10 @@ const countMine = () => ev(`state.entries.filter(e => String(e.title||'').starts
     // K2 — 10/2 칸
     const k2 = await J(`(() => { const cell = document.querySelector('#grid .cell[data-date="2026-10-02"]'); if (!(${HIT}(cell, ${JSON.stringify(made)}))) return { found:false }; return { found:true, view, sel:selectedDate }; })()`);
     if (k2.found) ok('K2 10/2 칸 막대 → 선택 10/2 · 10월 유지', k2.sel === '2026-10-02' && k2.view.m === 9, k2.sel); else undecide('K2', '칩 없음');
-    // K3 — 9월 달력, 흐린 10/1 칸 막대
+    // K3: 9월 달력, 흐린 10/1 칸 막대 → 9월에 머물고 선택 10/1(2026-12-02 docs/PERSONAL-OUTMONTH-SELECT.md, 보이는 다른 달 칸은 달을 옮기지 않는다)
     await ev(`(() => { view = {y:2026, m:8}; renderGrid(); return 1; })()`);
     const k3 = await J(`(() => { const cell = document.querySelector('#grid .cell[data-date="2026-10-01"]'); if (!(${HIT}(cell, ${JSON.stringify(made)}))) return { found:false, dim: !!(cell && cell.classList.contains('dim')) }; return { found:true, view, sel:selectedDate }; })()`);
-    if (k3.found) ok('K3 9월 달력 흐린 10/1 막대 → 10월로 · 선택 10/1(누른 칸 기준)', k3.view.m === 9 && k3.sel === '2026-10-01', JSON.stringify(k3)); else undecide('K3', '9월 달력에 10/1 칸 막대가 없다 ' + JSON.stringify(k3));
+    if (k3.found) ok('K3 9월 달력 흐린 10/1 막대 → 9월 유지 · 선택 10/1(누른 칸 기준)', k3.view.m === 8 && k3.sel === '2026-10-01', JSON.stringify(k3)); else undecide('K3', '9월 달력에 10/1 칸 막대가 없다 ' + JSON.stringify(k3));
     // K3b — 9월 달력 9/30 칸 막대 → 9월 유지
     await ev(`(() => { view = {y:2026, m:8}; renderGrid(); return 1; })()`);
     const k3b = await J(`(() => { const cell = document.querySelector('#grid .cell[data-date="2026-09-30"]'); if (!(${HIT}(cell, ${JSON.stringify(made)}))) return { found:false }; return { found:true, view, sel:selectedDate }; })()`);

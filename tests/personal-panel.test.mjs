@@ -723,7 +723,7 @@ if (!JSDOM) {
     await assert.rejects(() => checks.remember(bad), /기억되지 않았다/);
   });
   test('변이M⑧: 할 일 칩이 날짜를 고르지 않고 강조만 하면 칩 시험이 실패한다', async () => {
-    const bad = mutate(app, "if(chip.dataset.todo){ flashTodoId = chip.dataset.todo; selectDate(chipDs); return; }", "if(chip.dataset.todo){ flashTodoId = chip.dataset.todo; renderPanel(); return; }");
+    const bad = mutate(app, "if(chip.dataset.todo){ flashTodoId = chip.dataset.todo; selectDate(chipDs, {stay:true}); return; }", "if(chip.dataset.todo){ flashTodoId = chip.dataset.todo; renderPanel(); return; }");
     await assert.rejects(() => checks.chipClick(bad), /그 날짜를 고르지 않았다/);
   });
   test('변이M⑨: 정적 계약이 되살린 탭과 새 기록 단추를 잡는다', () => {

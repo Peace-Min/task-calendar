@@ -272,9 +272,9 @@ if (!JSDOM) {
       assert.deepStrictEqual([sels(P, 'grid'), sels(P, 'gridMine')], [['2026-10-20'], ['2026-10-20']]);
       P.ev('document.getElementById("btnPrev").click(); closeSheet();');
       assert.strictEqual(P.ev('view.m'), 8);
-      // 다른 달의 흐린 칸을 오른쪽에서 누르면 그 달로 — 두 달력이 함께 넘어간다
+      // 다른 달의 흐린 칸을 오른쪽에서 눌러도 보던 달 그대로(2026-12-02 docs/PERSONAL-OUTMONTH-SELECT.md), 두 달력 모두 그 칸에 선택 표시
       P.ev(`document.querySelector('#gridMine .cell[data-date="2026-10-01"]').click()`);
-      assert.strictEqual(P.ev('view.m'), 9);
+      assert.strictEqual(P.ev('view.m'), 8, '오른쪽 흐린 칸을 눌렀는데 달이 바뀌었다');
       assert.deepStrictEqual([sels(P, 'grid'), sels(P, 'gridMine')], [['2026-10-01'], ['2026-10-01']]);
       P.ev('view = {y:2026, m:8}; selectedDate = "2026-09-08"; renderAll(); closeSheet();');
     });

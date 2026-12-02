@@ -489,6 +489,8 @@ body.cal-week #weekdays,body.cal-week #weekdaysMine{display:none}   /* 주간 �
   min-height:54px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);
 }
 .dp-date{font-size:var(--fs-head);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 숫자 칸은 두 자리 폭으로 고정: 3일과 10일, 1월과 12월에서 요일 자리가 움직이지 않게(2026-12-02 사용자, 출렁이는 UI 금지) */
+.dp-num{display:inline-block;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
 .dp-dow{font-size:var(--fs-body);font-weight:600;color:var(--muted)}
 .dp-dow.sun{color:var(--sun)} .dp-dow.sat{color:var(--sat)}
 .dp-hol{font-size:var(--fs-meta);font-weight:400;color:var(--sun);margin-left:8px}
@@ -11780,7 +11782,9 @@ function setCalView(v){
   try{ localStorage.setItem(calViewKey(), val); }catch(_){}
   if(val === 'week'){
     const sd = parseYmd(selectedDate);
-    if(sd.getFullYear() !== view.y || sd.getMonth() !== view.m){
+    const sdShown = !!document.querySelector('#grid .cell[data-date="' + selectedDate + '"]');   // 월 화면에 보이던 다른 달 칸을 골라 둔 경우(stay)
+    if(sdShown){ view = { y: sd.getFullYear(), m: sd.getMonth() }; }
+    else if(sd.getFullYear() !== view.y || sd.getMonth() !== view.m){
       const tY = todayYmd(), td = parseYmd(tY);
       selectedDate = (td.getFullYear() === view.y && td.getMonth() === view.m) ? tY : `${view.y}-${pad(view.m + 1)}-01`;
       focusDs = selectedDate;
@@ -12440,7 +12444,7 @@ function peerScrollLink(from, to){
 function dayHeadHtml(){
   const d = parseYmd(selectedDate), dow = d.getDay(), hol = holidayOn(selectedDate);
   const dowCls = (dow === 0 || hol) ? 'sun' : (dow === 6 ? 'sat' : '');
-  return `<div class="dp-date">${d.getMonth() + 1}월 ${d.getDate()}일 <span class="dp-dow ${dowCls}">${CAL_DOW[dow]}요일</span>${hol ? `<span class="dp-hol">${esc(hol)}</span>` : ''}</div>`
+  return `<div class="dp-date"><span class="dp-num">${d.getMonth() + 1}</span>월 <span class="dp-num">${d.getDate()}</span>일 <span class="dp-dow ${dowCls}">${CAL_DOW[dow]}요일</span>${hol ? `<span class="dp-hol">${esc(hol)}</span>` : ''}</div>`
     + (PEER ? '' : `<button class="btn primary sm" id="btnAddHere">${ICON.plus} 추가</button>`);
 }
 //  그날 할 일: 그 날을 덮는 것(단일일, 기간 모두), 지금 보기를 따른다. 배열 순서(0.28.0).
@@ -12891,13 +12895,15 @@ function goToday(){
   selectedDate = todayYmd();
   renderAll();
 }
-function selectDate(ds){
+//  opt.stay: 달력에서 칸을 직접 고를 때(클릭, Enter). 월 화면에 보이는 다른 달 칸이면 달을 옮기지 않는다(docs/PERSONAL-OUTMONTH-SELECT.md).
+function selectDate(ds, opt){
   selectedDate = ds;
   focusDs = ds;              // 선택 시 키보드 포커스(roving)도 함께 이동
   const d = parseYmd(ds);
   const wkMode = calView() === 'week';
   const inRenderedWeek = wkMode && !!document.querySelector('#grid .cell[data-date="' + ds + '"]');
-  if(wkMode ? !inRenderedWeek : (d.getFullYear() !== view.y || d.getMonth() !== view.m)){
+  const stayHere = !wkMode && !!(opt && opt.stay) && !!document.querySelector('#grid .cell[data-date="' + ds + '"]');
+  if(wkMode ? !inRenderedWeek : (!stayHere && (d.getFullYear() !== view.y || d.getMonth() !== view.m))){
     view = {y:d.getFullYear(), m:d.getMonth()};
     renderGrid();   // 다른 달(주간 모드에서는 다른 주)로 이동할 때만 그리드 재생성
   } else {
@@ -20649,14 +20655,14 @@ function bind(){
       const cellDs = chipCellDate(chip, ev);
       const chipDs = cellDs || chip.dataset.occ || selectedDate;
       //  할 일 칩 → 그 날짜가 선택되고 패널의 그 할 일 행이 강조된다(탭 전환 없음, 일정 칩과 같은 동작). 패널은 그날 할 일을 늘 보이므로 펴 줄 것이 없다.
-      if(chip.dataset.todo){ flashTodoId = chip.dataset.todo; selectDate(chipDs); return; }
-      flashTargetId = chip.dataset.id; selectDate(chipDs);   // 일정 칩 → 그 날짜 + 그 카드 강조
+      if(chip.dataset.todo){ flashTodoId = chip.dataset.todo; selectDate(chipDs, {stay:true}); return; }
+      flashTargetId = chip.dataset.id; selectDate(chipDs, {stay:true});   // 일정 칩 → 그 날짜 + 그 카드 강조
       return;
     }
     const more = ev.target.closest('.more[data-more]');   // 막대 달력의 +N(칸 밖): 그 날짜를 고른다(칸 안 +N 은 아래 칸 클릭이 맡는다)
-    if(more){ selectDate(more.dataset.more); return; }
+    if(more){ selectDate(more.dataset.more, {stay:true}); return; }
     const cell = ev.target.closest('.cell');
-    if(cell) selectDate(cell.dataset.date);
+    if(cell) selectDate(cell.dataset.date, {stay:true});
   });
   grid.addEventListener('dblclick', ev => {
     if(ev.target.closest('.chip')) return;
@@ -20677,7 +20683,7 @@ function bind(){
       case 'Home':       target = todayYmd();      break;
       case 'PageUp':   { if(calView() === 'week'){ target = addDays(ds, -7); break; } const d = parseYmd(ds); const dim = new Date(d.getFullYear(), d.getMonth(), 0).getDate();   target = ymd(new Date(d.getFullYear(), d.getMonth()-1, Math.min(d.getDate(), dim))); break; }
       case 'PageDown': { if(calView() === 'week'){ target = addDays(ds, 7);  break; } const d = parseYmd(ds); const dim = new Date(d.getFullYear(), d.getMonth()+2, 0).getDate(); target = ymd(new Date(d.getFullYear(), d.getMonth()+1, Math.min(d.getDate(), dim))); break; }
-      case 'Enter': case ' ': ev.preventDefault(); ev.stopPropagation(); selectDate(ds); return;
+      case 'Enter': case ' ': ev.preventDefault(); ev.stopPropagation(); selectDate(ds, {stay:true}); return;
       default: return;
     }
     ev.preventDefault(); ev.stopPropagation();   // 전역 월 이동 핸들러(←/→/Home)와 중복 방지
@@ -20756,13 +20762,13 @@ function bind(){
       if(chip){
         const chipDs = chipCellDate(chip, ev) || chip.dataset.occ || selectedDate;
         if(chip.dataset.id) flashTargetId = chip.dataset.id;
-        selectDate(chipDs);
+        selectDate(chipDs, {stay:true});
         return;
       }
       const more = ev.target.closest('.more[data-more]');
-      if(more){ selectDate(more.dataset.more); return; }
+      if(more){ selectDate(more.dataset.more, {stay:true}); return; }
       const cell = ev.target.closest('.cell');
-      if(cell) selectDate(cell.dataset.date);
+      if(cell) selectDate(cell.dataset.date, {stay:true});
     });
     gm.addEventListener('dragstart', ev => ev.preventDefault());   // 칩은 이미 draggable=false — 그래도 끌기 시작 자체를 막는다
     gm.addEventListener('scroll', () => peerScrollLink(gm, grid), { passive: true });

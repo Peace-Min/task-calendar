@@ -7,6 +7,16 @@
 
 ---
 
+## 🆕 2026-12-02, 다음 판: 개인 달력 흐린 칸을 눌러도 달 그대로(docs/PERSONAL-OUTMONTH-SELECT.md)
+
+- 사용자 피드백: 11월 달력에 보이는 12/1 을 누르면 12월로 넘어간다, 11월 화면에서 그 날을 고르고 싶다.
+- `selectDate(ds, opt)`: `opt.stay` 이고 월 화면이고 그 칸이 `#grid` 에 있으면 `view` 를 바꾸지 않고 선택 표시만 옮긴다. stay 는 달력에서 직접 고르는 8곳(칸, 일정 칩, 할 일 칩, +n, 칸 Enter와 Space, 나란히 보기 오른쪽의 칩, +n, 칸)만. 검색 `goto`, 할 일 전체 목록, 끌어 놓기, 키보드 달 이동은 그대로.
+- `setCalView('week')`: 월 화면에 보이던 다른 달 칸을 골라 둔 채 주간으로 바꾸면 그 날을 지키고 `view` 를 그 날의 달로(예전에는 보는 달의 오늘이나 1일로 바뀌었다).
+- 개인 패널 머리: 달과 날 숫자를 `.dp-num`(inline-block, min-width:2ch, 오른쪽 맞춤, tabular-nums)에 넣어 날짜 자릿수에 따라 요일 자리가 움직이지 않게(사용자 지적 12/02). 시험 dp-head-fixed-width.
+- 시험: personal-outmonth-select 새로(정적, O1~O7, 변이 셋), range-chip-click K3 와 B4 를 새 규칙으로, loop-range-chip K3 도.
+
+---
+
 ## 🆕 2026-12-02, 다음 판: 설치 파일 폴더와 월간 빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md)
 
 DB 구조 변경 없음(24 그대로).
