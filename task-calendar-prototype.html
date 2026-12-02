@@ -19374,7 +19374,7 @@ function todoAllPjHtml(gk, p){
   const dot = p.cat ? `<i class="ta-pj-dot" style="background:${validColor(p.cat.color)}" aria-hidden="true"></i>` : '<i class="ta-pj-dot ta-pj-none" aria-hidden="true"></i>';
   return `<button type="button" class="ta-pj" data-ta="pj" data-k="${esc(k)}" aria-expanded="${!folded}"><span class="ta-pj-tw" aria-hidden="true">${folded ? '▸' : '▾'}</span>${dot}`
     + `<span class="ta-pj-nm">${esc(p.cat ? p.cat.name : '과제 없음')}</span><span class="ta-pj-n">${p.items.length}</span>`
-    + (oldest ? `<span class="ta-pj-old">가장 오래됨 ${esc(fmtShort(oldest))}</span>` : '') + '</button>'
+    + (oldest ? `<span class="ta-pj-old">${esc(fmtShort(oldest))}부터</span>` : '') + '</button>'
     + (folded ? '' : `<div class="dp-todos">${p.items.map(t => todoRowHtml(t, { all: true, noDot: true })).join('')}</div>`);
 }
 function todoAllHtml(){

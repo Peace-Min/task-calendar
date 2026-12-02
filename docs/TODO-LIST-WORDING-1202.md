@@ -44,3 +44,4 @@
 - 실위젯(Debug, 실DB 읽기만): 맨 아래 줄 세 경우는 개수 함수를 잠깐 덮어써 만들고 되돌렸다. 세 경우 모두 높이 40px, "할 일 목록" 왼쪽 1697px, 글자 색 같음(예전엔 둘 다 없을 때 흐린 색). 팝업은 할 일 제목과 과제 이름을 가짜로 바꿔 찍었다.
 - 캡처: `dist/qa-morning/todo-wording-1202/` 의 before-foot-overdue, before-foot-nodate-only, before-foot-none, before-popup 과 같은 이름의 after-*.png(맨 아래 줄 239x40, 팝업 540x587, 같은 자리).
 - 메인 QA: 숫자 알약 안에서 한 자리 수가 가운데 놓여 "9 건" 으로 떠 보여, 알약을 없애고 숫자만 빨간 굵은 글자로 세 자리 폭 오른쪽 맞춤(`.dp-foot-n{min-width:3ch;margin-left:4px;text-align:right}`, 묶음 gap 0). "9건" 으로 붙고 자리는 그대로. 관련 시험 7개 파일 166/0/0(ui-shift-fix 의 폭 단언을 새 값으로), 전체 strict 는 이 손질 전 4077/0/0. 실DB loop-personal-improve 23/0, loop-peer-frame 462/0, loop-peer-view 24/0. 장표 `dist/qa-morning/todo-wording-1202/index.html`.
+- 이어서(사용자 지시): 기한 초과 과제 소제목 끝 '가장 오래됨 M/D' 를 'M/D부터' 로. pc-watch-7 단언, 위키. 관련 44/0, 실위젯 캡처.

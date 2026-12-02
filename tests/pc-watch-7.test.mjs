@@ -9,7 +9,7 @@
 //       7.1 일정은 카드(꼬리표, 시각 범위와 장소, 기간 n일째 / n일, 반복, 메모, [수정] [삭제]), 누르면 펼치는 갈래는 없다.
 //           할 일 제목을 누르면 들여쓴 상세(기한, 과제, 설명). 펼침은 할 일끼리 하나.
 //           할 일 [수정] = [+ 추가] 창(openQuickAdd)의 할 일 수정: 제목 "할 일 수정", 종류 단추 숨김, 칸 채움, 저장, 취소, 삭제(실행 취소), 여러 날 할 일의 그날 설명.
-//       7.2 할 일 목록 팝업의 과제별 소제목(과제 목록 순서, 과제 없음은 끝, 개수, 기한 초과은 가장 오래된 기한), 소제목 접기(기억 안 함), 줄에 과제 색점 없음.
+//       7.2 할 일 목록 팝업의 과제별 소제목(과제 목록 순서, 과제 없음은 끝, 개수, 기한 초과는 가장 오래된 기한), 소제목 접기(기억 안 함), 줄에 과제 색점 없음.
 //   (M) 변이: 카드에서 기간 줄을 빼거나, 할 일 [수정]이 창을 열지 않거나, 소제목을 빼면 위 시험이 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다(호스트 postMessage 는 버린다).
 import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
@@ -246,7 +246,7 @@ if (!JSDOM) {
         W.$('#dpFoot').click(); await settle();
         const pj = (g) => W.$$(`#taBody .ta-grp[data-grp="${g}"] .ta-pj`).map((b) => b.querySelector('.ta-pj-nm').textContent + ' ' + b.querySelector('.ta-pj-n').textContent + (b.querySelector('.ta-pj-old') ? ' ' + b.querySelector('.ta-pj-old').textContent : ''));
         const f = (d) => { const x = new Date(d + 'T00:00:00'); return (x.getMonth() + 1) + '/' + x.getDate(); };
-        assert.deepStrictEqual(pj('over'), [`알파 2 가장 오래됨 ${f(ymdAdd(W.T, -30))}`, `감마 1 가장 오래됨 ${f(ymdAdd(W.T, -5))}`, `과제 없음 1 가장 오래됨 ${f(ymdAdd(W.T, -3))}`], '기한 초과 소제목이 과제 목록 순서, 개수, 가장 오래된 기한이 아니다(과제 없음은 끝)');
+        assert.deepStrictEqual(pj('over'), [`알파 2 ${f(ymdAdd(W.T, -30))}부터`, `감마 1 ${f(ymdAdd(W.T, -5))}부터`, `과제 없음 1 ${f(ymdAdd(W.T, -3))}부터`], '기한 초과 소제목이 과제 목록 순서, 개수, 가장 오래된 기한이 아니다(과제 없음은 끝)');
         assert.deepStrictEqual(pj('nodate'), ['베타 1'], '기한 없음 소제목에 가장 오래된 기한이 붙었거나 과제별이 아니다');
         assert.ok(W.$('#taBody .ta-pj .ta-pj-dot[style*="background"]'), '소제목에 과제 색점이 없다');
         assert.strictEqual(W.$$('#taBody .todo-row .todo-dot').length, 0, '소제목에 색점이 있는데 줄에도 과제 색점이 있다');
