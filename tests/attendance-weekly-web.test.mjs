@@ -354,6 +354,17 @@ if (!JSDOM) {
       assert.deepStrictEqual(hrs(X), [], '전체 해제가 모두 빼지 않았다');
       assert.ok(!X.$('#awAddMenu').classList.contains('hidden'), '전체 선택, 해제 뒤 패널이 닫혔다');
       addHours(X, '감마'); addHours(X, '알파');
+      //  0.31.0 QA C P1-1: 이미 넣은 과제를 검색해 Enter 를 눌러도 빼지 않는다(일간과 같다). 한글 조합 중 Enter 는 무시
+      X.$('#awAddQ').value = '알'; X.$('#awAddQ').dispatchEvent(new X.w.Event('input', { bubbles: true }));
+      X.$('#awAddQ').dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      assert.deepStrictEqual(hrs(X), ['알파', '감마'], '검색 칸 Enter 가 이미 넣은 알파를 뺐다');
+      X.$('#awAddQ').value = '베'; X.$('#awAddQ').dispatchEvent(new X.w.Event('input', { bubbles: true }));
+      X.$('#awAddQ').dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }));
+      assert.deepStrictEqual(hrs(X), ['알파', '감마'], '한글 조합 중 Enter 가 과제를 넣었다');
+      X.$('#awAddQ').dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      assert.deepStrictEqual(hrs(X), ['알파', '베타', '감마'], '검색 칸 Enter 가 새 과제를 넣지 않았다');
+      X.$('#awAddQ').value = ''; X.$('#awAddQ').dispatchEvent(new X.w.Event('input', { bubbles: true }));
+      X.$('#awAddList [data-awaddname="베타"]').click();
       //  [닫기]
       X.$('#awAddDone').click();
       assert.ok(X.$('#awAddMenu').classList.contains('hidden'), '[닫기]가 패널을 닫지 않았다');

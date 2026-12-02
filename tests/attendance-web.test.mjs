@@ -378,6 +378,12 @@ if (!JSDOM) {
       X.$('#atAddQ').dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       assert.deepStrictEqual(blk(X)[2], { name: '델타', hours: 0, text: '' }, '새 블록이 0시간 빈 블록이 아니다');
       assert.ok(shown(X, '#atAddMenu'), 'Enter 로 고른 뒤 메뉴가 닫혔다');
+      //  0.31.0 QA C P1-1: 이미 있는 과제(내용 있는 알파)를 검색해 Enter 를 눌러도 빼지 않는다(초점만). 빼기는 줄을 직접 누를 때만
+      input(X, '#atAddQ', '알');
+      X.$('#atAddQ').dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      assert.ok(names(X).includes('알파') && blk(X).find(b => b.name === '알파').text === '- 글', '검색 칸 Enter 가 내용 있는 알파 블록을 지웠다');
+      X.$('#atAddQ').dispatchEvent(new X.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }));
+      assert.ok(names(X).includes('알파'), '한글 조합 중 Enter 가 블록을 건드렸다');
       //  전체 선택은 빠진 과제를 모두 넣고, 전체 해제는 빈 블록만 지운다(한 줄씩 풀 때와 달리 내용 있는 알파, 베타는 둔다)
       input(X, '#atAddQ', '');
       X.$('#atAddAll').click();

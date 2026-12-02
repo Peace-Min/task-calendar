@@ -439,8 +439,10 @@ namespace TaskCalendarWidget
 
         //  해시를 통과한 Setup(src)을 설치 파일 폴더로 복사한다. 복사가 되면 그 폴더의 다른 Setup 은 지운다.
         //  실패는 로그만 남긴다(업데이트를 막지 않는다). 이름은 파일 이름만 쓴다(경로 조작 방지).
+        //  .part 로 다 쓴 뒤 바꿔 넣는다. 복사 중 실패해도 Setup 이름의 깨진 파일이 남거나 이전 사본을 잃지 않는다(0.31.0 QA B).
         private void KeepInstallerCopy(string src, string file)
         {
+            string? part = null;
             try
             {
                 string name = Path.GetFileName(file ?? "");
@@ -448,12 +450,15 @@ namespace TaskCalendarWidget
                 string dir = InstallerDir;
                 Directory.CreateDirectory(dir);
                 string to = Path.Combine(dir, name);
-                File.Copy(src, to, true);
+                part = to + ".part";
+                File.Copy(src, part, true);
+                File.Move(part, to, true);
+                part = null;
                 foreach (var old in Directory.GetFiles(dir, "TaskCalendarWidget-Setup-*.exe"))
                     if (!string.Equals(Path.GetFileName(old), name, StringComparison.OrdinalIgnoreCase)) TryDelete(old);
                 Log("설치 파일 폴더에 복사: " + name);
             }
-            catch (Exception ex) { Log("설치 파일 폴더 복사 실패(업데이트는 계속): " + ex.Message); }
+            catch (Exception ex) { TryDelete(part ?? ""); Log("설치 파일 폴더 복사 실패(업데이트는 계속): " + ex.Message); }
         }
 
         //  ⋯ 메뉴 '설치 파일 폴더'(명령 openInstallerFolder). 웹은 경로를 보내지 않는다. 폴더가 없으면 만들고 탐색기로 연다.

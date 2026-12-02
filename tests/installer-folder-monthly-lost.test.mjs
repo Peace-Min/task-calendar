@@ -132,9 +132,10 @@ function checkHost(s) {
   assert.ok(keep < at('Process.Start(new ProcessStartInfo(dest, "/SILENT /UPDATED=1")', 'Setup 실행'), 'Setup 실행 뒤에 복사한다');
   assert.ok(/private static string InstallerDir =>\s*Path\.Combine\(Environment\.GetFolderPath\(Environment\.SpecialFolder\.LocalApplicationData\), "TaskCalendar", "installer"\);/.test(stripCs(s.upd)), '지정 경로가 %LOCALAPPDATA%\\TaskCalendar\\installer 가 아니다');
   const k = csMember(s.upd, 'private void KeepInstallerCopy(string src, string file)').replace(/\s+/g, ' ');
-  assert.ok(/^private void KeepInstallerCopy\(string src, string file\) \{ try \{[\s\S]*\} catch \(Exception ex\) \{ Log\([^;]*\); \} \}$/.test(k.trim()), '복사 실패를 삼키지 않는다(업데이트를 막는다)');
+  assert.ok(/^private void KeepInstallerCopy\(string src, string file\) \{ string\? part = null; try \{[\s\S]*\} catch \(Exception ex\) \{ TryDelete\(part \?\? ""\); Log\([^;]*\); \} \}$/.test(k.trim()), '복사 실패를 삼키지 않는다(업데이트를 막는다)');
   assert.ok(/string name = Path\.GetFileName\(file \?\? ""\);/.test(k) && /string to = Path\.Combine\(dir, name\);/.test(k), '파일 이름만 쓰지 않는다(경로 조작 방지)');
-  assert.ok(k.indexOf('File.Copy(src, to, true);') >= 0 && k.indexOf('File.Copy(src, to, true);') < k.indexOf('Directory.GetFiles(dir, "TaskCalendarWidget-Setup-*.exe")'), '복사가 된 뒤에 다른 Setup 을 지우지 않는다');
+  assert.ok(k.includes('part = to + ".part"; File.Copy(src, part, true); File.Move(part, to, true); part = null;'), '.part 로 다 쓴 뒤 바꿔 넣지 않는다(복사 중 실패하면 깨진 Setup 이 남는다, 0.31.0 QA B)');
+  assert.ok(k.indexOf('File.Move(part, to, true);') >= 0 && k.indexOf('File.Move(part, to, true);') < k.indexOf('Directory.GetFiles(dir, "TaskCalendarWidget-Setup-*.exe")'), '복사가 된 뒤에 다른 Setup 을 지우지 않는다');
   assert.ok(/if \(!string\.Equals\(Path\.GetFileName\(old\), name, StringComparison\.OrdinalIgnoreCase\)\) TryDelete\(old\);/.test(k), '방금 복사한 것 말고 다른 Setup 만 지우지 않는다(최신 하나)');
   const o = csMember(s.upd, 'private void OpenInstallerFolder()').replace(/\s+/g, ' ');
   assert.ok(o.indexOf('Directory.CreateDirectory(dir);') >= 0 && o.indexOf('Directory.CreateDirectory(dir);') < o.indexOf('Process.Start(new ProcessStartInfo("explorer.exe", "\\"" + dir + "\\"") { UseShellExecute = true });'), '폴더를 만들고 explorer 로 열지 않는다');
@@ -174,7 +175,8 @@ test('(M) 변이: 파서, 웹 정적, 호스트 검사가 망가뜨린 소스를
   const H = [
     ['해시 전 복사', (s) => ({ ...s, upd: mutate(mutate(s.upd, '                await Task.Run(() => KeepInstallerCopy(dest, file));\n', ''), '                UpdateProgress("검증 중…");', '                await Task.Run(() => KeepInstallerCopy(dest, file));\n                UpdateProgress("검증 중…");') })],
     ['다른 Setup 안 지움', (s) => ({ ...s, upd: mutate(s.upd, 'if (!string.Equals(Path.GetFileName(old), name, StringComparison.OrdinalIgnoreCase)) TryDelete(old);', 'TryDelete(old);') })],
-    ['실패가 업데이트를 막음', (s) => ({ ...s, upd: mutate(s.upd, 'catch (Exception ex) { Log("설치 파일 폴더 복사 실패(업데이트는 계속): " + ex.Message); }', 'catch (Exception ex) { Log("설치 파일 폴더 복사 실패: " + ex.Message); throw; }') })],
+    ['실패가 업데이트를 막음', (s) => ({ ...s, upd: mutate(s.upd, 'catch (Exception ex) { TryDelete(part ?? ""); Log("설치 파일 폴더 복사 실패(업데이트는 계속): " + ex.Message); }', 'catch (Exception ex) { TryDelete(part ?? ""); Log("설치 파일 폴더 복사 실패: " + ex.Message); throw; }') })],
+    ['바로 Setup 이름에 씀', (s) => ({ ...s, upd: mutate(s.upd, 'File.Copy(src, part, true);', 'File.Copy(src, to, true);') })],
     ['경로째 씀', (s) => ({ ...s, upd: mutate(s.upd, 'string to = Path.Combine(dir, name);', 'string to = Path.Combine(dir, file);') })],
     ['폴더를 안 만듦', (s) => ({ ...s, upd: mutate(s.upd, '                Directory.CreateDirectory(dir);\n                Process.Start(new ProcessStartInfo("explorer.exe"', '                Process.Start(new ProcessStartInfo("explorer.exe"') })],
     ['웹 값을 읽음', (s) => ({ ...s, main: mutate(s.main, '                        OpenInstallerFolder();' + nl, '                        GetStr(doc, "path"); OpenInstallerFolder();' + nl) })],

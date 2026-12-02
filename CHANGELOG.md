@@ -7,13 +7,24 @@
 
 ---
 
-## 🆕 2026-12-02, 다음 판: 할 일 목록 과제 소제목 '가장 오래됨 M/D' 를 'M/D부터' 로
+## 🆕 2026-12-02, v0.31.0: 배포 전 점검(docs/RELEASE-0.31.0-QA.md)과 버전 갱신
+
+DB 구조 변경 없음(24 그대로). 배포 SQL 은 판 정보만.
+
+- 웹 검토 P1: 일간 `#atAddQ`, 주간 `#awAddQ` 검색 칸 Enter 가 맞는 첫 과제를 넣고 빼기를 오가서, 내용 있는 블록이 확인 없이 지워질 수 있었다(이번 판에 체크 해제가 바로 빼기로 바뀐 탓). Enter 는 넣기만, 이미 있으면 그 줄로 초점, 한글 조합 중 Enter 무시. 시험 attendance-web, attendance-weekly-web(되돌리는 변이로 실패 확인).
+- 호스트 검토 P2: `KeepInstallerCopy` 가 `.part` 에 쓰고 다 쓴 뒤 이름 바꿈, 실패하면 `.part` 지움(반쯤 쓴 Setup 이 최신으로 남지 않게). 시험 installer-folder-monthly-lost 에 변이 "바로 Setup 이름에 씀".
+- 구조 그대로인 판의 배포 SQL 리허설 `tools/db-rehearsal/rehearse-same-structure.mjs`(DB-RELEASE-OPS 7절).
+- 버전 0.31.0: csproj, `APP_VERSION`, 패치노트 모달, RELEASE_NOTES, 인스톨러. 이 판 CHANGELOG 머리 "다음 판" 을 "v0.31.0" 으로, 위키 "0.31.0 부터".
+
+---
+
+## 🆕 2026-12-02, v0.31.0: 할 일 목록 과제 소제목 '가장 오래됨 M/D' 를 'M/D부터' 로
 
 - 사용자 지시. 기한 초과 묶음의 과제 소제목 끝(`ta-pj-old`). 시험 pc-watch-7, 위키 개인-달력-패널. 관련 시험 44/0, 실위젯 캡처(dist/qa-morning/todo-wording-1202/after-popup.png).
 
 ---
 
-## 🆕 2026-12-02, 다음 판: "밀린 할 일" 을 "할 일 목록" 으로, "지남" 을 "기한 초과" 로(docs/TODO-LIST-WORDING-1202.md)
+## 🆕 2026-12-02, v0.31.0: "밀린 할 일" 을 "할 일 목록" 으로, "지남" 을 "기한 초과" 로(docs/TODO-LIST-WORDING-1202.md)
 
 DB 구조 변경 없음(24 그대로). 사용자 지적 "밀린 할 일 / 지남 이것도 AI slop 문구 같다", 사용자가 확인한 표 그대로.
 
@@ -25,7 +36,7 @@ DB 구조 변경 없음(24 그대로). 사용자 지적 "밀린 할 일 / 지남
 
 ---
 
-## 🆕 2026-12-02, 다음 판: 값에 따라 UI 자리가 움직이던 15곳 고침(docs/UI-SHIFT-FIX-1202.md)
+## 🆕 2026-12-02, v0.31.0: 값에 따라 UI 자리가 움직이던 15곳 고침(docs/UI-SHIFT-FIX-1202.md)
 
 DB 구조 변경 없음(24 그대로). 근거는 실위젯 점검 docs/UI-SHIFT-AUDIT-1202.md(밀림 14곳, 잘림 1곳).
 
@@ -38,7 +49,7 @@ DB 구조 변경 없음(24 그대로). 근거는 실위젯 점검 docs/UI-SHIFT-
 
 ---
 
-## 🆕 2026-12-02, 다음 판: 개인 달력 흐린 칸을 눌러도 달 그대로(docs/PERSONAL-OUTMONTH-SELECT.md)
+## 🆕 2026-12-02, v0.31.0: 개인 달력 흐린 칸을 눌러도 달 그대로(docs/PERSONAL-OUTMONTH-SELECT.md)
 
 - 사용자 피드백: 11월 달력에 보이는 12/1 을 누르면 12월로 넘어간다, 11월 화면에서 그 날을 고르고 싶다.
 - `selectDate(ds, opt)`: `opt.stay` 이고 월 화면이고 그 칸이 `#grid` 에 있으면 `view` 를 바꾸지 않고 선택 표시만 옮긴다. stay 는 달력에서 직접 고르는 8곳(칸, 일정 칩, 할 일 칩, +n, 칸 Enter와 Space, 나란히 보기 오른쪽의 칩, +n, 칸)만. 검색 `goto`, 할 일 전체 목록, 끌어 놓기, 키보드 달 이동은 그대로.
@@ -48,7 +59,7 @@ DB 구조 변경 없음(24 그대로). 근거는 실위젯 점검 docs/UI-SHIFT-
 
 ---
 
-## 🆕 2026-12-02, 다음 판: 설치 파일 폴더와 월간 빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md)
+## 🆕 2026-12-02, v0.31.0: 설치 파일 폴더와 월간 빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md)
 
 DB 구조 변경 없음(24 그대로).
 
@@ -60,7 +71,7 @@ DB 구조 변경 없음(24 그대로).
 
 ---
 
-## 🆕 2026-12-01, 다음 판: 일정 입력 창 배치와 화면 문구 정리(docs/FORM-COPY-1201.md, docs/UI-COPY-AUDIT-1201.md)
+## 🆕 2026-12-01, v0.31.0: 일정 입력 창 배치와 화면 문구 정리(docs/FORM-COPY-1201.md, docs/UI-COPY-AUDIT-1201.md)
 
 DB 구조 변경 없음(24 그대로). 동작은 바꾸지 않고 문구와 배치만.
 
@@ -70,7 +81,7 @@ DB 구조 변경 없음(24 그대로). 동작은 바꾸지 않고 문구와 배�
 
 ---
 
-## 🆕 2026-12-01, 다음 판: 근태 보고 설정 2차와 시험이 끝나지 않던 것(docs/ATTEND-SETTINGS.md 7절)
+## 🆕 2026-12-01, v0.31.0: 근태 보고 설정 2차와 시험이 끝나지 않던 것(docs/ATTEND-SETTINGS.md 7절)
 
 DB 구조 변경 없음(24 그대로).
 
@@ -82,7 +93,7 @@ DB 구조 변경 없음(24 그대로).
 
 ---
 
-## 🆕 2026-11-30, 다음 판: 근태 보고 설정 창과 체크 목록 해제(docs/ATTEND-SETTINGS.md)
+## 🆕 2026-11-30, v0.31.0: 근태 보고 설정 창과 체크 목록 해제(docs/ATTEND-SETTINGS.md)
 
 DB 구조 변경 없음(24 그대로).
 
