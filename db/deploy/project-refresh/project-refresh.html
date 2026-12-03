@@ -1,0 +1,285 @@
+<!doctype html>
+<!-- 과제 최신화 도구. tools/project-refresh/build-html.mjs 가 이 원본과 db/deploy/project-refresh/project-refresh.sql 로
+     db/deploy/project-refresh/project-refresh.html 을 만든다. 만든 파일은 직접 고치지 않는다. 문서 docs/PROJECT-REFRESH.md -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>과제 최신화</title>
+<style>
+  body { margin: 16px 24px; font: 13px/1.5 "Malgun Gothic", sans-serif; color: #222; background: #fff; }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  .box { width: 900px; }
+  label { display: block; font-weight: bold; margin: 10px 0 4px; }
+  textarea { display: block; box-sizing: border-box; width: 900px; height: 130px; resize: none; font: 12px/1.4 Consolas, monospace;
+             white-space: pre; overflow: auto; border: 1px solid #999; padding: 4px; }
+  #status { box-sizing: border-box; width: 900px; height: 120px; overflow: auto; margin-top: 10px; padding: 6px 8px;
+            border: 1px solid #ccc; background: #f7f7f7; white-space: pre-wrap; }
+  #status .bad { color: #b00020; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; height: 32px; }
+  button { height: 30px; padding: 0 14px; font: inherit; cursor: pointer; }
+  button.main { background: #1f5fbf; color: #fff; border: 1px solid #1f5fbf; font-weight: bold; }
+  button.sub { background: #fff; color: #333; border: 1px solid #999; }
+  button.link { background: none; border: none; color: #1f5fbf; text-decoration: underline; padding: 0 4px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .gap { width: 24px; }
+  #msg { height: 20px; margin-top: 6px; color: #1b6e2a; }
+  ol { margin: 14px 0 0; padding-left: 20px; color: #444; }
+</style>
+</head>
+<body>
+<div class="box">
+<h1>과제 최신화</h1>
+
+<label for="inP">View_Projects 붙여 넣기</label>
+<textarea id="inP" spellcheck="false" autocomplete="off"></textarea>
+
+<label for="inC">View_Customer 붙여 넣기</label>
+<textarea id="inC" spellcheck="false" autocomplete="off"></textarea>
+
+<div id="status"></div>
+
+<div class="row">
+  <button id="cpPrev" class="main" disabled>미리보기 SQL 복사</button>
+  <button id="svPrev" class="link" disabled>파일로 저장</button>
+  <span class="gap"></span>
+  <button id="cpApply" class="sub" disabled>적용 SQL 복사</button>
+  <button id="svApply" class="link" disabled>파일로 저장</button>
+</div>
+<div id="msg"></div>
+
+<ol>
+  <li>장표의 View_Projects, View_Customer 시트에서 각각 Ctrl+A, Ctrl+C 하고 위 칸에 붙여 넣는다.</li>
+  <li>미리보기 SQL 복사.</li>
+  <li>Workbench 에서 taskcalendar 를 기본 스키마로 두고 새 SQL 탭에 붙여 Ctrl+Shift+Enter. 결과 탭을 본다.</li>
+  <li>맞으면 적용 SQL 복사, 같은 방법으로 돌린다.</li>
+</ol>
+</div>
+
+<script id="core">
+var TEMPLATE_SQL = "-- =====================================================================\n--  과제 최신화 틀(사업부 과제 장표 엑셀에서 만든 글을 넣어 돌리는 SQL 하나). 데이터는 들어 있지 않다.\n--  쓰는 법 전체: docs/PROJECT-REFRESH.md\n--\n--  왜 있나\n--    과제 장표(엑셀)는 폐쇄망 밖으로 나가지 않는다. 장표 시트를 통째로 복사해 HTML 도구\n--    (db/deploy/project-refresh/project-refresh.html)에 붙이면 도구가 이 틀의 붙여 넣는 자리를 채운 SQL 전체를 만든다.\n--    그 SQL 을 Workbench 에서 돌린다. 장표와 지금 DB 를 견주어 다른 것만 바꾼다. 이 파일을 손으로 고쳐 쓰지 않는다.\n--\n--  돌리는 법(MySQL Workbench)\n--    0) Data Export 로 taskcalendar 백업을 먼저 받는다.\n--    1) taskcalendar 를 기본 스키마로 둔다(왼쪽 목록에서 두 번 눌러 굵게).\n--    2) HTML 도구에 장표의 View_Projects, View_Customer 시트를 통째로(Ctrl+A, Ctrl+C) 붙이고 미리보기 SQL 을 복사한다.\n--    3) Workbench 새 SQL 탭에 붙여 전체 실행(Ctrl+Shift+Enter). @apply 가 0 이라 아무것도 바꾸지 않고 결과 탭만 보여 준다.\n--       1 요약, 2 새로 넣을 과제, 3 바뀌는 과제(칸마다 한 줄), 4 숨길 과제, 5 발주처 변화.\n--    4) 숫자와 목록이 맞으면 도구에서 적용 SQL(@apply 1)을 복사해 같은 방법으로 돌린다. 끝에 6 결과 탭이 나온다.\n--    5) 앱에서 다시 읽기(새로 고침).\n--    오류가 나면 멈추는 Workbench 기본 설정 그대로 둔다. 멈추면 오류 1146(또는 1059)의 표 이름이 멈춘 이유다.\n--    앱 계정(taskmgr_app) 권한으로 돈다. project, customer 에는 SELECT, INSERT, UPDATE 만 쓰고(지우지 않는다),\n--    나머지 표는 읽기만 한다. 안전 갱신 모드(sql_safe_updates)를 켠 채로 돈다(모든 UPDATE 에 키 칸 조건이 있다).\n--    같은 붙여 넣기로 다시 돌리면 바뀌는 행이 0 이다.\n--\n--  덮어쓰기 규칙(2026-10-26 사용자 확정: 장표가 원본이다)\n--    같은 과제 = 발주처(이름), 계약명(앞뒤 공백 무시), 계약시작일(둘 다 비었으면 같다)이 같은 과제. 통상명칭은 기준이 아니다.\n--    1) 장표에도 DB 에도 있는 과제: 구분, 사업명, 계약명, 통상명칭, 계약종료일, 상태, 순서를 장표 값으로 고친다.\n--       숨김이었으면 다시 보이게 한다. 과제 번호(uid), 개발시작일, 개발종료일, 비고는 건드리지 않는다.\n--       글자가 정말로 다른 칸이 있는 과제만 고친다(대소문자, 공백까지 견준다). 그대로인 과제는 고친 시각도 그대로다.\n--    2) 장표에만 있는 과제: 새로 넣는다. 개발 날짜는 계약시작 + 1달, 계약종료 - 1달\n--       (두 날짜가 다 있고 시작 + 1달이 종료 - 1달보다 늦지 않을 때만, 아니면 비운다).\n--    3) DB 에만 있는 보이는 과제: 숨긴다(is_active = 0). 지우지 않는다. 관리 화면 휴지통에서 되살릴 수 있다.\n--    4) 발주처: 발주처 장표의 이름과 과제 줄이 쓰는 이름 가운데 DB 에 없는 것은 넣고, 숨김이면 보이게 한다.\n--       그 목록에 없고 보이는 과제가 쓰지 않는 보이는 발주처는 숨긴다.\n--    순서(sort_no): 구분마다 장표의 줄 순서대로 1 부터 매긴다(장표 No 가 아니라 줄 순서).\n--    구분: 소제목이 없으면 일반계약, 소제목에 '선진행'이 들어 있으면 선진행, '사업부'가 들어 있으면 사업부관리,\n--      그 밖에는 구분표 이름과 글자가 같아야 한다. 모르는 구분이면 멈춘다.\n--    상태: 빈칸은 진행중. 그 밖에는 상태표 이름과 같아야 한다(미정도 이름으로 찾는다). 모르는 상태면 멈춘다.\n--    날짜: 2024-01-05(2024.01.05, 2024/01/05 도 된다)는 날짜로, 빈칸, -, 미정은 비운다. 그 밖에는 멈춘다.\n--\n--  멈추는 경우(바꾸기 전에 확인한다. 아무것도 바뀌지 않는다)\n--    과제 표에 순서 칸, 개발 시작일 칸이 없음(기본 스키마를 볼 것), 붙여 넣는 자리 글이 남았거나 비었음,\n--    붙여 넣은 글이 JSON 이 아님, 줄 수 머리가 없거나 줄 수가 맞지 않음(글이 잘림),\n--    과제 0 건, 발주처 0 건, 발주처 빈칸, 모르는 구분, 모르는 상태, 이상한 날짜, 글자 수 초과,\n--    장표 안 같은 과제 중복, DB 에 같은 과제가 둘 이상, 보이는 과제의 절반 넘게 숨김(아래 @allow_mass_hide).\n--    멈추기 전에 문제 줄 탭에 어느 줄이 왜 걸렸는지 보여 준다.\n-- =====================================================================\n\nSET NAMES utf8mb4;\nROLLBACK;   -- 앞서 돌린 것이 중간에 멈춰 열린 트랜잭션이 남았으면 버린다(이 틀은 끝에서만 확정한다)\n\n-- ── 실행 방식 ────────────────────────────────────────────────────────\nSET @apply := 0;             -- 0 = 미리보기(아무것도 바꾸지 않는다). 1 = 적용. 저장소에는 늘 0 으로 둔다\nSET @allow_mass_hide := 0;   -- 1 = 보이는 과제의 절반 넘게 숨겨도 멈추지 않는다(장표가 정말로 크게 바뀌었을 때만 1)\n\n-- ── 붙여 넣는 자리 ───────────────────────────────────────────────────\n--  HTML 도구(project-refresh.html)가 자리 글 줄을 장표 글로 바꾼다. 한 줄에 하나씩 줄 수 머리, 과제, 소제목, 발주처(JSON).\n--  이 자리는 역슬래시를 글자 그대로 읽는 모드(NO_BACKSLASH_ESCAPES)로 읽는다. 도구가 작은따옴표를 이미 겹쳐 두었다.\nSET @prf_sql_mode := @@SESSION.sql_mode;\nSET SESSION sql_mode := CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'NO_BACKSLASH_ESCAPES');\n\nSET @rows_sheet := '\n(붙여 넣는 자리: project-refresh.html 이 채운다)\n';\n\nSET SESSION sql_mode := @prf_sql_mode;\n\n-- ── 1. 바꾸기 전 확인 ────────────────────────────────────────────────\nSET @m_cols := (SELECT COUNT(*) FROM information_schema.COLUMNS\n                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'project' AND COLUMN_NAME IN ('sort_no', 'dev_start_date', 'dev_end_date'));\nSET @g := IF(@m_cols = 3, 'DO 0', 'SELECT 1 FROM `중단: 과제 표에 순서 칸이나 개발 날짜 칸이 없다. 기본 스키마가 taskcalendar 인지 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\nSET @g := IF(INSTR(@rows_sheet, '(붙여 넣는 자리') = 0, 'DO 0',\n             'SELECT 1 FROM `중단: 붙여 넣는 자리 글이 남아 있다. HTML 도구에서 SQL 을 복사해 돌릴 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n--  줄바꿈을 걷고 앞뒤 공백, 맨 끝 쉼표를 떼어 [ ] 로 감싼다\nSET @pj := TRIM(REPLACE(REPLACE(@rows_sheet, CHAR(13), ''), CHAR(10), ''));\nSET @pj := IF(RIGHT(@pj, 1) = ',', LEFT(@pj, CHAR_LENGTH(@pj) - 1), @pj);\nSET @g := IF(@pj \u003c> '', 'DO 0', 'SELECT 1 FROM `중단: 붙여 넣은 것이 없다. HTML 도구에 장표를 붙였는지 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @pj := CONCAT('[', @pj, ']');\nSET @g := IF(JSON_VALID(@pj), 'DO 0', 'SELECT 1 FROM `중단: 붙여 넣기가 깨졌다. HTML 도구가 만든 SQL 을 고치지 말고 다시 복사할 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n--  줄 수 머리({\"t\":\"n\"})와 실제로 읽은 줄 수를 견준다. 복사나 붙여 넣기 중에 글이 잘리면 여기서 걸린다. 줄 수 한도는 없다.\nSET @h_cnt := (SELECT COUNT(*) FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t')) j WHERE j.t = 'n');\nSET @g := IF(@h_cnt = 1, 'DO 0', 'SELECT 1 FROM `중단: 줄 수 머리가 없다(또는 둘 이상이다). HTML 도구에서 SQL 을 다시 복사할 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSELECT j.p, j.s, j.c INTO @h_p, @h_s, @h_c\n  FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t', p INT PATH '$.p', s INT PATH '$.s', c INT PATH '$.c')) j WHERE j.t = 'n';\nSELECT CAST(SUM(j.t = 'p') AS SIGNED), CAST(SUM(j.t = 's') AS SIGNED), CAST(SUM(j.t = 'c') AS SIGNED),\n       CAST(SUM(COALESCE(j.t, '') NOT IN ('n', 'p', 's', 'c')) AS SIGNED) INTO @g_p, @g_s, @g_c, @g_x\n  FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t')) j;\nSET @g := IF(@h_p \u003c=> @g_p AND @h_s \u003c=> @g_s AND @h_c \u003c=> @g_c AND @g_x = 0, 'DO 0',\n             CONCAT('SELECT 1 FROM `중단: 줄 수가 맞지 않다(과제 ', COALESCE(@g_p, 0), '/', COALESCE(@h_p, 0), ', 소제목 ', COALESCE(@g_s, 0), '/', COALESCE(@h_s, 0),\n                    ', 발주처 ', COALESCE(@g_c, 0), '/', COALESCE(@h_c, 0), '). 글이 잘렸다. HTML 도구에서 SQL 을 다시 복사할 것`'));\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n--  장표 줄을 한 번 풀어 정리해 둔다(@norm). 구분(바로 위 소제목), 상태 번호, 날짜, 구분 안 순서를 여기서 정한다.\nSET @norm := (\n  SELECT JSON_ARRAYAGG(JSON_OBJECT(\n           'line', z.line, 'no', z.no_txt, 'sec_raw', z.sec_raw, 'sec', z.sec_name, 'sid', z.sid,\n           'cust', z.cust, 'pname', z.pname, 'cname', z.cname, 'common', z.common,\n           'sd_raw', z.sd_raw, 'ed_raw', z.ed_raw, 'sd', DATE_FORMAT(z.sd, '%Y-%m-%d'), 'ed', DATE_FORMAT(z.ed, '%Y-%m-%d'),\n           'sd_bad', z.sd_bad, 'ed_bad', z.ed_bad, 'st_raw', z.st_raw, 'st', z.st_name, 'stid', z.stid, 'ord', z.ord))\n    FROM (\n      SELECT y.*, ROW_NUMBER() OVER (PARTITION BY y.sid ORDER BY y.line, y.seq) AS ord\n        FROM (\n          SELECT x.*,\n                 (SELECT sc.section_id FROM section_code sc WHERE sc.name = x.sec_name) AS sid,\n                 (SELECT st.status_id FROM status_code st WHERE st.name = x.st_name) AS stid,\n                 IF(x.sd_txt IN ('', '-', '미정'), NULL, IF(x.sd_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$', STR_TO_DATE(x.sd_txt, '%Y-%m-%d'), NULL)) AS sd,\n                 IF(x.ed_txt IN ('', '-', '미정'), NULL, IF(x.ed_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$', STR_TO_DATE(x.ed_txt, '%Y-%m-%d'), NULL)) AS ed,\n                 IF(x.sd_txt IN ('', '-', '미정'), 0, IF(x.sd_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$' AND STR_TO_DATE(x.sd_txt, '%Y-%m-%d') IS NOT NULL, 0, 1)) AS sd_bad,\n                 IF(x.ed_txt IN ('', '-', '미정'), 0, IF(x.ed_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$' AND STR_TO_DATE(x.ed_txt, '%Y-%m-%d') IS NOT NULL, 0, 1)) AS ed_bad\n            FROM (\n              SELECT v.seq, v.line,\n                     TRIM(COALESCE(v.no_txt, '')) AS no_txt,\n                     v.sec AS sec_raw,\n                     CASE WHEN v.sec = '' THEN '일반계약'\n                          WHEN INSTR(v.sec, '선진행') > 0 THEN '선진행'\n                          WHEN INSTR(v.sec, '사업부') > 0 THEN '사업부관리'\n                          ELSE v.sec END AS sec_name,\n                     TRIM(COALESCE(v.cust, '')) AS cust,\n                     TRIM(COALESCE(v.pname, '')) AS pname,\n                     TRIM(COALESCE(v.cname, '')) AS cname,\n                     TRIM(COALESCE(v.common, '')) AS common,\n                     TRIM(COALESCE(v.sd, '')) AS sd_raw,\n                     TRIM(COALESCE(v.ed, '')) AS ed_raw,\n                     REPLACE(REPLACE(TRIM(COALESCE(v.sd, '')), '.', '-'), '/', '-') AS sd_txt,\n                     REPLACE(REPLACE(TRIM(COALESCE(v.ed, '')), '.', '-'), '/', '-') AS ed_txt,\n                     TRIM(COALESCE(v.st, '')) AS st_raw,\n                     IF(TRIM(COALESCE(v.st, '')) = '', '진행중', TRIM(v.st)) AS st_name\n                FROM (\n                  --  구분 = 이 줄보다 위에 있는 가장 가까운 소제목. 없으면 빈 글(일반계약)\n                  SELECT w.*,\n                         COALESCE((SELECT TRIM(s.label)\n                                     FROM JSON_TABLE(@pj, '$[*]' COLUMNS(\n                                            t     VARCHAR(20)   PATH '$.t',\n                                            label VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.label',\n                                            line  INT           PATH '$.line')) AS s\n                                    WHERE s.t = 's' AND s.line \u003c w.line\n                                    ORDER BY s.line DESC LIMIT 1), '') AS sec\n                    FROM (\n                      SELECT j.seq, COALESCE(CAST(NULLIF(TRIM(j.line), '') AS UNSIGNED), 0) AS line,\n                             j.no_txt, j.cust, j.pname, j.cname, j.common, j.sd, j.ed, j.st\n                        FROM JSON_TABLE(@pj, '$[*]' COLUMNS(\n                               seq    FOR ORDINALITY,\n                               t      VARCHAR(20)   PATH '$.t',\n                               line   VARCHAR(40)   COLLATE utf8mb4_0900_ai_ci PATH '$.line',\n                               no_txt VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.no',\n                               cust   VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust',\n                               pname  VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',\n                               cname  VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname',\n                               common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',\n                               sd     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.sd',\n                               ed     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.ed',\n                               st     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.st')) AS j\n                       WHERE j.t = 'p'\n                    ) w\n                ) v\n            ) x\n        ) y\n    ) z);\nSET @n_src := COALESCE(JSON_LENGTH(@norm), 0);\nSET @g := IF(@n_src >= 1, 'DO 0', 'SELECT 1 FROM `중단: 붙여 넣은 과제가 0 건이다. HTML 도구의 View_Projects 칸에 장표를 붙였는지 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @g := IF(@g_c >= 1, 'DO 0', 'SELECT 1 FROM `중단: 발주처가 0 건이다. HTML 도구의 View_Customer 칸에 장표 발주처 시트를 붙였는지 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n--  발주처 목록(@cset) = 발주처 시트 이름 + 과제 줄이 쓰는 이름. 대소문자만 다른 이름은 하나로 본다.\nSET @cset := (\n  SELECT JSON_ARRAYAGG(g.name) FROM (\n    SELECT MIN(u.name) AS name FROM (\n      SELECT TRIM(COALESCE(k.name, '')) AS name\n        FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t', name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.name')) AS k\n       WHERE k.t = 'c'\n      UNION ALL\n      SELECT n.cust FROM JSON_TABLE(@norm, '$[*]' COLUMNS(cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust')) AS n\n    ) u WHERE u.name \u003c> '' GROUP BY u.name\n  ) g);\nSET @cset := COALESCE(@cset, JSON_ARRAY());\n\n--  문제 줄 세기\nSET @p_cust := (SELECT COUNT(*) FROM JSON_TABLE(@norm, '$[*]' COLUMNS(cust VARCHAR(2000) PATH '$.cust')) n WHERE n.cust = '');\nSET @p_sec  := (SELECT COUNT(*) FROM JSON_TABLE(@norm, '$[*]' COLUMNS(sid SMALLINT UNSIGNED PATH '$.sid')) n WHERE n.sid IS NULL);\nSET @p_st   := (SELECT COUNT(*) FROM JSON_TABLE(@norm, '$[*]' COLUMNS(stid SMALLINT UNSIGNED PATH '$.stid')) n WHERE n.stid IS NULL);\nSET @p_date := (SELECT COUNT(*) FROM JSON_TABLE(@norm, '$[*]' COLUMNS(sd_bad INT PATH '$.sd_bad', ed_bad INT PATH '$.ed_bad')) n WHERE n.sd_bad = 1 OR n.ed_bad = 1);\nSET @p_len  := (SELECT COUNT(*) FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n                  cust VARCHAR(2000) PATH '$.cust', pname VARCHAR(2000) PATH '$.pname', cname VARCHAR(2000) PATH '$.cname', common VARCHAR(2000) PATH '$.common')) n\n                 WHERE CHAR_LENGTH(n.cust) > 100 OR CHAR_LENGTH(n.pname) > 200 OR CHAR_LENGTH(n.cname) > 200 OR CHAR_LENGTH(n.common) > 200)\n             + (SELECT COUNT(*) FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) PATH '$')) k WHERE CHAR_LENGTH(k.name) > 100);\nSET @p_dup  := (SELECT COUNT(*) FROM (\n                  SELECT n.cust, n.cname, n.sd FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n                    cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', sd DATE PATH '$.sd')) n\n                  GROUP BY n.cust, n.cname, n.sd HAVING COUNT(*) > 1) d);\nSET @p_dbdup := (SELECT COUNT(*) FROM (\n                  SELECT p.customer_id, TRIM(p.contract_name) AS cn, p.start_date FROM project p\n                   GROUP BY p.customer_id, TRIM(p.contract_name), p.start_date HAVING COUNT(*) > 1) d\n                  JOIN customer c ON c.customer_id = d.customer_id\n                 WHERE EXISTS (SELECT 1 FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n                    cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', sd DATE PATH '$.sd')) n\n                   WHERE n.cust = c.name AND n.cname = d.cn AND n.sd \u003c=> d.start_date));\nSET @p_all := @p_cust + @p_sec + @p_st + @p_date + @p_len + @p_dup + @p_dbdup;\n\n--  문제 줄 탭(문제가 있을 때만 보인다)\nSET @g := IF(@p_all = 0, 'DO 0', 'SELECT q.엑셀_행, q.No, q.발주처, q.계약명, q.문제 FROM (\n    SELECT n.line AS 엑셀_행, n.no_txt AS No, n.cust AS 발주처, n.cname AS 계약명,\n           CONCAT_WS('', '',\n             IF(n.cust = '''', ''발주처 빈칸'', NULL),\n             IF(n.sid IS NULL, CONCAT(''모르는 구분: '', n.sec_raw), NULL),\n             IF(n.stid IS NULL, CONCAT(''모르는 상태: '', n.st_raw), NULL),\n             IF(n.sd_bad = 1, CONCAT(''이상한 계약시작일: '', n.sd_raw), NULL),\n             IF(n.ed_bad = 1, CONCAT(''이상한 계약종료일: '', n.ed_raw), NULL),\n             IF(CHAR_LENGTH(n.cust) > 100 OR CHAR_LENGTH(n.pname) > 200 OR CHAR_LENGTH(n.cname) > 200 OR CHAR_LENGTH(n.common) > 200,\n                ''글자 수 초과(발주처 100, 사업명, 계약명, 통상명칭 200)'', NULL),\n             IF((SELECT COUNT(*) FROM JSON_TABLE(@norm, ''$[*]'' COLUMNS(\n                   cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.cust'', cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.cname'', sd DATE PATH ''$.sd'')) n2\n                 WHERE n2.cust = n.cust AND n2.cname = n.cname AND n2.sd \u003c=> n.sd) > 1, ''장표 안에 같은 과제(발주처, 계약명, 계약시작일)가 또 있다'', NULL),\n             IF((SELECT COUNT(*) FROM project p JOIN customer c ON c.customer_id = p.customer_id\n                 WHERE c.name = n.cust AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd) > 1, ''DB 에 같은 과제가 둘 이상 있다(관리 화면에서 먼저 정리)'', NULL)) AS 문제\n      FROM JSON_TABLE(@norm, ''$[*]'' COLUMNS(\n             line INT PATH ''$.line'', no_txt VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.no'', sec_raw VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.sec_raw'',\n             sid SMALLINT UNSIGNED PATH ''$.sid'', stid SMALLINT UNSIGNED PATH ''$.stid'', st_raw VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.st_raw'',\n             cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.cust'', pname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.pname'',\n             cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.cname'', common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.common'',\n             sd DATE PATH ''$.sd'', sd_raw VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.sd_raw'', ed_raw VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH ''$.ed_raw'',\n             sd_bad INT PATH ''$.sd_bad'', ed_bad INT PATH ''$.ed_bad'')) n\n  ) q WHERE q.문제 \u003c> '''' ORDER BY q.엑셀_행');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n--  멈추기(문제 줄 탭에서 줄을 보고 엑셀을 고친 뒤 HTML 도구에 다시 붙인다)\nSET @g := IF(@p_cust = 0, 'DO 0', 'SELECT 1 FROM `중단: 발주처가 빈 과제 줄이 있다. 문제 줄 탭을 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @g := IF(@p_sec = 0, 'DO 0', 'SELECT 1 FROM `중단: 모르는 구분(소제목)이 있다. 문제 줄 탭을 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @g := IF(@p_st = 0, 'DO 0', 'SELECT 1 FROM `중단: 모르는 상태가 있다. 상태 칸은 비우거나 상태표 이름으로. 문제 줄 탭을 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @g := IF(@p_date = 0, 'DO 0', 'SELECT 1 FROM `중단: 날짜로 읽을 수 없는 날짜 칸이 있다. 문제 줄 탭을 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @g := IF(@p_len = 0, 'DO 0', 'SELECT 1 FROM `중단: 글자 수가 DB 칸보다 긴 이름이 있다. 문제 줄 탭을 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @g := IF(@p_dup = 0, 'DO 0', 'SELECT 1 FROM `중단: 장표 안에 같은 과제(발주처, 계약명, 계약시작일)가 둘 이상이다. 문제 줄 탭을 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @g := IF(@p_dbdup = 0, 'DO 0', 'SELECT 1 FROM `중단: DB 에 같은 과제가 둘 이상 있다. 관리 화면에서 먼저 정리할 것. 문제 줄 탭을 볼 것`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n-- ── 2. 견주기(무엇이 바뀌는지 미리 센다. 적용도 이 계획대로 한다) ──────────\nSET @v_before := (SELECT COUNT(*) FROM project WHERE is_active = 1);\nSET @n_new := (SELECT COUNT(*) FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n                  cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', sd DATE PATH '$.sd')) n\n                WHERE NOT EXISTS (SELECT 1 FROM project p JOIN customer c ON c.customer_id = p.customer_id\n                                   WHERE c.name = n.cust AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd));\nSET @chg_json := (\n  SELECT JSON_ARRAYAGG(p.id)\n    FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n           sid SMALLINT UNSIGNED PATH '$.sid', stid SMALLINT UNSIGNED PATH '$.stid', ord INT UNSIGNED PATH '$.ord',\n           cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', pname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',\n           cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',\n           sd DATE PATH '$.sd', ed DATE PATH '$.ed')) n\n    JOIN customer c ON c.name = n.cust\n    JOIN project p ON p.customer_id = c.customer_id AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd\n   WHERE NOT (p.section_id \u003c=> n.sid)\n      OR NOT (p.project_name COLLATE utf8mb4_0900_bin \u003c=> n.pname COLLATE utf8mb4_0900_bin)\n      OR NOT (p.contract_name COLLATE utf8mb4_0900_bin \u003c=> n.cname COLLATE utf8mb4_0900_bin)\n      OR NOT (p.common_name COLLATE utf8mb4_0900_bin \u003c=> n.common COLLATE utf8mb4_0900_bin)\n      OR NOT (p.end_date \u003c=> n.ed)\n      OR NOT (p.status_id \u003c=> n.stid)\n      OR NOT (p.sort_no \u003c=> n.ord)\n      OR p.is_active \u003c> 1);\nSET @chg_json := COALESCE(@chg_json, JSON_ARRAY());\nSET @n_chg := JSON_LENGTH(@chg_json);\nSET @n_reshow := (SELECT COUNT(*) FROM project p WHERE p.is_active = 0 AND p.id MEMBER OF (@chg_json));\nSET @hide_json := (\n  SELECT JSON_ARRAYAGG(p.id) FROM project p\n   WHERE p.is_active = 1\n     AND NOT EXISTS (SELECT 1 FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n                       cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', sd DATE PATH '$.sd')) n\n                       JOIN customer c ON c.name = n.cust\n                      WHERE p.customer_id = c.customer_id AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd));\nSET @hide_json := COALESCE(@hide_json, JSON_ARRAY());\nSET @n_hide := JSON_LENGTH(@hide_json);\nSET @n_same := @n_src - @n_new - @n_chg;\nSET @c_new := (SELECT COUNT(*) FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k\n                WHERE NOT EXISTS (SELECT 1 FROM customer c WHERE c.name = k.name));\nSET @c_reshow := (SELECT COUNT(*) FROM customer c WHERE c.is_active = 0\n                   AND EXISTS (SELECT 1 FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k WHERE k.name = c.name));\nSET @c_hide := (SELECT COUNT(*) FROM customer c WHERE c.is_active = 1\n                 AND NOT EXISTS (SELECT 1 FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k WHERE k.name = c.name));\nSET @sec_counts := (\n  SELECT GROUP_CONCAT(CONCAT(s.name, ' ', g.cnt) ORDER BY s.sort_order, s.section_id SEPARATOR ', ')\n    FROM (SELECT n.sid, COUNT(*) AS cnt FROM JSON_TABLE(@norm, '$[*]' COLUMNS(sid SMALLINT UNSIGNED PATH '$.sid')) n GROUP BY n.sid) g\n    JOIN section_code s ON s.section_id = g.sid);\n\n-- ── 3. 미리보기 탭(미리보기와 적용 둘 다 보인다) ─────────────────────────\n--  1 요약\nSELECT IF(@apply = 1, '적용', '미리보기(바꾸지 않음)') AS 방식,\n       @n_src AS 장표_과제, @sec_counts AS 구분별,\n       @n_new AS 새로_넣음, @n_chg AS 바뀜, @n_reshow AS 그중_다시_보임, @n_hide AS 숨김, @n_same AS 그대로,\n       @c_new AS 새_발주처, @c_reshow AS 다시_보일_발주처, @c_hide AS 숨길_발주처,\n       @v_before AS 지금_보이는_과제, @v_before - @n_hide + @n_reshow + @n_new AS 바뀐_뒤_보이는_과제;\n\n--  2 새로 넣을 과제\nSELECT n.line AS 엑셀_행, n.sec AS 구분, n.ord AS 순서, n.cust AS 발주처, n.pname AS 사업명, n.cname AS 계약명, n.common AS 통상명칭,\n       n.sd AS 계약시작일, n.ed AS 계약종료일, n.st AS 상태,\n       IF(n.sd IS NOT NULL AND n.ed IS NOT NULL AND DATE_ADD(n.sd, INTERVAL 1 MONTH) \u003c= DATE_SUB(n.ed, INTERVAL 1 MONTH), DATE_ADD(n.sd, INTERVAL 1 MONTH), NULL) AS 개발시작일,\n       IF(n.sd IS NOT NULL AND n.ed IS NOT NULL AND DATE_ADD(n.sd, INTERVAL 1 MONTH) \u003c= DATE_SUB(n.ed, INTERVAL 1 MONTH), DATE_SUB(n.ed, INTERVAL 1 MONTH), NULL) AS 개발종료일,\n       IF(EXISTS (SELECT 1 FROM customer c WHERE c.name = n.cust), '', '새 발주처') AS 비고\n  FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n         line INT PATH '$.line', sec VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.sec', ord INT UNSIGNED PATH '$.ord',\n         st VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.st',\n         cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', pname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',\n         cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',\n         sd DATE PATH '$.sd', ed DATE PATH '$.ed')) n\n WHERE NOT EXISTS (SELECT 1 FROM project p JOIN customer c ON c.customer_id = p.customer_id\n                    WHERE c.name = n.cust AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd)\n ORDER BY n.line;\n\n--  3 바뀌는 과제(바뀌는 칸마다 한 줄)\nWITH m AS (\n  SELECT n.line, n.cust, n.cname AS k_cname, n.sec, n.st, n.sid, n.stid, n.ord, n.pname, n.cname, n.common, n.ed,\n         p.id, p.section_id AS o_sid, p.status_id AS o_stid, p.sort_no AS o_ord, p.project_name AS o_pname,\n         p.contract_name AS o_cname, p.common_name AS o_common, p.end_date AS o_ed, p.is_active AS o_active\n    FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n           line INT PATH '$.line', sec VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.sec', st VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.st',\n           sid SMALLINT UNSIGNED PATH '$.sid', stid SMALLINT UNSIGNED PATH '$.stid', ord INT UNSIGNED PATH '$.ord',\n           cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', pname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',\n           cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',\n           sd DATE PATH '$.sd', ed DATE PATH '$.ed')) n\n    JOIN customer c ON c.name = n.cust\n    JOIN project p ON p.customer_id = c.customer_id AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd\n)\nSELECT d.엑셀_행, d.발주처, d.계약명, d.칸, d.지금_값, d.장표_값 FROM (\n  SELECT m.line AS 엑셀_행, m.cust AS 발주처, m.k_cname AS 계약명, 1 AS k, '숨김 해제' AS 칸, '숨김' AS 지금_값, '보임' AS 장표_값\n    FROM m WHERE m.o_active \u003c> 1\n  UNION ALL\n  SELECT m.line, m.cust, m.k_cname, 2, '구분', COALESCE((SELECT s.name FROM section_code s WHERE s.section_id = m.o_sid), ''), m.sec\n    FROM m WHERE NOT (m.o_sid \u003c=> m.sid)\n  UNION ALL\n  SELECT m.line, m.cust, m.k_cname, 3, '사업명', m.o_pname, m.pname\n    FROM m WHERE NOT (m.o_pname COLLATE utf8mb4_0900_bin \u003c=> m.pname COLLATE utf8mb4_0900_bin)\n  UNION ALL\n  SELECT m.line, m.cust, m.k_cname, 4, '계약명', m.o_cname, m.cname\n    FROM m WHERE NOT (m.o_cname COLLATE utf8mb4_0900_bin \u003c=> m.cname COLLATE utf8mb4_0900_bin)\n  UNION ALL\n  SELECT m.line, m.cust, m.k_cname, 5, '통상명칭', m.o_common, m.common\n    FROM m WHERE NOT (m.o_common COLLATE utf8mb4_0900_bin \u003c=> m.common COLLATE utf8mb4_0900_bin)\n  UNION ALL\n  SELECT m.line, m.cust, m.k_cname, 6, '계약종료일', COALESCE(DATE_FORMAT(m.o_ed, '%Y-%m-%d'), ''), COALESCE(DATE_FORMAT(m.ed, '%Y-%m-%d'), '')\n    FROM m WHERE NOT (m.o_ed \u003c=> m.ed)\n  UNION ALL\n  SELECT m.line, m.cust, m.k_cname, 7, '상태', COALESCE((SELECT s.name FROM status_code s WHERE s.status_id = m.o_stid), ''), m.st\n    FROM m WHERE NOT (m.o_stid \u003c=> m.stid)\n  UNION ALL\n  SELECT m.line, m.cust, m.k_cname, 8, '순서', COALESCE(CAST(m.o_ord AS CHAR), ''), CAST(m.ord AS CHAR)\n    FROM m WHERE NOT (m.o_ord \u003c=> m.ord)\n) d ORDER BY d.엑셀_행, d.k;\n\n--  4 숨길 과제. 이 과제를 가리키는 개인 과제, 과제 일정, 개발 일정 그림 수도 센다(그 표가 없거나 읽을 수 없으면 빈칸)\nSET @x_cat := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cal_category' AND COLUMN_NAME = 'project_uid') = 1,\n                 '(SELECT COUNT(*) FROM cal_category k WHERE k.project_uid = p.uid)', 'NULL');\nSET @x_evt := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cal_project_event' AND COLUMN_NAME IN ('project_id', 'is_deleted')) = 2,\n                 '(SELECT COUNT(*) FROM cal_project_event e WHERE e.project_id = p.id AND e.is_deleted = 0)', 'NULL');\nSET @x_img := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'project_schedule_image' AND COLUMN_NAME = 'project_id') = 1,\n                 '(SELECT COUNT(*) FROM project_schedule_image i WHERE i.project_id = p.id)', 'NULL');\nSET @g := CONCAT('SELECT c.name AS 발주처, p.contract_name AS 계약명, p.start_date AS 계약시작일, p.project_name AS 사업명, p.common_name AS 통상명칭, ',\n                 's.name AS 구분, ', @x_cat, ' AS 연결된_개인_과제, ', @x_evt, ' AS 과제_일정, ', @x_img, ' AS 개발_일정_그림 ',\n                 'FROM project p JOIN customer c ON c.customer_id = p.customer_id LEFT JOIN section_code s ON s.section_id = p.section_id ',\n                 'WHERE p.id MEMBER OF (@hide_json) ORDER BY s.sort_order, p.sort_no, p.id');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n--  5 발주처 변화\nSELECT d.변화, d.발주처 FROM (\n  SELECT 1 AS k, '새로 넣음' AS 변화, k.name AS 발주처\n    FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k\n   WHERE NOT EXISTS (SELECT 1 FROM customer c WHERE c.name = k.name)\n  UNION ALL\n  SELECT 2, '다시 보임', c.name FROM customer c\n   WHERE c.is_active = 0 AND EXISTS (SELECT 1 FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k WHERE k.name = c.name)\n  UNION ALL\n  SELECT 3, '숨김', c.name FROM customer c\n   WHERE c.is_active = 1 AND NOT EXISTS (SELECT 1 FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k WHERE k.name = c.name)\n) d ORDER BY d.k, d.발주처;\n\n--  한꺼번에 많이 숨기기 막기(미리보기 탭을 본 뒤 멈춘다)\nSET @g := IF(@n_hide * 2 \u003c= @v_before OR @allow_mass_hide = 1, 'DO 0',\n             'SELECT 1 FROM `중단: 보이는 과제의 절반 넘게 숨기게 된다. 4 숨길 과제 탭을 보고 맞으면 @allow_mass_hide 를 1 로`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n-- ── 4. 적용(@apply = 1 일 때만 바뀐다. 한 트랜잭션) ─────────────────────\nSTART TRANSACTION;\n\n--  발주처: 목록에 있는데 DB 에 없으면 넣는다\nINSERT INTO customer (name, is_active)\nSELECT k.name, 1\n  FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k\n WHERE @apply = 1 AND NOT EXISTS (SELECT 1 FROM customer c WHERE c.name = k.name);\nSET @r_c_new := ROW_COUNT();\n\n--  발주처: 목록에 있는데 숨김이면 보이게\nUPDATE customer c SET c.is_active = 1\n WHERE @apply = 1 AND c.customer_id > 0 AND c.is_active = 0\n   AND EXISTS (SELECT 1 FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k WHERE k.name = c.name);\nSET @r_c_reshow := ROW_COUNT();\n\n--  장표에도 DB 에도 있는 과제: 다른 칸이 있는 과제만 장표 값으로 고친다(uid, 개발 날짜, 비고는 그대로)\nUPDATE project p\n  JOIN (SELECT n.*, c.customer_id AS cid\n          FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n                 sid SMALLINT UNSIGNED PATH '$.sid', stid SMALLINT UNSIGNED PATH '$.stid', ord INT UNSIGNED PATH '$.ord',\n                 cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', pname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',\n                 cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',\n                 sd DATE PATH '$.sd', ed DATE PATH '$.ed')) n\n          JOIN customer c ON c.name = n.cust) x\n    ON p.customer_id = x.cid AND TRIM(p.contract_name) = x.cname AND p.start_date \u003c=> x.sd\n   SET p.section_id = x.sid, p.project_name = x.pname, p.contract_name = x.cname, p.common_name = x.common,\n       p.end_date = x.ed, p.status_id = x.stid, p.sort_no = x.ord, p.is_active = 1\n WHERE @apply = 1 AND p.id > 0\n   AND (NOT (p.section_id \u003c=> x.sid)\n        OR NOT (p.project_name COLLATE utf8mb4_0900_bin \u003c=> x.pname COLLATE utf8mb4_0900_bin)\n        OR NOT (p.contract_name COLLATE utf8mb4_0900_bin \u003c=> x.cname COLLATE utf8mb4_0900_bin)\n        OR NOT (p.common_name COLLATE utf8mb4_0900_bin \u003c=> x.common COLLATE utf8mb4_0900_bin)\n        OR NOT (p.end_date \u003c=> x.ed)\n        OR NOT (p.status_id \u003c=> x.stid)\n        OR NOT (p.sort_no \u003c=> x.ord)\n        OR p.is_active \u003c> 1);\nSET @r_chg := ROW_COUNT();\n\n--  장표에만 있는 과제: 새로 넣는다(개발 날짜는 앱 규칙)\nINSERT INTO project (section_id, customer_id, project_name, contract_name, common_name, start_date, end_date,\n                     dev_start_date, dev_end_date, status_id, sort_no, is_active)\nSELECT n.sid, c.customer_id, n.pname, n.cname, n.common, n.sd, n.ed,\n       IF(n.sd IS NOT NULL AND n.ed IS NOT NULL AND DATE_ADD(n.sd, INTERVAL 1 MONTH) \u003c= DATE_SUB(n.ed, INTERVAL 1 MONTH), DATE_ADD(n.sd, INTERVAL 1 MONTH), NULL),\n       IF(n.sd IS NOT NULL AND n.ed IS NOT NULL AND DATE_ADD(n.sd, INTERVAL 1 MONTH) \u003c= DATE_SUB(n.ed, INTERVAL 1 MONTH), DATE_SUB(n.ed, INTERVAL 1 MONTH), NULL),\n       n.stid, n.ord, 1\n  FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n         line INT PATH '$.line', sid SMALLINT UNSIGNED PATH '$.sid', stid SMALLINT UNSIGNED PATH '$.stid', ord INT UNSIGNED PATH '$.ord',\n         cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', pname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',\n         cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',\n         sd DATE PATH '$.sd', ed DATE PATH '$.ed')) n\n  JOIN customer c ON c.name = n.cust\n WHERE @apply = 1\n   AND NOT EXISTS (SELECT 1 FROM project p WHERE p.customer_id = c.customer_id AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd)\n ORDER BY n.line;\nSET @r_new := ROW_COUNT();\n\n--  DB 에만 있는 보이는 과제: 숨긴다(2 견주기에서 정한 목록 그대로. 지우지 않는다)\nUPDATE project p SET p.is_active = 0\n WHERE @apply = 1 AND p.id > 0 AND p.is_active = 1 AND p.id MEMBER OF (@hide_json);\nSET @r_hide := ROW_COUNT();\n\n--  발주처: 목록에 없고 보이는 과제가 쓰지 않는 보이는 발주처는 숨긴다\nUPDATE customer c SET c.is_active = 0\n WHERE @apply = 1 AND c.customer_id > 0 AND c.is_active = 1\n   AND NOT EXISTS (SELECT 1 FROM JSON_TABLE(@cset, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$')) k WHERE k.name = c.name)\n   AND NOT EXISTS (SELECT 1 FROM project p WHERE p.customer_id = c.customer_id AND p.is_active = 1);\nSET @r_c_hide := ROW_COUNT();\n\n--  끝 확인(적용일 때만): 보이는 과제 수 = 장표 과제 수, 장표 줄마다 보이는 과제가 꼭 하나, 다른 칸이 남은 과제 없음\nSET @k_vis := (SELECT COUNT(*) FROM project WHERE is_active = 1);\nSET @k_hit := (SELECT COUNT(*) FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n                  cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', sd DATE PATH '$.sd')) n\n                WHERE (SELECT COUNT(*) FROM project p JOIN customer c ON c.customer_id = p.customer_id\n                        WHERE p.is_active = 1 AND c.name = n.cust AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd) = 1);\nSET @k_left := (\n  SELECT COUNT(*)\n    FROM JSON_TABLE(@norm, '$[*]' COLUMNS(\n           sid SMALLINT UNSIGNED PATH '$.sid', stid SMALLINT UNSIGNED PATH '$.stid', ord INT UNSIGNED PATH '$.ord',\n           cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust', pname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',\n           cname VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname', common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',\n           sd DATE PATH '$.sd', ed DATE PATH '$.ed')) n\n    JOIN customer c ON c.name = n.cust\n    JOIN project p ON p.customer_id = c.customer_id AND TRIM(p.contract_name) = n.cname AND p.start_date \u003c=> n.sd\n   WHERE NOT (p.section_id \u003c=> n.sid)\n      OR NOT (p.project_name COLLATE utf8mb4_0900_bin \u003c=> n.pname COLLATE utf8mb4_0900_bin)\n      OR NOT (p.contract_name COLLATE utf8mb4_0900_bin \u003c=> n.cname COLLATE utf8mb4_0900_bin)\n      OR NOT (p.common_name COLLATE utf8mb4_0900_bin \u003c=> n.common COLLATE utf8mb4_0900_bin)\n      OR NOT (p.end_date \u003c=> n.ed)\n      OR NOT (p.status_id \u003c=> n.stid)\n      OR NOT (p.sort_no \u003c=> n.ord)\n      OR p.is_active \u003c> 1);\nSET @ok := IF(@apply = 1, @k_vis = @n_src AND @k_hit = @n_src AND @k_left = 0, 1);\nSET @g := IF(@apply = 1 AND @ok, 'COMMIT', 'ROLLBACK');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\nSET @g := IF(@ok, 'DO 0', 'SELECT 1 FROM `중단: 끝 확인 실패. 되돌렸다(아무것도 바뀌지 않았다). 6 결과 탭 없이 멈춤`');\nPREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;\n\n--  6 결과\nSELECT IF(@apply = 1, '적용했다', '미리보기만 했다. 바꾸려면 SET @apply := 1; 로 고쳐 다시 돌린다') AS 결과,\n       IF(@apply = 1, @r_new, 0) AS 새로_넣음, IF(@apply = 1, @r_chg, 0) AS 고침, IF(@apply = 1, @r_hide, 0) AS 숨김,\n       IF(@apply = 1, @r_c_new, 0) AS 새_발주처, IF(@apply = 1, @r_c_reshow, 0) AS 다시_보인_발주처, IF(@apply = 1, @r_c_hide, 0) AS 숨긴_발주처,\n       @k_vis AS 보이는_과제, @n_src AS 장표_과제;\n";
+var SLOT_LINE = '(붙여 넣는 자리: project-refresh.html 이 채운다)';
+var P_HEAD = ['No', '발주처', '사업명', '계약명', '통상명칭', '계약시작일', '계약종료일', '상태'];
+var C_HEAD = ['발주처'];
+var KNOWN_STATUS = ['', '진행중', '종료', '1차 납품완료', '미정'];
+
+// 엑셀이 복사한 글(TSV): 줄은 CRLF, 칸은 탭. 탭, 줄바꿈, 큰따옴표가 든 칸은 큰따옴표로 감싸고 안의 큰따옴표를 겹친다.
+// " 로 시작해도 감싼 칸 모양(닫는 " 뒤가 탭, 줄 끝, 글 끝)이 아니면 글 그대로 읽는다.
+function parseTsv(text) {
+  var s = String(text || '');
+  var rows = [], row = [], i = 0, n = s.length;
+  if (n === 0) return rows;
+  while (true) {
+    var cell = null;
+    if (s[i] === '"') {
+      var j = i + 1, buf = '';
+      while (j < n) {
+        if (s[j] === '"') { if (s[j + 1] === '"') { buf += '"'; j += 2; continue; } break; }
+        buf += s[j++];
+      }
+      var nx = s[j + 1];
+      if (j < n && (j + 1 >= n || nx === '\t' || nx === '\r' || nx === '\n')) { cell = buf; i = j + 1; }
+    }
+    if (cell === null) {
+      var k = i;
+      while (k < n && s[k] !== '\t' && s[k] !== '\r' && s[k] !== '\n') k++;
+      cell = s.slice(i, k); i = k;
+    }
+    row.push(cell);
+    if (i >= n) { rows.push(row); break; }
+    if (s[i] === '\t') { i++; continue; }
+    if (s[i] === '\r' && s[i + 1] === '\n') i += 2; else i++;
+    rows.push(row); row = [];
+    if (i >= n) break;
+  }
+  return rows;
+}
+
+// 첫 번째로 빈칸 아닌 줄을 머리글로 보고 이름으로 열을 찾는다(앞뒤 공백 무시)
+function findHeader(rows, names) {
+  var h = -1;
+  for (var r = 0; r < rows.length; r++) {
+    if (rows[r].some(function (c) { return c.trim() !== ''; })) { h = r; break; }
+  }
+  var cols = {}, missing = [];
+  var head = h >= 0 ? rows[h].map(function (c) { return c.trim(); }) : [];
+  names.forEach(function (nm) {
+    var at = head.indexOf(nm);
+    if (at < 0) missing.push(nm); else cols[nm] = at;
+  });
+  return { headerIndex: h, cols: cols, missing: missing };
+}
+
+// 칸 글: 줄바꿈과 탭은 공백으로(가운데 겹친 공백, 앞뒤 공백은 그대로 둔다. 앞뒤는 SQL 이 뗀다)
+function cleanCell(v) { return String(v == null ? '' : v).replace(/[\r\n\t]/g, ' '); }
+
+// 날짜 글을 YYYY-MM-DD 로. '', '-', '미정' 과 읽을 수 없는 글은 그대로 둔다(SQL 이 그 글로 멈춘다)
+function normDate(v) {
+  var t = String(v).trim();
+  var m = /^(\d{4})(?:-(\d{1,2})-(\d{1,2})|\/(\d{1,2})\/(\d{1,2})|\.\s*(\d{1,2})\.\s*(\d{1,2})\.?)$/.exec(t);
+  if (!m) return v;
+  var y = +m[1], mo = +(m[2] || m[4] || m[6]), d = +(m[3] || m[5] || m[7]);
+  var dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return v;
+  return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+}
+function isDateOk(v) {
+  var t = String(v).trim();
+  if (t === '' || t === '-' || t === '미정') return true;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (!m) return false;
+  var dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return dt.getUTCMonth() === +m[2] - 1 && dt.getUTCDate() === +m[3];
+}
+
+function sectionOf(label) {
+  var t = String(label).trim();
+  if (t === '') return '일반계약';
+  if (t.indexOf('선진행') >= 0) return '선진행';
+  if (t.indexOf('사업부') >= 0) return '사업부관리';
+  return null;
+}
+
+// View_Projects 글 -> 소제목(s), 과제(p) 객체와 문제 목록. line = 붙여 넣은 글의 줄 번호(엑셀 행)
+function readProjects(text) {
+  var rows = parseTsv(text);
+  var hd = findHeader(rows, P_HEAD);
+  var out = { objs: [], problems: [], missing: hd.missing, counts: { p: 0, s: 0, sec: { '일반계약': 0, '선진행': 0, '사업부관리': 0, '그 밖': 0 } } };
+  if (hd.missing.length) return out;
+  var c = hd.cols, sec = '일반계약';
+  for (var r = hd.headerIndex + 1; r < rows.length; r++) {
+    var row = rows[r], line = r + 1;
+    var g = function (nm) { return cleanCell(row[c[nm]]); };
+    var no = g('No'), cust = g('발주처'), pname = g('사업명'), cname = g('계약명');
+    if (no === '' && cust === '' && cname === '') {
+      if (pname !== '') {
+        out.objs.push({ t: 's', label: pname, line: line });
+        out.counts.s++;
+        sec = sectionOf(pname);
+        if (sec === null) { sec = '그 밖'; out.problems.push({ line: line, msg: '구분 확인: ' + pname.trim() }); }
+      }
+      continue;
+    }
+    var o = { t: 'p', no: no, cust: cust, pname: pname, cname: cname, common: g('통상명칭'),
+      sd: normDate(g('계약시작일')), ed: normDate(g('계약종료일')), st: g('상태'), line: line };
+    out.objs.push(o);
+    out.counts.p++;
+    out.counts.sec[sec]++;
+    if (cust.trim() === '') out.problems.push({ line: line, msg: '발주처 빈칸' });
+    if (!isDateOk(o.sd)) out.problems.push({ line: line, msg: '계약시작일 읽을 수 없음: ' + o.sd });
+    if (!isDateOk(o.ed)) out.problems.push({ line: line, msg: '계약종료일 읽을 수 없음: ' + o.ed });
+    if (KNOWN_STATUS.indexOf(o.st.trim()) < 0) out.problems.push({ line: line, msg: '모르는 상태: ' + o.st.trim() });
+  }
+  return out;
+}
+
+function readCustomers(text) {
+  var rows = parseTsv(text);
+  var hd = findHeader(rows, C_HEAD);
+  var out = { objs: [], missing: hd.missing };
+  if (hd.missing.length) return out;
+  for (var r = hd.headerIndex + 1; r < rows.length; r++) {
+    var name = cleanCell(rows[r][hd.cols['발주처']]);
+    if (name !== '') out.objs.push({ t: 'c', name: name });
+  }
+  return out;
+}
+
+// SQL 붙여 넣는 자리에 들어갈 글: 한 줄에 객체 하나와 쉼표. 맨 앞은 줄 수 머리.
+// JSON 글(\ 는 \\, " 는 \")을 NO_BACKSLASH_ESCAPES 글 안에 넣으므로 작은따옴표만 겹친다
+function objLine(o) { return JSON.stringify(o).replace(/'/g, "''") + ','; }
+function buildPaste(pObjs, cObjs) {
+  var cnt = function (t, a) { return a.filter(function (o) { return o.t === t; }).length; };
+  var head = { t: 'n', p: cnt('p', pObjs), s: cnt('s', pObjs), c: cObjs.length };
+  return [objLine(head)].concat(pObjs.map(objLine), cObjs.map(objLine)).join('\n');
+}
+
+// 틀의 자리 글 줄을 바꾸고 적용이면 SET @apply := 0; 하나만 1 로. 그 밖의 글자는 틀 그대로
+function replaceOnce(s, from, to) {
+  var at = s.indexOf(from);
+  if (at < 0 || at !== s.lastIndexOf(from)) throw new Error('틀에서 [' + from + '] 를 한 번 찾지 못했다');
+  return s.slice(0, at) + to + s.slice(at + from.length);
+}
+function buildSql(paste, apply) {
+  var s = replaceOnce(TEMPLATE_SQL, SLOT_LINE, paste);
+  if (apply) s = replaceOnce(s, 'SET @apply := 0;', 'SET @apply := 1;');
+  return s;
+}
+
+// 화면 한 번 계산
+function analyze(pText, cText) {
+  var p = readProjects(pText), c = readCustomers(cText);
+  var missing = p.missing.map(function (m) { return 'View_Projects 머리글 없음: ' + m; })
+    .concat(c.missing.map(function (m) { return 'View_Customer 머리글 없음: ' + m; }));
+  var ok = missing.length === 0;
+  var sec = p.counts.sec;
+  var line = '과제 ' + p.counts.p + '건 (일반계약 ' + sec['일반계약'] + ', 선진행 ' + sec['선진행'] + ', 사업부관리 ' + sec['사업부관리']
+    + (sec['그 밖'] ? ', 그 밖 ' + sec['그 밖'] : '') + '), 소제목 ' + p.counts.s + ', 발주처 ' + c.objs.length;
+  var problems = missing.concat(p.problems.map(function (x) { return x.line + '행: ' + x.msg; }));
+  return { ok: ok, summary: line, problems: problems, paste: ok ? buildPaste(p.objs, c.objs) : null };
+}
+</script>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var cur = null, timer = 0;
+  function today() {
+    var d = new Date();
+    return '' + d.getFullYear() + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + (d.getDate() < 10 ? '0' : '') + d.getDate();
+  }
+  function render() {
+    var pT = $('inP').value, cT = $('inC').value;
+    var st = $('status');
+    st.textContent = '';
+    if (pT === '' && cT === '') { cur = null; setButtons(false); return; }
+    cur = analyze(pT, cT);
+    var head = document.createElement('div');
+    head.textContent = cur.summary;
+    st.appendChild(head);
+    cur.problems.forEach(function (t) { var d = document.createElement('div'); d.className = 'bad'; d.textContent = t; st.appendChild(d); });
+    setButtons(cur.ok);
+  }
+  function setButtons(on) { ['cpPrev', 'svPrev', 'cpApply', 'svApply'].forEach(function (id) { $(id).disabled = !on; }); }
+  function schedule() { clearTimeout(timer); timer = setTimeout(render, 150); $('msg').textContent = ''; }
+  function sqlFor(apply) { return cur && cur.ok ? buildSql(cur.paste, apply) : null; }
+  function say(t) { $('msg').textContent = t; }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+    return legacyCopy(text);
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy'));
+  }
+  function doCopy(apply) {
+    var s = sqlFor(apply); if (!s) return;
+    var name = apply ? '적용' : '미리보기';
+    copyText(s).then(function () { say(name + ' SQL 을 복사했다(' + s.length.toLocaleString() + '자).'); },
+      function () { say('복사하지 못했다. 파일로 저장을 쓴다.'); });
+  }
+  function doSave(apply) {
+    var s = sqlFor(apply); if (!s) return;
+    var name = apply ? '적용' : '미리보기';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([s], { type: 'application/sql;charset=utf-8' }));
+    a.download = 'project-refresh-' + name + '-' + today() + '.sql';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    say(name + ' SQL 을 파일로 저장했다(' + a.download + ').');
+  }
+  $('inP').addEventListener('input', schedule);
+  $('inC').addEventListener('input', schedule);
+  $('cpPrev').addEventListener('click', function () { doCopy(false); });
+  $('cpApply').addEventListener('click', function () { doCopy(true); });
+  $('svPrev').addEventListener('click', function () { doSave(false); });
+  $('svApply').addEventListener('click', function () { doSave(true); });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!doctype html>
+<!-- 과제 최신화 도구. tools/project-refresh/build-html.mjs 가 이 원본과 db/deploy/project-refresh/project-refresh.sql 로
+     db/deploy/project-refresh/project-refresh.html 을 만든다. 만든 파일은 직접 고치지 않는다. 문서 docs/PROJECT-REFRESH.md -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>과제 최신화</title>
+<style>
+  body { margin: 16px 24px; font: 13px/1.5 "Malgun Gothic", sans-serif; color: #222; background: #fff; }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  .box { width: 900px; }
+  label { display: block; font-weight: bold; margin: 10px 0 4px; }
+  textarea { display: block; box-sizing: border-box; width: 900px; height: 130px; resize: none; font: 12px/1.4 Consolas, monospace;
+             white-space: pre; overflow: auto; border: 1px solid #999; padding: 4px; }
+  #status { box-sizing: border-box; width: 900px; height: 120px; overflow: auto; margin-top: 10px; padding: 6px 8px;
+            border: 1px solid #ccc; background: #f7f7f7; white-space: pre-wrap; }
+  #status .bad { color: #b00020; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; height: 32px; }
+  button { height: 30px; padding: 0 14px; font: inherit; cursor: pointer; }
+  button.main { background: #1f5fbf; color: #fff; border: 1px solid #1f5fbf; font-weight: bold; }
+  button.sub { background: #fff; color: #333; border: 1px solid #999; }
+  button.link { background: none; border: none; color: #1f5fbf; text-decoration: underline; padding: 0 4px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .gap { width: 24px; }
+  #msg { height: 20px; margin-top: 6px; color: #1b6e2a; }
+  ol { margin: 14px 0 0; padding-left: 20px; color: #444; }
+</style>
+</head>
+<body>
+<div class="box">
+<h1>과제 최신화</h1>
+
+<label for="inP">View_Projects 붙여 넣기</label>
+<textarea id="inP" spellcheck="false" autocomplete="off"></textarea>
+
+<label for="inC">View_Customer 붙여 넣기</label>
+<textarea id="inC" spellcheck="false" autocomplete="off"></textarea>
+
+<div id="status"></div>
+
+<div class="row">
+  <button id="cpPrev" class="main" disabled>미리보기 SQL 복사</button>
+  <button id="svPrev" class="link" disabled>파일로 저장</button>
+  <span class="gap"></span>
+  <button id="cpApply" class="sub" disabled>적용 SQL 복사</button>
+  <button id="svApply" class="link" disabled>파일로 저장</button>
+</div>
+<div id="msg"></div>
+
+<ol>
+  <li>장표의 View_Projects, View_Customer 시트에서 각각 Ctrl+A, Ctrl+C 하고 위 칸에 붙여 넣는다.</li>
+  <li>미리보기 SQL 복사.</li>
+  <li>Workbench 에서 taskcalendar 를 기본 스키마로 두고 새 SQL 탭에 붙여 Ctrl+Shift+Enter. 결과 탭을 본다.</li>
+  <li>맞으면 적용 SQL 복사, 같은 방법으로 돌린다.</li>
+</ol>
+</div>
+
+<script id="core">
+/*@@TEMPLATE_SQL@@*/
+var SLOT_LINE = '(붙여 넣는 자리: project-refresh.html 이 채운다)';
+var P_HEAD = ['No', '발주처', '사업명', '계약명', '통상명칭', '계약시작일', '계약종료일', '상태'];
+var C_HEAD = ['발주처'];
+var KNOWN_STATUS = ['', '진행중', '종료', '1차 납품완료', '미정'];
+
+// 엑셀이 복사한 글(TSV): 줄은 CRLF, 칸은 탭. 탭, 줄바꿈, 큰따옴표가 든 칸은 큰따옴표로 감싸고 안의 큰따옴표를 겹친다.
+// " 로 시작해도 감싼 칸 모양(닫는 " 뒤가 탭, 줄 끝, 글 끝)이 아니면 글 그대로 읽는다.
+function parseTsv(text) {
+  var s = String(text || '');
+  var rows = [], row = [], i = 0, n = s.length;
+  if (n === 0) return rows;
+  while (true) {
+    var cell = null;
+    if (s[i] === '"') {
+      var j = i + 1, buf = '';
+      while (j < n) {
+        if (s[j] === '"') { if (s[j + 1] === '"') { buf += '"'; j += 2; continue; } break; }
+        buf += s[j++];
+      }
+      var nx = s[j + 1];
+      if (j < n && (j + 1 >= n || nx === '\t' || nx === '\r' || nx === '\n')) { cell = buf; i = j + 1; }
+    }
+    if (cell === null) {
+      var k = i;
+      while (k < n && s[k] !== '\t' && s[k] !== '\r' && s[k] !== '\n') k++;
+      cell = s.slice(i, k); i = k;
+    }
+    row.push(cell);
+    if (i >= n) { rows.push(row); break; }
+    if (s[i] === '\t') { i++; continue; }
+    if (s[i] === '\r' && s[i + 1] === '\n') i += 2; else i++;
+    rows.push(row); row = [];
+    if (i >= n) break;
+  }
+  return rows;
+}
+
+// 첫 번째로 빈칸 아닌 줄을 머리글로 보고 이름으로 열을 찾는다(앞뒤 공백 무시)
+function findHeader(rows, names) {
+  var h = -1;
+  for (var r = 0; r < rows.length; r++) {
+    if (rows[r].some(function (c) { return c.trim() !== ''; })) { h = r; break; }
+  }
+  var cols = {}, missing = [];
+  var head = h >= 0 ? rows[h].map(function (c) { return c.trim(); }) : [];
+  names.forEach(function (nm) {
+    var at = head.indexOf(nm);
+    if (at < 0) missing.push(nm); else cols[nm] = at;
+  });
+  return { headerIndex: h, cols: cols, missing: missing };
+}
+
+// 칸 글: 줄바꿈과 탭은 공백으로(가운데 겹친 공백, 앞뒤 공백은 그대로 둔다. 앞뒤는 SQL 이 뗀다)
+function cleanCell(v) { return String(v == null ? '' : v).replace(/[\r\n\t]/g, ' '); }
+
+// 날짜 글을 YYYY-MM-DD 로. '', '-', '미정' 과 읽을 수 없는 글은 그대로 둔다(SQL 이 그 글로 멈춘다)
+function normDate(v) {
+  var t = String(v).trim();
+  var m = /^(\d{4})(?:-(\d{1,2})-(\d{1,2})|\/(\d{1,2})\/(\d{1,2})|\.\s*(\d{1,2})\.\s*(\d{1,2})\.?)$/.exec(t);
+  if (!m) return v;
+  var y = +m[1], mo = +(m[2] || m[4] || m[6]), d = +(m[3] || m[5] || m[7]);
+  var dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return v;
+  return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+}
+function isDateOk(v) {
+  var t = String(v).trim();
+  if (t === '' || t === '-' || t === '미정') return true;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (!m) return false;
+  var dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return dt.getUTCMonth() === +m[2] - 1 && dt.getUTCDate() === +m[3];
+}
+
+function sectionOf(label) {
+  var t = String(label).trim();
+  if (t === '') return '일반계약';
+  if (t.indexOf('선진행') >= 0) return '선진행';
+  if (t.indexOf('사업부') >= 0) return '사업부관리';
+  return null;
+}
+
+// View_Projects 글 -> 소제목(s), 과제(p) 객체와 문제 목록. line = 붙여 넣은 글의 줄 번호(엑셀 행)
+function readProjects(text) {
+  var rows = parseTsv(text);
+  var hd = findHeader(rows, P_HEAD);
+  var out = { objs: [], problems: [], missing: hd.missing, counts: { p: 0, s: 0, sec: { '일반계약': 0, '선진행': 0, '사업부관리': 0, '그 밖': 0 } } };
+  if (hd.missing.length) return out;
+  var c = hd.cols, sec = '일반계약';
+  for (var r = hd.headerIndex + 1; r < rows.length; r++) {
+    var row = rows[r], line = r + 1;
+    var g = function (nm) { return cleanCell(row[c[nm]]); };
+    var no = g('No'), cust = g('발주처'), pname = g('사업명'), cname = g('계약명');
+    if (no === '' && cust === '' && cname === '') {
+      if (pname !== '') {
+        out.objs.push({ t: 's', label: pname, line: line });
+        out.counts.s++;
+        sec = sectionOf(pname);
+        if (sec === null) { sec = '그 밖'; out.problems.push({ line: line, msg: '구분 확인: ' + pname.trim() }); }
+      }
+      continue;
+    }
+    var o = { t: 'p', no: no, cust: cust, pname: pname, cname: cname, common: g('통상명칭'),
+      sd: normDate(g('계약시작일')), ed: normDate(g('계약종료일')), st: g('상태'), line: line };
+    out.objs.push(o);
+    out.counts.p++;
+    out.counts.sec[sec]++;
+    if (cust.trim() === '') out.problems.push({ line: line, msg: '발주처 빈칸' });
+    if (!isDateOk(o.sd)) out.problems.push({ line: line, msg: '계약시작일 읽을 수 없음: ' + o.sd });
+    if (!isDateOk(o.ed)) out.problems.push({ line: line, msg: '계약종료일 읽을 수 없음: ' + o.ed });
+    if (KNOWN_STATUS.indexOf(o.st.trim()) < 0) out.problems.push({ line: line, msg: '모르는 상태: ' + o.st.trim() });
+  }
+  return out;
+}
+
+function readCustomers(text) {
+  var rows = parseTsv(text);
+  var hd = findHeader(rows, C_HEAD);
+  var out = { objs: [], missing: hd.missing };
+  if (hd.missing.length) return out;
+  for (var r = hd.headerIndex + 1; r < rows.length; r++) {
+    var name = cleanCell(rows[r][hd.cols['발주처']]);
+    if (name !== '') out.objs.push({ t: 'c', name: name });
+  }
+  return out;
+}
+
+// SQL 붙여 넣는 자리에 들어갈 글: 한 줄에 객체 하나와 쉼표. 맨 앞은 줄 수 머리.
+// JSON 글(\ 는 \\, " 는 \")을 NO_BACKSLASH_ESCAPES 글 안에 넣으므로 작은따옴표만 겹친다
+function objLine(o) { return JSON.stringify(o).replace(/'/g, "''") + ','; }
+function buildPaste(pObjs, cObjs) {
+  var cnt = function (t, a) { return a.filter(function (o) { return o.t === t; }).length; };
+  var head = { t: 'n', p: cnt('p', pObjs), s: cnt('s', pObjs), c: cObjs.length };
+  return [objLine(head)].concat(pObjs.map(objLine), cObjs.map(objLine)).join('\n');
+}
+
+// 틀의 자리 글 줄을 바꾸고 적용이면 SET @apply := 0; 하나만 1 로. 그 밖의 글자는 틀 그대로
+function replaceOnce(s, from, to) {
+  var at = s.indexOf(from);
+  if (at < 0 || at !== s.lastIndexOf(from)) throw new Error('틀에서 [' + from + '] 를 한 번 찾지 못했다');
+  return s.slice(0, at) + to + s.slice(at + from.length);
+}
+function buildSql(paste, apply) {
+  var s = replaceOnce(TEMPLATE_SQL, SLOT_LINE, paste);
+  if (apply) s = replaceOnce(s, 'SET @apply := 0;', 'SET @apply := 1;');
+  return s;
+}
+
+// 화면 한 번 계산
+function analyze(pText, cText) {
+  var p = readProjects(pText), c = readCustomers(cText);
+  var missing = p.missing.map(function (m) { return 'View_Projects 머리글 없음: ' + m; })
+    .concat(c.missing.map(function (m) { return 'View_Customer 머리글 없음: ' + m; }));
+  var ok = missing.length === 0;
+  var sec = p.counts.sec;
+  var line = '과제 ' + p.counts.p + '건 (일반계약 ' + sec['일반계약'] + ', 선진행 ' + sec['선진행'] + ', 사업부관리 ' + sec['사업부관리']
+    + (sec['그 밖'] ? ', 그 밖 ' + sec['그 밖'] : '') + '), 소제목 ' + p.counts.s + ', 발주처 ' + c.objs.length;
+  var problems = missing.concat(p.problems.map(function (x) { return x.line + '행: ' + x.msg; }));
+  return { ok: ok, summary: line, problems: problems, paste: ok ? buildPaste(p.objs, c.objs) : null };
+}
+</script>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var cur = null, timer = 0;
+  function today() {
+    var d = new Date();
+    return '' + d.getFullYear() + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + (d.getDate() < 10 ? '0' : '') + d.getDate();
+  }
+  function render() {
+    var pT = $('inP').value, cT = $('inC').value;
+    var st = $('status');
+    st.textContent = '';
+    if (pT === '' && cT === '') { cur = null; setButtons(false); return; }
+    cur = analyze(pT, cT);
+    var head = document.createElement('div');
+    head.textContent = cur.summary;
+    st.appendChild(head);
+    cur.problems.forEach(function (t) { var d = document.createElement('div'); d.className = 'bad'; d.textContent = t; st.appendChild(d); });
+    setButtons(cur.ok);
+  }
+  function setButtons(on) { ['cpPrev', 'svPrev', 'cpApply', 'svApply'].forEach(function (id) { $(id).disabled = !on; }); }
+  function schedule() { clearTimeout(timer); timer = setTimeout(render, 150); $('msg').textContent = ''; }
+  function sqlFor(apply) { return cur && cur.ok ? buildSql(cur.paste, apply) : null; }
+  function say(t) { $('msg').textContent = t; }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+    return legacyCopy(text);
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy'));
+  }
+  function doCopy(apply) {
+    var s = sqlFor(apply); if (!s) return;
+    var name = apply ? '적용' : '미리보기';
+    copyText(s).then(function () { say(name + ' SQL 을 복사했다(' + s.length.toLocaleString() + '자).'); },
+      function () { say('복사하지 못했다. 파일로 저장을 쓴다.'); });
+  }
+  function doSave(apply) {
+    var s = sqlFor(apply); if (!s) return;
+    var name = apply ? '적용' : '미리보기';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([s], { type: 'application/sql;charset=utf-8' }));
+    a.download = 'project-refresh-' + name + '-' + today() + '.sql';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    say(name + ' SQL 을 파일로 저장했다(' + a.download + ').');
+  }
+  $('inP').addEventListener('input', schedule);
+  $('inC').addEventListener('input', schedule);
+  $('cpPrev').addEventListener('click', function () { doCopy(false); });
+  $('cpApply').addEventListener('click', function () { doCopy(true); });
+  $('svPrev').addEventListener('click', function () { doSave(false); });
+  $('svApply').addEventListener('click', function () { doSave(true); });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -5,9 +5,8 @@
 //
 //  왜 있나
 //    틀은 폐쇄망 Workbench 에서 실제 과제 장표를 붙여 넣어 돈다. 그 전에 가짜 장표로 끝까지 돌려 본다.
-//    붙여 넣기 글은 LibreOffice 가 도우미 엑셀(가짜 장표를 채운 것)을 다시 계산한 결과 시트 A3:A27
-//    (tests/fixtures/project-refresh/lo-*.csv)를 그대로 쓰고, 멈춤 경우는 그 글을 JS 로 고친 붙여 넣기 글을 쓴다.
-//    엑셀 2019 의 32,767자 넘침(#VALUE!)은 LibreOffice 가 재현하지 않아 그 칸을 #VALUE! 글로 바꿔 흉내 낸다.
+//    붙여 넣기 글은 HTML 도구(db/deploy/project-refresh/project-refresh.html)의 함수가 가짜 장표의 엑셀 복사 글
+//    (tests/fixtures/project-refresh/projects.tsv, customers.tsv)로 만든 것을 그대로 쓰고, 멈춤 경우는 그 글을 JS 로 고친다.
 //    원본 DB(taskcalendar, taskmgr)는 읽지도 쓰지도 않는다.
 //    모든 일은 일회용 DB(zz_prf*)에서 하고 끝나면 지운다.
 //
@@ -20,9 +19,8 @@
 //       대소문자만 다른 것도 바뀜으로 잡는다.
 //    c  같은 붙여 넣기로 다시 적용: 바뀐 행 0, 모든 표 해시(updated_at 포함) 그대로.
 //    d  멈춤마다 중단 메시지로 멈추고 아무것도 바뀌지 않는다: 자리 글 남음, 빈 붙여 넣기, 깨진 JSON(엑셀이 따옴표로 감싼 칸),
-//       엑셀 오류 칸(#VALUE!), 줄 수 머리 없음, 덜 된 복사, 600줄 넘는 장표(LibreOffice 결과), 빈 도우미(LibreOffice 결과),
-//       발주처 0 건, 장표 안 중복, DB 안 중복, 모르는 구분, 모르는 상태, 이상한 날짜, 발주처 빈칸, 글자 수 초과, 절반 넘게 숨김.
-//       절반 넘게 숨김은 @allow_mass_hide 1 이면 적용된다.
+//       줄 수 머리 없음, 잘린 글(줄 수가 맞지 않음), 머리글만 붙인 장표(과제 0 건), 발주처 0 건, 장표 안 중복, DB 안 중복, 모르는 구분, 모르는 상태, 이상한 날짜, 발주처 빈칸, 글자 수 초과, 절반 넘게 숨김.
+//       절반 넘게 숨김은 @allow_mass_hide 1 이면 적용된다. 장표 666줄(600줄 넘음)도 줄 수 한도 없이 미리보기와 적용이 된다.
 //    e  달력 표가 없는 구조만 DB 에서도 미리보기와 적용이 돈다(숨길 과제 탭의 연결 수는 빈칸).
 //
 //  실행(개발 PC. 운영 서버에 돌리지 않는다)
@@ -37,14 +35,28 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tableHashSql } from './rehearse-upgrade-20-22.mjs';
-import { pasteFromResultCsv, decodePaste } from '../project-refresh/build-helper.mjs';
+import { loadCore, OUT_PATH as HTML_PATH } from '../project-refresh/build-html.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MYSQL_BIN = process.env.TC_MYSQL_BIN || 'C:/Program Files/MySQL/MySQL Server 8.4/bin';
 export const SAFE = 'SET SESSION sql_safe_updates = 1;\n';
 export const TEMPLATE_PATH = join(ROOT, 'db', 'deploy', 'project-refresh', 'project-refresh.sql');
 export const FIX_DIR = join(ROOT, 'tests', 'fixtures', 'project-refresh');
-export const SLOT = '(붙여 넣는 자리: 도우미 엑셀 결과 시트의 A3:A27)';
+export const SLOT = '(붙여 넣는 자리: project-refresh.html 이 채운다)';
+//  HTML 도구가 만든 붙여 넣기 글을 SQL 이 읽는 대로 풀어 본다(작은따옴표 겹침 풀기, 줄바꿈 걷기, 끝 쉼표 떼기, [ ] 로 감싸 JSON)
+export function decodePaste(paste) {
+  if (paste.replace(/''/g, '').includes("'")) throw new Error('겹치지 않은 작은따옴표가 있다(SQL 글이 깨진다)');
+  let s = paste.replace(/''/g, "'").replace(/[\r\n]/g, '').trim();
+  if (s.endsWith(',')) s = s.slice(0, -1);
+  return JSON.parse('[' + s + ']');
+}
+//  HTML 도구의 함수로 가짜 장표 TSV 를 붙여 넣기 글로(화면에서 두 칸에 붙여 넣은 것과 같다)
+export const loadToolCore = () => loadCore(readUtf8(HTML_PATH));
+export function toolPaste(core, pTsv, cTsv) {
+  const a = core.analyze(pTsv, cTsv);
+  if (!a.ok) throw new Error('HTML 도구가 머리글을 찾지 못했다: ' + a.problems.join(', '));
+  return a.paste;
+}
 const ALL = ['a', 'b', 'c', 'd', 'e'];
 
 export function isThrowawayName(n) { return typeof n === 'string' && /^zz_prf[a-z0-9_]{0,40}$/.test(n); }
@@ -120,7 +132,7 @@ export function tabsOf(sets) {
   return t;
 }
 
-// ── 시드(가짜 이름만). 장표는 tests/fixtures/project-refresh 의 LibreOffice 계산 결과 ──────────────────
+// ── 시드(가짜 이름만). 장표는 tests/fixtures/project-refresh 의 가짜 TSV ──────────────────
 const U = (n) => `dddddddd-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
 const TS = "'2026-01-01 00:00:00.000'";
 //  [id, uid번호, 구분, 발주처, 사업명, 계약명, 통상명칭, 시작, 종료, 개발시작, 개발종료, 상태, 순서, 비고, 보임, 경우]
@@ -230,6 +242,7 @@ async function body(o, ctx) {
   const diffHashes = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((t) => !a[t] || !b[t] || a[t].h !== b[t].h || a[t].n !== b[t].n);
   const tpl = readUtf8(TEMPLATE_PATH);
   const runTpl = (db, opts) => run(db, fillTemplate(tpl, opts), ['--xml']);
+  const runTool = (db, paste, apply) => run(db, SAFE + core.buildSql(paste, apply), ['--xml']);
   const projRows = (db) => q1(db, 'SELECT p.id, HEX(p.uid), s.name, p.sort_no, IFNULL(st.name, \'\'), HEX(c.name), HEX(p.project_name), HEX(p.contract_name), HEX(p.common_name), '
     + "IFNULL(p.start_date, ''), IFNULL(p.end_date, ''), IFNULL(p.dev_start_date, ''), IFNULL(p.dev_end_date, ''), HEX(p.note), p.is_active, p.updated_at "
     + 'FROM project p JOIN customer c ON c.customer_id = p.customer_id JOIN section_code s ON s.section_id = p.section_id LEFT JOIN status_code st ON st.status_id = p.status_id ORDER BY p.id;')
@@ -239,8 +252,10 @@ async function body(o, ctx) {
   console.log(`과제 최신화 틀 리허설: ${o.user}@${o.host}:${o.port}, 일회용 DB 접두 zz_prf`);
   for (const n of q1(null, "SHOW DATABASES LIKE 'zz\\_prf%';").split(/\r?\n/).filter(Boolean)) dropDb(n);
 
-  // ── 붙여 넣기 글(LibreOffice 계산 결과) ──
-  const pasteP = pasteFromResultCsv(readUtf8(join(FIX_DIR, 'lo-filled.csv')));
+  // ── 붙여 넣기 글(HTML 도구의 함수가 가짜 장표 TSV 로 만든 것) ──
+  const core = loadToolCore();
+  const P_TSV = readFileSync(join(FIX_DIR, 'projects.tsv'), 'utf8'), C_TSV = readFileSync(join(FIX_DIR, 'customers.tsv'), 'utf8');
+  const pasteP = toolPaste(core, P_TSV, C_TSV);
   const objs = decodePaste(pasteP);
   const sheet = objs.filter((x) => x.t === 'p');
   if (sheet.length !== Object.keys(EXPECT_ROWS).length) throw new Error(`장표 과제 수 ${sheet.length} 가 기대 ${Object.keys(EXPECT_ROWS).length} 와 다르다(fixture 를 다시 만들었나)`);
@@ -264,7 +279,7 @@ async function body(o, ctx) {
   if (o.only.has('a') || o.only.has('b') || o.only.has('c')) {
     const A = copyOf('zz_prf_a');
     const h0 = hashes(A);
-    const ra = runTpl(A, { paste: pasteP, apply: 0 });
+    const ra = runTool(A, pasteP, false);
     if (o.only.has('a')) {
       check(ra.code === 0, '(a) 미리보기가 오류 없이 끝난다', `rc ${ra.code} ${lastErr(ra)}`);
       const d = diffHashes(h0, hashes(A));
@@ -293,7 +308,7 @@ async function body(o, ctx) {
 
     // ── b 적용 ──
     if (o.only.has('b') || o.only.has('c')) {
-      const rb = runTpl(A, { paste: pasteP, apply: 1 });
+      const rb = runTool(A, pasteP, true);
       const tb = tabsOf(parseXmlResults(rb.out));
       if (o.only.has('b')) {
         check(rb.code === 0, '(b) 적용이 오류 없이 끝난다(안전 갱신 모드 켠 채로)', `rc ${rb.code} ${lastErr(rb)}`);
@@ -366,18 +381,16 @@ async function body(o, ctx) {
     const body = objs.filter((x) => x.t !== 'n');
     const base = { t: 'p', no: '1', cust: '데마시아', pname: '시험 과제', cname: '[QA] 시험 용역', common: '[QA] 시험 과제', sd: '2025-01-01', ed: '2025-12-31', st: '', line: 90 };
     const withExtra = (extra) => buildPaste([...body, ...extra.map((r) => (r.t === 's' ? r : { ...base, ...r }))]);
-    const loPaste = (name) => pasteFromResultCsv(readUtf8(join(FIX_DIR, name)));
     const massHide = () => buildPaste([body.find((x) => x.t === 'p'), ...body.filter((x) => x.t === 'c')]);
     const cases = [
       ['자리 글 남음', {}, /붙여 넣는 자리 글이 남아/],
       ['빈 붙여 넣기', { paste: '\r\n\r\n' }, /붙여 넣은 것이 없다/],
-      ['결과 칸에 엑셀 오류(#VALUE!, 50줄 글이 너무 긴 칸 흉내)', { paste: mk([lines[0], '#VALUE!', ...lines.slice(2)]) }, /엑셀 오류/],
       ['깨진 JSON(엑셀이 따옴표로 감싼 칸)', { paste: mk([lines[0], excelQuoted(lines[1]), ...lines.slice(2)]) }, /붙여 넣기가 깨졌다/],
       ['줄 수 머리 없음', { paste: buildPaste(body, { noHeader: true }) }, /줄 수 머리가 없다/],
-      ['복사가 덜 됨(마지막 칸 빠짐)', { paste: mk(lines.slice(0, -1)) }, /줄 수가 맞지 않다\(과제 16\/16, 소제목 2\/2, 발주처 0\/10\)/],
-      ['장표 600줄 넘음(LibreOffice 계산 650줄)', { paste: loPaste('lo-over600.csv') }, /줄 수가 맞지 않다\(과제 600\/650/],
-      ['빈 도우미(LibreOffice 계산)', { paste: loPaste('lo-empty.csv') }, /과제가 0 건/],
-      ['발주처 0 건', { paste: buildPaste(body.filter((x) => x.t !== 'c')) }, /발주처가 0 건/],
+      ['글이 잘림(마지막 줄 빠짐)', { paste: mk(lines.slice(0, -1)) }, /줄 수가 맞지 않다\(과제 16\/16, 소제목 2\/2, 발주처 9\/10\)/],
+      ['줄 수 머리가 더 큼', { paste: buildPaste(body, { header: { p: 17 } }) }, /줄 수가 맞지 않다\(과제 16\/17/],
+      ['머리글만 붙인 장표(HTML 도구)', { paste: toolPaste(core, P_TSV.split('\r\n')[0] + '\r\n', C_TSV) }, /과제가 0 건/],
+      ['머리글만 붙인 발주처(HTML 도구)', { paste: toolPaste(core, P_TSV, C_TSV.split('\r\n')[0] + '\r\n') }, /발주처가 0 건/],
       ['장표 안 중복', { paste: buildPaste([...body, { ...body.find((x) => x.t === 'p'), line: 99 }]) }, /장표 안에 같은 과제/, /장표 안에 같은 과제/],
       ['모르는 구분', { paste: withExtra([{ t: 's', label: '이상한 구분', line: 89 }, {}]) }, /모르는 구분/, /모르는 구분: 이상한 구분/],
       ['모르는 상태', { paste: withExtra([{ st: '보류' }]) }, /모르는 상태/, /모르는 상태: 보류/],
@@ -411,6 +424,20 @@ async function body(o, ctx) {
     const vis3 = q1(D, 'SELECT COUNT(*) FROM project WHERE is_active = 1;');
     check(r3.code === 0 && vis3 === '1', '(d) 절반 넘게 숨김: @allow_mass_hide 1 이면 멈추지 않고 적용한다(보이는 과제 1)', `rc ${r3.code} ${lastErr(r3, 1)} 보이는 ${vis3}`);
     dropDb(D);
+    //  600줄 넘는 장표(줄 수 한도 없음): 가짜 장표 16줄 뒤에 650줄을 더한 TSV 를 HTML 도구 함수로
+    const D3 = copyOf('zz_prf_d3');
+    const extra = Array.from({ length: 650 }, (_, i) => [String(100 + i), '데마시아', `[QA] 시험 과제 ${i + 1}`, `[QA] 시험 용역 ${i + 1}`, '', '2025. 1. 2.', '2025/12/31', '진행중'].join('\t'));
+    const bigPaste = toolPaste(core, P_TSV + extra.join('\r\n') + '\r\n', C_TSV);
+    const t0 = Date.now();
+    const r4 = runTool(D3, bigPaste, false);
+    const s4 = (tabsOf(parseXmlResults(r4.out)).summary || {});
+    const sec4 = (Date.now() - t0) / 1000;
+    check(r4.code === 0 && s4.장표_과제 === '666' && s4.새로_넣음 === '655', `(d) 장표 666줄(600줄 넘음)도 미리보기가 끝난다(${sec4.toFixed(1)}초)`, `rc ${r4.code} ${lastErr(r4, 1)} 장표_과제 ${s4.장표_과제} 새로 ${s4.새로_넣음}`);
+    const r5 = runTool(D3, bigPaste, true);
+    const vis5 = q1(D3, 'SELECT COUNT(*) FROM project WHERE is_active = 1;');
+    const sd5 = q1(D3, "SELECT COUNT(*) FROM project WHERE project_name LIKE '[QA] 시험 과제 %' AND start_date = '2025-01-02' AND end_date = '2025-12-31';");
+    check(r5.code === 0 && vis5 === '666' && sd5 === '650', '(d) 장표 666줄 적용: 보이는 과제 666, 2025. 1. 2. 와 2025/12/31 날짜가 들어간다', `rc ${r5.code} ${lastErr(r5, 1)} 보이는 ${vis5} 날짜 맞음 ${sd5}`);
+    dropDb(D3);
   }
 
   // ── e 달력 표 없는 구조만 DB ──
@@ -419,11 +446,11 @@ async function body(o, ctx) {
     createDb(E);
     must(E, structure, `${E} 에 schema-structure.sql`);
     must(E, seedSql({ calendar: false }), `${E} 시드`);
-    const re = runTpl(E, { paste: pasteP, apply: 0 });
+    const re = runTool(E, pasteP, false);
     const te = tabsOf(parseXmlResults(re.out));
     const hid = (te.hidden || []).map((r) => `${r.계약명}:${r.연결된_개인_과제}:${r.과제_일정}:${r.개발_일정_그림}`).join(' ');
     check(re.code === 0 && hid === '폐기 용역:null:null:null 혼자 용역:null:null:null', '(e) 달력 표가 없으면 4 숨길 과제 탭의 연결 수는 빈칸이고 미리보기는 끝난다', `rc ${re.code} ${lastErr(re, 1)} ${hid}`);
-    const re2 = runTpl(E, { paste: pasteP, apply: 1 });
+    const re2 = runTool(E, pasteP, true);
     check(re2.code === 0 && q1(E, 'SELECT COUNT(*) FROM project WHERE is_active = 1;') === '16', '(e) 구조만 DB 에서도 적용이 끝난다(보이는 과제 16)', `rc ${re2.code} ${lastErr(re2, 1)}`);
     dropDb(E);
   }
@@ -442,11 +469,14 @@ function selftest() {
   const tpl = readUtf8(TEMPLATE_PATH);
   const filled = fillTemplate(tpl, { paste: 'P', apply: 1, allowMassHide: 1 });
   t(filled.startsWith(SAFE) && filled.includes("SET @rows_sheet := '\nP\n';") && filled.includes('SET @apply := 1;') && filled.includes('SET @allow_mass_hide := 1;'), '틀 채우기(안전 갱신 모드 머리, 자리, @apply, @allow_mass_hide)');
-  const objs = decodePaste(pasteFromResultCsv(readUtf8(join(FIX_DIR, 'lo-filled.csv'))));
+  const core = loadToolCore();
+  const paste = toolPaste(core, readFileSync(join(FIX_DIR, 'projects.tsv'), 'utf8'), readFileSync(join(FIX_DIR, 'customers.tsv'), 'utf8'));
+  t(SAFE + core.buildSql(paste, false) === fillTemplate(tpl, { paste }) && SAFE + core.buildSql(paste, true) === fillTemplate(tpl, { paste, apply: 1 }), 'HTML 도구의 SQL 이 틀 채우기와 같다(미리보기, 적용)');
+  const objs = decodePaste(paste);
   const rows = objs.filter((r) => r.t === 'p');
   const hd = objs.filter((r) => r.t === 'n');
-  t(rows.length === Object.keys(EXPECT_ROWS).length && rows.every((r) => EXPECT_ROWS[r.line]), 'LibreOffice 계산 결과의 과제 줄이 기대 줄과 같다');
-  t(hd.length === 1 && hd[0].p === 16 && hd[0].s === 2 && hd[0].c === 10 && objs.filter((r) => r.t === 'c').length === 10, 'LibreOffice 계산 결과의 줄 수 머리(과제 16, 소제목 2, 발주처 10)');
+  t(rows.length === Object.keys(EXPECT_ROWS).length && rows.every((r) => EXPECT_ROWS[r.line]), 'HTML 도구가 만든 과제 줄이 기대 줄과 같다');
+  t(hd.length === 1 && hd[0].p === 16 && hd[0].s === 2 && hd[0].c === 10 && objs.filter((r) => r.t === 'c').length === 10, 'HTML 도구가 만든 줄 수 머리(과제 16, 소제목 2, 발주처 10)');
   const one = { t: 'p', no: '1', cust: "a'b", pname: 'x"y\\z', cname: 'c', common: '', sd: '', ed: '', st: '', line: 5 };
   const ln = buildPaste([one]);
   const back = decodePaste(ln);

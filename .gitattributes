@@ -22,3 +22,5 @@ widget/MainWindow.xaml.cs -text
 
 # 사용 영상(guide/, docs/GUIDE-VIDEOS.md): 공유 폴더에 올릴 바이트 그대로 둔다(mp4 는 바이너리, srt 와 guide.json 도 줄끝을 바꾸지 않는다)
 guide/** -text
+# 과제 최신화 시험의 엑셀 복사 글(TSV)은 CRLF 바이트 그대로 둔다
+tests/fixtures/project-refresh/*.tsv -text
