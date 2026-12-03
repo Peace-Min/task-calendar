@@ -92,8 +92,8 @@ SELECT CAST(SUM(j.t = 'p') AS SIGNED), CAST(SUM(j.t = 's') AS SIGNED), CAST(SUM(
        CAST(SUM(COALESCE(j.t, '') NOT IN ('n', 'p', 's', 'c')) AS SIGNED) INTO @g_p, @g_s, @g_c, @g_x
   FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t')) j;
 SET @g := IF(@h_p <=> @g_p AND @h_s <=> @g_s AND @h_c <=> @g_c AND @g_x = 0, 'DO 0',
-             CONCAT('SELECT 1 FROM `중단: 줄 수가 맞지 않다(과제 ', COALESCE(@g_p, 0), '/', COALESCE(@h_p, 0), ', 소제목 ', COALESCE(@g_s, 0), '/', COALESCE(@h_s, 0),
-                    ', 발주처 ', COALESCE(@g_c, 0), '/', COALESCE(@h_c, 0), '). 글이 잘렸다. HTML 도구에서 SQL 을 다시 복사할 것`'));
+             CONCAT('SELECT 1 FROM `중단: 줄 수 다름(과제 ', COALESCE(@g_p, 0), '/', COALESCE(@h_p, 0), ', 소제목 ', COALESCE(@g_s, 0), '/', COALESCE(@h_s, 0),
+                    ', 발주처 ', COALESCE(@g_c, 0), '/', COALESCE(@h_c, 0), '). 다시 복사할 것`'));
 PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 
 --  장표 줄을 한 번 풀어 정리해 둔다(@norm). 구분(바로 위 소제목), 상태 번호, 날짜, 구분 안 순서를 여기서 정한다.
@@ -384,7 +384,7 @@ SELECT d.변화, d.발주처 FROM (
 
 --  한꺼번에 많이 숨기기 막기(미리보기 탭을 본 뒤 멈춘다)
 SET @g := IF(@n_hide * 2 <= @v_before OR @allow_mass_hide = 1, 'DO 0',
-             'SELECT 1 FROM `중단: 보이는 과제의 절반 넘게 숨기게 된다. 4 숨길 과제 탭을 보고 맞으면 @allow_mass_hide 를 1 로`');
+             'SELECT 1 FROM `중단: 과제 절반 넘게 숨기게 된다. 4 탭을 보고 맞으면 @allow_mass_hide 를 1 로`');
 PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 
 -- ── 4. 적용(@apply = 1 일 때만 바뀐다. 한 트랜잭션) ─────────────────────

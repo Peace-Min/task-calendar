@@ -143,6 +143,13 @@ function sectionOf(label) {
 function readProjects(text) {
   var rows = parseTsv(text);
   var hd = findHeader(rows, P_HEAD);
+  // 실제 장표는 상태 열 머리글이 빈칸이다(2026-12-03 실제 복사 글). 계약종료일 바로 오른쪽 열의 머리글이 비었으면 그 열을 상태로 본다
+  if (hd.missing.length === 1 && hd.missing[0] === '상태' && hd.headerIndex >= 0) {
+    var nextCol = hd.cols['계약종료일'] + 1;
+    if (String(rows[hd.headerIndex][nextCol] == null ? '' : rows[hd.headerIndex][nextCol]).trim() === '') {
+      hd.cols['상태'] = nextCol; hd.missing = [];
+    }
+  }
   var out = { objs: [], problems: [], missing: hd.missing, counts: { p: 0, s: 0, sec: { '일반계약': 0, '선진행': 0, '사업부관리': 0, '그 밖': 0 } } };
   if (hd.missing.length) return out;
   var c = hd.cols, sec = '일반계약';
@@ -150,12 +157,16 @@ function readProjects(text) {
     var row = rows[r], line = r + 1;
     var g = function (nm) { return cleanCell(row[c[nm]]); };
     var no = g('No'), cust = g('발주처'), pname = g('사업명'), cname = g('계약명');
-    if (no === '' && cust === '' && cname === '') {
-      if (pname !== '') {
-        out.objs.push({ t: 's', label: pname, line: line });
+    // 소제목 줄: 발주처와 계약명이 비고, No 가 비었거나 숫자가 아니다. 글은 사업명 칸에 있거나(더미 장표)
+    // 병합 셀이라 No 칸에 있다(실제 장표, 2026-12-03 실제 복사 글)
+    var noText = no.trim() !== '' && !/^\d+$/.test(no.trim());
+    if (cust === '' && cname === '' && (no === '' || noText)) {
+      var label = noText ? no : pname;
+      if (label.trim() !== '') {
+        out.objs.push({ t: 's', label: label, line: line });
         out.counts.s++;
-        sec = sectionOf(pname);
-        if (sec === null) { sec = '그 밖'; out.problems.push({ line: line, msg: '구분 확인: ' + pname.trim() }); }
+        sec = sectionOf(label);
+        if (sec === null) { sec = '그 밖'; out.problems.push({ line: line, msg: '구분 확인: ' + label.trim() }); }
       }
       continue;
     }

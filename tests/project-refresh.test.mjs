@@ -107,8 +107,8 @@ const checks = {
   //  ⑤ 멈춤 메시지
   guards(tpl) {
     for (const m of ['순서 칸이나 개발 날짜 칸이 없다', '붙여 넣는 자리 글이 남아 있다', '붙여 넣은 것이 없다', '붙여 넣기가 깨졌다',
-      '줄 수 머리가 없다', '줄 수가 맞지 않다', '붙여 넣은 과제가 0 건이다', '발주처가 0 건이다', '발주처가 빈 과제 줄', '모르는 구분', '모르는 상태', '날짜로 읽을 수 없는',
-      '글자 수가 DB 칸보다 긴', '장표 안에 같은 과제', 'DB 에 같은 과제가 둘 이상', '보이는 과제의 절반 넘게', '끝 확인 실패']) {
+      '줄 수 머리가 없다', '줄 수 다름', '붙여 넣은 과제가 0 건이다', '발주처가 0 건이다', '발주처가 빈 과제 줄', '모르는 구분', '모르는 상태', '날짜로 읽을 수 없는',
+      '글자 수가 DB 칸보다 긴', '장표 안에 같은 과제', 'DB 에 같은 과제가 둘 이상', '과제 절반 넘게 숨기게', '끝 확인 실패']) {
       assert.ok(new RegExp('`중단: [^`]*' + m.replace(/[()!]/g, '\\$&')).test(tpl), `멈춤 메시지가 없다: ${m}`);
     }
     for (const m of tpl.match(/`중단: [^`]*`/g)) assert.ok(!BANNED.test(m), `멈춤 메시지에 쓰지 않는 기호가 있다: ${m}`);
@@ -297,7 +297,7 @@ test('변이최신화③: sql_mode 되돌리기를 빼거나 DELETE, 안전 갱�
 });
 test('변이최신화④: 줄 수 견주기를 빼면 ①, ⑤ 가 실패한다', () => {
   assert.throws(() => checks.defaults(mutate(TPL, '@h_p <=> @g_p AND ', '')), /줄 수/);
-  assert.throws(() => checks.guards(mutate(TPL, '`중단: 줄 수가 맞지 않다(과제 ', '`중단: 과제 ')), /줄 수가 맞지 않다/);
+  assert.throws(() => checks.guards(mutate(TPL, '`중단: 줄 수 다름(과제 ', '`중단: 과제 ')), /줄 수 다름/);
 });
 test('변이최신화⑤: 틀을 고치고 HTML 을 다시 만들지 않거나 HTML 에 localStorage, 밖 주소를 넣으면 ⑥ 이 실패한다', () => {
   assert.throws(() => checks.htmlFresh(HTML, mutate(TPL, 'SET @allow_mass_hide := 0;', 'SET @allow_mass_hide := 0; ')), /글자까지 같지 않다/);
@@ -316,5 +316,54 @@ test('변이최신화⑦: 감싼 칸을 읽지 않거나 날짜의 점 모양을
 });
 test('변이최신화⑧: 머리글을 자리로 찾거나(이름 무시) 소제목 규칙에서 계약명을 빼면 ⑨, ⑩ 이 실패한다', () => {
   assert.throws(() => checks.header(coreWith('var at = head.indexOf(nm);', 'var at = names.indexOf(nm);')));
-  assert.throws(() => checks.rows(coreWith("if (no === '' && cust === '' && cname === '') {", "if (no === '' && cust === '') {")));
+  assert.throws(() => checks.rows(coreWith("if (cust === '' && cname === '' && (no === '' || noText)) {", "if (cust === '' && (no === '' || noText)) {")));
+});
+
+// 2026-12-03 실제 장표 복사 글의 모양(이름은 가짜): 상태 열 머리글이 빈칸, 소제목은 병합 셀이라 No 칸에 글,
+// 발주처 시트는 No 만 있고 이름이 빈 줄이 뒤에 길게 붙는다
+function realShape(core) {
+  const P = [
+    'No\t발주처\t사업명\t계약명\t통상명칭\t계약시작일\t계약종료일\t',
+    '1\t데마시아\t가렌 방패 사업\t방패 용역\t가렌의 방패\t2024-01-02\t2025-12-31\t',
+    '2\t요르드\t뺀비 폭죽 사업\t폭죽 용역\t뺀비의 폭죽\t2023-03-01\t2024-02-29\t종료',
+    '선진행 사업\t\t\t\t\t\t\t',
+    '3\t데마시아\t리안돈 성벽\t성벽 용역\t리안돈\t미정\t미정\t',
+    '사업부 관리 사업\t\t\t\t\t\t\t',
+    '1\t요르드\t카르마 훈련\t훈련 용역\t카르마\t2024-05-01\t2026-04-30\t1차 납품완료',
+  ].join('\r\n') + '\r\n';
+  const C = ['No\t발주처', '1\t데마시아', '2\t요르드', '3\t', '4\t'].join('\r\n') + '\r\n';
+  const a = core.analyze(P, C);
+  assert.ok(a.ok, '상태 머리글이 빈칸인 장표를 받지 않는다: ' + JSON.stringify(a.problems));
+  assert.strictEqual(a.summary, '과제 4건 (일반계약 2, 선진행 1, 사업부관리 1), 소제목 2, 발주처 2');
+  assert.strictEqual(JSON.stringify(a.problems), "[]");
+  const objs = a.paste.split('\n').map((l) => JSON.parse(l.replace(/,$/, '').replace(/''/g, "'")));
+  assert.deepStrictEqual(objs.filter((o) => o.t === 's').map((o) => [o.label, o.line]), [['선진행 사업', 4], ['사업부 관리 사업', 6]]);
+  assert.deepStrictEqual(objs.filter((o) => o.t === 'p').map((o) => o.st), ['', '종료', '', '1차 납품완료']);
+  assert.deepStrictEqual(objs[0], { t: 'n', p: 4, s: 2, c: 2 });
+  //  상태 머리글이 빈칸이 아닌 다른 이름이면 받지 않는다(엉뚱한 열을 상태로 읽지 않는다)
+  assert.ok(!core.analyze(P.replace('계약종료일\t', '계약종료일\t비고'), C).ok);
+}
+test('최신화⑰: 실제 장표 모양(상태 머리글 빈칸, 소제목이 No 칸, 발주처 빈 줄)을 읽는다', () => realShape(CORE));
+test('변이최신화⑨: 빈 상태 머리글 받기나 No 칸 소제목을 빼면 ⑰ 이 실패한다', () => {
+  assert.throws(() => realShape(coreWith("hd.missing[0] === '상태'", "hd.missing[0] === '상태X'")));
+  assert.throws(() => realShape(coreWith("var label = noText ? no : pname;", "var label = pname;")));
+});
+
+// 2026-12-03 실데이터 미리보기에서 찾음: 멈춤 메시지는 표 이름(식별자)이라 64자를 넘으면 MySQL 이 1146 대신 1059
+// (Identifier name is too long)로 멈춰 메시지가 잘린다. 고정 글은 64자 이하, 숫자가 들어가는 글은 숫자를 9999 로 넣어 64자 이하
+function guardLengths(tpl) {
+  const fixed = [...tpl.matchAll(/`(중단:[^`]*)`/g)].map((m) => m[1]).filter((s) => !s.includes('COALESCE('));
+  assert.ok(fixed.length >= 10, '멈춤 메시지를 찾지 못했다(판정 불가)');
+  for (const s of fixed) assert.ok([...s].length <= 64, `멈춤 메시지가 64자를 넘는다(${[...s].length}): ${s}`);
+  const dyn = [...tpl.matchAll(/CONCAT\('SELECT 1 FROM `(중단:[\s\S]*?)`'\)/g)];
+  assert.ok(dyn.length >= 1, '숫자가 들어가는 멈춤 메시지를 찾지 못했다(판정 불가)');
+  for (const m of dyn) {
+    const worst = m[1].replace(/',\s*COALESCE\([^)]*\)\s*,\s*'/g, '9999');
+    assert.ok([...worst].length <= 64, `숫자가 들어간 멈춤 메시지가 64자를 넘는다(${[...worst].length}): ${worst}`);
+  }
+}
+test('최신화⑱: 멈춤 메시지는 MySQL 식별자 한도 64자 안이다(넘으면 1059 로 잘린다)', () => guardLengths(TPL));
+test('변이최신화⑩: 멈춤 메시지를 64자 넘게 늘리면 ⑱ 이 실패한다', () => {
+  assert.throws(() => guardLengths(TPL.replace('중단: 과제 절반 넘게 숨기게 된다.', '중단: 보이는 과제의 절반 넘게 숨기게 된다. 4 숨길 과제 탭을 보고')));
+  assert.throws(() => guardLengths(TPL.replace("'). 다시 복사할 것`'", "'). 글이 잘렸다. HTML 도구에서 SQL 을 다시 복사할 것`'")));
 });

@@ -387,8 +387,8 @@ async function body(o, ctx) {
       ['빈 붙여 넣기', { paste: '\r\n\r\n' }, /붙여 넣은 것이 없다/],
       ['깨진 JSON(엑셀이 따옴표로 감싼 칸)', { paste: mk([lines[0], excelQuoted(lines[1]), ...lines.slice(2)]) }, /붙여 넣기가 깨졌다/],
       ['줄 수 머리 없음', { paste: buildPaste(body, { noHeader: true }) }, /줄 수 머리가 없다/],
-      ['글이 잘림(마지막 줄 빠짐)', { paste: mk(lines.slice(0, -1)) }, /줄 수가 맞지 않다\(과제 16\/16, 소제목 2\/2, 발주처 9\/10\)/],
-      ['줄 수 머리가 더 큼', { paste: buildPaste(body, { header: { p: 17 } }) }, /줄 수가 맞지 않다\(과제 16\/17/],
+      ['글이 잘림(마지막 줄 빠짐)', { paste: mk(lines.slice(0, -1)) }, /줄 수 다름\(과제 16\/16, 소제목 2\/2, 발주처 9\/10\)/],
+      ['줄 수 머리가 더 큼', { paste: buildPaste(body, { header: { p: 17 } }) }, /줄 수 다름\(과제 16\/17/],
       ['머리글만 붙인 장표(HTML 도구)', { paste: toolPaste(core, P_TSV.split('\r\n')[0] + '\r\n', C_TSV) }, /과제가 0 건/],
       ['머리글만 붙인 발주처(HTML 도구)', { paste: toolPaste(core, P_TSV, C_TSV.split('\r\n')[0] + '\r\n') }, /발주처가 0 건/],
       ['장표 안 중복', { paste: buildPaste([...body, { ...body.find((x) => x.t === 'p'), line: 99 }]) }, /장표 안에 같은 과제/, /장표 안에 같은 과제/],
@@ -403,7 +403,7 @@ async function body(o, ctx) {
     for (const [label, opts, msg, probRe] of cases) {
       const r = runTpl(D, { ...opts, apply: 1 });
       const d = diffHashes(h0, hashes(D));
-      const ok = r.code !== 0 && /\b(1146|1059)\b/.test(r.err) && msg.test(r.err) && d.length === 0;
+      const ok = r.code !== 0 && /\b1146\b/.test(r.err) && msg.test(r.err) && d.length === 0;
       check(ok, `(d) ${label}: 중단 메시지로 멈추고(적용 모드에서도) 아무것도 바뀌지 않는다`, `rc ${r.code} ${lastErr(r, 1)} 바뀐 표 ${d.join(', ')}`);
       if (probRe) {
         const t = tabsOf(parseXmlResults(r.out));
