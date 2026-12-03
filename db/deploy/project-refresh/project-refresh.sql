@@ -32,8 +32,9 @@
 --       그 목록에 없고 보이는 과제가 쓰지 않는 보이는 발주처는 숨긴다.
 --    순서(sort_no): 구분마다 장표의 줄 순서대로 1 부터 매긴다(장표 No 가 아니라 줄 순서).
 --    구분: 소제목이 없으면 일반계약, 소제목에 '선진행'이 들어 있으면 선진행, '사업부'가 들어 있으면 사업부관리,
---      그 밖에는 구분표 이름과 글자가 같아야 한다. 모르는 구분이면 멈춘다.
---    상태: 빈칸은 진행중. 그 밖에는 상태표 이름과 같아야 한다(미정도 이름으로 찾는다). 모르는 상태면 멈춘다.
+--      그 밖에는 구분표 이름과 글자가 같아야 한다. 이름이 맞는 행이 없으면 정본 번호(일반계약 1, 선진행 2, 사업부관리 3)로 찾는다.
+--      둘 다 없으면 모르는 구분으로 멈춘다.
+--    상태: 빈칸은 진행중. 상태표 이름으로 찾고, 없으면 정본 번호(진행중 1, 종료 2, 1차 납품완료 3, 미정 4)로 찾는다. 둘 다 없으면 멈춘다.
 --    날짜: 2024-01-05(2024.01.05, 2024/01/05 도 된다)는 날짜로, 빈칸, -, 미정은 비운다. 그 밖에는 멈춘다.
 --
 --  멈추는 경우(바꾸기 전에 확인한다. 아무것도 바뀌지 않는다)
@@ -107,8 +108,14 @@ SET @norm := (
       SELECT y.*, ROW_NUMBER() OVER (PARTITION BY y.sid ORDER BY y.line, y.seq) AS ord
         FROM (
           SELECT x.*,
-                 (SELECT sc.section_id FROM section_code sc WHERE sc.name = x.sec_name) AS sid,
-                 (SELECT st.status_id FROM status_code st WHERE st.name = x.st_name) AS stid,
+                 --  코드 이름은 관리 화면에서 바꿀 수 있고 번호는 고정이다(docs/CODE-TABLE-IDS.md). 이름이 맞는 행이 없으면
+                 --  정본 번호로 찾는다(2026-12-03 서버에서 '모르는 구분' 으로 멈춤: 서버 구분 이름이 정본과 다르다)
+                 COALESCE((SELECT sc.section_id FROM section_code sc WHERE sc.name = x.sec_name LIMIT 1),
+                          (SELECT sc.section_id FROM section_code sc WHERE sc.section_id =
+                             CASE x.sec_name WHEN '일반계약' THEN 1 WHEN '선진행' THEN 2 WHEN '사업부관리' THEN 3 END)) AS sid,
+                 COALESCE((SELECT st.status_id FROM status_code st WHERE st.name = x.st_name LIMIT 1),
+                          (SELECT st.status_id FROM status_code st WHERE st.status_id =
+                             CASE x.st_name WHEN '진행중' THEN 1 WHEN '종료' THEN 2 WHEN '1차 납품완료' THEN 3 WHEN '미정' THEN 4 END)) AS stid,
                  IF(x.sd_txt IN ('', '-', '미정'), NULL, IF(x.sd_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$', STR_TO_DATE(x.sd_txt, '%Y-%m-%d'), NULL)) AS sd,
                  IF(x.ed_txt IN ('', '-', '미정'), NULL, IF(x.ed_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$', STR_TO_DATE(x.ed_txt, '%Y-%m-%d'), NULL)) AS ed,
                  IF(x.sd_txt IN ('', '-', '미정'), 0, IF(x.sd_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$' AND STR_TO_DATE(x.sd_txt, '%Y-%m-%d') IS NOT NULL, 0, 1)) AS sd_bad,

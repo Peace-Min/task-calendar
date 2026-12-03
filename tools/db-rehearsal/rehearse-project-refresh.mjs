@@ -453,6 +453,18 @@ async function body(o, ctx) {
     const re2 = runTool(E, pasteP, true);
     check(re2.code === 0 && q1(E, 'SELECT COUNT(*) FROM project WHERE is_active = 1;') === '16', '(e) 구조만 DB 에서도 적용이 끝난다(보이는 과제 16)', `rc ${re2.code} ${lastErr(re2, 1)}`);
     dropDb(E);
+    //  2026-12-03 서버에서 '모르는 구분' 으로 멈춤: 관리 화면에서 코드 이름을 바꾼 서버. 번호는 고정이라 번호로 찾아야 한다
+    const N = 'zz_prf_e2';
+    createDb(N);
+    must(N, structure, `${N} 에 schema-structure.sql`);
+    must(N, seedSql({ calendar: false }), `${N} 시드`);
+    must(N, "UPDATE section_code SET name = CONCAT('[바꾼 이름] ', name) WHERE section_id > 0;\nUPDATE status_code SET name = CONCAT('[바꾼 이름] ', name) WHERE status_id > 0;\n", `${N} 코드 이름 바꾸기`);
+    const rn = runTool(N, pasteP, true);
+    const secs = q1(N, "SELECT GROUP_CONCAT(CONCAT(section_id, ':', n) ORDER BY section_id) FROM (SELECT section_id, COUNT(*) n FROM project WHERE is_active = 1 GROUP BY section_id) g;");
+    const sts = q1(N, "SELECT COUNT(*) FROM project WHERE is_active = 1 AND status_id IS NULL;");
+    check(rn.code === 0 && q1(N, 'SELECT COUNT(*) FROM project WHERE is_active = 1;') === '16' && sts === '0',
+      '(e) 코드 이름을 바꾼 서버에서도 구분과 상태를 정본 번호로 찾아 적용한다', `rc ${rn.code} ${lastErr(rn, 1)} 구분 ${secs} 상태없음 ${sts}`);
+    dropDb(N);
   }
   dropDb(BASE);
   return 0;
