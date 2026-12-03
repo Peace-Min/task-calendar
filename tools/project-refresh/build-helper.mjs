@@ -1,24 +1,25 @@
 #!/usr/bin/env node
 // =====================================================================================
-//  tools/project-refresh/build-fixture.mjs: 과제 최신화 수식(docs/PROJECT-REFRESH.md)을 가짜 장표에 넣고
-//  LibreOffice 로 다시 계산해 그 결과를 시험 자료로 남긴다(개발 PC 전용, 외부 의존 없음. LibreOffice 만 쓴다).
+//  tools/project-refresh/build-helper.mjs: 과제 최신화 도우미 엑셀(db/deploy/project-refresh/project-refresh-helper.xlsx)과
+//  그 시험 자료를 만든다(개발 PC 전용, 외부 의존 없음. 계산 확인에 LibreOffice 만 쓴다). 문서 docs/PROJECT-REFRESH.md.
 //
-//  왜 있나
-//    이 PC 에는 Microsoft Excel 이 없다. 수식을 JS 로 흉내 내 '검증했다' 고 하지 않고, 실제 표 계산기(LibreOffice)가
-//    수식을 계산한 값을 남겨 tests/project-refresh.test.mjs 와 tools/db-rehearsal/rehearse-project-refresh.mjs 가 쓴다.
+//  도우미 엑셀
+//    View_Projects, View_Customer: 빈 입력 시트. 사용자가 장표 시트 전체를 복사해 A1 에 붙인다.
+//    결과: A3:A27 이 붙여 넣을 칸이다. A3 은 줄 수 머리(SUMPRODUCT, 5000행까지 센다), A4:A15 는 과제 시트 2~601행을
+//          50행씩 묶은 12칸, A16:A27 은 발주처 시트 2~601행을 50행씩 묶은 12칸이다. 묶음 칸은 배열 수식(TEXTJOIN, IF)이라
+//          사용자가 Ctrl+Shift+Enter 를 누를 일이 없다. 캐시 값 없이 저장하고 fullCalcOnLoad 를 달아 열 때 계산한다.
+//    수식은 Excel 2019 에 있는 함수만 쓴다(TEXTJOIN, IF, SUBSTITUTE, TEXT, ISNUMBER, ROW, CHAR, SUMPRODUCT). 엑셀 TRIM 은 쓰지 않는다.
+//    수식 글의 정본은 이 파일의 helperFormulas() 하나다. 문서에는 첫 묶음 칸 수식을 보기로 싣고 시험이 둘을 견준다.
 //
-//  하는 일
-//    1) db/sample/Dummy_Data.xlsx(가짜 이름만)를 읽어 고약한 가짜 줄을 더한다(작은따옴표, 큰따옴표, 역슬래시, 가운데 겹친 공백,
-//       칸 안 줄바꿈, 앞뒤 공백, 진짜 엑셀 날짜 칸, -, 미정, 빈 상태, 빈 줄, 대소문자 섞인 이름, 점과 빗금 날짜).
-//    2) 문서의 수식(<!-- formula:X --> 다음 코드 블록)을 그대로 셀에 넣고 행 번호만 채우기 핸들처럼 내려 적는다.
-//       캐시 값 없이 저장하고 workbook 에 fullCalcOnLoad 를 단다.
-//    3) soffice --headless --convert-to csv 로 시트마다 CSV 를 뽑는다(여는 순간 다시 계산한 값).
-//    4) tests/fixtures/project-refresh/ 에 project-refresh-fixture.xlsx, fixture-rows.json(입력 셀 모형),
-//       lo-View_Projects.csv, lo-View_Customer.csv 를 쓴다.
+//  시험 자료(tests/fixtures/project-refresh/)
+//    helper-filled.xlsx   Dummy_Data.xlsx(가짜 이름) + 고약한 가짜 줄을 입력 시트에 채운 것. fixture-rows.json 은 그 입력 셀 모형
+//    helper-over600.xlsx  과제 시트 데이터가 650행(601행 넘음): 줄 수 머리와 묶음 칸이 어긋나야 한다
+//    helper-overflow.xlsx 한 묶음 50행이 32,767자를 넘는다: 엑셀은 #VALUE! 를 낸다
+//    lo-<이름>.csv        LibreOffice 가 위 셋과 배포용 빈 도우미를 열어 다시 계산한 결과 시트(결과)
 //
-//  실행:  node tools/project-refresh/build-fixture.mjs [--soffice <soffice.com 경로>] [--no-lo]
+//  실행:  node tools/project-refresh/build-helper.mjs [--soffice <soffice.com 경로>] [--no-lo]
 //    --no-lo 는 xlsx 와 모형만 다시 쓰고 CSV 는 건드리지 않는다(LibreOffice 가 없는 PC).
-//  종료코드: 0 성공, 1 LibreOffice 계산 결과가 비었거나 이상함, 2 준비 실패.
+//  종료코드: 0 성공, 1 LibreOffice 계산 결과가 이상함, 2 준비 실패.
 // =====================================================================================
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,37 +29,72 @@ import { spawnSync } from 'node:child_process';
 import zlib from 'node:zlib';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const DOC = join(ROOT, 'docs', 'PROJECT-REFRESH.md');
+export const HELPER_PATH = join(ROOT, 'db', 'deploy', 'project-refresh', 'project-refresh-helper.xlsx');
 export const OUT_DIR = join(ROOT, 'tests', 'fixtures', 'project-refresh');
 const SAMPLE = join(ROOT, 'db', 'sample', 'Dummy_Data.xlsx');
 const SOFFICE = 'C:/Program Files/LibreOffice/program/soffice.com';
 
-// ── 문서에서 수식 읽기(한 곳에만 적는다) ─────────────────────────────────────
-export function readFormulas(docText) {
-  const out = {};
-  for (const m of docText.replace(/\r\n/g, '\n').matchAll(/<!-- formula:([A-Z]+\d+) -->\n```text\n([^\n]+)\n```/g)) {
-    if (out[m[1]]) throw new Error(`문서에 수식 ${m[1]} 이 둘 이상이다`);
-    out[m[1]] = m[2];
-  }
-  for (const k of ['I2', 'J2', 'K1', 'C2', 'D1']) if (!out[k]) throw new Error(`문서에서 수식 ${k} 를 찾지 못했다`);
-  return out;
-}
+// ── 도우미 수식(정본) ────────────────────────────────────────────────────────────
+export const BLOCK = 50, FIRST_ROW = 2, LAST_ROW = 601, COUNT_LAST = 5000;
+export const N_BLOCKS = (LAST_ROW - FIRST_ROW + 1) / BLOCK;          // 12
+export const OUT_FIRST = 3, OUT_LAST = OUT_FIRST + 2 * N_BLOCKS;      // A3:A27
+export const COPY_RANGE = `A${OUT_FIRST}:A${OUT_LAST}`;
+export const ALLOWED_FUNCTIONS = ['TEXTJOIN', 'IF', 'SUBSTITUTE', 'TEXT', 'ISNUMBER', 'ROW', 'CHAR', 'SUMPRODUCT'];
 
-// 채우기 핸들처럼 상대 참조의 행만 옮긴다(따옴표 안 글과 J:J 같은 열 전체 참조는 그대로)
-export function shiftFormula(f, delta) {
-  let out = '', inStr = false;
-  for (let i = 0; i < f.length; i++) {
-    const ch = f[i];
-    if (ch === '"') { inStr = !inStr; out += ch; continue; }
-    if (!inStr) {
-      const m = /^([A-Z]{1,2})(\d+)(?![\d(A-Za-z_])/.exec(f.slice(i));
-      const prev = i > 0 ? f[i - 1] : '';
-      if (m && !/[A-Za-z0-9_$]/.test(prev)) { out += m[1] + (Number(m[2]) + delta); i += m[0].length - 1; continue; }
-    }
-    out += ch;
-  }
-  return out;
+//  글 하나를 JSON 글자와 SQL 글(작은따옴표 겹침) 안에 넣을 수 있게: \ 를 \\, " 를 \", ' 를 '', 줄바꿈 둘을 공백
+export const esc = (x) => `SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${x},"\\","\\\\"),"""","\\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")`;
+//  날짜 칸: 엑셀 날짜(수)면 2024-01-05 모양 글, 아니면 글 그대로
+const dateCell = (x) => `IF(ISNUMBER(${x}),TEXT(${x},"yyyy-mm-dd"),${esc(x)})`;
+
+export function projectBlockFormula(r0, r1) {
+  const R = (c) => `View_Projects!${c}${r0}:${c}${r1}`;
+  const blank = `(${R('A')}="")*(${R('B')}="")*(${R('D')}="")`;
+  const sub = `IF(${R('C')}="","","{""t"":""s"",""label"":"""&${esc(R('C'))}&""",""line"":"&ROW(${R('A')})&"},")`;
+  const proj = `"{""t"":""p"",""no"":"""&${esc(R('A'))}`
+    + `&""",""cust"":"""&${esc(R('B'))}`
+    + `&""",""pname"":"""&${esc(R('C'))}`
+    + `&""",""cname"":"""&${esc(R('D'))}`
+    + `&""",""common"":"""&${esc(R('E'))}`
+    + `&""",""sd"":"""&${dateCell(R('F'))}`
+    + `&""",""ed"":"""&${dateCell(R('G'))}`
+    + `&""",""st"":"""&${esc(R('H'))}`
+    + `&""",""line"":"&ROW(${R('A')})&"},"`;
+  return `=TEXTJOIN("",TRUE,IF(${blank},${sub},${proj}))`;
 }
+export function customerBlockFormula(r0, r1) {
+  const R = `View_Customer!B${r0}:B${r1}`;
+  return `=TEXTJOIN("",TRUE,IF(${R}="","","{""t"":""c"",""name"":"""&${esc(R)}&"""},"))`;
+}
+const P = (c) => `View_Projects!${c}${FIRST_ROW}:${c}${COUNT_LAST}`;
+export const COUNT_P = `SUMPRODUCT(1-(${P('A')}="")*(${P('B')}="")*(${P('D')}=""))`;
+export const COUNT_S = `SUMPRODUCT((${P('A')}="")*(${P('B')}="")*(${P('D')}="")*(${P('C')}<>""))`;
+export const COUNT_C = `SUMPRODUCT(--(View_Customer!B${FIRST_ROW}:B${COUNT_LAST}<>""))`;
+
+// 결과 시트 셀 -> { f: 수식, array: 배열 수식인가 } 또는 { v: 글 }
+export function helperFormulas() {
+  const cells = {};
+  cells.A1 = { v: `붙여 넣을 칸: ${COPY_RANGE} (이 ${OUT_LAST - OUT_FIRST + 1}칸만 골라 복사한다)` };
+  cells.A2 = { f: `="과제 "&${COUNT_P}&"줄, 소제목 "&${COUNT_S}&"줄, 발주처 "&${COUNT_C}&"줄"` };
+  cells[`A${OUT_FIRST}`] = { f: `="{""t"":""n"",""p"":"&${COUNT_P}&",""s"":"&${COUNT_S}&",""c"":"&${COUNT_C}&"},"` };
+  for (let k = 0; k < N_BLOCKS; k++) {
+    const r0 = FIRST_ROW + k * BLOCK, r1 = r0 + BLOCK - 1;
+    cells[`A${OUT_FIRST + 1 + k}`] = { f: projectBlockFormula(r0, r1), array: true };
+    cells[`A${OUT_FIRST + 1 + N_BLOCKS + k}`] = { f: customerBlockFormula(r0, r1), array: true };
+  }
+  const guide = [
+    '쓰는 법(docs/PROJECT-REFRESH.md)',
+    '1. 과제 장표의 View_Projects 시트에서 Ctrl+A, Ctrl+C 로 복사해 이 파일 View_Projects 시트 A1 에 붙인다.',
+    '2. 장표의 View_Customer 시트도 같은 방법으로 이 파일 View_Customer 시트 A1 에 붙인다.',
+    `3. 이 시트의 ${COPY_RANGE} 칸을 골라 복사해 project-refresh.sql 의 붙여 넣는 자리에 붙인다.`,
+    '4. Workbench 에서 @apply 0 으로 돌려 미리보기 탭을 보고, 맞으면 1 로 바꿔 다시 돌린다.',
+    'A2 의 줄 수가 SQL 요약 탭의 장표_과제와 같아야 한다. 칸에 #VALUE! 가 보이면 SQL 이 멈춘다(한 묶음 글이 너무 길다).',
+    '이 파일은 장표 내용을 붙인 채로 저장하지 않는다(닫을 때 저장 안 함).',
+  ];
+  guide.forEach((t, i) => { cells[`C${i + 1}`] = { v: t }; });
+  return cells;
+}
+// 파일에 적는 수식 글: 앞의 = 를 떼고 Excel 2016 이후 함수 TEXTJOIN 은 _xlfn. 을 붙인다(OOXML 규칙)
+export const fileFormula = (f) => f.replace(/^=/, '').replace(/\bTEXTJOIN\(/g, '_xlfn.TEXTJOIN(');
 
 // ── zip(xlsx) 읽기와 쓰기 ─────────────────────────────────────────────────────
 export function unzip(buf) {
@@ -110,7 +146,7 @@ export function zip(entries) {
   return Buffer.concat([...locals, cdir, end]);
 }
 
-// ── 원본 가짜 장표 읽기 ─────────────────────────────────────────────────────────
+// ── 원본 가짜 장표 읽기와 입력 모형 ─────────────────────────────────────────────
 const xmlText = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
   .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&amp;/g, '&');
 const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
@@ -136,7 +172,6 @@ export function readSheets(files) {
   return { projects: sheet('xl/worksheets/sheet1.xml'), customers: sheet('xl/worksheets/sheet2.xml') };
 }
 
-// 엑셀 날짜 일련번호(1900 체계)
 export const excelSerial = (iso) => (Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 86400000;
 const S = (v) => ({ t: 's', v });
 const N = (v) => ({ t: 'n', v });
@@ -161,8 +196,20 @@ export function buildModel(src) {
   for (const c of NASTY_CUSTOMERS) cust.push({ A: N(++no), ...c });
   return { projects: proj, customers: cust };
 }
+// 과제 시트 데이터 650행(601행을 넘는다)
+export function over600Model(model) {
+  const proj = [model.projects[0]];
+  for (let i = 1; i <= 650; i++) proj.push({ A: N(i), B: S('데마시아'), C: S(`[QA] 시험 과제 ${i}`), D: S(`[QA] 시험 용역 ${i}`), E: S(`시험 ${i}`), F: S('2025-01-01'), G: S('2025-12-31'), H: S('진행중') });
+  return { projects: proj, customers: model.customers };
+}
+// 둘째 묶음(52~101행)의 50행이 한 줄에 700자 넘는 사업명을 가져 묶음 글이 32,767자를 넘는다
+export function overflowModel(model) {
+  const proj = model.projects.map((c) => ({ ...c }));
+  while (proj.length < 101) proj.push({});
+  for (let r = 52; r <= 101; r++) proj[r - 1] = { A: N(r), B: S('데마시아'), C: S(`[QA] 긴 사업명 ${r} ` + '가'.repeat(700)), D: S(`[QA] 긴 용역 ${r}`), E: S(''), F: S('미정'), G: S('미정'), H: S('') };
+  return { projects: proj, customers: model.customers };
+}
 
-// 입력 셀 모형을 행마다 한 줄로(시험이 이 파일과 buildModel 결과를 견준다)
 export const modelJson = (model) => '{\n' + ['projects', 'customers'].map((k) => ` "${k}": [\n`
   + model[k].map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n ]').join(',\n') + '\n}\n';
 
@@ -172,45 +219,57 @@ function cellXml(ref, c) {
   if (c.t === 'd') return `<c r="${ref}" s="1"><v>${excelSerial(c.v)}</v></c>`;
   return `<c r="${ref}"><v>${c.v}</v></c>`;
 }
-const fCell = (ref, f) => `<c r="${ref}" t="str"><f>${xmlEsc(f.replace(/^=/, ''))}</f></c>`;
-
-export function sheetXml(rows, extra) {
-  const lines = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'];
+const SHEET_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+function dataSheetXml(rows) {
+  const out = [SHEET_HEAD, '<sheetData>'];
   rows.forEach((cells, i) => {
-    const r = i + 1;
-    const parts = Object.keys(cells).sort().map((col) => cellXml(col + r, cells[col]));
-    for (const [col, f] of extra(r)) parts.push(f === null ? '' : (f.startsWith('=') ? fCell(col + r, f) : cellXml(col + r, S(f))));
-    lines.push(`<row r="${r}">${parts.join('')}</row>`);
+    const parts = Object.keys(cells).sort().map((col) => cellXml(col + (i + 1), cells[col]));
+    if (parts.length) out.push(`<row r="${i + 1}">${parts.join('')}</row>`);
   });
-  lines.push('</sheetData></worksheet>');
-  return lines.join('\n');
+  out.push('</sheetData></worksheet>');
+  return out.join('\n');
+}
+function resultSheetXml(cells) {
+  const byRow = {};
+  for (const ref of Object.keys(cells)) { const r = Number(/\d+/.exec(ref)[0]); (byRow[r] ||= []).push(ref); }
+  const out = [SHEET_HEAD, '<cols><col min="1" max="1" width="60" customWidth="1"/><col min="2" max="2" width="2" customWidth="1"/><col min="3" max="3" width="100" customWidth="1"/></cols>', '<sheetData>'];
+  for (const r of Object.keys(byRow).map(Number).sort((a, b) => a - b)) {
+    const parts = byRow[r].sort().map((ref) => {
+      const c = cells[ref];
+      if (c.v !== undefined) return cellXml(ref, S(c.v));
+      return `<c r="${ref}" t="str"><f${c.array ? ` t="array" ref="${ref}"` : ''}>${xmlEsc(fileFormula(c.f))}</f></c>`;
+    });
+    out.push(`<row r="${r}">${parts.join('')}</row>`);
+  }
+  out.push('</sheetData></worksheet>');
+  return out.join('\n');
 }
 
-export function buildXlsx(model, F) {
-  const pExtra = (r) => (r === 1 ? [['I', '구분(자동)'], ['J', 'JSON(자동)'], ['K', F.K1]] : [['I', shiftFormula(F.I2, r - 2)], ['J', shiftFormula(F.J2, r - 2)]]);
-  const cExtra = (r) => (r === 1 ? [['C', 'JSON(자동)'], ['D', F.D1]] : [['C', shiftFormula(F.C2, r - 2)]]);
+export function buildHelperXlsx(model) {
+  const m = model || { projects: [], customers: [] };
+  const sheets = [['View_Projects', dataSheetXml(m.projects)], ['View_Customer', dataSheetXml(m.customers)], ['결과', resultSheetXml(helperFormulas())]];
   const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
     + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
     + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-    + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
-    + '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')
     + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
   const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
     + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  //  결과 시트를 처음 열리는 시트로 둔다(activeTab)
   const wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-    + '<sheets><sheet name="View_Projects" sheetId="1" r:id="rId1"/><sheet name="View_Customer" sheetId="2" r:id="rId2"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>';
+    + '<bookViews><workbookView activeTab="2"/></bookViews><sheets>'
+    + sheets.map(([n], i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')
+    + '</sheets><calcPr fullCalcOnLoad="1"/></workbook>';
   const wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
-    + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
-    + '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+    + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+    + '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
   const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
     + '<fonts count="1"><font><sz val="11"/><name val="Malgun Gothic"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
     + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
     + '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>';
   return zip([
     ['[Content_Types].xml', ct], ['_rels/.rels', rels], ['xl/workbook.xml', wb], ['xl/_rels/workbook.xml.rels', wbRels], ['xl/styles.xml', styles],
-    ['xl/worksheets/sheet1.xml', sheetXml(model.projects, pExtra)], ['xl/worksheets/sheet2.xml', sheetXml(model.customers, cExtra)],
+    ...sheets.map(([, xml], i) => [`xl/worksheets/sheet${i + 1}.xml`, xml]),
   ]);
 }
 
@@ -230,12 +289,12 @@ export function parseCsv(text) {
   if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
   return rows;
 }
-const colIdx = (c) => c.charCodeAt(0) - 65;
-
-// 엑셀에서 J2 부터 끝까지(또는 C2 부터) 복사한 것과 같은 붙여 넣기 글(칸마다 한 줄, 빈칸은 빈 줄)
-export function pasteFromCsv(csvText, col) {
+// 결과 시트 CSV 에서 A3:A27 을 엑셀 복사처럼(칸마다 한 줄, 빈칸은 빈 줄) 꺼낸다
+export function pasteFromResultCsv(csvText) {
   const rows = parseCsv(csvText);
-  return rows.slice(1).map((r) => r[colIdx(col)] ?? '').join('\r\n') + '\r\n';
+  const out = [];
+  for (let r = OUT_FIRST; r <= OUT_LAST; r++) out.push((rows[r - 1] || [])[0] ?? '');
+  return out.join('\r\n') + '\r\n';
 }
 // 붙여 넣기 글을 SQL 이 읽는 대로 풀어 본다(작은따옴표 겹침 풀기, 줄바꿈 걷기, 끝 쉼표 떼기, [ ] 로 감싸 JSON)
 export function decodePaste(paste) {
@@ -257,6 +316,8 @@ function runLo(soffice, xlsxPath, outDir) {
   } finally { try { rmSync(prof, { recursive: true, force: true }); } catch (_) { /* 임시 프로필 */ } }
 }
 
+export const FIXTURES = ['empty', 'filled', 'over600', 'overflow'];
+
 async function main() {
   const args = process.argv.slice(2);
   let soffice = SOFFICE, useLo = true;
@@ -265,40 +326,38 @@ async function main() {
     else if (args[i] === '--no-lo') useLo = false;
     else { console.error(`X 모르는 인자: ${args[i]}`); return 2; }
   }
-  let F, model, xlsx;
-  try {
-    F = readFormulas(readFileSync(DOC, 'utf8'));
-    model = buildModel(readSheets(unzip(readFileSync(SAMPLE))));
-    xlsx = buildXlsx(model, F);
-  } catch (e) { console.error(`X 준비: ${e.message}`); return 2; }
+  let model;
+  try { model = buildModel(readSheets(unzip(readFileSync(SAMPLE)))); } catch (e) { console.error(`X 준비: ${e.message}`); return 2; }
   mkdirSync(OUT_DIR, { recursive: true });
-  const xlsxPath = join(OUT_DIR, 'project-refresh-fixture.xlsx');
-  writeFileSync(xlsxPath, xlsx);
+  const books = {
+    empty: [HELPER_PATH, buildHelperXlsx(null)],
+    filled: [join(OUT_DIR, 'helper-filled.xlsx'), buildHelperXlsx(model)],
+    over600: [join(OUT_DIR, 'helper-over600.xlsx'), buildHelperXlsx(over600Model(model))],
+    overflow: [join(OUT_DIR, 'helper-overflow.xlsx'), buildHelperXlsx(overflowModel(model))],
+  };
+  for (const [p, buf] of Object.values(books)) writeFileSync(p, buf);
   writeFileSync(join(OUT_DIR, 'fixture-rows.json'), modelJson(model));
-  console.log(`xlsx: ${xlsxPath} (과제 시트 ${model.projects.length}행, 발주처 시트 ${model.customers.length}행)`);
+  console.log(`도우미: ${HELPER_PATH}`);
   if (!useLo) return 0;
   if (!existsSync(soffice)) { console.error(`X LibreOffice 가 없다: ${soffice}`); return 2; }
-  const tmp = mkdtempSync(join(tmpdir(), 'tc-prf-out-'));
-  try {
-    runLo(soffice, xlsxPath, tmp);
-    const got = readdirSync(tmp);
-    for (const sheet of ['View_Projects', 'View_Customer']) {
-      const f = got.find((n) => n.endsWith(`-${sheet}.csv`));
-      if (!f) { console.error(`X LibreOffice 가 ${sheet} CSV 를 만들지 않았다: ${got.join(', ')}`); return 1; }
-      const text = readFileSync(join(tmp, f), 'utf8').replace(/\r\n/g, '\n');
-      writeFileSync(join(OUT_DIR, `lo-${sheet}.csv`), text);
-      console.log(`CSV: lo-${sheet}.csv`);
-    }
-  } catch (e) { console.error(`X ${e.message}`); return 2; }
-  finally { try { rmSync(tmp, { recursive: true, force: true }); } catch (_) { /* 임시 */ } }
-  // 계산 결과가 비지 않았고 JSON 으로 풀리는지만 바로 본다(자세한 대조는 tests/project-refresh.test.mjs)
-  const pj = pasteFromCsv(readFileSync(join(OUT_DIR, 'lo-View_Projects.csv'), 'utf8'), 'J');
-  const cj = pasteFromCsv(readFileSync(join(OUT_DIR, 'lo-View_Customer.csv'), 'utf8'), 'C');
-  try {
-    const p = decodePaste(pj), c = decodePaste(cj);
-    console.log(`계산 결과: 과제 ${p.length}건, 발주처 ${c.length}건`);
-    if (!p.length || !c.length) { console.error('X 계산 결과가 비었다(LibreOffice 가 수식을 계산하지 않았다)'); return 1; }
-  } catch (e) { console.error(`X 계산 결과가 JSON 으로 풀리지 않는다: ${e.message}`); return 1; }
+  for (const name of FIXTURES) {
+    const tmp = mkdtempSync(join(tmpdir(), 'tc-prf-out-'));
+    try {
+      runLo(soffice, books[name][0], tmp);
+      const f = readdirSync(tmp).find((n) => n.endsWith('-결과.csv'));
+      if (!f) { console.error(`X ${name}: LibreOffice 가 결과 시트 CSV 를 만들지 않았다: ${readdirSync(tmp).join(', ')}`); return 1; }
+      //  넘침 장표는 LibreOffice 가 32,767자 한도를 두지 않아 그대로 계산한다(엑셀 2019 는 #VALUE!). 그 CSV 는 남기지 않는다
+      const csv = readFileSync(join(tmp, f), 'utf8').replace(/\r\n/g, '\n');
+      if (name !== 'overflow') writeFileSync(join(OUT_DIR, `lo-${name}.csv`), csv);
+      const paste = pasteFromResultCsv(csv);
+      const errs = paste.split(/\r?\n/).filter((l) => l.startsWith('#') || l.startsWith('Err:'));
+      let summary;
+      try { const objs = decodePaste(paste); summary = `${objs.length}개(${['n', 'p', 's', 'c'].map((t) => `${t} ${objs.filter((o) => o.t === t).length}`).join(', ')}), 머리 ${JSON.stringify(objs.find((o) => o.t === 'n'))}`; }
+      catch (e) { summary = `JSON 아님(${e.message.slice(0, 60)})`; }
+      console.log(`lo-${name}.csv: ${summary}${errs.length ? `, 오류 칸 ${errs.map((l) => l.slice(0, 12)).join(' ')}` : ''}, 가장 긴 칸 ${Math.max(...paste.split(/\r?\n/).map((l) => l.length))}자`);
+    } catch (e) { console.error(`X ${name}: ${e.message}`); return 2; }
+    finally { try { rmSync(tmp, { recursive: true, force: true }); } catch (_) { /* 임시 */ } }
+  }
   return 0;
 }
 

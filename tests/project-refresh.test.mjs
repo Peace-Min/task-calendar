@@ -1,22 +1,24 @@
-// 과제 최신화 틀(db/deploy/project-refresh/project-refresh.sql, docs/PROJECT-REFRESH.md)의 정적 계약.
+// 과제 최신화(db/deploy/project-refresh/: SQL 틀과 도우미 엑셀, docs/PROJECT-REFRESH.md)의 정적 계약.
 //
 //   MySQL 에 닿지 않는다. 실제 실행은 tools/db-rehearsal/rehearse-project-refresh.mjs(PM 이 개발 PC 에서 돌린다)가 본다.
 //   여기서는 틀의 안전 장치(@apply 기본 0, 지우기와 DDL 없음, 안전 갱신 모드, 모든 바꾸기에 @apply 와 키 칸 조건,
-//   붙여 넣는 자리와 NO_BACKSLASH_ESCAPES 감싸기), 문서 수식(허용 함수만, TRIM 없음), 그리고 LibreOffice 가 문서 수식을
-//   다시 계산한 결과(tests/fixtures/project-refresh/lo-*.csv)가 가짜 장표의 셀 값을 글자 그대로 담는지 본다.
+//   붙여 넣는 자리 하나와 NO_BACKSLASH_ESCAPES 감싸기, 멈춤 메시지), 도우미 수식(Excel 2019 함수만, TRIM 없음, 배열 수식,
+//   _xlfn.TEXTJOIN), 배포 도우미와 시험 도우미의 수식이 정본(build-helper.mjs)과 같은지, 그리고 LibreOffice 가 다시 계산한
+//   결과(tests/fixtures/project-refresh/lo-*.csv)가 가짜 장표의 셀 값을 글자 그대로 담는지 본다.
 import { readFileSync } from 'node:fs';
 import { test, assert, readText } from './harness.mjs';
 import { mutate } from './ps-guard-lib.mjs';
 
 const R = (p) => new URL('../' + p, import.meta.url);
 const read = (p) => readText(R(p)).replace(/^﻿/, '');
-const BF = await import(R('tools/project-refresh/build-fixture.mjs').href);
+const BH = await import(R('tools/project-refresh/build-helper.mjs').href);
 const RH = await import(R('tools/db-rehearsal/rehearse-project-refresh.mjs').href);
 
 const TPL = read('db/deploy/project-refresh/project-refresh.sql');
 const DOC = read('docs/PROJECT-REFRESH.md');
 const RH_SRC = read('tools/db-rehearsal/rehearse-project-refresh.mjs');
 const FIX = 'tests/fixtures/project-refresh/';
+const HELPER = 'db/deploy/project-refresh/project-refresh-helper.xlsx';
 
 // SQL 주석(-- 부터 줄 끝, 글자 안은 빼고)을 걷는다
 function stripSqlComments(sql) {
@@ -45,31 +47,46 @@ function statements(sql) {
   if (cur.trim()) out.push(cur.trim());
   return out;
 }
+// xlsx 시트의 수식 칸: { 셀: { f: '=...'(파일 글 그대로, 앞에 = 만 붙임), array } }
+const xmlUn = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
+function sheetFormulas(xlsxBuf, sheetNo) {
+  const xml = BH.unzip(xlsxBuf)[`xl/worksheets/sheet${sheetNo}.xml`].toString('utf8');
+  const out = {};
+  for (const m of xml.matchAll(/<c r="([A-Z]+\d+)"[^>]*><f( t="array" ref="([A-Z]+\d+)")?>([\s\S]*?)<\/f><\/c>/g)) {
+    out[m[1]] = { f: '=' + xmlUn(m[4]), array: !!m[2], ref: m[3] || null };
+  }
+  return out;
+}
+const docFormula = (doc, name) => {
+  const m = new RegExp(`<!-- formula:${name} -->\\r?\\n\`\`\`text\\r?\\n([^\\r\\n]+)\\r?\\n\`\`\``).exec(doc);
+  return m ? m[1] : null;
+};
 
 const checks = {
-  //  ① 실행 방식 기본값과 붙여 넣는 자리
+  //  ① 실행 방식 기본값과 붙여 넣는 자리 하나
   defaults(tpl) {
     const code = stripSqlComments(tpl);
     const bare = stripStrings(code);   // 결과 탭 안내 글('SET @apply := 1; 로 고쳐') 은 빼고 본다
     assert.deepStrictEqual(bare.match(/SET @apply :=[^;]*;/g), ['SET @apply := 0;'], '@apply 는 한 번만, 기본 0 이어야 한다');
     assert.deepStrictEqual(bare.match(/SET @allow_mass_hide :=[^;]*;/g), ['SET @allow_mass_hide := 0;'], '@allow_mass_hide 는 한 번만, 기본 0 이어야 한다');
-    for (const [v, slot] of [['@rows_project', RH.SLOT_P], ['@rows_customer', RH.SLOT_C]]) {
-      assert.strictEqual(tpl.split(`SET ${v} := '\n${slot}\n';`).length, 2, `${v} 자리(${slot})가 한 번 있어야 한다`);
-      assert.strictEqual(tpl.split(slot).length, 2, `자리 글 ${slot} 이 틀에 한 번만 있어야 한다`);
-    }
-    assert.ok(/INSTR\(@rows_project, '\(붙여 넣는 자리'\) = 0 AND INSTR\(@rows_customer, '\(붙여 넣는 자리'\) = 0/.test(code), '자리 글이 남았는지 보는 멈춤이 없다');
-    assert.ok(/IF\(JSON_VALID\(@pj\)/.test(code) && /IF\(JSON_VALID\(@cj\)/.test(code), 'JSON_VALID 멈춤이 없다');
+    assert.strictEqual(tpl.split(`SET @rows_sheet := '\n${RH.SLOT}\n';`).length, 2, `붙여 넣는 자리(${RH.SLOT})가 한 번 있어야 한다`);
+    assert.strictEqual(tpl.split(RH.SLOT).length, 2, '자리 글이 틀에 한 번만 있어야 한다');
+    assert.ok(RH.SLOT.includes(BH.COPY_RANGE), `자리 글이 도우미의 복사 범위 ${BH.COPY_RANGE} 를 말하지 않는다`);
+    assert.ok(!/@rows_project|@rows_customer|@cj\b/.test(code), '옛 두 자리(@rows_project, @rows_customer, @cj)가 남아 있다');
+    assert.ok(/INSTR\(@rows_sheet, '\(붙여 넣는 자리'\) = 0/.test(code), '자리 글이 남았는지 보는 멈춤이 없다');
+    assert.ok(/INSTR\(CONCAT\(CHAR\(10\), REPLACE\(@rows_sheet, CHAR\(13\), CHAR\(10\)\)\), CONCAT\(CHAR\(10\), '#'\)\) = 0/.test(code), '엑셀 오류 칸(# 로 시작)을 보는 멈춤이 없다');
+    assert.ok(/IF\(JSON_VALID\(@pj\)/.test(code), 'JSON_VALID 멈춤이 없다');
+    assert.ok(/@h_p <=> @g_p AND @h_s <=> @g_s AND @h_c <=> @g_c AND @g_x = 0/.test(code), '줄 수 머리와 읽은 줄 수를 견주지 않는다');
   },
-  //  ② NO_BACKSLASH_ESCAPES 를 두 자리 바로 앞에서 켜고 바로 뒤에서 되돌린다
+  //  ② NO_BACKSLASH_ESCAPES 를 자리 바로 앞에서 켜고 바로 뒤에서 되돌린다
   backslashMode(tpl) {
     const code = stripSqlComments(tpl);
     const save = code.indexOf('SET @prf_sql_mode := @@SESSION.sql_mode;');
     const on = code.indexOf("SET SESSION sql_mode := CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'NO_BACKSLASH_ESCAPES');");
-    const p = code.indexOf("SET @rows_project := '"), c = code.indexOf("SET @rows_customer := '");
+    const p = code.indexOf("SET @rows_sheet := '");
     const off = code.indexOf('SET SESSION sql_mode := @prf_sql_mode;');
-    assert.ok(save >= 0 && on > save && p > on && c > p && off > c, 'sql_mode 저장, NO_BACKSLASH_ESCAPES 켜기, 두 자리, 되돌리기 순서가 아니다');
-    const between = code.slice(on, off);
-    assert.strictEqual(statements(between).length, 3, 'NO_BACKSLASH_ESCAPES 켠 동안에는 두 자리 문장만 있어야 한다');
+    assert.ok(save >= 0 && on > save && p > on && off > p, 'sql_mode 저장, NO_BACKSLASH_ESCAPES 켜기, 자리, 되돌리기 순서가 아니다');
+    assert.strictEqual(statements(code.slice(on, off)).length, 2, 'NO_BACKSLASH_ESCAPES 켠 동안에는 자리 문장만 있어야 한다');
     assert.strictEqual(code.split('SET SESSION sql_mode :=').length - 1, 2, 'sql_mode 를 바꾸는 곳은 켜기와 되돌리기 둘뿐이어야 한다');
     assert.ok(!/\\/.test(code.slice(off)), '되돌린 뒤 코드에 역슬래시가 있다(모드에 따라 뜻이 달라진다)');
   },
@@ -89,85 +106,90 @@ const checks = {
     const dml = st.filter((s) => /^(INSERT|UPDATE)\b/i.test(s));
     assert.ok(dml.filter((s) => /^INSERT/i.test(s)).length === 2 && dml.filter((s) => /^UPDATE/i.test(s)).length === 4, `INSERT 2, UPDATE 4 가 아니다(${dml.length})`);
     for (const s of dml) {
-      //  바깥 WHERE(줄 맨 앞 ' WHERE')가 @apply = 1 로 시작한다. UPDATE 는 바로 뒤에 키 칸 조건
       assert.ok(/\n WHERE @apply = 1\b/.test(s), `@apply = 1 로 막히지 않은 바꾸기: ${s.slice(0, 80)}`);
       if (/^UPDATE/i.test(s)) assert.ok(/\n WHERE @apply = 1 AND (p\.id|c\.customer_id) > 0\b/.test(s), `키 칸 조건(p.id > 0, c.customer_id > 0)이 없는 UPDATE: ${s.slice(0, 80)}`);
     }
-    //  PREPARE 로 도는 글에는 바꾸기가 없다(COMMIT, ROLLBACK, 멈춤, 미리보기 SELECT 뿐)
     for (const s of st.filter((x) => /^SET @g :=/.test(x))) assert.ok(!/\b(INSERT|UPDATE|DELETE)\b/i.test(s.replace(/`[^`]*`/g, '')), `PREPARE 글에 바꾸기가 있다: ${s.slice(0, 80)}`);
-    //  끝은 끝 확인 뒤 COMMIT 또는 ROLLBACK
     assert.ok(/SET @g := IF\(@apply = 1 AND @ok, 'COMMIT', 'ROLLBACK'\);/.test(tpl), '끝 확인 뒤 COMMIT 아니면 ROLLBACK 이 아니다');
-    assert.ok(tpl.indexOf('START TRANSACTION;') > tpl.lastIndexOf('`중단: 보이는 과제의 절반') , '한꺼번에 숨기기 멈춤이 트랜잭션 앞에 있지 않다');
+    assert.ok(tpl.indexOf('START TRANSACTION;') > tpl.lastIndexOf('`중단: 보이는 과제의 절반'), '한꺼번에 숨기기 멈춤이 트랜잭션 앞에 있지 않다');
   },
   //  ⑤ 멈춤 메시지가 다 있다
   guards(tpl) {
-    for (const m of ['순서 칸이나 개발 날짜 칸이 없다', '붙여 넣는 자리 글이 남아 있다', '붙여 넣은 것이 없다', '과제 붙여 넣기가 깨졌다', '발주처 붙여 넣기가 깨졌다',
-      '붙여 넣은 과제가 0 건이다', '발주처가 빈 과제 줄', '모르는 구분', '모르는 상태', '날짜로 읽을 수 없는', '글자 수가 DB 칸보다 긴', '장표 안에 같은 과제',
-      'DB 에 같은 과제가 둘 이상', '보이는 과제의 절반 넘게', '끝 확인 실패']) {
-      assert.ok(tpl.includes('`중단: ' + m) || new RegExp('`중단: [^`]*' + m.replace(/[()]/g, '\\$&')).test(tpl), `멈춤 메시지가 없다: ${m}`);
+    for (const m of ['순서 칸이나 개발 날짜 칸이 없다', '붙여 넣는 자리 글이 남아 있다', '붙여 넣은 것이 없다', '결과 칸에 엑셀 오류(#VALUE! 등)가 있다', '붙여 넣기가 깨졌다',
+      '줄 수 머리가 없다', '줄 수가 맞지 않다', '붙여 넣은 과제가 0 건이다', '발주처가 0 건이다', '발주처가 빈 과제 줄', '모르는 구분', '모르는 상태', '날짜로 읽을 수 없는',
+      '글자 수가 DB 칸보다 긴', '장표 안에 같은 과제', 'DB 에 같은 과제가 둘 이상', '보이는 과제의 절반 넘게', '끝 확인 실패']) {
+      assert.ok(tpl.includes('`중단: ' + m) || new RegExp('`중단: [^`]*' + m.replace(/[()!]/g, '\\$&')).test(tpl), `멈춤 메시지가 없다: ${m}`);
     }
     for (const m of tpl.match(/`중단: [^`]*`/g)) assert.ok(!/[\u2014\u2013]|\s\u00b7\s|[\u300c\u300d]/.test(m), `멈춤 메시지에 쓰지 않는 기호가 있다: ${m}`);
   },
-  //  ⑥ 문서 수식: 다섯 개, 고전 함수만, TRIM 없음, 쉼표 구분
-  formulas(doc) {
-    const F = BF.readFormulas(doc);
-    const allowed = new Set(['IF', 'AND', 'OR', 'SUBSTITUTE', 'TEXT', 'ISNUMBER', 'ROW', 'CHAR', 'COUNTIF']);
-    for (const [k, f] of Object.entries(F)) {
-      assert.ok(f.startsWith('='), `${k} 수식이 = 로 시작하지 않는다`);
+  //  ⑥ 도우미 수식: Excel 2019 함수만, TRIM 없음, 쉼표 구분, 묶음 칸은 배열 수식
+  formulas(cells) {
+    const allowed = new Set(BH.ALLOWED_FUNCTIONS);
+    let blocks = 0;
+    for (const [ref, c] of Object.entries(cells)) {
+      if (c.f === undefined) continue;
+      const f = c.f;
+      assert.ok(f.startsWith('='), `${ref} 수식이 = 로 시작하지 않는다`);
       const code = f.replace(/"(?:[^"]|"")*"/g, '""');
-      for (const fn of code.match(/[A-Z][A-Z0-9.]*(?=\()/g) || []) assert.ok(allowed.has(fn), `${k} 수식에 허용하지 않은 함수 ${fn}`);
-      assert.ok(!/TRIM\(/i.test(f), `${k} 수식에 TRIM 이 있다(가운데 겹친 공백을 줄인다)`);
-      assert.ok(!/;/.test(code), `${k} 수식이 ; 로 인자를 나눈다(한국어 엑셀은 쉼표)`);
+      for (const fn of code.match(/[A-Z_][A-Z0-9._]*(?=\()/g) || []) assert.ok(allowed.has(fn), `${ref} 수식에 허용하지 않은 함수 ${fn}`);
+      assert.ok(!/TRIM\(/i.test(f), `${ref} 수식에 TRIM 이 있다(가운데 겹친 공백을 줄인다)`);
+      assert.ok(!/;/.test(code), `${ref} 수식이 ; 로 인자를 나눈다(한국어 엑셀은 쉼표)`);
+      if (/^=TEXTJOIN\(/.test(f)) { blocks++; assert.ok(c.array, `${ref} 묶음 칸이 배열 수식이 아니다`); }
     }
-    assert.strictEqual(F.K1, '=COUNTIF(J:J,"{*")');
-    assert.strictEqual(F.D1, '=COUNTIF(C:C,"{*")');
-    //  J2 는 열쇠 10개를 이 순서로, 글 칸마다 역슬래시, 큰따옴표, 작은따옴표, 줄바꿈 둘을 바꾼다
-    const keys = [...F.J2.matchAll(/""(\w+)"":/g)].map((m) => m[1]);
-    assert.deepStrictEqual(keys, ['sec', 'no', 'cust', 'pname', 'cname', 'common', 'sd', 'ed', 'st', 'line']);
-    const esc = (x) => `SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${x},"\\","\\\\"),"""","\\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")`;
-    for (const c of ['I2', 'A2', 'B2', 'C2', 'D2', 'E2', 'F2', 'G2', 'H2']) assert.ok(F.J2.includes(esc(c)), `J2 가 ${c} 를 바꾸지 않는다`);
-    assert.ok(F.J2.includes('IF(ISNUMBER(F2),TEXT(F2,"yyyy-mm-dd"),') && F.J2.includes('IF(ISNUMBER(G2),TEXT(G2,"yyyy-mm-dd"),'), 'J2 가 엑셀 날짜를 yyyy-mm-dd 글로 바꾸지 않는다');
-    assert.ok(F.J2.startsWith('=IF(AND(A2="",B2="",D2=""),"",') && F.J2.endsWith('&""",""line"":"&ROW()&"},")'), 'J2 의 처음(빈 줄 건너뛰기)이나 끝(line, 쉼표)이 다르다');
-    assert.ok(F.C2.includes(esc('B2')), 'C2 가 발주처 이름을 바꾸지 않는다');
+    assert.strictEqual(blocks, 2 * BH.N_BLOCKS, `묶음 칸이 ${blocks} 개다(기대 ${2 * BH.N_BLOCKS})`);
+    //  묶음 칸은 A4 부터 빈틈 없이 600행(2~601)을 50행씩
+    for (let k = 0; k < BH.N_BLOCKS; k++) {
+      const r0 = 2 + 50 * k, r1 = r0 + 49;
+      assert.ok(cells[`A${4 + k}`].f.includes(`View_Projects!A${r0}:A${r1}`), `A${4 + k} 가 과제 ${r0}~${r1} 행이 아니다`);
+      assert.ok(cells[`A${16 + k}`].f.includes(`View_Customer!B${r0}:B${r1}`), `A${16 + k} 가 발주처 ${r0}~${r1} 행이 아니다`);
+    }
+    const A4 = cells.A4.f;
+    const keys = [...A4.matchAll(/""(\w+)"":/g)].map((m) => m[1]);
+    assert.deepStrictEqual(keys, ['t', 'label', 'line', 't', 'no', 'cust', 'pname', 'cname', 'common', 'sd', 'ed', 'st', 'line'], 'A4 의 열쇠 순서가 다르다');
+    for (const c of 'ABCDEFGH') assert.ok(A4.includes(BH.esc(`View_Projects!${c}2:${c}51`)), `A4 가 ${c} 열 글을 바꾸지 않는다`);
+    assert.ok(A4.includes('IF(ISNUMBER(View_Projects!F2:F51),TEXT(View_Projects!F2:F51,"yyyy-mm-dd"),'), 'A4 가 엑셀 날짜를 yyyy-mm-dd 글로 바꾸지 않는다');
+    assert.ok(cells.A16.f.includes(BH.esc('View_Customer!B2:B51')), 'A16 이 발주처 이름을 바꾸지 않는다');
+    assert.ok(/^="\{""t"":""n"",""p"":"&SUMPRODUCT\(/.test(cells.A3.f) && cells.A3.f.includes('2:A5000'), 'A3 줄 수 머리가 5000행까지 세지 않는다');
+    assert.ok(cells.A1.v.includes(BH.COPY_RANGE), 'A1 이 복사할 칸을 말하지 않는다');
   },
-  //  ⑦ 시험 장표의 수식이 문서 수식과 글자까지 같다(행만 내려 적음)
-  fixtureFormulas(doc, xlsxBuf) {
-    const F = BF.readFormulas(doc);
-    const files = BF.unzip(xlsxBuf);
-    const un = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-    const fs = (path) => Object.fromEntries([...files[path].toString('utf8').matchAll(/<c r="([A-Z]+\d+)"[^>]*><f>([\s\S]*?)<\/f><\/c>/g)].map((m) => ['' + m[1], '=' + un(m[2])]));
-    const p = fs('xl/worksheets/sheet1.xml'), c = fs('xl/worksheets/sheet2.xml');
-    assert.strictEqual(p.I2, F.I2); assert.strictEqual(p.J2, F.J2); assert.strictEqual(p.K1, F.K1);
-    assert.strictEqual(c.C2, F.C2); assert.strictEqual(c.D1, F.D1);
-    const rows = Object.keys(p).filter((k) => k.startsWith('J')).length;
-    assert.ok(rows >= 19, `과제 시트의 J 수식이 ${rows} 행뿐이다`);
-    for (const [k, f] of Object.entries(p)) if (/^[IJ]\d+$/.test(k)) assert.strictEqual(f, BF.shiftFormula(F[k[0] + '2'], Number(k.slice(1)) - 2), `${k} 수식이 ${k[0]}2 를 내려 적은 것이 아니다`);
-    for (const [k, f] of Object.entries(c)) if (/^C\d+$/.test(k)) assert.strictEqual(f, BF.shiftFormula(F.C2, Number(k.slice(1)) - 2), `${k} 수식이 C2 를 내려 적은 것이 아니다`);
+  //  ⑦ xlsx 의 결과 시트 수식이 정본과 글자까지 같다(TEXTJOIN 은 _xlfn., 묶음 칸은 배열 수식), 시트 이름과 열 때 다시 계산
+  xlsxMatches(xlsxBuf, label) {
+    const files = BH.unzip(xlsxBuf);
+    const wb = files['xl/workbook.xml'].toString('utf8');
+    assert.deepStrictEqual([...wb.matchAll(/<sheet name="([^"]+)"/g)].map((m) => m[1]), ['View_Projects', 'View_Customer', '결과'], `${label}: 시트 이름이 다르다`);
+    assert.ok(/<calcPr fullCalcOnLoad="1"\/>/.test(wb), `${label}: 열 때 다시 계산(fullCalcOnLoad)이 없다`);
+    const got = sheetFormulas(xlsxBuf, 3);
+    const want = Object.entries(BH.helperFormulas()).filter(([, c]) => c.f !== undefined);
+    assert.strictEqual(Object.keys(got).length, want.length, `${label}: 수식 칸 수가 다르다`);
+    for (const [ref, c] of want) {
+      const g = got[ref];
+      assert.ok(g, `${label}: ${ref} 수식이 없다`);
+      assert.strictEqual(g.f, '=' + BH.fileFormula(c.f), `${label}: ${ref} 수식이 정본과 다르다`);
+      assert.strictEqual(g.array, !!c.array, `${label}: ${ref} 배열 수식 여부가 다르다`);
+      if (c.array) assert.strictEqual(g.ref, ref, `${label}: ${ref} 배열 범위가 그 칸 하나가 아니다`);
+      if (/TEXTJOIN/.test(c.f)) assert.ok(!/(^|[^.])TEXTJOIN\(/.test(g.f.replace(/_xlfn\.TEXTJOIN\(/g, '')), `${label}: ${ref} 의 TEXTJOIN 에 _xlfn. 이 없다`);
+    }
   },
-  //  ⑧ LibreOffice 계산 결과(J, C 열)를 SQL 이 읽는 대로 풀면 가짜 장표의 셀 값과 글자까지 같다
-  loOutput(model, csvP, csvC) {
+  //  ⑧ LibreOffice 계산 결과(결과 시트)를 SQL 이 읽는 대로 풀면 가짜 장표의 셀 값과 글자까지 같다
+  loOutput(model, csv) {
     const cellText = (c) => (!c ? '' : c.t === 'd' ? c.v : String(c.v)).replace(/[\r\n]/g, ' ');
-    const exp = []; let sec = '';
+    const exp = [];
     model.projects.forEach((cells, i) => {
       if (i === 0) return;
       const r = i + 1;
-      if (!cells.A && !cells.B && !cells.D) { if (cells.C) sec = cells.C.v; return; }
-      exp.push({ sec, no: cellText(cells.A), cust: cellText(cells.B), pname: cellText(cells.C), cname: cellText(cells.D), common: cellText(cells.E),
+      if (!cells.A && !cells.B && !cells.D) { if (cells.C) exp.push({ t: 's', label: cellText(cells.C), line: r }); return; }
+      exp.push({ t: 'p', no: cellText(cells.A), cust: cellText(cells.B), pname: cellText(cells.C), cname: cellText(cells.D), common: cellText(cells.E),
         sd: cellText(cells.F), ed: cellText(cells.G), st: cellText(cells.H), line: r });
     });
-    const pRows = BF.parseCsv(csvP);
-    const got = BF.decodePaste(BF.pasteFromCsv(csvP, 'J'));
-    assert.deepStrictEqual(got, exp, 'LibreOffice 가 계산한 J 열이 장표 셀 값과 다르다');
-    assert.strictEqual(pRows[0][10], String(exp.length), `K1(과제 줄 수)이 ${pRows[0][10]} 이다(기대 ${exp.length})`);
-    for (const r of pRows.slice(1)) assert.ok(!/[\r\n]/.test(r[9] || ''), 'J 열 칸에 줄바꿈이 있다(엑셀이 복사할 때 따옴표로 감싼다)');
-    //  소제목 줄의 I 열은 소제목, J 열은 빈칸
-    assert.ok(pRows.some((r) => r[2] === '선진행 사업' && r[8] === '선진행 사업' && r[9] === ''), '소제목 줄의 I, J 열이 기대와 다르다');
-    const cexp = model.customers.slice(1).filter((c) => c.B).map((c) => ({ name: cellText(c.B) }));
-    assert.deepStrictEqual(BF.decodePaste(BF.pasteFromCsv(csvC, 'C')), cexp, 'LibreOffice 가 계산한 발주처 C 열이 셀 값과 다르다');
-    assert.strictEqual(BF.parseCsv(csvC)[0][3], String(cexp.length), 'D1(발주처 줄 수)이 다르다');
-    //  고약한 경우가 시험 장표에 실제로 들어 있다
+    const cexp = model.customers.slice(1).filter((c) => c.B).map((c) => ({ t: 'c', name: cellText(c.B) }));
+    const paste = BH.pasteFromResultCsv(csv);
+    const got = BH.decodePaste(paste);
+    assert.deepStrictEqual(got[0], { t: 'n', p: exp.filter((x) => x.t === 'p').length, s: exp.filter((x) => x.t === 's').length, c: cexp.length }, '줄 수 머리가 장표와 다르다');
+    assert.deepStrictEqual(got.slice(1).filter((x) => x.t !== 'c'), exp, 'LibreOffice 가 계산한 과제 묶음 칸이 장표 셀 값과 다르다');
+    assert.deepStrictEqual(got.filter((x) => x.t === 'c'), cexp, 'LibreOffice 가 계산한 발주처 묶음 칸이 셀 값과 다르다');
+    for (const l of paste.split(/\r\n/)) assert.ok(!/[\r\n\t]/.test(l) && !l.startsWith('#'), '결과 칸에 줄바꿈, 탭, 오류가 있다');
     const all = JSON.stringify(got);
-    for (const s of ["'", '\\"', '\\\\', '  ', '타릭의 보석', '2025-03-01', '2026-12-31', '"ed":"-"', '"st":"미정"', '"st":""', '2024.05.01', '2025/04/30']) assert.ok(all.includes(s), `시험 장표에 ${s} 경우가 없다`);
+    for (const s of ["'", '\\"', '\\\\', '  ', '타릭의 보석', '2025-03-01', '2026-12-31', '"ed":"-"', '"st":"미정"', '"st":""', '2024.05.01', '2025/04/30', '"label":"선진행 사업"']) assert.ok(all.includes(s), `시험 장표에 ${s} 경우가 없다`);
   },
   //  ⑨ 리허설: 비밀번호는 환경 변수로만, 일회용 DB(zz_prf*)만, 안전 갱신 모드 머리
   rehearsalSafety(src) {
@@ -182,29 +204,51 @@ const checks = {
   },
 };
 
-test('최신화①: @apply, @allow_mass_hide 기본 0, 붙여 넣는 자리 둘과 자리 글이 한 번씩, 자리 글과 JSON 멈춤', () => checks.defaults(TPL));
-test('최신화②: NO_BACKSLASH_ESCAPES 는 두 자리 바로 앞에서 켜고 바로 뒤에서 되돌린다', () => checks.backslashMode(TPL));
+const MODEL = JSON.parse(read(FIX + 'fixture-rows.json'));
+
+test('최신화①: @apply, @allow_mass_hide 기본 0, 붙여 넣는 자리 하나, 자리 글, 엑셀 오류, JSON, 줄 수 멈춤', () => checks.defaults(TPL));
+test('최신화②: NO_BACKSLASH_ESCAPES 는 자리 바로 앞에서 켜고 바로 뒤에서 되돌린다', () => checks.backslashMode(TPL));
 test('최신화③: 틀에 DELETE, DDL, 임시 표, sql_safe_updates 끄기, USE 가 없다', () => checks.noDangerous(TPL));
 test('최신화④: 모든 INSERT, UPDATE 가 @apply = 1 로 막혀 있고 UPDATE 마다 키 칸 조건(1175), 끝은 COMMIT 아니면 ROLLBACK', () => checks.gatedDml(TPL));
 test('최신화⑤: 멈춤 메시지가 다 있고 쓰지 않는 기호가 없다', () => checks.guards(TPL));
-test('최신화⑥: 문서 수식은 고전 함수만, TRIM 없음, 쉼표 구분, 열쇠 10개와 글 바꾸기', () => checks.formulas(DOC));
-test('최신화⑦: 시험 장표(xlsx)의 수식이 문서 수식과 글자까지 같다(행만 내려 적음)', () => checks.fixtureFormulas(DOC, readFileSync(R(FIX + 'project-refresh-fixture.xlsx'))));
-test('최신화⑧: LibreOffice 가 다시 계산한 J, C 열을 풀면 가짜 장표 셀 값과 같다(따옴표, 역슬래시, 겹친 공백, 줄바꿈, 엑셀 날짜)', () =>
-  checks.loOutput(JSON.parse(read(FIX + 'fixture-rows.json')), read(FIX + 'lo-View_Projects.csv'), read(FIX + 'lo-View_Customer.csv')));
-test('최신화⑨: 시험 장표 모형(fixture-rows.json)이 생성기 결과와 같다(Dummy_Data.xlsx + 고약한 줄)', () => {
-  const model = BF.buildModel(BF.readSheets(BF.unzip(readFileSync(R('db/sample/Dummy_Data.xlsx')))));
-  assert.strictEqual(BF.modelJson(model), read(FIX + 'fixture-rows.json'), 'fixture-rows.json 이 생성기와 다르다. node tools/project-refresh/build-fixture.mjs 로 다시 만든다');
+test('최신화⑥: 도우미 수식은 Excel 2019 함수만, TRIM 없음, 쉼표 구분, 묶음 24칸은 배열 수식으로 600행을 덮는다', () => checks.formulas(BH.helperFormulas()));
+test('최신화⑦: 배포 도우미와 시험 도우미 셋의 결과 시트 수식이 정본과 같다(_xlfn.TEXTJOIN, 배열 수식, 열 때 계산)', () => {
+  checks.xlsxMatches(readFileSync(R(HELPER)), '배포 도우미');
+  for (const n of ['filled', 'over600', 'overflow']) checks.xlsxMatches(readFileSync(R(`${FIX}helper-${n}.xlsx`)), `helper-${n}`);
+  //  배포 도우미의 입력 시트는 비어 있다(데이터 없음)
+  const files = BH.unzip(readFileSync(R(HELPER)));
+  for (const s of [1, 2]) assert.ok(!/<row /.test(files[`xl/worksheets/sheet${s}.xml`].toString('utf8')), `배포 도우미 시트 ${s} 에 데이터가 있다`);
+  //  문서에 실은 보기 수식이 정본과 같다
+  const cells = BH.helperFormulas();
+  assert.strictEqual(docFormula(DOC, 'A4'), cells.A4.f, '문서의 A4 수식이 정본과 다르다');
+  assert.strictEqual(docFormula(DOC, 'A3'), cells.A3.f, '문서의 A3 수식이 정본과 다르다');
 });
-test('최신화⑩: 리허설은 비밀번호를 환경 변수로만 받고 일회용 DB(zz_prf*)만 만들고 지우며 안전 갱신 모드 머리를 붙인다', () => {
+test('최신화⑧: LibreOffice 가 다시 계산한 결과 칸을 풀면 가짜 장표 셀 값과 같다(따옴표, 역슬래시, 겹친 공백, 줄바꿈, 엑셀 날짜, 소제목)', () =>
+  checks.loOutput(MODEL, read(FIX + 'lo-filled.csv')));
+test('최신화⑨: 빈 도우미는 머리 하나(0, 0, 0)만, 650행 장표는 머리 650 에 읽은 과제 600', () => {
+  assert.deepStrictEqual(BH.decodePaste(BH.pasteFromResultCsv(read(FIX + 'lo-empty.csv'))), [{ t: 'n', p: 0, s: 0, c: 0 }]);
+  const o = BH.decodePaste(BH.pasteFromResultCsv(read(FIX + 'lo-over600.csv')));
+  assert.strictEqual(o[0].p, 650, '650행 장표의 머리 과제 수');
+  assert.strictEqual(o.filter((x) => x.t === 'p').length, 600, '650행 장표에서 읽은 과제 수');
+  assert.strictEqual(Math.max(...o.filter((x) => x.t === 'p').map((x) => x.line)), 601, '마지막으로 읽은 줄이 601행이 아니다');
+});
+test('최신화⑩: 시험 장표 모형(fixture-rows.json)이 생성기 결과와 같다(Dummy_Data.xlsx + 고약한 줄)', () => {
+  const model = BH.buildModel(BH.readSheets(BH.unzip(readFileSync(R('db/sample/Dummy_Data.xlsx')))));
+  assert.strictEqual(BH.modelJson(model), read(FIX + 'fixture-rows.json'), 'fixture-rows.json 이 생성기와 다르다. node tools/project-refresh/build-helper.mjs 로 다시 만든다');
+});
+test('최신화⑪: 리허설은 비밀번호를 환경 변수로만 받고 일회용 DB(zz_prf*)만 만들고 지우며 안전 갱신 모드 머리를 붙인다', () => {
   checks.rehearsalSafety(RH_SRC);
   assert.strictEqual(RH.SAFE, 'SET SESSION sql_safe_updates = 1;\n');
   for (const n of ['zz_prf_a', 'zz_prf_base', 'zz_prf_d2']) assert.ok(RH.isThrowawayName(n), n);
   for (const n of ['taskcalendar', 'taskmgr', 'zz_prf_A', 'zz_prf_a;drop', 'x zz_prf_a', null]) assert.ok(!RH.isThrowawayName(n), String(n));
   assert.throws(() => RH.parseArgs(['--password', 'x']), /모르는 인자/);
-  const f = RH.fillTemplate(TPL, { project: 'P', customer: 'C', apply: 1 });
-  assert.ok(f.startsWith(RH.SAFE) && f.includes('SET @apply := 1;') && f.includes("SET @rows_project := '\nP\n';"));
+  const f = RH.fillTemplate(TPL, { paste: 'P', apply: 1 });
+  assert.ok(f.startsWith(RH.SAFE) && f.includes('SET @apply := 1;') && f.includes("SET @rows_sheet := '\nP\n';"));
 });
-test('최신화⑪: db/deploy/README.md 가 문서를 가리킨다', () => assert.ok(read('db/deploy/README.md').includes('docs/PROJECT-REFRESH.md'), 'README 에 링크가 없다'));
+test('최신화⑫: db/deploy/README.md 가 문서와 도우미를 가리킨다', () => {
+  const t = read('db/deploy/README.md');
+  assert.ok(t.includes('docs/PROJECT-REFRESH.md') && t.includes('project-refresh-helper.xlsx'), 'README 에 문서나 도우미 링크가 없다');
+});
 
 // ── 변이 ──────────────────────────────────────────────────────────────
 test('변이최신화①: @apply 기본을 1 로 바꾸면 ① 이 실패한다', () => {
@@ -223,12 +267,33 @@ test('변이최신화④: sql_mode 되돌리기를 빼거나 DELETE 를 넣으�
   assert.throws(() => checks.noDangerous(TPL + '\nDELETE FROM project WHERE id > 0;\n'), /DELETE/);
   assert.throws(() => checks.noDangerous(TPL + '\nSET SESSION sql_safe_updates = 0;\n'), /sql_safe_updates/);
 });
-test('변이최신화⑤: 문서 수식에 TRIM 이나 TEXTJOIN 을 넣으면 ⑥ 이 실패한다', () => {
-  assert.throws(() => checks.formulas(mutate(DOC, '=IF(B2="","","{""name"":"""&SUBSTITUTE(', '=IF(B2="","","{""name"":"""&TRIM(SUBSTITUTE(')), /TRIM|함수/);
-  assert.throws(() => checks.formulas(mutate(DOC, '=COUNTIF(J:J,"{*")', '=TEXTJOIN("",TRUE,J:J)')), /TEXTJOIN|COUNTIF/);
+test('변이최신화⑤: 엑셀 오류 멈춤이나 줄 수 견주기를 빼면 ①, ⑤ 가 실패한다', () => {
+  const bad = TPL.replace(/INSTR\(CONCAT\(CHAR\(10\), REPLACE\(@rows_sheet, CHAR\(13\), CHAR\(10\)\)\), CONCAT\(CHAR\(10\), '#'\)\) = 0/, '1 = 1');
+  assert.notStrictEqual(bad, TPL);
+  assert.throws(() => checks.defaults(bad), /엑셀 오류/);
+  assert.throws(() => checks.defaults(mutate(TPL, '@h_p <=> @g_p AND ', '')), /줄 수/);
+  assert.throws(() => checks.guards(mutate(TPL, '`중단: 줄 수가 맞지 않다(과제 ', '`중단: 과제 ')), /줄 수가 맞지 않다/);
 });
-test('변이최신화⑥: LibreOffice 결과의 작은따옴표 겹침이 풀리지 않으면(한 번만 있으면) ⑧ 이 실패한다', () => {
-  const csvP = read(FIX + 'lo-View_Projects.csv');
-  const bad = mutate(csvP, '""cust"":""빌지\'\'워터""', '""cust"":""빌지\'워터""');
-  assert.throws(() => checks.loOutput(JSON.parse(read(FIX + 'fixture-rows.json')), bad, read(FIX + 'lo-View_Customer.csv')));
+test('변이최신화⑥: 도우미 수식에 TRIM, LET, FILTER 를 넣거나 배열 표시를 빼면 ⑥ 이 실패한다', () => {
+  const c = () => structuredClone(BH.helperFormulas());
+  let x = c(); x.A4.f = x.A4.f.replace('SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!B2:B51', 'TRIM(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!B2:B51') + ')';
+  assert.throws(() => checks.formulas(x), /TRIM/);
+  x = c(); x.A3.f = '=LET(a,1,a)';
+  assert.throws(() => checks.formulas(x), /LET/);
+  x = c(); x.A16.f = '=TEXTJOIN("",TRUE,FILTER(View_Customer!B2:B51,View_Customer!B2:B51<>""))';
+  assert.throws(() => checks.formulas(x), /FILTER/);
+  x = c(); x.A9.array = false;
+  assert.throws(() => checks.formulas(x), /배열 수식/);
+});
+test('변이최신화⑦: 배포 도우미의 _xlfn. 이 빠지면 ⑦ 이 실패한다', () => {
+  const files = BH.unzip(readFileSync(R(HELPER)));
+  const xml = files['xl/worksheets/sheet3.xml'].toString('utf8');
+  assert.ok(xml.includes('_xlfn.TEXTJOIN('));
+  const entries = Object.entries(files).map(([k, v]) => [k, k === 'xl/worksheets/sheet3.xml' ? xml.replace('_xlfn.TEXTJOIN(', 'TEXTJOIN(') : v]);
+  assert.throws(() => checks.xlsxMatches(BH.zip(entries), 'x'), /A4 수식이 정본과 다르다/);
+});
+test('변이최신화⑧: LibreOffice 결과의 작은따옴표 겹침이 풀리지 않으면(한 번만 있으면) ⑧ 이 실패한다', () => {
+  const csv = read(FIX + 'lo-filled.csv');
+  const bad = mutate(csv, '""cust"":""빌지\'\'워터""', '""cust"":""빌지\'워터""');
+  assert.throws(() => checks.loOutput(MODEL, bad));
 });

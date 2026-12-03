@@ -1,11 +1,13 @@
 # 과제 최신화 (엑셀 장표에서 DB 로)
 
-사업부 과제 장표(엑셀)를 기준으로 서버 DB 의 과제와 발주처를 맞추는 방법이다. 장표는 폐쇄망 밖으로 나가지 않는다.
-엑셀에 도움 수식 칸을 더해 줄마다 한 줄 글(JSON)을 만들고, 그 칸을 복사해 SQL 틀 하나에 붙여 넣어 Workbench 에서 돌린다.
-틀은 장표와 지금 DB 를 견주어 **다른 것만** 바꾼다.
+사업부 과제 장표(엑셀)를 기준으로 서버 DB 의 과제와 발주처를 맞추는 방법이다. 장표는 폐쇄망 밖으로 나가지 않고,
+장표 파일에 수식을 더하거나 파일을 복사할 수도 없다. 그래서 장표 시트를 통째로 복사해 저장소의 **도우미 엑셀**에 붙이고,
+도우미가 만든 글(JSON)을 SQL 틀 하나에 붙여 넣어 Workbench 에서 돌린다. 틀은 장표와 지금 DB 를 견주어 **다른 것만** 바꾼다.
 
+- 도우미 엑셀: [`db/deploy/project-refresh/project-refresh-helper.xlsx`](../db/deploy/project-refresh/project-refresh-helper.xlsx) (빈 입력 시트 둘과 결과 시트, 데이터 없음)
 - SQL 틀: [`db/deploy/project-refresh/project-refresh.sql`](../db/deploy/project-refresh/project-refresh.sql) (데이터 없음, 저장소에는 늘 `@apply = 0`)
-- 수식 검증용 가짜 장표: `tests/fixtures/project-refresh/` (LibreOffice 로 다시 계산한 결과를 함께 둔다. 만드는 도구 `tools/project-refresh/build-fixture.mjs`)
+- 도우미와 시험 자료를 만드는 도구: `tools/project-refresh/build-helper.mjs` (수식의 정본. 고치면 이 도구로 다시 만든다)
+- 시험 자료: `tests/fixtures/project-refresh/` (가짜 장표를 채운 도우미, LibreOffice 로 다시 계산한 결과)
 - 실제 MySQL 리허설: `tools/db-rehearsal/rehearse-project-refresh.mjs` (개발 PC, 일회용 DB)
 
 ## 1. 장표 모양
@@ -16,76 +18,71 @@
   첫 소제목 앞의 줄은 일반계약이다.
 - A, B, D 가 모두 빈 줄은 과제로 보지 않는다(소제목이나 빈 줄).
 - 날짜 칸은 엑셀 날짜, 2024-01-05 같은 글, 빈칸, -, 미정 이 될 수 있다. 상태는 빈칸(= 진행중), 진행중, 종료, 1차 납품완료, 미정.
+- 과제 시트는 **601행(과제와 소제목 600줄)까지** 읽는다. 넘으면 SQL 이 줄 수가 맞지 않다고 멈춘다(아래 5절).
 
-`View_Customer` 시트: A No, B 발주처.
+`View_Customer` 시트: A No, B 발주처. 이것도 601행까지.
 
-## 2. 수식 넣기
+## 2. 돌리기(세 단계)
 
-I, J, K 열이 비어 있어야 한다. 수식은 고전 함수(IF, AND, OR, SUBSTITUTE, TEXT, ISNUMBER, ROW, CHAR, COUNTIF)만 쓴다.
-엑셀 TRIM 은 쓰지 않는다(가운데 겹친 공백까지 줄인다). 앞뒤 공백은 SQL 이 뗀다.
+먼저 Workbench 에서 Server > Data Export 로 `taskcalendar` 백업을 받는다.
 
-View_Projects 의 I1 에 머리글 `구분(자동)`, J1 에 `JSON(자동)` 을 적는다.
+**1) 장표 시트를 도우미에 붙이기**
 
-I2 (소제목을 아래 줄로 넘긴다. 첫 소제목 앞은 빈칸):
+1. 도우미 엑셀을 연다(처음 열리는 시트가 결과다).
+2. 과제 장표의 `View_Projects` 시트에서 Ctrl+A, Ctrl+C. 도우미의 `View_Projects` 시트 A1 을 누르고 Ctrl+V.
+3. 장표의 `View_Customer` 시트도 같은 방법으로 도우미 `View_Customer` 시트 A1 에 붙인다.
+4. 결과 시트로 돌아온다. A2 에 과제, 소제목, 발주처 줄 수가 나온다. 장표와 맞는지 눈으로 본다.
 
-<!-- formula:I2 -->
-```text
-=IF(AND(A2="",B2="",D2="",C2<>""),C2,IF(ROW()<=2,"",I1))
-```
+**2) 결과 칸을 SQL 에 붙이기**
 
-J2 (과제 줄 하나를 JSON 한 개와 쉼표로. 소제목과 빈 줄은 빈칸):
-
-<!-- formula:J2 -->
-```text
-=IF(AND(A2="",B2="",D2=""),"","{""sec"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(I2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""no"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""cust"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(B2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""pname"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(C2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""cname"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(D2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""common"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(E2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""sd"":"""&IF(ISNUMBER(F2),TEXT(F2,"yyyy-mm-dd"),SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(F2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," "))&""",""ed"":"""&IF(ISNUMBER(G2),TEXT(G2,"yyyy-mm-dd"),SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(G2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," "))&""",""st"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(H2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""line"":"&ROW()&"},")
-```
-
-K1 (과제 줄 수. 미리보기 요약 탭의 장표_과제 와 같아야 한다):
-
-<!-- formula:K1 -->
-```text
-=COUNTIF(J:J,"{*")
-```
-
-View_Customer 의 C1 에 머리글 `JSON(자동)` 을 적고 C2 에:
-
-<!-- formula:C2 -->
-```text
-=IF(B2="","","{""name"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(B2,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&"""},")
-```
-
-D1 (발주처 줄 수):
-
-<!-- formula:D1 -->
-```text
-=COUNTIF(C:C,"{*")
-```
-
-I2, J2 는 마지막 과제 줄까지, C2 는 마지막 발주처 줄까지 채우기 핸들로 끌어 내린다.
-
-글마다 하는 일: 역슬래시를 둘로, 큰따옴표 앞에 역슬래시, 작은따옴표를 둘로(SQL 글 안), 줄바꿈을 공백으로.
-날짜 칸이 엑셀 날짜면 2024-01-05 모양 글로 바꾸고, 글이면 그대로 둔다(SQL 이 읽는다).
-
-## 3. 돌리기
-
-1. Workbench 에서 Server > Data Export 로 `taskcalendar` 백업을 받는다.
+1. 결과 시트의 **A3:A27** 25칸을 골라(A3 을 누르고 Shift 를 누른 채 A27) Ctrl+C. A1 에도 이 범위가 적혀 있다.
+   A3 은 줄 수 머리, A4:A15 는 과제 50줄 묶음 12칸, A16:A27 은 발주처 50줄 묶음 12칸이다. 빈칸이 섞여도 된다.
 2. `project-refresh.sql` 을 연다. `taskcalendar` 를 기본 스키마로 둔다(왼쪽 목록에서 두 번 눌러 굵게).
-3. 엑셀 View_Projects 에서 J2 부터 마지막 과제 줄까지 J 열 칸을 골라 복사(Ctrl+C)한다. 빈칸이 섞여도 된다.
-   SQL 의 `(붙여 넣는 자리: View_Projects 의 J 열)` 줄을 지우고 그 자리에 붙여 넣는다. 위아래 따옴표와 세미콜론은 그대로 둔다.
-4. View_Customer 의 C2 부터 마지막 줄까지 복사해 `(붙여 넣는 자리: View_Customer 의 C 열)` 자리에 같은 방법으로 붙인다.
-5. `SET @apply := 0;` 인 채로 전체 실행(Ctrl+Shift+Enter). 아무것도 바꾸지 않고 탭만 보여 준다.
-   - 1 요약: 장표 과제 수(K1 과 같아야 한다), 구분별 수, 새로 넣음, 바뀜, 그중 다시 보임, 숨김, 그대로, 발주처 변화
+3. SQL 의 `(붙여 넣는 자리: 도우미 엑셀 결과 시트의 A3:A27)` 줄을 지우고 그 자리에 붙여 넣는다. 위아래 따옴표와 세미콜론은 그대로 둔다.
+
+**3) 미리보기 뒤 적용**
+
+1. `SET @apply := 0;` 인 채로 전체 실행(Ctrl+Shift+Enter). 아무것도 바꾸지 않고 탭만 보여 준다.
+   - 1 요약: 장표 과제 수(도우미 A2 의 과제 수와 같아야 한다), 구분별 수, 새로 넣음, 바뀜, 그중 다시 보임, 숨김, 그대로, 발주처 변화
    - 2 새로 넣을 과제(개발 날짜 기본값 포함)
    - 3 바뀌는 과제: 바뀌는 칸마다 한 줄(지금 값, 장표 값)
    - 4 숨길 과제: 이 과제를 가리키는 개인 과제, 과제 일정, 개발 일정 그림 수
    - 5 발주처 변화
    - 6 결과(미리보기에서는 바꾸지 않았다는 안내)
-6. 숫자와 목록이 맞으면 `SET @apply := 1;` 로 고쳐 다시 전체 실행. 6 결과 탭에 실제로 바꾼 수가 나온다.
-7. 앱에서 다시 읽기(새로 고침).
+2. 숫자와 목록이 맞으면 `SET @apply := 1;` 로 고쳐 다시 전체 실행. 6 결과 탭에 실제로 바꾼 수가 나온다.
+3. 앱에서 다시 읽기(새로 고침).
 
-같은 붙여 넣기로 다시 돌리면 바뀌는 행이 0 이다. 끝나면 SQL 창을 저장하지 않고 닫는다(장표 내용이 파일에 남지 않게).
+같은 붙여 넣기로 다시 돌리면 바뀌는 행이 0 이다. 끝나면 **도우미 엑셀은 저장하지 않고 닫고**(닫을 때 저장 안 함),
+SQL 창도 저장하지 않고 닫는다. 장표 내용이 저장소 파일에 남지 않게 한다.
 
 Workbench 는 SELECT 결과를 기본 1000 줄까지만 보여 준다. 바뀌는 칸이 1000 줄을 넘으면 3 탭이 잘려 보인다(적용에는 영향 없음).
+
+## 3. 도우미 수식
+
+수식은 Excel 2019 에 있는 함수(TEXTJOIN, IF, SUBSTITUTE, TEXT, ISNUMBER, ROW, CHAR, SUMPRODUCT)만 쓴다.
+동적 배열(넘침), LET, LAMBDA, FILTER 같은 함수는 쓰지 않는다. 묶음 칸은 배열 수식으로 파일에 들어 있어
+사용자가 수식을 넣거나 Ctrl+Shift+Enter 를 누를 일이 없다. 엑셀 TRIM 은 쓰지 않는다(가운데 겹친 공백까지 줄인다). 앞뒤 공백은 SQL 이 뗀다.
+
+- 과제 묶음 칸은 50줄마다 과제 줄을 `{"t":"p",...}`, 소제목 줄을 `{"t":"s","label":...,"line":행}` 으로 바꿔 이어 붙인다.
+  구분은 SQL 이 그 과제 줄 위의 가장 가까운 소제목에서 정한다.
+- 발주처 묶음 칸은 `{"t":"c","name":...}` 를 이어 붙인다.
+- A3 줄 수 머리 `{"t":"n","p":과제,"s":소제목,"c":발주처}` 는 5000행까지 센다. SQL 은 이 수와 실제로 읽은 줄 수를 견준다.
+- 글마다 하는 일: 역슬래시를 둘로, 큰따옴표 앞에 역슬래시, 작은따옴표를 둘로(SQL 글 안), 줄바꿈을 공백으로.
+  날짜 칸이 엑셀 날짜면 2024-01-05 모양 글로 바꾸고, 글이면 그대로 둔다(SQL 이 읽는다).
+
+보기로 첫 과제 묶음 칸(A4, 2~51행) 수식을 싣는다. 나머지 묶음은 행 범위만 다르다. 시험이 이 글과 도구의 정본을 견준다.
+
+<!-- formula:A4 -->
+```text
+=TEXTJOIN("",TRUE,IF((View_Projects!A2:A51="")*(View_Projects!B2:B51="")*(View_Projects!D2:D51=""),IF(View_Projects!C2:C51="","","{""t"":""s"",""label"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!C2:C51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""line"":"&ROW(View_Projects!A2:A51)&"},"),"{""t"":""p"",""no"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!A2:A51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""cust"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!B2:B51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""pname"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!C2:C51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""cname"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!D2:D51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""common"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!E2:E51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""sd"":"""&IF(ISNUMBER(View_Projects!F2:F51),TEXT(View_Projects!F2:F51,"yyyy-mm-dd"),SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!F2:F51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," "))&""",""ed"":"""&IF(ISNUMBER(View_Projects!G2:G51),TEXT(View_Projects!G2:G51,"yyyy-mm-dd"),SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!G2:G51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," "))&""",""st"":"""&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(View_Projects!H2:H51,"\","\\"),"""","\"""),"'","''"),CHAR(10)," "),CHAR(13)," ")&""",""line"":"&ROW(View_Projects!A2:A51)&"},"))
+```
+
+A3 (줄 수 머리):
+
+<!-- formula:A3 -->
+```text
+="{""t"":""n"",""p"":"&SUMPRODUCT(1-(View_Projects!A2:A5000="")*(View_Projects!B2:B5000="")*(View_Projects!D2:D5000=""))&",""s"":"&SUMPRODUCT((View_Projects!A2:A5000="")*(View_Projects!B2:B5000="")*(View_Projects!D2:D5000="")*(View_Projects!C2:C5000<>""))&",""c"":"&SUMPRODUCT(--(View_Customer!B2:B5000<>""))&"},"
+```
 
 ## 4. 규칙(2026-10-26 사용자 확정, 장표가 원본이다)
 
@@ -103,15 +100,19 @@ Workbench 는 SELECT 결과를 기본 1000 줄까지만 보여 준다. 바뀌는
 
 멈추면 오류 1146(이름이 길면 1059)의 표 이름 자리에 이유가 나온다. 바꾸기 전에 멈추므로 DB 는 그대로다.
 데이터 문제로 멈출 때는 그 앞에 문제 줄 탭(엑셀 행, No, 발주처, 계약명, 문제)이 먼저 나온다.
-서버 설정(lower_case_table_names)에 따라 메시지 안의 영문(DB, JSON)이 소문자로 보일 수 있다.
+서버 설정(lower_case_table_names)에 따라 메시지 안의 영문(DB, JSON, VALUE)이 소문자로 보일 수 있다.
 
 | 메시지(앞부분) | 할 일 |
 |---|---|
 | 과제 표에 순서 칸이나 개발 날짜 칸이 없다 | 기본 스키마가 `taskcalendar` 인지 본다 |
 | 붙여 넣는 자리 글이 남아 있다 | 자리 글 줄을 지우고 붙여 넣는다 |
-| 붙여 넣은 것이 없다 | 두 자리 모두 붙여 넣는다 |
-| 과제(발주처) 붙여 넣기가 깨졌다 | 수식 글자가 아니라 칸을 복사했는지, 중간에 빠진 줄이 없는지 본다 |
-| 붙여 넣은 과제가 0 건이다 | J 열의 과제 줄 칸을 복사했는지 본다 |
+| 붙여 넣은 것이 없다 | 결과 시트 A3:A27 을 붙여 넣는다 |
+| 결과 칸에 엑셀 오류(#VALUE! 등)가 있다 | 한 묶음 50줄의 글이 엑셀 칸 한도(32,767자)를 넘었다. 개발 담당에게 알린다(묶음을 줄인 도우미를 새로 만든다) |
+| 붙여 넣기가 깨졌다 | 결과 시트 A3:A27 칸만 복사했는지, 수식 글자가 아니라 칸을 복사했는지 본다 |
+| 줄 수 머리가 없다(또는 둘 이상이다) | A3 부터 A27 까지 한 번만 복사한다 |
+| 줄 수가 맞지 않다(과제 읽음/머리, ...) | 복사가 덜 됐거나(A27 까지) 장표가 601행을 넘는다. 넘으면 개발 담당에게 알린다 |
+| 붙여 넣은 과제가 0 건이다 | 도우미 View_Projects 시트에 장표를 붙였는지 본다 |
+| 발주처가 0 건이다 | 도우미 View_Customer 시트에 장표를 붙였는지 본다 |
 | 발주처가 빈 과제 줄이 있다 | 문제 줄 탭의 엑셀 행에 발주처를 채운다 |
 | 모르는 구분(소제목)이 있다 | 소제목 글을 고치거나 관리 화면 구분표에 그 이름을 둔다 |
 | 모르는 상태가 있다 | 상태 칸을 비우거나 상태표 이름으로 고친다 |
@@ -132,9 +133,21 @@ Workbench 는 SELECT 결과를 기본 1000 줄까지만 보여 준다. 바뀌는
 
 ## 7. 엑셀 복사 주의
 
-엑셀은 줄바꿈이 든 칸을 복사할 때 칸 글을 큰따옴표로 감싸고 안의 큰따옴표를 겹친다. 수식이 줄바꿈을 공백으로 바꾸므로
-보통은 생기지 않는다. 생기면 붙여 넣은 글이 JSON 이 아니게 되어 '붙여 넣기가 깨졌다' 로 멈춘다(바뀌는 것 없음).
-칸 안의 탭 문자도 JSON 을 깨므로 같은 메시지로 멈춘다. 그 칸의 탭을 지운다.
+- 장표 칸에 수식이 들어 있으면 그냥 붙일 때 장표 파일을 가리키는 수식이 따라온다. 그때는 도우미 A1 에서
+  선택하여 붙여넣기 > 값(Ctrl+Alt+V 뒤 V)으로 붙인다. 날짜 칸은 값으로 붙여도 엑셀 날짜로 남는다.
+- 엑셀은 줄바꿈이 든 칸을 복사할 때 칸 글을 큰따옴표로 감싸고 안의 큰따옴표를 겹친다. 수식이 줄바꿈을 공백으로 바꾸므로
+  보통은 생기지 않는다. 생기면 붙여 넣은 글이 JSON 이 아니게 되어 '붙여 넣기가 깨졌다' 로 멈춘다(바뀌는 것 없음).
+  칸 안의 탭 문자도 JSON 을 깨므로 같은 메시지로 멈춘다. 그 칸의 탭을 지운다.
 
-이 PC(외부망 개발 PC)에는 Microsoft Excel 이 없어 수식은 LibreOffice 로 다시 계산해 검증했다.
-폐쇄망 엑셀에서 처음 쓸 때 K1 과 요약 탭의 장표_과제 가 같은지, 1 요약의 숫자가 예상과 맞는지 먼저 본다.
+## 8. 검증한 것과 하지 못한 것
+
+이 PC(외부망 개발 PC)에는 Microsoft Excel 이 없다. 검증은 LibreOffice 로 도우미를 열어 다시 계산한 결과와
+실제 MySQL 8.4 일회용 DB 리허설로 했다.
+
+- 검증함: 가짜 장표를 채운 도우미의 결과 칸이 셀 값을 글자 그대로 담는다(따옴표, 역슬래시, 겹친 공백, 줄바꿈, 엑셀 날짜).
+  빈 도우미는 머리만 나와 SQL 이 '과제가 0 건' 으로 멈춘다. 650행 장표는 '줄 수가 맞지 않다(과제 600/650' 으로 멈춘다.
+- 하지 못함: Excel 2019 가 이 파일(`_xlfn.TEXTJOIN` 배열 수식, 열 때 다시 계산)을 그대로 계산하는지, 한 묶음 글이
+  32,767자를 넘을 때 #VALUE! 를 내는지(LibreOffice 는 한도 없이 계산한다. SQL 멈춤은 붙여 넣기에 #VALUE! 를 넣어 흉내 내어 확인),
+  엑셀 복사 글의 모양. 시험용 `tests/fixtures/project-refresh/helper-overflow.xlsx` 를 폐쇄망 엑셀에서 열면 A5 가 #VALUE! 여야 한다.
+
+폐쇄망 엑셀에서 처음 쓸 때 도우미 A2 의 줄 수가 장표와 같은지, 1 요약의 숫자가 예상과 맞는지 먼저 본다.

@@ -3,13 +3,15 @@
 --  쓰는 법 전체: docs/PROJECT-REFRESH.md
 --
 --  왜 있나
---    과제 장표(엑셀)는 폐쇄망 밖으로 나가지 않는다. 엑셀에 도움 수식 칸을 더해 줄마다 한 줄 글(JSON)을 만들고,
---    그 칸을 복사해 아래 두 자리에 붙여 넣은 뒤 Workbench 에서 돌린다. 장표와 지금 DB 를 견주어 다른 것만 바꾼다.
+--    과제 장표(엑셀)는 폐쇄망 밖으로 나가지 않고 장표 파일에 수식을 더할 수도 없다. 그래서 장표 시트를 통째로 복사해
+--    도우미 엑셀(db/deploy/project-refresh/project-refresh-helper.xlsx)에 붙이면 도우미의 결과 시트가 줄마다 글(JSON)을 만든다.
+--    그 칸들을 복사해 아래 한 자리에 붙여 넣고 Workbench 에서 돌린다. 장표와 지금 DB 를 견주어 다른 것만 바꾼다.
 --
 --  돌리는 법(MySQL Workbench)
 --    0) Data Export 로 taskcalendar 백업을 먼저 받는다.
 --    1) taskcalendar 를 기본 스키마로 둔다(왼쪽 목록에서 두 번 눌러 굵게).
---    2) 아래 붙여 넣는 자리 둘을 엑셀에서 복사한 칸으로 바꾼다(자리 글 줄을 지우고 그 자리에 붙인다).
+--    2) 도우미 엑셀의 View_Projects, View_Customer 시트 A1 에 장표의 같은 이름 시트를 통째로(Ctrl+A, Ctrl+C) 붙이고,
+--       결과 시트의 A3:A27 을 복사해 아래 붙여 넣는 자리에 붙인다(자리 글 줄을 지우고 그 자리에).
 --    3) @apply 가 0 인 채로 전체 실행(Ctrl+Shift+Enter). 아무것도 바꾸지 않고 결과 탭만 보여 준다(미리보기).
 --       1 요약, 2 새로 넣을 과제, 3 바뀌는 과제(칸마다 한 줄), 4 숨길 과제, 5 발주처 변화.
 --    4) 숫자와 목록이 맞으면 SET @apply := 1; 로 바꿔 다시 전체 실행. 끝에 6 결과 탭이 나온다.
@@ -37,7 +39,8 @@
 --
 --  멈추는 경우(바꾸기 전에 확인한다. 아무것도 바뀌지 않는다)
 --    과제 표에 순서 칸, 개발 시작일 칸이 없음(기본 스키마를 볼 것), 붙여 넣는 자리 글이 남았거나 비었음,
---    붙여 넣은 글이 JSON 이 아님, 과제가 0 건, 발주처 빈칸, 모르는 구분, 모르는 상태, 이상한 날짜, 글자 수 초과,
+--    결과 칸에 엑셀 오류(#VALUE!), 붙여 넣은 글이 JSON 이 아님, 줄 수 머리가 없거나 줄 수가 맞지 않음(복사가 덜 됨, 600줄 넘음),
+--    과제 0 건, 발주처 0 건, 발주처 빈칸, 모르는 구분, 모르는 상태, 이상한 날짜, 글자 수 초과,
 --    장표 안 같은 과제 중복, DB 에 같은 과제가 둘 이상, 보이는 과제의 절반 넘게 숨김(아래 @allow_mass_hide).
 --    멈추기 전에 문제 줄 탭에 어느 줄이 왜 걸렸는지 보여 준다.
 -- =====================================================================
@@ -50,17 +53,15 @@ SET @apply := 0;             -- 0 = 미리보기(아무것도 바꾸지 않는�
 SET @allow_mass_hide := 0;   -- 1 = 보이는 과제의 절반 넘게 숨겨도 멈추지 않는다(장표가 정말로 크게 바뀌었을 때만 1)
 
 -- ── 붙여 넣는 자리 ───────────────────────────────────────────────────
---  아래 두 자리는 역슬래시를 글자 그대로 읽는 모드(NO_BACKSLASH_ESCAPES)로 읽는다. 엑셀 수식이 따옴표를 이미 겹쳐 두었다.
---  자리 글 줄(괄호로 된 줄)을 지우고 그 자리에 붙여 넣는다. 위아래 따옴표와 세미콜론은 그대로 둔다.
+--  도우미 엑셀(db/deploy/project-refresh/project-refresh-helper.xlsx)의 결과 시트 A3:A27 을 복사해 붙인다.
+--  줄 수 머리, 과제, 소제목, 발주처가 한 번에 들어 있다. 자리 글 줄(괄호로 된 줄)을 지우고 그 자리에 붙여 넣는다.
+--  위아래 따옴표와 세미콜론은 그대로 둔다. 이 자리는 역슬래시를 글자 그대로 읽는 모드(NO_BACKSLASH_ESCAPES)로 읽는다.
+--  엑셀 수식이 작은따옴표를 이미 겹쳐 두었다.
 SET @prf_sql_mode := @@SESSION.sql_mode;
 SET SESSION sql_mode := CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'NO_BACKSLASH_ESCAPES');
 
-SET @rows_project := '
-(붙여 넣는 자리: View_Projects 의 J 열)
-';
-
-SET @rows_customer := '
-(붙여 넣는 자리: View_Customer 의 C 열)
+SET @rows_sheet := '
+(붙여 넣는 자리: 도우미 엑셀 결과 시트의 A3:A27)
 ';
 
 SET SESSION sql_mode := @prf_sql_mode;
@@ -71,25 +72,40 @@ SET @m_cols := (SELECT COUNT(*) FROM information_schema.COLUMNS
 SET @g := IF(@m_cols = 3, 'DO 0', 'SELECT 1 FROM `중단: 과제 표에 순서 칸이나 개발 날짜 칸이 없다. 기본 스키마가 taskcalendar 인지 볼 것`');
 PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 
-SET @g := IF(INSTR(@rows_project, '(붙여 넣는 자리') = 0 AND INSTR(@rows_customer, '(붙여 넣는 자리') = 0, 'DO 0',
-             'SELECT 1 FROM `중단: 붙여 넣는 자리 글이 남아 있다. 자리 글 줄을 지우고 엑셀 칸을 붙여 넣을 것`');
+SET @g := IF(INSTR(@rows_sheet, '(붙여 넣는 자리') = 0, 'DO 0',
+             'SELECT 1 FROM `중단: 붙여 넣는 자리 글이 남아 있다. 자리 글 줄을 지우고 결과 시트 칸을 붙여 넣을 것`');
+PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
+
+--  엑셀 오류 칸(#VALUE! 등)은 # 으로 시작하는 줄이다(JSON 칸은 늘 { 로 시작한다).
+--  한 묶음 50줄의 글이 32,767자를 넘으면 엑셀이 #VALUE! 를 낸다.
+SET @g := IF(INSTR(CONCAT(CHAR(10), REPLACE(@rows_sheet, CHAR(13), CHAR(10))), CONCAT(CHAR(10), '#')) = 0, 'DO 0',
+             'SELECT 1 FROM `중단: 결과 칸에 엑셀 오류(#VALUE! 등)가 있다. 그 칸 50줄의 글이 너무 길다. 개발 담당에게 알릴 것`');
 PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 
 --  줄바꿈을 걷고 앞뒤 공백, 맨 끝 쉼표를 떼어 [ ] 로 감싼다
-SET @pj := TRIM(REPLACE(REPLACE(@rows_project, CHAR(13), ''), CHAR(10), ''));
+SET @pj := TRIM(REPLACE(REPLACE(@rows_sheet, CHAR(13), ''), CHAR(10), ''));
 SET @pj := IF(RIGHT(@pj, 1) = ',', LEFT(@pj, CHAR_LENGTH(@pj) - 1), @pj);
-SET @cj := TRIM(REPLACE(REPLACE(@rows_customer, CHAR(13), ''), CHAR(10), ''));
-SET @cj := IF(RIGHT(@cj, 1) = ',', LEFT(@cj, CHAR_LENGTH(@cj) - 1), @cj);
-SET @g := IF(@pj <> '' AND @cj <> '', 'DO 0', 'SELECT 1 FROM `중단: 붙여 넣은 것이 없다. 과제(J 열)와 발주처(C 열)를 둘 다 붙여 넣을 것`');
+SET @g := IF(@pj <> '', 'DO 0', 'SELECT 1 FROM `중단: 붙여 넣은 것이 없다. 도우미 엑셀 결과 시트의 A3:A27 을 붙여 넣을 것`');
 PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 SET @pj := CONCAT('[', @pj, ']');
-SET @cj := CONCAT('[', @cj, ']');
-SET @g := IF(JSON_VALID(@pj), 'DO 0', 'SELECT 1 FROM `중단: 과제 붙여 넣기가 깨졌다. 수식 글자가 아니라 J 열 칸을 복사했는지, 빠진 줄이 없는지 볼 것`');
-PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
-SET @g := IF(JSON_VALID(@cj), 'DO 0', 'SELECT 1 FROM `중단: 발주처 붙여 넣기가 깨졌다. 수식 글자가 아니라 C 열 칸을 복사했는지 볼 것`');
+SET @g := IF(JSON_VALID(@pj), 'DO 0', 'SELECT 1 FROM `중단: 붙여 넣기가 깨졌다. 결과 시트의 A3:A27 칸만 복사했는지(제목 줄이나 수식 글자 말고) 볼 것`');
 PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 
---  장표 줄을 한 번 풀어 정리해 둔다(@norm). 구분, 상태 번호, 날짜, 구분 안 순서를 여기서 정한다.
+--  줄 수 머리({"t":"n"})와 실제로 읽은 줄 수를 견준다. 엑셀이 5000행까지 센 수라 601행을 넘는 장표도 여기서 걸린다.
+SET @h_cnt := (SELECT COUNT(*) FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t')) j WHERE j.t = 'n');
+SET @g := IF(@h_cnt = 1, 'DO 0', 'SELECT 1 FROM `중단: 줄 수 머리가 없다(또는 둘 이상이다). 결과 시트 A3 부터 A27 까지 한 번만 복사할 것`');
+PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
+SELECT j.p, j.s, j.c INTO @h_p, @h_s, @h_c
+  FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t', p INT PATH '$.p', s INT PATH '$.s', c INT PATH '$.c')) j WHERE j.t = 'n';
+SELECT CAST(SUM(j.t = 'p') AS SIGNED), CAST(SUM(j.t = 's') AS SIGNED), CAST(SUM(j.t = 'c') AS SIGNED),
+       CAST(SUM(COALESCE(j.t, '') NOT IN ('n', 'p', 's', 'c')) AS SIGNED) INTO @g_p, @g_s, @g_c, @g_x
+  FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t')) j;
+SET @g := IF(@h_p <=> @g_p AND @h_s <=> @g_s AND @h_c <=> @g_c AND @g_x = 0, 'DO 0',
+             CONCAT('SELECT 1 FROM `중단: 줄 수가 맞지 않다(과제 ', COALESCE(@g_p, 0), '/', COALESCE(@h_p, 0), ', 소제목 ', COALESCE(@g_s, 0), '/', COALESCE(@h_s, 0),
+                    ', 발주처 ', COALESCE(@g_c, 0), '/', COALESCE(@h_c, 0), '). 복사가 덜 됐거나 장표가 600줄을 넘는다`'));
+PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
+
+--  장표 줄을 한 번 풀어 정리해 둔다(@norm). 구분(바로 위 소제목), 상태 번호, 날짜, 구분 안 순서를 여기서 정한다.
 SET @norm := (
   SELECT JSON_ARRAYAGG(JSON_OBJECT(
            'line', z.line, 'no', z.no_txt, 'sec_raw', z.sec_raw, 'sec', z.sec_name, 'sid', z.sid,
@@ -107,49 +123,67 @@ SET @norm := (
                  IF(x.sd_txt IN ('', '-', '미정'), 0, IF(x.sd_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$' AND STR_TO_DATE(x.sd_txt, '%Y-%m-%d') IS NOT NULL, 0, 1)) AS sd_bad,
                  IF(x.ed_txt IN ('', '-', '미정'), 0, IF(x.ed_txt REGEXP '^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$' AND STR_TO_DATE(x.ed_txt, '%Y-%m-%d') IS NOT NULL, 0, 1)) AS ed_bad
             FROM (
-              SELECT j.seq,
-                     COALESCE(CAST(NULLIF(TRIM(j.line), '') AS UNSIGNED), 0) AS line,
-                     TRIM(COALESCE(j.no_txt, '')) AS no_txt,
-                     TRIM(COALESCE(j.sec, '')) AS sec_raw,
-                     CASE WHEN TRIM(COALESCE(j.sec, '')) = '' THEN '일반계약'
-                          WHEN INSTR(j.sec, '선진행') > 0 THEN '선진행'
-                          WHEN INSTR(j.sec, '사업부') > 0 THEN '사업부관리'
-                          ELSE TRIM(j.sec) END AS sec_name,
-                     TRIM(COALESCE(j.cust, '')) AS cust,
-                     TRIM(COALESCE(j.pname, '')) AS pname,
-                     TRIM(COALESCE(j.cname, '')) AS cname,
-                     TRIM(COALESCE(j.common, '')) AS common,
-                     TRIM(COALESCE(j.sd, '')) AS sd_raw,
-                     TRIM(COALESCE(j.ed, '')) AS ed_raw,
-                     REPLACE(REPLACE(TRIM(COALESCE(j.sd, '')), '.', '-'), '/', '-') AS sd_txt,
-                     REPLACE(REPLACE(TRIM(COALESCE(j.ed, '')), '.', '-'), '/', '-') AS ed_txt,
-                     TRIM(COALESCE(j.st, '')) AS st_raw,
-                     IF(TRIM(COALESCE(j.st, '')) = '', '진행중', TRIM(j.st)) AS st_name
-                FROM JSON_TABLE(@pj, '$[*]' COLUMNS(
-                       seq    FOR ORDINALITY,
-                       line   VARCHAR(40)   COLLATE utf8mb4_0900_ai_ci PATH '$.line',
-                       no_txt VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.no',
-                       sec    VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.sec',
-                       cust   VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust',
-                       pname  VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',
-                       cname  VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname',
-                       common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',
-                       sd     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.sd',
-                       ed     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.ed',
-                       st     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.st')) AS j
+              SELECT v.seq, v.line,
+                     TRIM(COALESCE(v.no_txt, '')) AS no_txt,
+                     v.sec AS sec_raw,
+                     CASE WHEN v.sec = '' THEN '일반계약'
+                          WHEN INSTR(v.sec, '선진행') > 0 THEN '선진행'
+                          WHEN INSTR(v.sec, '사업부') > 0 THEN '사업부관리'
+                          ELSE v.sec END AS sec_name,
+                     TRIM(COALESCE(v.cust, '')) AS cust,
+                     TRIM(COALESCE(v.pname, '')) AS pname,
+                     TRIM(COALESCE(v.cname, '')) AS cname,
+                     TRIM(COALESCE(v.common, '')) AS common,
+                     TRIM(COALESCE(v.sd, '')) AS sd_raw,
+                     TRIM(COALESCE(v.ed, '')) AS ed_raw,
+                     REPLACE(REPLACE(TRIM(COALESCE(v.sd, '')), '.', '-'), '/', '-') AS sd_txt,
+                     REPLACE(REPLACE(TRIM(COALESCE(v.ed, '')), '.', '-'), '/', '-') AS ed_txt,
+                     TRIM(COALESCE(v.st, '')) AS st_raw,
+                     IF(TRIM(COALESCE(v.st, '')) = '', '진행중', TRIM(v.st)) AS st_name
+                FROM (
+                  --  구분 = 이 줄보다 위에 있는 가장 가까운 소제목. 없으면 빈 글(일반계약)
+                  SELECT w.*,
+                         COALESCE((SELECT TRIM(s.label)
+                                     FROM JSON_TABLE(@pj, '$[*]' COLUMNS(
+                                            t     VARCHAR(20)   PATH '$.t',
+                                            label VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.label',
+                                            line  INT           PATH '$.line')) AS s
+                                    WHERE s.t = 's' AND s.line < w.line
+                                    ORDER BY s.line DESC LIMIT 1), '') AS sec
+                    FROM (
+                      SELECT j.seq, COALESCE(CAST(NULLIF(TRIM(j.line), '') AS UNSIGNED), 0) AS line,
+                             j.no_txt, j.cust, j.pname, j.cname, j.common, j.sd, j.ed, j.st
+                        FROM JSON_TABLE(@pj, '$[*]' COLUMNS(
+                               seq    FOR ORDINALITY,
+                               t      VARCHAR(20)   PATH '$.t',
+                               line   VARCHAR(40)   COLLATE utf8mb4_0900_ai_ci PATH '$.line',
+                               no_txt VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.no',
+                               cust   VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust',
+                               pname  VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.pname',
+                               cname  VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cname',
+                               common VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.common',
+                               sd     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.sd',
+                               ed     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.ed',
+                               st     VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.st')) AS j
+                       WHERE j.t = 'p'
+                    ) w
+                ) v
             ) x
         ) y
     ) z);
 SET @n_src := COALESCE(JSON_LENGTH(@norm), 0);
-SET @g := IF(@n_src >= 1, 'DO 0', 'SELECT 1 FROM `중단: 붙여 넣은 과제가 0 건이다. J 열의 과제 줄 칸을 복사했는지 볼 것`');
+SET @g := IF(@n_src >= 1, 'DO 0', 'SELECT 1 FROM `중단: 붙여 넣은 과제가 0 건이다. 도우미 엑셀 View_Projects 시트에 장표를 붙였는지 볼 것`');
+PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
+SET @g := IF(@g_c >= 1, 'DO 0', 'SELECT 1 FROM `중단: 발주처가 0 건이다. 도우미 엑셀 View_Customer 시트에 장표 발주처 시트를 붙였는지 볼 것`');
 PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 
---  발주처 목록(@cset) = 발주처 장표 이름 + 과제 줄이 쓰는 이름. 대소문자만 다른 이름은 하나로 본다.
+--  발주처 목록(@cset) = 발주처 시트 이름 + 과제 줄이 쓰는 이름. 대소문자만 다른 이름은 하나로 본다.
 SET @cset := (
   SELECT JSON_ARRAYAGG(g.name) FROM (
     SELECT MIN(u.name) AS name FROM (
       SELECT TRIM(COALESCE(k.name, '')) AS name
-        FROM JSON_TABLE(@cj, '$[*]' COLUMNS(name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.name')) AS k
+        FROM JSON_TABLE(@pj, '$[*]' COLUMNS(t VARCHAR(20) PATH '$.t', name VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.name')) AS k
+       WHERE k.t = 'c'
       UNION ALL
       SELECT n.cust FROM JSON_TABLE(@norm, '$[*]' COLUMNS(cust VARCHAR(2000) COLLATE utf8mb4_0900_ai_ci PATH '$.cust')) AS n
     ) u WHERE u.name <> '' GROUP BY u.name
