@@ -122,8 +122,8 @@ const LAYOUT = {
   footN(s) { has(rule(s, '.dp-foot-n'), /min-width:3ch;.*tabular-nums/, '기한 초과 n 숫자가 세 자리 폭이 아니다'); },
   //  11번 다른 사람 일정
   peer(s) {
-    assert.ok(/\nbody\.at-on #btnPeerPick\{visibility:hidden\}/.test(s), '근태 탭에서 다른 사람 일정을 자리를 남기고 감추지 않는다');
-    assert.ok(!/body\.at-on #btnPeerPick,/.test(s), '근태 탭에서 다른 사람 일정을 display:none 으로 뺀다([검색]이 148px 뛴다)');
+    //  2026-12-03 사용자: 자리만 남기고 감추던 것을 보이게 바꿨다(탭과 무관한 기능). 검색 자리는 과제 탭처럼 다른 사람 일정 옆 그대로
+    assert.ok(!/body\.at-on[^{]*#btnPeerPick\b/.test(s), '근태 탭에서 다른 사람 일정을 숨긴다(검색만 동떨어진다)');
   },
   //  12번 n명
   members(s) { has(rule(s, '.pc-mbc'), /min-width:7ch;text-align:right;font-variant-numeric:tabular-nums/, '참여자 수 단추가 "128명" 폭이 아니다'); },
@@ -160,7 +160,7 @@ test('변이: 자리 고정 규칙을 예전으로 돌리면 잡는다', () => {
     ['foot', '.at-ed-foot .at-msg{flex:1 1 0;', '.at-ed-foot .at-msg{'],
     ['sideTab', 'margin-left:4px;display:inline-block;min-width:7ch;', 'margin-left:4px;'],
     ['footN', 'min-width:3ch;', 'min-width:1.3em'],
-    ['peer', 'body.at-on #btnPeerPick{visibility:hidden}', 'body.at-on #btnPeerPick{display:none}'],
+    ['peer', '\nbody:not(.at-on) #atView{', '\nbody.at-on #btnPeerPick{visibility:hidden}\nbody:not(.at-on) #atView{'],
     ['members', 'white-space:nowrap;min-width:7ch;text-align:right;font-variant-numeric:tabular-nums}', 'white-space:nowrap}'],
     ['awPeriod', 'white-space:nowrap;min-width:12ch}', 'white-space:nowrap}'],
     ['chipTime', 'display:none;min-width:4.5ch;', 'display:none;'],

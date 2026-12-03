@@ -52,10 +52,10 @@ const S = {
     assert.ok(/body\.pc-on #filterbar\.fb-grp\{visibility:hidden\}/.test(css), '과제 탭에서 개인 보기 단추를 자리를 남기고 감추지 않는다');
     assert.ok(!/body\.pc-on (?:#btnPeerPick|\.mm-fold-pk)\b/.test(css), '과제 탭에서 다른 사람 일정(단추나 ⋯ 접기 항목)을 숨긴다(탭과 무관한 기능이라 두 탭 상단바가 같아야 한다)');
     assert.ok(!/body\.pc-on #(?:filterbar|btnPeerPick)[^{]*\{[^}]*display:none/.test(css), '과제 탭에서 #filterbar 나 #btnPeerPick 을 display:none 으로 뺀다(두 탭의 상단바 자리가 달라진다)');
-    //  근태 탭(2026-11-26 사용자): 상단바 이동 줄을 같이 쓴다. 다른 사람 일정은 지금처럼 숨기고 검색은 보인다(F15, 근태 보고 검색)
-    //  다른 사람 일정 단추는 근태 탭에서 자리를 남기고 감춘다(검색이 탭마다 같은 자리, docs/UI-SHIFT-FIX-1202.md 11번). ⋯ 접기 항목은 지금처럼 뺀다
-    assert.ok(/\nbody\.at-on \.mm-fold-rp,body\.at-on \.mm-fold-pk\{display:none !important\}/.test(css), '근태 탭 상단바 숨김 규칙(⋯ 접기 항목)이 바뀌었다');
-    assert.ok(/\nbody\.at-on #btnPeerPick\{visibility:hidden\}/.test(css) && !/body\.at-on #btnPeerPick[^{]*\{[^}]*display:none/.test(css), '근태 탭에서 다른 사람 일정을 자리를 남기고 감추지 않는다(검색이 148px 뛴다)');
+    //  근태 탭(2026-11-26 사용자): 상단바 이동 줄을 같이 쓴다. 검색은 보인다(F15, 근태 보고 검색)
+    //  다른 사람 일정(단추와 ⋯ 접기 항목)은 탭과 무관한 기능이라 근태 탭에서도 보인다(2026-12-03 사용자, 과제 탭과 같다)
+    assert.ok(/\nbody\.at-on \.mm-fold-rp\{display:none !important\}/.test(css), '근태 탭 상단바 숨김 규칙(⋯ 접기 항목)이 바뀌었다');
+    assert.ok(!/body\.at-on[^{]*(?:#btnPeerPick|\.mm-fold-pk)\b/.test(css), '근태 탭에서 다른 사람 일정(단추나 ⋯ 접기 항목)을 숨긴다(탭과 무관한 기능, 2026-12-03 사용자)');
     assert.ok(!/body\.at-on #btnSearch(?:Fold)?\b/.test(css), '근태 탭에서 검색(단추나 ⋯ 접기 항목)을 숨긴다(F15)');
     assert.ok(!/body\.at-on \.topbar \.nav\b/.test(css), '근태 탭에서 상단바 이동 줄(.topbar .nav)을 숨긴다');
     assert.ok(/body\.at-on #calViewSeg,body:not\(\.at-on\) #atKindTop,body:not\(\.at-on\) #atMonSum\{display:none !important\}/.test(css), '근태 탭에서 [월간 | 주간] 대신 [일간 | 주간 | 월간]을 보이는 규칙이 없다');
@@ -246,7 +246,8 @@ test('변이S: 숨김 규칙을 되살리거나 이동 단추를 화면 안에 �
   throwsBy(() => S.perSlot(mutate(app, "function atNavDate(){ return ATT.screen === 'month' && ATT.kind !== 'sum'; }", "function atNavDate(){ return ATT.screen === 'month' && ATT.kind !== 'sum' && ATT.kind !== 'week'; }")), /주간\(월별\)/);
   throwsBy(() => S.attSearch(mutate(app, "  if(atOn()){ atsOpen(); return; }   // 근태 탭: 일간, 주간 보고 검색(F15)\n", '')), /근태 모드/);
   throwsBy(() => S.css(mutate(app, '\nbody.at-on .mm-fold-rp', '\nbody.at-on #btnSearch,body.at-on .mm-fold-rp')), /근태 탭/);
-  throwsBy(() => S.css(mutate(app, 'body.at-on #btnPeerPick{visibility:hidden}', 'body.at-on #btnPeerPick{display:none !important}')), /자리를 남기고/);
+  throwsBy(() => S.css(mutate(app, '\nbody.at-on .mm-fold-rp{display:none !important}', '\nbody.at-on .mm-fold-rp{display:none !important}\nbody.at-on #btnPeerPick{visibility:hidden}')), /탭과 무관한/);
+  throwsBy(() => S.css(mutate(app, '\nbody.at-on .mm-fold-rp{display:none !important}', '\nbody.at-on .mm-fold-rp{display:none !important}\nbody.at-on .mm-fold-pk{display:none !important}')), /탭과 무관한/);
   throwsBy(() => S.perSlot(mutate(app, '  navPerSync();   // 그 자리 위의 기간 단추', '  //')), /navSync/);
   throwsBy(() => S.perSlot(mutate(app, "  if(act) act.classList.toggle('hidden', !(at && ATT.kind === 'sum'));", "  if(act) act.classList.toggle('hidden', !navAtOn());")), /지금 화면/);
   throwsBy(() => S.dispatch(mutate(app, "$('#btnNext').addEventListener('click', navNext);", "$('#btnNext').addEventListener('click', () => stepCal(1));")), /btnNext/);

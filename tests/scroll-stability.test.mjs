@@ -51,8 +51,8 @@ const S = {
     assert.ok(iRel > iMemo && iMemo > iHtml, '잠금 해제가 메모 칸 atGrow 뒤가 아니다');
     assert.ok(iPlace < 0, 'atBlocksRender 가 체크 목록 자리(atAddPlace)를 다시 잡는다(열 때만 정한다, docs/POPUP-PLACEMENT.md)');
     const g = extractFn(s, 'pcRender');
-    const iH = g.indexOf(".pc-side .pc-list')].map(holdHeight)"), iF = g.indexOf('.forEach(catFitName)'), iR = g.indexOf('rel.forEach(f => f())');
-    assert.ok(iH >= 0 && iF > iH && iR > iF, 'pcRender 가 catFitName 순회 동안 .pc-side 목록 높이를 잠그지 않는다');
+    //  2026-12-02: 과제 목록 이름은 줄이지 않는다(줄을 바꿔 전부 보인다, tests/pc-side-resize.test.mjs). 이름을 재며 줄이는 순회가 없으니 높이 잠금도 없다
+    assert.ok(g.indexOf('catFitName') < 0, 'pcRender 가 과제 목록 이름을 줄인다(catFitName)');
   },
   S3(s) {
     const f = noComments(extractFn(s, 'pcRenderWeek'));

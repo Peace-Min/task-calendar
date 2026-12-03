@@ -112,7 +112,7 @@ const statics = {
     for (const [re, what] of [[/PCAL\.solo|\bsolo:/, 'PCAL.solo 상태'], [/data-act="(?:un)?solo"|case 'solo'|case 'unsolo'/, '단독 보기 동작'],
       [/pc-solo-note|\.pc-row\.solo/, '단독 보기 표시'], [/이름을 누르면/, '이름 누름 안내']]) assert.ok(!re.test(app), `${what}이 남아 있다`);
     const side = extractFunction(m, 'pcRowHtml');   // 한 줄의 그리기는 구조 21 부터 pcRowHtml 이다(내 과제와 보기만 줄이 같은 함수)
-    //  2026-11-02: 긴 이름 두 줄 + 끝 8자 말줄임(catFitName)에 쓰는 data-full, title 이 붙었다. 여전히 글자(span)다
+    //  2026-11-02: data-full, title 이 붙었다(2026-12-02 부터 이름은 줄이지 않고 줄을 바꿔 전부 보인다). 여전히 글자(span)다
     assert.ok(/<span class="pc-name" data-full="' \+ esc\(p\.name\) \+ '" title="' \+ esc\(p\.name\) \+ '">' \+ esc\(p\.name\) \+ '<\/span>'/.test(side) && !/<button[^']*pc-name/.test(side), '과제 이름이 누를 수 있는 단추다(보이기는 체크만 정한다)');
     assert.ok(!/cursor:pointer/.test(/\n\.pc-name\{[^}]*\}/.exec(app)?.[0] || 'cursor:pointer'), '.pc-name 이 누를 수 있는 모양(cursor:pointer)이다');
     assert.ok(!/solo/.test(extractFunction(m, 'pcPrefsSave')), '설정에 단독 보기를 저장한다');

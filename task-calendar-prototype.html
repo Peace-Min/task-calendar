@@ -1895,7 +1895,7 @@ body[data-peer][data-peer-layout="side"] .cal-tab-mine{ border-bottom-color:var(
 /*  S9 — 「내 일정」 겹 토글 칩은 감춘다(오른쪽 달력이 곧 내 일정). tc_peerOverlay 값은 그대로라 겹쳐 보기로 돌아오면 원래대로다. */
 body[data-peer][data-peer-layout="side"] #peerOverlayToggle{ display:none }
 /*  S5 — 상세 패널은 접어 두고, 날짜를 누르면 아래에서 올라오는 시트(좁은 폭 ≤760 시트와 같은 모양 · openSheetIfNarrow/closeSheet/#dpSheetClose 를 같이 쓴다). */
-body[data-peer][data-peer-layout="side"] .splitter{ display:none }
+body[data-peer][data-peer-layout="side"] #splitter{ display:none }   /* 개인 탭 끌개만(과제 목록 끌개 .pc-split 은 그대로) */
 body[data-peer][data-peer-layout="side"] .day-panel{ position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; height:62%;
   border-left:none; border-top:1px solid var(--line-2); border-radius:14px 14px 0 0;
   box-shadow:0 -6px 22px rgba(20,28,55,.20); z-index:30; transform:translateY(100%); transition:transform .26s ease }
@@ -2495,8 +2495,11 @@ body:not(.pc-on) #pcView{display:none !important}
 .pc-note .dp-empty b{color:var(--text);font-size:var(--fs-title)}
 .pc-note .btn{margin-top:6px}
 /* 왼쪽 과제 목록 */
-.pc-side{width:232px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding:12px 10px 10px}
+.pc-side{width:var(--pcsw,232px);flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding:12px 10px 10px}
 .pc-side.in-drawer{width:auto;border:0;padding:0;overflow:visible}
+/* 과제 목록과 달력 사이 끌개(.splitter 모양 그대로). 목록 오른쪽 테두리를 끌개가 대신한다. 좁은 폭 껍데기(서랍)에는 끌개를 넣지 않는다(pcRender) */
+.pc-main > .pc-side:not(.in-drawer){border-right:0}
+@media (max-width:760px){ .pc-split{display:none} }
 .pc-side-h{display:flex;align-items:baseline;gap:8px;padding:0 4px}
 .pc-side-h b{font-size:var(--fs-title)}
 .pc-count{font-size:var(--fs-meta);color:var(--muted);font-weight:600}
@@ -2509,7 +2512,7 @@ body:not(.pc-on) #pcView{display:none !important}
 .pc-row input{width:15px;height:15px;flex:none;accent-color:var(--c);margin-top:3px;cursor:pointer}
 .pc-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;margin-top:5px}
 .pc-nm{flex:1;min-width:0;display:flex;flex-direction:column}
-.pc-name{font-size:var(--fs-body);color:var(--text);line-height:20px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}   /* 글자일 뿐이다(누르는 동작 없음). 표시와 숨김은 체크만 한다 */
+.pc-name{font-size:var(--fs-body);color:var(--text);line-height:20px;overflow-wrap:anywhere;word-break:keep-all}   /* 글자일 뿐이다(누르는 동작 없음). 표시와 숨김은 체크만 한다. 이름은 자르지 않고 줄을 바꿔 전부 보인다(줄 수 제한, 말줄임 없음). 폭은 목록 끌개(.pc-split)로 넓힌다 */
 .pc-state{font-size:var(--fs-micro);color:var(--warn-text);font-weight:600}
 .pc-meta{font-size:var(--fs-micro);color:var(--muted);flex:none;line-height:20px}
 .pc-hint{font-size:var(--fs-micro);color:var(--faint-text);line-height:1.5;padding:0 4px}
@@ -2519,7 +2522,7 @@ body:not(.pc-on) #pcView{display:none !important}
 .pc-stabs .tab i{font-style:normal;font-weight:400;font-size:var(--fs-micro);color:var(--faint-text);margin-left:4px;display:inline-block;min-width:7ch;text-align:left;font-variant-numeric:tabular-nums}   /* n/m 각 세 자리 폭: 개수가 바뀌어도 탭 글자 자리가 그대로(docs/UI-SHIFT-FIX-1202.md 9번) */
 .pc-stabs .tab.on i{color:var(--accent-2)}
 .pc-empty{font-size:var(--fs-meta);color:var(--muted);padding:8px 4px;margin:0}
-.pc-sub{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 글자와 색은 옛 머리 줄 .pc-sub 규칙이 덮어써 보이던 값 그대로(F22 에서 머리 줄은 .scr-sub 로 갈라졌다) */
+.pc-sub{font-size:var(--fs-meta);color:var(--muted);overflow-wrap:anywhere;word-break:keep-all}   /* 고객사, 상태도 자르지 않고 줄을 바꾼다. 글자와 색은 옛 머리 줄 .pc-sub 규칙이 덮어써 보이던 값 그대로(F22 에서 머리 줄은 .scr-sub 로 갈라졌다) */
 .pc-row.pc-hid .pc-name,.pc-row.pc-hid .pc-dot{opacity:.55}
 .pc-wx{flex:none;border:0;background:none;color:var(--faint-text);font:inherit;font-size:var(--fs-emph);line-height:1;width:22px;height:22px;border-radius:var(--r-sm);cursor:pointer;visibility:hidden}
 .pc-row:hover .pc-wx,.pc-row:focus-within .pc-wx{visibility:visible}
@@ -2828,9 +2831,8 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
    ★ 보고 화면(#atEd)은 하나다. 브라우저에서는 근태 탭 안에서 달력과 자리를 바꾸고, 위젯의 근태 창(html[data-attendwin])에서는
      창 전체를 채운다. 색은 모두 토큰이라 다크 테마도 그대로 따른다. */
 body.at-on main > .cal,body.at-on main > .splitter,body.at-on #dayPanel,body.at-on #bootSkeleton,
-body.at-on .mm-fold-rp,body.at-on .mm-fold-pk{display:none !important}
-/* 다른 사람 일정은 근태 탭에서 자리를 남기고 감춘다(검색이 탭마다 같은 자리, docs/UI-SHIFT-FIX-1202.md 11번). 좁은 폭(549px 이하) 숨김은 위 K1 규칙 그대로 */
-body.at-on #btnPeerPick{visibility:hidden}
+body.at-on .mm-fold-rp{display:none !important}
+/* 다른 사람 일정(#btnPeerPick, ⋯ 접기 .mm-fold-pk)은 탭과 무관한 기능(위젯은 따로 창)이라 근태 탭에서도 보인다. 과제 탭과 같다(2026-12-03 사용자). 좁은 폭(549px 이하) 접기는 위 K1 규칙 그대로 */
 body:not(.at-on) #atView{display:none !important}
 /* 근태 탭도 상단바 이동 줄(.nav)을 같이 쓴다(2026-11-26 사용자). 개인의 [월간 | 주간] 자리에 [일간 | 주간 | 월간](#atKindTop)이 서고,
    개인 보기 단추는 과제 탭처럼 자리를 남기고 감춘다. 월간과 보고 화면에는 날짜 이동이 없어 이동 단추와 제목을 자리를 남기고 감춘다(주간은 F23 부터 월별이라 일간처럼 보인다, body.at-nodate, 보기 단추가 움직이지 않게).
@@ -21315,69 +21317,97 @@ window.__test = {
   reset(){ localStorage.removeItem(LS_KEY); location.reload(); },
 };
 
-/* ---------- 좌/우 너비 조절 분할바 ---------- */
-function setupSplitter(){
-  // 저장된 우측 패널 너비 복원 (UI 환경설정 — XML 데이터와 별개)
-  try{ const sv = parseInt(localStorage.getItem('taskCalendar.panelW')); if(sv > 0) document.documentElement.style.setProperty('--dpw', sv + 'px'); }catch(_){}
-  const sp = $('#splitter'), main = document.querySelector('main');
-  if(!sp || !main) return;
+/* ---------- 좌/우 너비 조절 분할바(공용) ----------
+ *  bindSplitter(sp, o) 하나를 개인 탭 끌개(#splitter, 오른쪽 패널 --dpw)와 과제 탭 끌개(.pc-split, 왼쪽 목록 --pcsw)가 같이 쓴다.
+ *  o.cssVar: 폭을 담는 CSS 변수, o.key: localStorage 열쇠, o.bounds(): {min, max}, o.fromX(clientX): 끄는 자리에서 폭,
+ *  o.def: 변수가 비었을 때 폭, o.left: 패널이 끌개 왼쪽이면 true(→ 가 넓히기), o.onCommit(v): 확정 뒤 부름(없어도 된다).
+ *  포인터는 잡기(capture)로 끌고 놓을 때 확정한다. 키보드는 ←/→ 16px, Shift 64px, Home 가장 넓게, End 가장 좁게(WCAG 2.1.1).
+ *  확정 = 한계 안으로 묶어 적용 + 저장 + aria 갱신. 포인터와 키보드가 같은 경로를 써 값이 갈라지지 않는다. */
+function bindSplitter(sp, o){
+  const root = document.documentElement;
+  const show = w => {   // 한계 안으로 묶어 보이기만 한다(저장 없음). aria 도 함께
+    const b = o.bounds(), v = Math.round(Math.max(b.min, Math.min(w, b.max)));
+    root.style.setProperty(o.cssVar, v + 'px');
+    sp.setAttribute('aria-valuenow', String(v));
+    sp.setAttribute('aria-valuemin', String(b.min));
+    sp.setAttribute('aria-valuemax', String(Math.round(b.max)));
+    sp.setAttribute('aria-valuetext', v + '픽셀');
+    return v;
+  };
+  const commit = w => { const v = show(w); try{ localStorage.setItem(o.key, v); }catch(_){} if(o.onCommit) o.onCommit(v); return v; };
+  const cur = () => { const n = parseInt(getComputedStyle(root).getPropertyValue(o.cssVar), 10); return Number.isFinite(n) && n > 0 ? n : o.def; };
   let active = false;
   sp.addEventListener('pointerdown', e => {
     if(e.button !== 0) return;
     active = true; try{ sp.setPointerCapture(e.pointerId); }catch(_){}
     sp.classList.add('dragging'); e.preventDefault();
   });
-  sp.addEventListener('pointermove', e => {
-    if(!active) return;
-    const r = main.getBoundingClientRect();
-    const maxW = Math.max(240, r.width - 380);     // 캘린더 최소 폭 확보
-    const w = Math.max(240, Math.min(r.right - e.clientX, maxW));
-    document.documentElement.style.setProperty('--dpw', Math.round(w) + 'px');
-  });
+  sp.addEventListener('pointermove', e => { if(active) show(o.fromX(e.clientX)); });
   const end = e => {
     if(!active) return; active = false; sp.classList.remove('dragging');
     try{ sp.releasePointerCapture(e.pointerId); }catch(_){}
-    const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--dpw'));
-    if(cur > 0){ commitPanelW(cur); }
+    commit(cur());
   };
   sp.addEventListener('pointerup', end);
   sp.addEventListener('pointercancel', end);
-
-  // 폭 확정 = 적용 + 영속 + aria 갱신. 포인터·키보드가 같은 경로를 쓰게 해 값이 갈라지지 않도록 한다.
-  function panelBounds(){
-    const r = main.getBoundingClientRect();
-    return { min: 240, max: Math.max(240, r.width - 380) };   // 캘린더 최소 폭 확보(드래그와 동일 규칙)
-  }
-  function commitPanelW(w){
-    const b = panelBounds();
-    const v = Math.round(Math.max(b.min, Math.min(w, b.max)));
-    document.documentElement.style.setProperty('--dpw', v + 'px');
-    try{ localStorage.setItem('taskCalendar.panelW', v); }catch(_){}
-    sp.setAttribute('aria-valuenow', String(v));
-    sp.setAttribute('aria-valuemin', String(b.min));
-    sp.setAttribute('aria-valuemax', String(Math.round(b.max)));
-    sp.setAttribute('aria-valuetext', v + '픽셀');
-    return v;
-  }
-  function curPanelW(){
-    const n = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--dpw'), 10);
-    return Number.isFinite(n) && n > 0 ? n : panelBounds().min;
-  }
-  // WCAG 2.1.1 — 드래그만 가능하던 컨트롤에 키보드 경로. ←/→ 16px, Shift 64px, Home/End 양 끝.
-  // 오른쪽 패널이므로 ← = 넓히기(경계가 왼쪽으로 이동)로 방향 감각을 화면과 일치시킨다.
+  //  패널 쪽으로 미는 화살표가 넓히기다(오른쪽 패널은 ←, 왼쪽 목록은 →). 화면에서 경계가 움직이는 방향과 같다.
   sp.addEventListener('keydown', ev => {
-    const STEP = ev.shiftKey ? 64 : 16;
+    const STEP = ev.shiftKey ? 64 : 16, grow = o.left ? 'ArrowRight' : 'ArrowLeft', shrink = o.left ? 'ArrowLeft' : 'ArrowRight';
     let w = null;
-    if(ev.key === 'ArrowLeft') w = curPanelW() + STEP;
-    else if(ev.key === 'ArrowRight') w = curPanelW() - STEP;
-    else if(ev.key === 'Home') w = panelBounds().max;
-    else if(ev.key === 'End') w = panelBounds().min;
+    if(ev.key === grow) w = cur() + STEP;
+    else if(ev.key === shrink) w = cur() - STEP;
+    else if(ev.key === 'Home') w = o.bounds().max;
+    else if(ev.key === 'End') w = o.bounds().min;
     else return;
-    // 전역 Home(오늘로 이동)·←/→(월 이동)과 겹친다 — 분할바에 포커스가 있으면 크기 조절이 우선.
+    // 전역 Home(오늘로 이동), ←/→(월 이동)과 겹친다. 분할바에 포커스가 있으면 크기 조절이 우선
     ev.preventDefault(); ev.stopPropagation();
-    commitPanelW(w);
+    commit(w);
   });
-  commitPanelW(curPanelW());   // 초기 aria 값 확정(저장값 복원 직후 상태를 그대로 노출)
+  return { show, commit, cur };
+}
+/* 개인 탭: 왼쪽 캘린더와 오른쪽 기록 패널(--dpw) 사이 */
+function setupSplitter(){
+  // 저장된 우측 패널 너비 복원 (UI 환경설정, XML 데이터와 별개)
+  try{ const sv = parseInt(localStorage.getItem('taskCalendar.panelW')); if(sv > 0) document.documentElement.style.setProperty('--dpw', sv + 'px'); }catch(_){}
+  const sp = $('#splitter'), main = document.querySelector('main');
+  if(!sp || !main) return;
+  const panelBounds = () => {
+    const r = main.getBoundingClientRect();
+    return { min: 240, max: Math.max(240, r.width - 380) };   // 캘린더 최소 폭 확보
+  };
+  const h = bindSplitter(sp, { cssVar: '--dpw', key: 'taskCalendar.panelW', def: 240, left: false, bounds: panelBounds,
+    fromX: x => main.getBoundingClientRect().right - x });
+  h.commit(h.cur());   // 초기 aria 값 확정(저장값 복원 직후 상태를 그대로 노출)
+}
+/* 과제 탭: 왼쪽 과제 목록(--pcsw, 기본 232px)과 오른쪽 달력 사이(.pc-split, pcRender 의 넓은 폭 껍데기 안).
+ *  한계: 목록 200px 이상, 달력이 480px 이상 남고 목록이 .pc-main 의 45% 를 넘지 않는다. 저장은 tc_pcSideW.
+ *  껍데기를 새로 만들 때만 끌개가 새로 생기므로(pcRender) 그때 한 번 붙인다(같은 요소에 두 번 붙지 않는다).
+ *  창 크기가 바뀌면 바라는 폭(저장값)을 다시 묶어 보이기만 한다(저장값은 그대로). */
+const PC_SW_KEY = 'tc_pcSideW', PC_SW_DEF = 232, PC_SW_MIN = 200, PC_SW_CAL = 480, PC_SW_RATIO = 0.45;
+let pcSwWant = PC_SW_DEF, pcSwH = null, pcSwInit = false;
+function pcSplitBounds(){
+  const m = document.querySelector('#pcView .pc-main'), sp = m && m.querySelector(':scope > .pc-split');
+  const W = m ? m.getBoundingClientRect().width : 0;
+  if(!W) return { min: PC_SW_MIN, max: Math.max(PC_SW_MIN, pcSwWant, 4000) };   // 잴 수 없으면(숨은 탭) 묶지 않는다
+  const sw = sp ? (sp.getBoundingClientRect().width || 7) : 7;
+  return { min: PC_SW_MIN, max: Math.max(PC_SW_MIN, Math.min(Math.floor(W * PC_SW_RATIO), Math.floor(W - sw - PC_SW_CAL))) };
+}
+function pcSplitBind(sp){
+  if(!pcSwInit){
+    pcSwInit = true;
+    try{ const sv = parseInt(localStorage.getItem(PC_SW_KEY), 10); if(sv >= PC_SW_MIN && sv <= 4000) pcSwWant = sv; }catch(_){}
+    window.addEventListener('resize', () => { if(pcSwH && pcSwH.sp.isConnected) pcSwH.show(pcSwWant); });
+  }
+  const main = sp.parentElement;
+  const h = bindSplitter(sp, { cssVar: '--pcsw', key: PC_SW_KEY, def: PC_SW_DEF, left: true, bounds: pcSplitBounds,
+    fromX: x => x - main.getBoundingClientRect().left - 3,   // 끌개 가운데가 목록의 오른쪽 끝
+    onCommit: v => { pcSwWant = v; } });
+  pcSwH = { sp, show: h.show };
+  h.show(pcSwWant);
+}
+function pcSplitHtml(){
+  return '<div class="splitter pc-split" title="드래그 또는 ←/→ 키로 과제 목록 너비 조절" tabindex="0" role="separator" aria-orientation="vertical"'
+    + ' aria-label="과제 목록 너비 조절" aria-valuenow="' + pcSwWant + '" aria-valuemin="' + PC_SW_MIN + '" aria-valuemax="' + pcSwWant + '"></div>';
 }
 
 /* ---------- 근태 편집 창(일간 #atEdBody, 주간 #awBody)의 오른쪽 패널 폭 끌개 ----------
@@ -26964,8 +26994,10 @@ function pcRender(){
   const shellKey = narrow ? 'n' : 'w';
   const main0 = v.firstElementChild;
   if(!main0 || !main0.classList.contains('pc-main') || main0.dataset.shell !== shellKey){
-    v.innerHTML = '<div class="pc-main" data-shell="' + shellKey + '">' + (narrow ? '' : pcSideHtml(false)) + '<div class="pc-area" id="pcArea">'
+    v.innerHTML = '<div class="pc-main" data-shell="' + shellKey + '">' + (narrow ? '' : pcSideHtml(false) + pcSplitHtml()) + '<div class="pc-area" id="pcArea">'
       + '<div class="pc-body" id="pcBody"></div></div></div>';
+    //  목록 끌개는 넓은 폭 껍데기에만 있다. 껍데기가 새로 생길 때만 여기 오므로 새 끌개에 한 번 붙는다(다시 그리기는 .pc-side 안만 바꾼다)
+    const sp0 = v.querySelector('.pc-main > .pc-split'); if(sp0) pcSplitBind(sp0);
   }
   //  서랍은 껍데기가 아니라 #pcArea 안의 형제 요소 하나다. 열고 닫을 때 이 요소만 붙이고 떼므로 #pcWScroll 은 그대로다.
   { const dr0 = document.getElementById('pcDrawer');
@@ -26975,8 +27007,7 @@ function pcRender(){
   const area = document.getElementById('pcArea');
   area.querySelectorAll(':scope > .pc-bar1, :scope > .pc-err').forEach(x => x.remove());
   document.getElementById('pcBody').insertAdjacentHTML('beforebegin', pcBarHtml(narrow) + err);
-  { const rel = [...v.querySelectorAll('.pc-side .pc-list')].map(holdHeight);   // 이름 줄이기가 줄 수를 바꿔 가며 재는 동안 목록 높이를 잠가 스크롤 칸이 줄지 않게
-    v.querySelectorAll('.pc-list .pc-name[data-full]').forEach(catFitName); rel.forEach(f => f()); }   // 긴 과제 이름: 두 줄까지, 넘치면 앞부분 … 끝 8자(내 과제 창과 같은 규칙)
+  //  과제 이름은 줄이지 않는다(내 과제 창의 이름 줄이기를 쓰지 않는다). 긴 이름은 줄을 바꿔 전부 보이고, 목록 폭은 끌개(.pc-split)로 넓힌다
   const body = document.getElementById('pcBody');
   if(PCAL.view === 'week') pcRenderWeek(body); else pcRenderMonth(body);
   if(narrow && PCAL.drawer){ const b = document.getElementById('pcScope'), dr = document.getElementById('pcDrawer'); if(b && dr) dr.style.top = (b.offsetTop + b.offsetHeight + 6) + 'px'; }
