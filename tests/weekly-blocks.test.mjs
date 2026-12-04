@@ -84,14 +84,17 @@ test('(S) 위젯 주간 전송은 미처리사항(notendwork)을 실린 요청�
   //  0.30.0 검토 P2-2: 빈 미처리사항은 싣지 않는다(인트라넷에서 손으로 쓴 칸을 빈 글로 덮지 않게)
   assert.ok(s.includes("if(typeof c.notendwork === 'string' && c.notendwork.trim()) fields.notendwork = reportEditedBodyOut(c.notendwork, '&nbsp;');"), '보내기가 미처리사항을 과제별이고 글이 있을 때만 싣지 않는다');
 });
-test('(S) DB 구조 24: 정본 cal_report_weekly 의 meeting 바로 뒤에 notendwork MEDIUMTEXT NULL, 시드 24, DbGate 24, 데모 24', () => {
+test('(S) DB 구조 24 이상: 정본 cal_report_weekly 의 meeting 바로 뒤에 notendwork MEDIUMTEXT NULL, 시드, DbGate, 데모가 24 이상의 같은 번호', () => {
   const canon = readText(join(ROOT, 'db', 'deploy', 'schema-calendar.sql'));
   const i = canon.indexOf('CREATE TABLE cal_report_weekly (');
   const body = canon.slice(i, canon.indexOf(') ENGINE=', i));
   assert.ok(/\n  meeting      MEDIUMTEXT        NULL,[^\n]*\n  notendwork   MEDIUMTEXT        NULL,[^\n]*\n  composed_at /.test(body), '정본의 미처리사항 칸이 meeting 바로 뒤 MEDIUMTEXT NULL 이 아니다');
-  assert.ok(canon.includes("VALUES ('db_structure_version', '24', UTC_TIMESTAMP(3))"), '정본 시드가 24 가 아니다');
-  assert.ok(/public const int AppStructureVersion = 24;/.test(readText(join(ROOT, 'widget', 'DbGate.cs'))), 'DbGate.AppStructureVersion 이 24 가 아니다');
-  assert.ok(readText(join(ROOT, 'db', 'demo', 'build-demo-sql.mjs')).includes("export const SCHEMA_VERSION = '24';") && readText(join(ROOT, 'db', 'demo', 'demo-db.ps1')).includes('$SCHEMA_VERSION = "24"'), '데모 스크립트 구조 번호가 24 가 아니다');
+  //  2026-12-04 알림 종(docs/NOTIFY-BELL.md)으로 구조가 25 가 됐다. 이 칸은 24 에서 들어왔으므로 24 이상이고 네 곳이 같은 번호인지만 본다.
+  const seed = /VALUES \('db_structure_version', '(\d+)', UTC_TIMESTAMP\(3\)\)/.exec(canon);
+  assert.ok(seed && Number(seed[1]) >= 24, '정본 시드가 24 이상이 아니다');
+  const v = seed[1];
+  assert.ok(new RegExp(`public const int AppStructureVersion = ${v};`).test(readText(join(ROOT, 'widget', 'DbGate.cs'))), `DbGate.AppStructureVersion 이 정본 시드(${v})와 다르다`);
+  assert.ok(readText(join(ROOT, 'db', 'demo', 'build-demo-sql.mjs')).includes(`export const SCHEMA_VERSION = '${v}';`) && readText(join(ROOT, 'db', 'demo', 'demo-db.ps1')).includes(`$SCHEMA_VERSION = "${v}"`), `데모 스크립트 구조 번호가 정본 시드(${v})와 다르다`);
 });
 
 // ══ jsdom ═════════════════════════════════════════════════════════════

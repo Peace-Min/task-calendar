@@ -40,7 +40,7 @@
 > `cal_entry_commit` 표, `cal_entry.source`, `cal_category.uses_repo`, `cal_user_pref` 의 `git_author`, `svn_author`, `git_commit_body`
 > 칸과 그 CHECK 를 없앤다. 커밋 기록은 일반 일정으로 바꾸지 않고 버린다(되돌릴 수 없어 배포 전 백업 필수). 부팅 조회는 8개 표가 된다.
 > 아래 본문의 커밋 표, 저장소 플래그, 작성자 칸, `repo-paths.json` 이야기는 그 전의 기록이다.
-> **2026-11-25 현행(DB 구조 24)**: 2026-10-21 구조 14 부터 구조 변경은 이관 조각 `db/deploy/migrations/v<번호>-*.sql` 로 내고 배포 SQL
+> **2026-12-04 현행(DB 구조 25)**: 2026-10-21 구조 14 부터 구조 변경은 이관 조각 `db/deploy/migrations/v<번호>-*.sql` 로 내고 배포 SQL
 > `release-v<버전>.sql` 하나에 담긴다([`../docs/DB-RELEASE-OPS.md`](../docs/DB-RELEASE-OPS.md)). 판마다 바뀐 표는 이렇다.
 > 14 버전 관문(`cal_schema_meta` 의 키가 `schema_version` 하나에서 `db_structure_version`, `db_updating`, `app_` 세 키로. §5.5 덧붙임),
 > 15 `cal_room` 삭제와 `room_code`, 16 과제 캘린더 `cal_project_event`, `cal_project_change`(§5.10),
@@ -48,7 +48,8 @@
 > 20 `cal_report_weekly.meeting`, `cal_report_weekly_hours`, `cal_project_event.recur_freq`, `cal_project_event_except`,
 > 21 과제 탭 보기만 목록 `cal_project_watch`(§5.10), 22 일간보고 과제별 줄(`cal_report_hours` 의 `cat_uid`, `project_uid`, `body` 등, 안 쓰는 표 셋 삭제),
 > 23 과제 일정 결과 칸 셋 `cal_project_event.result`, `result_by_name`, `result_at` 과 참여자 표 `cal_project_event_member`(§5.10),
-> 24 주간보고 미처리사항 `cal_report_weekly.notendwork`(§5.9.5).
+> 24 주간보고 미처리사항 `cal_report_weekly.notendwork`(§5.9.5),
+> 25 알림 종 `cal_notice`, `cal_notice_recv`([`../docs/NOTIFY-BELL.md`](../docs/NOTIFY-BELL.md) 5절).
 > 명부는 §5.1, 판별 정본은 `schema-calendar.sql` 의 `cal_schema_meta` 시딩 줄 위 주석이다.
 > 이 문서는 **결정과 근거**를 담는다. 컬럼 수준 DDL 의 단일 소스는
 > `db/deploy/schema-calendar.sql` 이다. 문서와 그 파일이 어긋나면 **그 파일이 정본**이다.
@@ -1080,6 +1081,8 @@ git/svn 작성자, **근태·초과시간**(`<attendance>` → 신규 `cal_atten
 | **`cal_project_event_except`** | 없음 (과제 반복 일정의 예외일, §5.10, 구조 20) |
 | **`cal_project_watch`** | 없음 (과제 탭 보기만 목록, §5.10, 구조 21) |
 | **`cal_project_event_member`** | 없음 (과제 일정 참여자, §5.10, 구조 23) |
+| **`cal_notice`** | 없음 (알림 사건 한 건, 구조 25, [`../docs/NOTIFY-BELL.md`](../docs/NOTIFY-BELL.md) 5절) |
+| **`cal_notice_recv`** | 없음 (받는 사람별 읽음, `cal_notice` 의 CASCADE 자식, 구조 25) |
 | **`project_schedule_image`** | 없음 (사람별 과제 개발 일정 그림, 월간보고, 구조 17. 이름이 `cal_` 로 시작하지 않지만 `schema-calendar.sql` 에 있고 `init-calendar.ps1` 명부에 따로 적혀 있다) |
 
 > **2026-11-06, 이 표에 `cal_project_watch` 와 `project_schedule_image` 를 더했다.** 앞의 것은 §5.10 에만, 뒤의 것은 이 문서 어디에도
@@ -3424,6 +3427,10 @@ binlog 는 **변경 이력**이다. *"어느 상태에서 출발해 이 변경�
 ---
 
 ## 정정 이력
+
+- **2026-12-04, 알림 종**([`../docs/NOTIFY-BELL.md`](../docs/NOTIFY-BELL.md), 구조 번호 25).
+  - 머리 상자를 구조 25 현행으로, 25 요약을 더했다. §5.1 명부에 `cal_notice`, `cal_notice_recv` 를 더했다.
+  - 칸, 키, 합치기 규칙은 docs/NOTIFY-BELL.md 5절과 `schema-calendar.sql` 17절이 정본이다. 이관은 `db/deploy/migrations/v25-notice.sql`.
 
 - **2026-11-25, 주간보고 미처리사항 칸**([`../docs/WEEKLY-BLOCKS.md`](../docs/WEEKLY-BLOCKS.md), 구조 번호 24).
   - 머리 상자를 구조 24 현행으로, 24 요약을 더했다.

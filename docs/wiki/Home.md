@@ -6,6 +6,7 @@
 
 - [창 버튼과 트레이](창-버튼과-트레이): 맨 앞에 띄우기, 부착, ☰, ✕(트레이를 쓰면 숨기기)
 - [과제 캘린더](과제-캘린더): 개인 / 과제 탭, 내 과제에 넣은 공식 과제의 공용 일정, 그날 일정 목록과 [수정], 다른 사람과 동시에 고쳤을 때, 언제 새로 읽나, 최근 변경, 개인 일정에 등록, 상단바 공유 날짜 이동과 과제 일정 검색(0.30.0), 상세 창에서 바로 고치는 참여자, 메모, 결과(0.30.0), 일정 말풍선과 칩을 누르면 바로 상세 창(0.30.0)
+- [알림](알림): 상단바의 종과 빨간 숫자, 내가 참여자인 과제 일정이 바뀌었을 때와 관리자 전체 메시지, 알림 화면(왼쪽 목록, 오른쪽 자세히, [달력에서 보기]), 새 알림 토스트, 관리자가 전체 메시지 보내기(0.31.0 다음 버전부터, 서버 DB 구조 25)
 - [근태 보고](근태-보고): 근태 탭 [일간 | 주간 | 월간](2026-11-26 부터 개인, 과제 탭과 같은 맨 위 줄), 보고 검색(2026-11-26), 달력, 따로 뜨는 근태 창, 개인 일정이나 보고한 날짜에서 불러오기, 고정 과제(0.30.0), 근태 보고 설정(자동 가져오기, 2026-11-30), 이 PC 임시 저장과 작성 취소(0.30.0), 회사에 보고(기록 저장까지 끝나야 성공), 월간(월간 보고 DOCX), 주간보고 목록 찾기(2026-11-27 부터 한 달 화면과 검색)
 - [근태 주간 보고](근태-주간-보고): 근태 탭 [주간], 한 달 화면의 주 카드(상태, 과제별 시간 막대, 합계, 2026-11-27)와 달에 걸친 주, 진행사항과 차주계획 과제 블록, 과제투입시간 합계, 입력 방식(자유 입력, 과제별)과 주간 보고나 일간 보고 전체 가져오기(0.30.0, [입력 방식과 과제별 화면](근태-주간-보고#입력-방식과-과제별-화면-0300)), 인트라넷 폼 모양 미리보기, 기간 고르기
 - [보고서 회사 전송](보고서-회사-전송), [보고서 글 편집](보고서-글-편집): 지워진 기능의 안내(보고서 창은 2026-11-03 에 없어짐, 지금은 근태 탭)
@@ -30,7 +31,7 @@
 - [구성원 소속별 편집](구성원-소속별-편집): 조직 선택, 구성원 수정, 전체 명부 하나를 기준으로 소속 안 순서 조정
 
 - [설치기 런타임](설치기-런타임): 공유폴더 업데이트용과 처음 설치용 Full, WebView2 준비 및 미설치 PC 차단
-- [관리 화면](관리-화면): '⚙ 관리' 한 화면에서 구성원, 직급/소속, 공식 과제, 발주처, 구분/상태, 휴지통을 관리합니다
+- [관리 화면](관리-화면): '⚙ 관리' 한 화면에서 구성원, 직급/소속, 공식 과제, 발주처, 구분/상태, 휴지통을 관리하고, 모두에게 전체 메시지를 보냅니다(0.31.0 다음 버전부터)
 - [공식 과제 순서와 거르기](공식-과제-순서와-거르기): 구분 안 No 순서, 끌기와 ⋯ 메뉴로 옮기기, 상태 체크박스, 구분, 상태와 날짜는 서로 따로(2026-10-26)
 - [서버 장애 시 동작과 진단](서버-장애-시-동작과-진단): 장애 종류별 동작, 재연결 주기, 로그 보는 법, 자주 나는 원인
 
@@ -55,4 +56,5 @@
 - 사용 영상 규칙과 구현 메모: [`docs/GUIDE-VIDEOS.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/GUIDE-VIDEOS.md), 화면 시험 `tests/guide-videos.test.mjs`, 실 위젯 루프 `tests/loop-guide-videos.mjs`
 - 과제 관리 화면 개선 기획서(No 순서, 상태 체크박스, 연결 규칙 삭제): [`docs/PROJECT-ADMIN-UX.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/PROJECT-ADMIN-UX.md), 이관 조각 `db/deploy/migrations/v19-project-order.sql`(구조 19), 시험 `tests/project-order.test.mjs`, `tests/project-order-web.test.mjs`
 - Git, SVN 삭제 기획서: [`docs/GIT-SVN-REMOVAL.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/GIT-SVN-REMOVAL.md), 이관 조각 `db/deploy/migrations/v18-remove-git.sql`(구조 18), 시험 `tests/git-removal.test.mjs`, `tests/git-removal-web.test.mjs`
+- 알림 기획서: [`docs/NOTIFY-BELL.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/NOTIFY-BELL.md), 이관 조각 `db/deploy/migrations/v25-notice.sql`(구조 25), 시험 `tests/notice-host.test.mjs`, `tests/notice-web.test.mjs`, 실 위젯 루프 `tests/loop-notice.mjs`
 - 화면 혼란 3건 기획서: [`docs/UI-CLARITY-2026-10-01.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/UI-CLARITY-2026-10-01.md)

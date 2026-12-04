@@ -44,6 +44,7 @@
   --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-title:15px; --fs-h2:17px; --fs-head:18px; --fs-display:22px;
   /* 램프 배치 규칙 — display=앱 최상위 네비 제목(월), head=히어로, h2=서피스(모달) 제목, title=섹션 제목·크롬 라벨·히어로 입력 */
   --lh-tight:1.35; --lh-body:1.5;          /* 한글 받침 안전 줄높이 */
+  --nb-badge:#d93a3f; --nb-unread:#f5f7fe; --nb-ink:#fff; --nb-adm-bg:#262c3b; --nb-rm-bg:#eceef3; --nb-rm-ink:#4c566b; --nb-ed-bg:#fff1d9; --nb-ed-ink:#8f5200; --nb-new-bg:#fff8e8;   /* 알림 종 배지(흰 글자 4.6:1), 안 읽은 알림 줄 바탕(docs/NOTIFY-BELL.md 8.1, 8.2) */
   --hover-bg:#f3f5fa;                        /* 중립 hover wash — accent는 액션·선택 전용(파랑 노이즈 방지) */
   --dim-bg:#fafbfd;                          /* 은은한 정적 wash — 다른달 셀 등(hover 아님) */
   --mark-bg:#ffe27a; --mark-ink:#1d2433;   /* 검색 강조(mark) — 노란 바탕 + 진한 잉크는 모든 테마에서 AA 이상 */
@@ -2210,6 +2211,8 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
   #btnPeerPick{display:none}
   .mm-fold-pk{display:block}
 }
+/* 알림 종(NOTIFY-BELL 8.1)도 같은 폭에서 ⋯ 의 "알림 n"(#btnBellFold)으로 접힌다 */
+@media (max-width:549px){ #btnBell{display:none} }
 .mm-fold-rp{display:none}
 /* ≤320px — 여기서도 아이콘 4개(40px)+단추 하나+간격 8px이 4px 넘쳤다(측정: 300px에서 280 vs 276. 옛 새 기록 단추가 있던 때의 실측이고 그 단추는 지금 없다).
    간격 8px는 인접 오탭 방지 규칙이라 줄일 수 없으므로 보고서만 ⋯ 안으로 접는다.
@@ -2271,8 +2274,12 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
    (실측: 라벨까지 한 줄 = 1175px 이상 · 여유 24px → 1199 경계). 그 아래는 아이콘 + aria-label·title 로 이름을 지킨다.
    버튼 자체(40px + 간격 8px)가 늘린 폭은 이웃 라벨을 **그 구간에서만** 접어 상쇄한다 — 실측(CDP 폭 훑기 5px 간격):
    아무것도 안 하면 670–709px · 740–759px 에서 헤더가 113 → 158px, 1030–1079px 에서 62 → 113px 로 한 줄 늘었다.
-   ★ 경계들은 👥 가 생기기 **전**의 높이 표(≤440 103 · 441–504 156 · 505–1029 113 · ≥1030 62)를 그대로 지키도록 잡았다. */
-@media (max-width:1199px){
+   ★ 경계들은 👥 가 생기기 **전**의 높이 표(≤440 103 · 441–504 156 · 505–1029 113 · ≥1030 62)를 그대로 지키도록 잡았다.
+   알림 종(NOTIFY-BELL 8.1, 40px + 간격 8px)이 들어오며 1199 는 모자랐다(2026-12-04 실위젯 실측, 5px 간격): 1200-1210px 에서 개인, 과제 탭 머리가 62 에서 113px 로 늘었다.
+   한 줄에 필요한 폭은 이동 줄 + 액션 줄 + 60px(좌우 여백 32, 간격 둘 28)이고, 근태 탭은 일, 주, 월 단추 셋이라 이동 줄이 44px 더 넓다.
+   라벨을 다 단 한 줄은 개인, 과제 1213px, 근태 1257px 부터 들어간다. 가장 넓은 근태에 여유 23px 를 두어 1279 로 올린다.
+   탭마다 경계를 달리 두지 않는 까닭: 탭을 바꿀 때 상단 단추 모양이 바뀌면 출렁여 보인다. 아래 1030 이상 두 띠도 같은 까닭으로 세 탭 공통이다. */
+@media (max-width:1279px){
   #btnPeerPick .btn-label{display:none}
   #btnPeerPick.has-label{padding:8px 10px}
 }
@@ -2280,9 +2287,17 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
   #btnFeedback .btn-label{display:none}
   #btnFeedback.has-label{padding:8px 10px}
 }
-@media (min-width:1030px) and (max-width:1079px){
+/* 1030px 이상은 종이 들어오기 전 한 줄이던 폭이다. 종의 48px 을 이 구간의 라벨로 갚아 한 줄을 지킨다(그 아래는 어차피 두 줄이라 라벨을 그대로 둔다).
+   👥 라벨만 접은 한 줄은 개인, 과제 1111px, 근태 1155px 부터 들어간다. 그래서 검색, 문의 라벨은 1179 까지 접는다(근태에 여유 24px).
+   셋을 접은 한 줄은 개인, 과제 1035px, 근태 1079px 부터라 1030px 과 근태 1030-1078px 이 모자랐다. 내 과제 라벨까지 1099 아래에서 접는다(근태에 여유 20px).
+   그때 한 줄은 개인, 과제 979px, 근태 1023px 이라 1030 경계 위는 다 들어간다. 실측과 숫자는 2026-12-04 실위젯(CDP 폭 훑기 5px 간격). */
+@media (min-width:1030px) and (max-width:1179px){
   #btnSearch .btn-label,#btnFeedback .btn-label{display:none}
   #btnSearch.has-label,#btnFeedback.has-label{padding:8px 10px}
+}
+@media (min-width:1030px) and (max-width:1099px){
+  #btnCatsTop .btn-label{display:none}
+  #btnCatsTop.has-label{padding:8px 10px}
 }
 @media (max-width:720px){
   .guide-step-card{grid-template-columns:1fr}
@@ -2319,6 +2334,7 @@ html.dark{
   /* 내 일정 겹 — 다크: 글자/채움 8.72:1 · 막대/패널 5.90:1 · 막대/채움 4.92:1 · 겹침 배지 8.09:1 · 겹침 점/패널 8.67:1 */
   --mine-bar:#8e9cbd; --mine-bg:#262e43; --mine-text:#c9d0de; --mine-sep:#3a4459;
   --ovl-bg:#3a2f12; --ovl-ink:#f0c56b; --ovl-dot:#e3b766;
+  --nb-badge:#e5484d; --nb-unread:#1e2640; --nb-adm-bg:#3a4357; --nb-rm-bg:#2a3245; --nb-rm-ink:#c2c8d6; --nb-ed-bg:#3a2e17; --nb-ed-ink:#f0b45a; --nb-new-bg:#2c2618;   /* 알림 종 배지, 안 읽은 알림 줄 바탕(다크) */
   --wknd-sun-bg:#2f2838; --wknd-sat-bg:#252c41;   /* = --sun/--sat 9% + --panel(#1a2031) — .num.sun 5.74:1 · .num.sat 5.72:1 */
 }
 /* 남은 건 라이트 전용 '틴트' surface 둘뿐 — 나머지는 베이스가 var(--panel)이라 리맵만으로 따라온다(열거 목록 삭제) */
@@ -2461,6 +2477,116 @@ html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
   #adminHub .ah-slot > .overlay.docked .modal-head{padding:6px 14px 2px}
 }
 @media (max-width:440px){ #adminHub .ah-modal{height:88vh} }
+/* ── 알림 종(docs/NOTIFY-BELL.md 8절, 시안 dist/proto/notify-bell) ──────────────────────────────
+   종(#btnBell)은 사용자 단추 바로 왼쪽. 배지는 단추 모서리에 겹친다(absolute, 단추 폭은 그대로).
+   알림 화면(#noticeModal)은 관리 화면과 같은 큰 창 틀(1040x680): 왼쪽 목록 400px, 오른쪽 자세히. 720px 이하는 창 가득 한 칸(목록, 고르면 자세히).
+   관리 창의 전체 메시지(#bcModal)는 관리 화면에 도킹된다(AH_ITEMS.broadcast). */
+#btnBell{position:relative}
+#btnBell .nb-badge{position:absolute;top:-7px;right:-7px;height:18px;min-width:18px;padding:0 5px;border-radius:9px;
+  background-color:var(--nb-badge);color:var(--nb-ink);font-size:var(--fs-micro);font-weight:700;line-height:14px;text-align:center;
+  border:2px solid var(--panel);pointer-events:none;font-variant-numeric:tabular-nums}
+#btnBell.on{background-color:var(--accent-soft);border-color:var(--accent);color:var(--accent-2)}
+#btnBell.off{color:var(--faint)}
+#noticeModal .ns-modal{width:min(1040px,100%);height:min(680px,calc(100vh - 40px));max-height:none}
+#noticeModal .modal-head{gap:12px}
+.ns-hl,.ns-hr{display:flex;align-items:center;gap:8px;min-width:0}
+.nb-cnt{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nb-filter{display:flex;gap:6px}
+.nb-filter button{border:1px solid var(--line-2);background-color:transparent;border-radius:14px;padding:3px 12px;font:inherit;font-size:var(--fs-meta);color:var(--muted);cursor:pointer;white-space:nowrap}
+.nb-filter button:hover{border-color:var(--accent)}
+.nb-filter button.on{background-color:var(--accent-soft);border-color:var(--accent);color:var(--accent-2);font-weight:700}
+.ns-back{display:none}
+.ns-body{display:grid;grid-template-columns:400px minmax(0,1fr);flex:1;min-height:0}
+.ns-list{border-right:1px solid var(--line);overflow-y:auto;min-height:0;scrollbar-gutter:stable}
+.ns-pane{overflow-y:auto;min-height:0;padding:20px 24px 24px;scrollbar-gutter:stable}
+.nb-msg{padding:28px 16px;text-align:center;color:var(--muted);font-size:var(--fs-body)}
+.nb-row{display:flex;gap:12px;align-items:flex-start;padding:12px 14px 12px 16px;border-bottom:1px solid var(--line);cursor:pointer;position:relative}
+.nb-row:hover{background-color:var(--hover-bg)}
+.nb-row.unread{background-color:var(--nb-unread)}
+.nb-row.unread:hover{background-color:var(--hover-bg)}
+.nb-row.unread::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background-color:var(--accent)}
+.nb-row.sel,.nb-row.sel:hover{background-color:var(--accent-soft)}
+.nb-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.nb-av{flex:none;width:32px;height:32px;margin-top:2px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:var(--fs-body);font-weight:700;background-color:var(--accent-soft);color:var(--accent-2)}
+.nb-av.adm{background-color:var(--nb-adm-bg);color:var(--nb-ink)}
+.nb-av.none{background-color:transparent;border:1px solid var(--line-2)}
+.nb-bd{flex:1;min-width:0}
+.nb-top{display:flex;align-items:center;gap:6px;font-size:var(--fs-meta);color:var(--muted);line-height:20px}
+.nb-ago{margin-left:auto;font-size:var(--fs-meta);color:var(--faint-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.nb-row.unread .nb-ago{color:var(--accent-2);font-weight:600}
+.nb-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:var(--fs-micro);font-weight:700;white-space:nowrap;flex:none}
+.nb-tag.k-add{background-color:var(--accent-soft);color:var(--accent-2)}
+.nb-tag.k-remove{background-color:var(--nb-rm-bg);color:var(--nb-rm-ink)}
+.nb-tag.k-edit{background-color:var(--nb-ed-bg);color:var(--nb-ed-ink)}
+.nb-tag.k-del{background-color:var(--danger-soft);color:var(--danger-text)}
+.nb-tag.k-notice{background-color:var(--nb-adm-bg);color:var(--nb-ink)}
+.nb-title{font-size:var(--fs-emph);font-weight:700;color:var(--text);line-height:1.45;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+.nb-row.gone .nb-title{text-decoration:line-through;color:var(--muted)}
+.nb-when{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:var(--fs-body);color:var(--text);line-height:1.5;margin-top:2px;font-variant-numeric:tabular-nums}
+.nb-when .nb-pj{color:var(--muted)}
+.nb-pj{display:inline-flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.nb-dot{width:9px;height:9px;border-radius:2px;flex:none;display:inline-block}
+.nb-chg{margin-top:6px;padding:5px 9px;border-radius:6px;background-color:var(--dim-bg);border:1px solid var(--line);font-size:var(--fs-body);line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+.nb-chg s{color:var(--faint-text)}
+.nb-chg .k{color:var(--muted);margin-right:4px}
+.nb-pre{font-size:var(--fs-body);color:var(--muted);line-height:1.5;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.nd-hh{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:12px}
+.nd-hh h3{font-size:var(--fs-h2);font-weight:700;word-break:keep-all;overflow-wrap:anywhere;margin:0}
+.nd-sum{display:flex;align-items:baseline;gap:10px;font-size:var(--fs-emph);color:var(--text);line-height:1.5;margin-bottom:14px}
+.nd-sum .at{margin-left:auto;font-size:var(--fs-meta);color:var(--faint-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.nd-sec{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta);font-weight:700;color:var(--muted);margin:18px 0 6px}
+.nd-gtag{font-size:var(--fs-micro);font-weight:600;color:var(--muted);background-color:var(--hover-bg);border:1px solid var(--line-2);border-radius:4px;padding:0 6px}
+.nd-chg{width:100%;border-collapse:collapse;font-size:var(--fs-emph)}
+.nd-chg th,.nd-chg td{padding:7px 10px;border:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
+.nd-chg thead th{background-color:var(--dim-bg);font-size:var(--fs-meta);color:var(--muted);font-weight:600}
+.nd-chg tbody th{width:72px;font-weight:600;color:var(--muted);font-size:var(--fs-body)}
+.nd-chg td.old{color:var(--faint-text);text-decoration:line-through}
+.nd-chg td.new{font-weight:700;color:var(--text);background-color:var(--nb-new-bg)}
+.nd-dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px;font-size:var(--fs-emph);line-height:1.5;margin:0}
+.nd-dl dt{color:var(--muted);font-size:var(--fs-body);font-weight:600;line-height:21px}
+.nd-dl dd{margin:0;color:var(--text);min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.nd-dl dd.hot{font-weight:700}
+.nd-dl.nd-gone dd{color:var(--muted)}
+.nd-dl.nd-gone dd.t{text-decoration:line-through}
+.nd-ppl{display:flex;flex-wrap:wrap;gap:6px;white-space:normal}
+.nd-ppl span{border:1px solid var(--line-2);border-radius:12px;padding:1px 10px;font-size:var(--fs-body)}
+.nd-ppl span.me{border-color:var(--accent);background-color:var(--accent-soft);color:var(--accent-2);font-weight:700}
+.nd-ppl span.out{text-decoration:line-through;color:var(--faint-text)}
+.nd-hist{list-style:none;margin:0;padding:0;font-size:var(--fs-body);line-height:1.55}
+.nd-hist li{padding:6px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
+.nd-hist li:last-child{border-bottom:0}
+.nd-hist .w{color:var(--muted);margin-right:8px;font-variant-numeric:tabular-nums}
+.nd-hist s{color:var(--faint-text)}
+.nm-body{font-size:var(--fs-emph);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.ns-act{display:flex;gap:8px;margin-top:20px}
+.pc-ev.pc-hl{outline:2px solid var(--accent);outline-offset:1px;animation:pcHlBlink .5s ease-in-out 4 alternate}
+@keyframes pcHlBlink{from{outline-color:var(--accent)}to{outline-color:transparent}}
+.bc-form{max-width:640px}
+.bc-form textarea{width:100%;min-height:120px;resize:vertical;line-height:1.55}
+.bc-form input[readonly]{color:var(--muted);background-color:var(--dim-bg);cursor:default}
+.bc-act{display:flex;justify-content:flex-end;margin-top:12px}
+.bc-sec{margin-top:24px;font-size:var(--fs-body);font-weight:700;color:var(--text);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.bc-tbl{width:100%;max-width:640px;border-collapse:collapse;font-size:var(--fs-body);font-variant-numeric:tabular-nums}
+.bc-tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:var(--fs-meta);padding:8px;border-bottom:1px solid var(--line)}
+.bc-tbl td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+.bc-tbl td.t{white-space:normal;overflow-wrap:anywhere}
+.bc-tbl .c-at{width:120px}
+.bc-tbl .c-rd{width:72px;text-align:right}
+.bc-tbl tr.new td{background-color:var(--accent-soft)}
+/* 좁은 창: 창 가득 한 칸. 처음엔 목록, 줄을 고르면 자세히가 목록 자리를 덮고 [<] 로 돌아간다(8.3 끝) */
+@media (max-width:720px){
+  #noticeModal{padding:0;align-items:stretch}
+  #noticeModal .ns-modal{width:100%;height:100%;max-height:none;border-radius:0}
+  #noticeModal .ns-modal::before{display:none}
+  #noticeModal .ns-body{grid-template-columns:minmax(0,1fr)}
+  #noticeModal .ns-list{border-right:0}
+  #noticeModal .ns-pane{display:none;padding:14px 16px 20px}
+  #noticeModal .ns-modal.has-sel .ns-list{display:none}
+  #noticeModal .ns-modal.has-sel .ns-pane{display:block}
+  #noticeModal .ns-modal.has-sel .ns-back{display:inline-flex}
+  #noticeModal .modal-head{padding:10px 12px;flex-wrap:wrap}
+}
 /* ── 관리 창(docs/ADMIN-WINDOW.md). 호스트의 독립 창(AppWindow, 관리 창)이 이 파일을 ?win=admin 으로 띄운다 ──────────
    ★ 그 창에서는 관리 허브(#adminHub)가 문서 전체다. 보이는 것은 허브, 허브에 붙는 화면(도킹 중에는 허브 안에 있고, 허브를 내리면
      제자리로 돌아온다. 실동작 시험이 단독으로 연다), 허브 위에 뜨는 편집 폼, 확인 창, 이름 입력 확인 창, 토스트, 버전 관문 카드뿐이다
@@ -2468,7 +2594,7 @@ html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
    ★ 창 크기는 Windows 창 테두리로 사람이 정한다. 허브는 고정 폭과 높이 없이 창을 꽉 채우고 창을 따라 커진다.
    ★ 허브 머리의 ✕ 는 감춘다. 창 테두리의 닫기가 그 일을 한다(저장 안 한 입력이 있으면 먼저 묻는다, JS 의 adminWinCloseCheck).
    ★ 메인 창에서는 이 규칙이 하나도 서지 않는다(html[data-adminwin] 은 관리 창에만 붙는다). */
-html[data-adminwin] body > :not(#adminHub):not(#userAdminModal):not(#orgTitleModal):not(#trashModal):not(#officialModal):not(#customerModal):not(#codeModal):not(#roomAdminModal):not(#officialEditModal):not(#userEditModal):not(#confirmModal):not(#confirmTypedModal):not(#toastWrap):not(#vgGate){ display:none !important }
+html[data-adminwin] body > :not(#adminHub):not(#userAdminModal):not(#orgTitleModal):not(#trashModal):not(#officialModal):not(#customerModal):not(#codeModal):not(#roomAdminModal):not(#bcModal):not(#officialEditModal):not(#userEditModal):not(#confirmModal):not(#confirmTypedModal):not(#toastWrap):not(#vgGate){ display:none !important }
 html[data-adminwin] body{ overflow:hidden }
 html[data-adminwin] #adminHub{ padding:0; background-color:var(--bg); animation:none }
 html[data-adminwin] #adminHub > .ah-modal{ width:100%; height:100%; max-width:none; max-height:none; border-radius:0; box-shadow:none; animation:none }
@@ -3488,6 +3614,9 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     <button class="btn icon has-label" id="btnFeedback" title="버그 리포트 및 개선사항 문의: phmin@netcus.com 또는 랜메신저 민평화" aria-label="버그 리포트 및 개선사항 문의">🐞</button>
     <!-- 사용자 정보 — 설정창 깊숙이 묻혀 있던 「계정」의 승격 자리. 아이콘 전용이다(has-label 없음):
          라벨을 붙이면 액션 줄의 폭 예산이 깨져 690px 부근에서 헤더가 한 줄 더 접힌다(아래 ≤739px 주석 참고). -->
+    <!-- 알림 종(docs/NOTIFY-BELL.md 8.1): 사용자 단추 바로 왼쪽, 글자 없는 선 아이콘. 배지(안 읽은 수)는 단추 모서리에 겹친다(폭 고정).
+         메인 창(위젯)에만 있다. 열람 창, 관리 창, 근태 창, 브라우저 단독에서는 bind() 가 DOM 에서 지운다. 549px 이하는 ⋯ 의 "알림 n". -->
+    <button class="btn icon" id="btnBell" title="알림" aria-label="알림" aria-haspopup="dialog" aria-expanded="false"></button>
     <button class="btn icon" id="btnUser" title="사용자 정보: 로그인 계정, 권한, 로그아웃" aria-label="사용자 정보">👤</button>
     <div class="menu-wrap">
       <button class="btn icon" id="btnTheme" title="모양: 테마 및 위젯 투명도" aria-label="모양 설정 (테마 및 위젯 투명도)" aria-haspopup="true">🎨</button>
@@ -3516,6 +3645,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <!-- K1 — 👥 다른 사람 일정의 접기 자리. 보조 4종(.mm-fold · ≤440px)보다 **먼저**(≤549px) 접힌다 — 실측 근거는 CSS 의 .mm-fold-pk 주석. -->
         <div class="mm-fold-pk">
           <button id="btnPeerPickFold">다른 사람 일정</button>
+          <button id="btnBellFold">알림</button>
           <hr>
         </div>
         <div class="mm-fold">
@@ -3985,6 +4115,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <button type="button" role="tab" id="ahGrpPeople" data-ahgrp="people" aria-selected="true" aria-controls="ahBody"><span class="ah-gtx"><span class="ah-gt">사람</span></span></button>
       <button type="button" role="tab" id="ahGrpProj" data-ahgrp="proj" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gtx"><span class="ah-gt">회사 과제</span></span></button>
       <button type="button" role="tab" id="ahGrpSched" data-ahgrp="sched" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gtx"><span class="ah-gt">일정</span></span></button>
+      <button type="button" role="tab" id="ahGrpNotice" data-ahgrp="notice" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gtx"><span class="ah-gt">알림</span></span></button>
     </div>
     <div class="ah-body" id="ahBody" role="tabpanel" aria-labelledby="ahGrpPeople">
       <nav class="ah-nav" id="ahNav" aria-label="관리 항목">
@@ -4006,6 +4137,10 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <div class="ah-navgrp hidden" data-ahnavgrp="sched">
           <div class="ah-navlbl" aria-hidden="true">일정</div>
           <button type="button" data-ahitem="rooms" tabindex="-1">회의실<span class="ah-n" id="ahNrooms"></span></button>
+        </div>
+        <div class="ah-navgrp hidden" data-ahnavgrp="notice">
+          <div class="ah-navlbl" aria-hidden="true">알림</div>
+          <button type="button" data-ahitem="broadcast" tabindex="-1">전체 메시지<span class="ah-n" id="ahNbroadcast"></span></button>
         </div>
       </nav>
       <!-- 좁은 창(H11)에서만 보인다 — 왼쪽 목록 대신 지금 묶음의 항목만 고르는 상자. 선택지는 JS 가 묶음마다 다시 만든다. -->
@@ -4285,6 +4420,50 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       </div>
       <div class="cust-msg" id="raMsg" role="status" aria-live="polite"></div>
       <div class="cust-list" id="raList" role="list" aria-label="회의실 목록"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 알림 화면(docs/NOTIFY-BELL.md 8.2, 8.3): 종을 누르면 바로 연다. 왼쪽 목록(30건씩), 오른쪽 자세히(NOTICE_KINDS 의 블록).
+     닫기는 ×, Esc, 배경(종 자리)을 누름. 720px 이하는 창 가득 한 칸이고 [<] 로 목록에 돌아간다. 내용은 JS(ntRender*)가 그린다. ===== -->
+<div class="overlay hidden" id="noticeModal">
+  <div class="modal ns-modal">
+    <div class="modal-head">
+      <div class="ns-hl"><button type="button" class="btn icon ns-back" id="nsBack" aria-label="목록으로"></button><h2>알림</h2><span class="nb-cnt" id="nsCnt"></span></div>
+      <div class="ns-hr">
+        <div class="nb-filter" id="nsFilter" role="group" aria-label="거르기"><button type="button" data-f="all" class="on" aria-pressed="true">전체</button><button type="button" data-f="unread" aria-pressed="false">안 읽음</button></div>
+        <button type="button" class="btn sm" id="nsAllRead" disabled>모두 읽음</button>
+        <button type="button" class="x" data-close aria-label="닫기">×</button>
+      </div>
+    </div>
+    <div class="ns-body"><div class="ns-list" id="nsList" role="group" aria-label="알림 목록"></div><div class="ns-pane" id="nsPane" aria-live="polite"></div></div>
+  </div>
+</div>
+
+<!-- ===== 전체 메시지(관리자, docs/NOTIFY-BELL.md 8.4): '⚙ 관리 › 알림 › 전체 메시지'에 도킹된다. 받는 사람은 고르지 않는다(보낼 때의 활성 사용자 전원).
+     보낸 메시지는 고치거나 지우지 않는다. 보내기 권한은 호스트가 판정한다(broadcastSend, 관리자만). ===== -->
+<div class="overlay hidden" id="bcModal">
+  <div class="modal">
+    <div class="modal-head"><h2>전체 메시지</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <div class="bc-form">
+        <label for="bcTitle">제목</label>
+        <input type="text" id="bcTitle" maxlength="200" autocomplete="off" spellcheck="false">
+        <label for="bcBody">내용</label>
+        <textarea id="bcBody" maxlength="4000" spellcheck="false"></textarea>
+        <label for="bcTo">받는 사람</label>
+        <input type="text" id="bcTo" readonly value="활성 사용자 전체">
+        <div class="bc-act"><button type="button" class="btn primary" id="bcSend" disabled>보내기</button></div>
+      </div>
+      <div class="bc-sec">보낸 메시지</div>
+      <table class="bc-tbl">
+        <thead><tr><th>제목</th><th class="c-at">보낸 시각</th><th class="c-rd">읽음</th></tr></thead>
+        <tbody id="bcList"></tbody>
+      </table>
     </div>
     <div class="modal-foot">
       <span class="spacer"></span>
@@ -5809,7 +5988,8 @@ const ADMINWIN_CMD = new Set(['adminWinReady','userInfoGet','gateRecheck',
   'membersGet','saveUser','setUserActive','saveUserOrder',
   'orgTitleGet','titleAdd','titleRename','titleSetActive','titleReorder',
   'unitAdd','unitRename','unitSetActive','unitMove','unitReorder',
-  'trashGet','trashRestore','trashDelete']);   // 호스트의 AdminWinCommands 와 같은 목록(tests/admin-window.test.mjs 가 맞춰 본다)
+  'trashGet','trashRestore','trashDelete',
+  'broadcastSend','broadcastList']);   // 전체 메시지(docs/NOTIFY-BELL.md 8.4, 관리 화면 › 알림 › 전체 메시지). 호스트의 AdminWinCommands 와 같은 목록(tests/admin-window.test.mjs 가 맞춰 본다)
 if(ADMINWIN){ try{ document.documentElement.dataset.adminwin = '1'; }catch(_){} }
 /*  ATTENDANCE-PLAN(2026-10-29) 결정 11. 근태 보고 독립 창(호스트 AppWindow, WinKind.Attend)이 이 파일을 ?win=attend 로 띄운 쪽이다.
  *  ★ 이 창이 그리는 것은 근태 보고 화면(#atEd) 하나다. 내 달력은 부팅하지 않는다(ready, 세션 조회, 로그인 화면이 없다).
@@ -6448,6 +6628,8 @@ window.__applyState = function(json, meta){
     if(!PEER) pcOnBootApplied();
     //  사용 영상 안내(GUIDE-VIDEOS §3): 첫 화면을 그린 뒤 계정마다 실행 한 번. 세션 복원이 늦게 오면 bootUserSession 이 다시 부른다.
     if(!PEER) gvOnBootApplied();
+    //  알림 종(NOTIFY-BELL 7절): 계정이 정해지면(바뀌면) 바로 한 번 센다. 지난번 이후 새로 온 알림은 토스트 한 번
+    if(!PEER) ntOnBootApplied();
     //  기본 과제를 방금 만들었으면 부팅이 끝난 **뒤에** 저장한다(위 보장 주석). 연결 상태(bootOk)가 선 다음이라 잠금 판정이 맞다.
     if(!PEER && __bootDefaultsDirty) setTimeout(bootDefaultsFlush, 0);
   }catch(e){
@@ -7636,7 +7818,7 @@ function hideLoginGate(){
   const m = document.getElementById('lgMsg'); if(m) m.textContent = '';   // 색은 CSS(.lg-msg)가 소유한다 — 인라인 style을 쓰지 않는다
   _gateInert(false);
 }
-function applyUser(u){ currentUser = (u && u.loginId) ? u : null; try{ updateUserUi(); }catch(_){} }
+function applyUser(u){ currentUser = (u && u.loginId) ? u : null; try{ updateUserUi(); }catch(_){} try{ ntOnBootApplied(); }catch(_){} }   // 알림 종: 계정이 바뀌면 바로 센다
 // 소속 한 줄의 문구 — app_user.org_unit 은 NULL 일 수 있다(실제로 있다).
 // 빈 문자열로 두면 그 자리가 통째로 사라져 '아직 안 불러온 것'처럼 보이고, 바로 아래 「열람 범위」가
 // 왜 아무 일정도 열지 못하는 상태인지(=소속이 없어 서브트리가 비었다) 설명하지 못한다. 없는 건 없다고 말한다.
@@ -13016,6 +13198,8 @@ const AH_GROUPS = [
   { id: 'proj', t: '회사 과제', items: ['projects', 'cust', 'section', 'status', 'trash'] },
   //  🗓 일정 = 모든 사용자가 쓰는 공용 목록(2026-10-21 SHARED-ROOMS 가안). 지금은 회의실 하나다.
   { id: 'sched', t: '일정',      items: ['rooms'] },
+  //  알림 = 관리자 전체 메시지(docs/NOTIFY-BELL.md 8.4)
+  { id: 'notice', t: '알림',      items: ['broadcast'] },
 ];
 //  항목 → 도킹할 오버레이 · 여는 길. 여는 길은 **지금 그 화면으로 가는 문 그대로**다 — 발주처·구분·상태·휴지통(회사 과제)은
 //  공식 과제 화면 하단 줄의 버튼(#offCustMgr · #offCodeMgr · #offTrash)을 **누른다**(위젯에서만 보이는 버튼이라 숨어 있어도
@@ -13035,14 +13219,16 @@ const AH_ITEMS = {
   trash:    { t: '휴지통',      ov: 'trashModal',     open: () => ahPress('offTrash') },
   //  회의실 = 회사 공용 회의실 목록(#roomAdminModal). 이 화면에만 문이 있다(일반 사용자 화면의 회의실 관리는 없앴다).
   rooms:    { t: '회의실',      ov: 'roomAdminModal', open: () => openRoomAdmin() },
+  //  전체 메시지 = 활성 사용자 전원에게 보내는 글과 보낸 목록(#bcModal). 이 화면에만 문이 있다
+  broadcast: { t: '전체 메시지', ov: 'bcModal',      open: () => openBroadcast() },
 };
 //  옛 항목 id 별칭(N5) — 기억(tc_adminLast)에 남은 값 · 루프·시험의 openAdminHub('orgtitle'|'codes') 를 새 항목으로 읽는다.
 const AH_ALIAS = { orgtitle: 'title', codes: 'section' };
 //  묶음 → 그 묶음 버튼(role=tab)의 id. 오른쪽 칸(tabpanel)의 이름표가 이 버튼이다.
-const AH_GRP_TAB = { people: 'ahGrpPeople', proj: 'ahGrpProj', sched: 'ahGrpSched' };
+const AH_GRP_TAB = { people: 'ahGrpPeople', proj: 'ahGrpProj', sched: 'ahGrpSched', notice: 'ahGrpNotice' };
 const ahItemId = v => (v != null && Object.prototype.hasOwnProperty.call(AH_ALIAS, v)) ? AH_ALIAS[v] : v;
 const ahHasItem = v => Object.prototype.hasOwnProperty.call(AH_ITEMS, ahItemId(v));
-const AH_DOCK_OV  = new Set(['userAdminModal', 'orgTitleModal', 'trashModal', 'officialModal', 'customerModal', 'codeModal', 'roomAdminModal']);
+const AH_DOCK_OV  = new Set(['userAdminModal', 'orgTitleModal', 'trashModal', 'officialModal', 'customerModal', 'codeModal', 'roomAdminModal', 'bcModal']);
 const AH_ENTRY_OV = new Set(['userModal', 'categoryModal', 'officialModal']);   // 관리 화면을 열면 닫히는 입구 창(겹치지 않는다)
 const __ah = { item: null, docked: null };       // 지금 고른 항목 · 지금 오른쪽 칸에 도킹된 오버레이(언제나 하나 이하)
 let __ahRole = { login: '', admin: null };       // userInfoGet 회신이 알려 준 값(이번 실행 · 그 계정) — null = 모른다
@@ -13142,6 +13328,7 @@ function ahCount(item){
     case 'trash':    return (__trAdmin && __trData) ? String(['project', 'customer', 'section', 'status'].reduce((a, k) => a + trRows(k).length, 0)) : '';
     //  회의실: 관리 화면이 받아 온 목록(raLoaded)이 있으면 그것, 없으면 부팅 때 받은 장소 칸 목록(loadCodes)
     case 'rooms':    return raLoaded ? String(raList.length) : (HOST && dbOnline && sharedRooms.length) ? String(sharedRooms.length) : '';
+    case 'broadcast': return BC.loaded ? String(BC.rows.length) : '';   // 이번 실행에서 받아 온 보낸 목록(최근 100건)
   }
   return '';
 }
@@ -19205,7 +19392,7 @@ function toast(msg, kind, action, ms){
   const stack = $(k === 'error' ? '#toastStackErr' : '#toastStack'); if(!stack) return;   // 오류=assertive 영역으로 분리(polite 컨테이너+alert 자식 중첩 이중낭독 방지)
   const glyph = k === 'warn' ? '⚠' : k === 'error' ? '✕' : k === 'info' ? '•' : '✓';
   const el = document.createElement('div'); el.className = 'toast ' + k;
-  const ico = document.createElement('span'); ico.className = 't-ico'; ico.innerHTML = TOAST_ICON[k] || glyph;   // 단색 SVG 글리프(currentColor=흰색)로 톤 통일
+  const ico = document.createElement('span'); ico.className = 't-ico'; ico.innerHTML = (action && action.icon) || TOAST_ICON[k] || glyph;   // action.icon: 알림 토스트의 종(NOTIFY-BELL 8.5)   // 단색 SVG 글리프(currentColor=흰색)로 톤 통일
   const m = document.createElement('span'); m.className = 't-msg'; m.textContent = msg;
   el.appendChild(ico); el.appendChild(m);
   let timer;
@@ -19924,6 +20111,7 @@ const ICON = {
   users:    svgIc('<circle cx="9" cy="8.5" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.4A6 6 0 0 1 21 20"/>'),   // 다른 사람 일정(상단바 👥 · K1)
   pencil:   svgIc('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
   userPlus: svgIc('<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>'),   // 사람 더하기(Lucide user-plus 모양): 과제 일정 등록, 수정 창의 참여자 고르기   // 그 자리에서 고치기(과제 일정 상세 창의 메모, 결과, 참여자)
+  bell:     svgIc('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),   // 알림 종(상단바, 알림 토스트, docs/NOTIFY-BELL.md 8.1)
   palette:  svgIc('<path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-2 0-1.2-1-1.6-1-2.6a1.9 1.9 0 0 1 1.9-1.9H17a4 4 0 0 0 4-4C21 6.6 16.97 3 12 3z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="11.5" r="1.1" fill="currentColor" stroke="none"/>'),
   keyboard: svgIc('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7.5 14h9"/>'),
   clock:    svgIc('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 2"/>'),
@@ -19969,6 +20157,8 @@ function applyIcons(){   // 정적 크롬 버튼의 이모지를 단색 SVG로 �
   set('btnPeerPick', label(ICON.users, '다른 사람 일정'));   // K1 — 라벨은 넓을 때만(좁으면 아이콘 + aria-label · ≤549px 은 ⋯ 로)
   set('btnCatsTop', label(ICON.tag, '내 과제'));       // 헤더 직접 노출(⋯ 안에 묻히지 않게)
   set('btnFeedback', label(ICON.bug, '문의'));           // 버그 리포트·개선사항 문의
+  set('btnBell', ICON.bell + '<span class="nb-badge hidden" aria-hidden="true"></span>');   // 알림 종. 배지 글자는 ntPaintBell 이 채운다
+  set('nsBack', ICON.prev);
   set('btnUser', ICON.user);                             // 라벨 없음 — 상단바 폭 예산(≤739px 미디어쿼리 주석 참고)
   set('btnTheme', ICON.palette);               // 모양: 전체 테마 선택 + 위젯 투명도(HOST)
   set('btnHelp', ICON.help);                   // 상시 도움말
@@ -20573,9 +20763,11 @@ function bind(){
   document.addEventListener('click', ev => { if(_menuPointerInside){ _menuPointerInside = false; return; } if(!ev.target.closest('.menu-wrap')) closeMore(); });
   // ⋯ 접기 항목 — 헤더 원본 버튼의 클릭을 그대로 위임(동작 정의가 두 벌이 되지 않게)
   { const fold = { btnSearchFold:'#btnSearch', btnCatsFold:'#btnCatsTop', btnFeedbackFold:'#btnFeedback',
-                   btnUserFold:'#btnUser' };   // ≤320px에서만 보이는 항목 — 숨은 원본도 click()은 동작
+                   btnUserFold:'#btnUser', btnBellFold:'#btnBell' };   // ≤320px에서만 보이는 항목 — 숨은 원본도 click()은 동작
     for(const id in fold){ const b = document.getElementById(id), src = $(fold[id]);
       if(b && src) b.addEventListener('click', () => { closeMore(); src.click(); }); } }
+  ntInit();   // 알림 종(NOTIFY-BELL): 메인 창이 아니면 종과 ⋯ 의 알림을 지운다. 위 접기 배선(btnBellFold)보다 뒤
+  bcInit();   // 관리 화면의 전체 메시지 폼(관리 창)
   //  K1·K9·K10(docs/PEER-PICKER.md) — 👥 다른 사람 일정 · 열람 창 「▾ 사람 바꾸기」 · ☆/★.
   //  ★ 열람 창(PEER) 안에서는 입구를 **DOM 에서 지운다** — CSS 로 감추는 것(allowlist)에 더해, 그 창에는 「다른 사람」이 없다.
   //  ★ ⋯ 접기 항목은 위 위임 맵에 넣지 않는다 — 이 폭에서 원본 버튼은 숨어 있어 자리를 잴 수 없으므로 ⋯ 버튼 아래에 띄우고,
@@ -26864,7 +27056,7 @@ function pcSetTab(tab, opt){
   if(tab === 'project'){
     try{ if(panelSheetOpen) closeSheet(); }catch(_){}
     pcRender();
-    if(was !== 'project' || (opt && opt.force)) pcRefresh(true);
+    if((was !== 'project' || (opt && opt.force)) && !(opt && opt.noLoad)) pcRefresh(true);   // noLoad: 부른 쪽이 읽기를 맡는다(pcGoEvent)
   } else if(tab === 'attend'){
     try{ if(panelSheetOpen) closeSheet(); }catch(_){}
     if(was !== 'attend' || (opt && opt.force)) atEnterTab();
@@ -27112,7 +27304,7 @@ function pcEvHtml(it, mode, style){
   const m1 = pcFirstLine(e.memo);
   const mi = m1 ? '<span class="pc-mi">' + PC_IC.memo + '</span>' : '';   // 브라우저 기본 말풍선(title)은 두지 않는다(공용 말풍선과 겹친다, HOVER-TIP 2절)
   const aria = p.name + ', ' + e.title + ', ' + pcWhenText(e) + (e.recurFreq ? ', 반복' : '') + (m1 ? ', 메모 있음' : '') + (it.cl ? ', 앞에서 이어짐' : '') + (it.cr ? ', 뒤로 이어짐' : '');
-  const cls = 'pc-ev' + (timed ? ' timed' : '') + (it.cl ? ' cl' : '') + (it.cr ? ' cr' : '') + (p.mine === false ? ' pc-watchev' : '');   // 관심 과제: 흰 바탕, 회색 점선 테두리, 흐린 글자
+  const cls = 'pc-ev' + (timed ? ' timed' : '') + (it.cl ? ' cl' : '') + (it.cr ? ' cr' : '') + (p.mine === false ? ' pc-watchev' : '') + (pcHlIs(e) ? ' pc-hl' : '');   // pc-hl: 알림의 [달력에서 보기]가 옮겨 온 일정(pcGoEvent)   // 관심 과제: 흰 바탕, 회색 점선 테두리, 흐린 글자
   const st = '--c:' + p.color + ';' + (p.mine === false ? '' : '--cb:' + tint(p.color, .2) + ';') + (style || '');   // 관심 과제는 회색 토큰 하나(배경은 CSS)
   const data = 'data-ev="' + esc(e.eventUid) + '"' + (e.occDate ? ' data-occ="' + e.occDate + '"' : '') + ' data-c0="' + it.c0 + '" data-c1="' + it.c1 + '"';
   const rp = e.recurFreq ? ICON.repeat : '';   // 반복 표시(개인 칩과 같다)
@@ -28990,7 +29182,19 @@ async function pcsRun(){
 //  고르기 칸으로 고른 과제가 달력에서 꺼져 있으면 켠다(켜지 않으면 범위 읽기가 그 과제를 읽지 않아 상세 창을 열 수 없다).
 async function pcsGo(uid, proj, occ, ds){
   closeModal('#searchModal');
-  if(!pcOn() || !/^\d{4}-\d{2}-\d{2}$/.test(ds || '')) return;
+  if(!pcOn()) return;
+  if(await pcGoEvent(proj, ds)) pcOpenDetail(uid, occ);
+}
+//  과제 달력을 그 과제와 날짜로 옮긴다(검색 결과 pcsGo, 알림의 [달력에서 보기] ntGo 가 같이 쓴다). 옮겨서 그 범위를 읽었으면 true.
+//  과제 탭이 아니면 과제 탭으로 바꾸고 목록부터 읽는다(탭 바꾸기의 새로고침과 같다). 그 과제가 달력에서 꺼져 있으면 켠다
+//  (켜지 않으면 범위 읽기가 그 과제를 읽지 않는다). 고른 날짜는 그 날짜.
+async function pcGoEvent(proj, ds){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds || '')) return false;
+  const switching = !pcOn();
+  PCAL.anchor = ds;
+  if(switching) pcSetTab('project', { noLoad: true });
+  if(switching || !PCAL.loaded){ if(!(await pcBootstrap())){ if(pcOn()) pcRender(); return false; } }
+  if(!pcOn() || PCAL.anchor !== ds) return false;
   if(proj && !pcVisible().some(p => p.projectUid === proj)){
     const pp = pcProj(proj);
     if(pp && !pp.hidden){ const on = new Set(PCAL.sel || []); on.add(proj); PCAL.sel = pcAll().map(p => p.projectUid).filter(u => on.has(u)); pcPrefsSave(); }
@@ -28998,10 +29202,18 @@ async function pcsGo(uid, proj, occ, ds){
   PCAL.anchor = ds;
   pcRender();
   const ok = await pcLoad();
-  if(!pcOn() || PCAL.anchor !== ds) return;   // 그 사이 다른 날짜로 옮겼다
-  if(!ok){ if(PCAL.loadErr) toast('그 날짜의 일정을 읽지 못했습니다. ' + PCAL.loadErr, 'error'); return; }
+  if(!pcOn() || PCAL.anchor !== ds) return false;   // 그 사이 다른 날짜로 옮겼다
+  if(!ok){ if(PCAL.loadErr) toast('그 날짜의 일정을 읽지 못했습니다. ' + PCAL.loadErr, 'error'); return false; }
   pcSelectDate(ds);
-  pcOpenDetail(uid, occ);
+  return true;
+}
+//  옮겨 온 일정 칩 강조(알림의 [달력에서 보기]). pcEvHtml 이 그릴 때마다 본다. ms 뒤 걷는다(다시 그리지 않고 클래스만).
+function pcHlIs(e){ const h = PCAL.hl; return !!(h && e && h.uid === e.eventUid && (!h.occ || !e.occDate || h.occ === e.occDate)); }
+function pcHlSet(uid, occ, ms){
+  clearTimeout(PCAL.hlT); PCAL.hlT = 0;
+  PCAL.hl = uid ? { uid: String(uid), occ: String(occ || '') } : null;
+  if(!uid){ document.querySelectorAll('#pcView .pc-ev.pc-hl').forEach(x => x.classList.remove('pc-hl')); return; }
+  if(ms > 0) PCAL.hlT = setTimeout(() => pcHlSet(null), ms);
 }
 /* ── 근태 보고 검색(docs/TOPBAR-NAV-SEARCH.md 13절, FEEDBACK-1126 F15) ─────────────────────────
  *  근태 탭에서 상단바 [검색](좁은 폭은 ⋯ 의 검색)을 누르면 검색 창(#searchModal)을 근태 모드로 연다(srchShape 'attend', 개인용 탭 줄은 숨김).
@@ -29287,6 +29499,568 @@ window.__hostReply = function(reqId, res){
   const cb = __hostPending[reqId];
   if(cb){ delete __hostPending[reqId]; cb(res); }
 };
+
+/* ── 알림 종(docs/NOTIFY-BELL.md, 2026-12-04): 종과 배지, 알림 화면, 조회 주기, 새 알림 토스트, 관리자 전체 메시지 ──────────
+ *  ★ 종류 정의는 NOTICE_KINDS 한 곳이다(2.1). 꼬리표, 색, 문장, 오른쪽 틀과 블록(8.3), 달력 이동 여부를 적는다. 그리는 코드는 이 표만 읽는다.
+ *    모르는 종류(서버가 더 새 판)는 NOTICE_UNKNOWN 모양으로 그린다(2.3). 칸 이름은 NOTICE_FIELDS 한 곳.
+ *  ★ 메인 창(위젯)에만 있다. 열람 창(PEER), 따로 뜨는 창(SUBWIN), 브라우저 단독은 종과 ⋯ 의 "알림"을 DOM 에서 지우고 세지 않는다(ntInit).
+ *  ★ 조회(7절): 창이 보이면 60초, 숨으면(트레이) 5분마다 noticeCount. 다시 보이면 바로 한 번. 로그인 창, 버전 관문 카드가 떠 있으면 세지 않는다.
+ *  ★ 토스트(8.5): 한 번 확인에 하나. 토스트로 알렸거나 화면에서 본 알림 번호들을 계정별로 적어(tc_noticeToasted:<login>, 최근 200개) 같은 알림을 두 번 알리지 않는다.
+ *    숨어 있는 동안 온 것은 다시 보일 때, 켤 때는 지난번 뒤에 온 것을 한 번에 묶는다. 알림 화면이 열려 있으면 토스트 없이 목록이 는다.
+ *  ★ 회신은 평평하다: { ok, ... } 또는 { ok:false, error:{ kind, message } }(NoticeHost.cs). */
+const NOTICE_FIELDS = { date: '날짜', time: '시각', title: '제목', place: '장소' };
+//  blocks: H 머리, S 요약 문장, C 바뀐 내용 표, E 일정, R 바꾼 기록, B 본문, G [달력에서 보기](일정이 살아 있을 때만).
+//  avatar: 목록 줄 동그라미. 없으면 고친 사람 이름 첫 글자, '' 이면 빈 동그라미. meOut: 참여자 칩 끝에 나를 취소선으로. gone: 일정 전체를 흐리게(늘 snap).
+const NOTICE_KINDS = {
+  pe_added:   { tag: '참여자로 추가',   cls: 'k-add',    frame: 'event',   blocks: ['H', 'S', 'E', 'G'],           go: true,
+                say: n => [ntActor(n), ' 님이 나를 참여자로 넣었습니다'] },
+  pe_removed: { tag: '참여자에서 빠짐', cls: 'k-remove', frame: 'event',   blocks: ['H', 'S', 'E', 'G'],           go: true,  meOut: true,
+                say: n => [ntActor(n), ' 님이 나를 참여자에서 뺐습니다'] },
+  pe_changed: { tag: '일정 변경',       cls: 'k-edit',   frame: 'event',   blocks: ['H', 'S', 'C', 'E', 'R', 'G'], go: true,  merged: true,
+                say: n => { const c = ntMergeN(n), x = Number(n.actorExtra) || 0;
+                  return [ntActor(n), (x > 0 ? ' 님 외 ' + x + '명이' : ' 님이') + ' 일정을 ' + (c >= 2 ? c + '번 ' : '') + '바꿨습니다']; } },
+  pe_deleted: { tag: '일정 삭제',       cls: 'k-del',    frame: 'event',   blocks: ['H', 'S', 'E'],                go: false, gone: true,
+                say: n => [ntActor(n), ' 님이 일정을 지웠습니다'] },
+  broadcast:  { tag: '관리자 메시지',   cls: 'k-notice', frame: 'message', blocks: ['H', 'S', 'B'],                go: false, avatar: '관',
+                say: n => ['관리자 ' + ntActor(n), ' 님이 모두에게 보냈습니다'] },
+};
+const NOTICE_UNKNOWN = { tag: '알림', cls: 'k-remove', frame: 'message', blocks: ['H', 'B'], go: false, avatar: '', say: null };
+const NT_POLL_VIS = 60000, NT_POLL_HID = 300000;
+//  top: noticeCount 의 가장 최근 안 읽은 받음 { id, at }(수가 그대로여도 새로 온 것을 안다). cursor: 다음 쪽 커서(앞 쪽 마지막 줄의 받은 시각과 id)
+const NT = {
+  on: false, user: '', unread: 0, off: false, known: false, busy: false, timer: 0, lastAt: 0, toastPend: true, allBusy: false, top: null,
+  rows: [], more: false, cursor: null, loaded: false, loading: false, err: false, filter: 'all', sel: null, cur: null, pick: false, listGen: 0, selGen: 0,
+};
+const ntKind = n => (n && Object.prototype.hasOwnProperty.call(NOTICE_KINDS, n.kind)) ? NOTICE_KINDS[n.kind] : NOTICE_UNKNOWN;
+const ntActor = n => String((n && n.actor) || '').trim() || '알 수 없는 사람';
+const ntDetail = n => (n && n.detail && typeof n.detail === 'object' && !Array.isArray(n.detail)) ? n.detail : {};
+const ntSnap = n => { const s = ntDetail(n).snap; return (s && typeof s === 'object') ? s : {}; };
+const ntMergeN = n => Math.max(1, Number(ntDetail(n).n) || 1);
+const ntMe = () => (currentUser && currentUser.loginId) ? String(currentUser.loginId) : '';
+const ntOpen = () => isOverlayOpen(document.getElementById('noticeModal'));
+const ntVisible = () => { try{ return document.visibilityState !== 'hidden'; }catch(_){ return true; } };
+const ntNarrow = () => { try{ return !!(window.matchMedia && window.matchMedia('(max-width:720px)').matches); }catch(_){ return false; } };
+//  로그인 창, 버전 관문 카드, 부팅 전(연결 없음)에는 세지도 알리지도 않는다
+const ntGated = () => !currentUser || __gateOn || vgBlocked() || !bootOk;
+//  목록 문장(2.1). 한 건 토스트도 이 문장이다. 모르는 종류는 제목만
+function ntSentence(n){ const K = ntKind(n); return K.say ? K.say(n).join('') : String((n && n.title) || ''); }
+function ntChanges(d){ return (Array.isArray(d.changes) ? d.changes : []).filter(c => c && typeof c === 'object').map(c => ({ k: NOTICE_FIELDS[c.f] || String(c.f || ''), f: String(c.f || ''), from: String(c.from == null ? '' : c.from), to: String(c.to == null ? '' : c.to) })); }
+function ntTime(o){ return o.allDay ? '종일' : (o.start ? String(o.start) + (o.end ? '~' + o.end : '') : ''); }
+function ntColor(uid){ const p = uid ? pcProj(String(uid)) : null; const c = p && p.color; return (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c)) ? c : '#8a93a6'; }
+const nt2 = v => String(v).padStart(2, '0');
+function ntDateOf(iso){ const d = new Date(String(iso || '')); return isNaN(d.getTime()) ? null : d; }
+//  받은 시각(오른쪽 요약, 바꾼 기록, 보낸 목록): 12/3(목) 09:27. 올해가 아니면 앞에 연도
+function ntAt(iso){
+  const d = ntDateOf(iso); if(!d) return '';
+  return (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '/' : '') + (d.getMonth() + 1) + '/' + d.getDate() + '(' + CAL_DOW[d.getDay()] + ') ' + nt2(d.getHours()) + ':' + nt2(d.getMinutes());
+}
+//  목록의 받은 때: 방금, 20분 전, 3시간 전(오늘), 어제, 11/28(올해가 아니면 2025/11/28)
+function ntAgo(iso){
+  const d = ntDateOf(iso); if(!d) return '';
+  const now = new Date(), sec = (now.getTime() - d.getTime()) / 1000;
+  if(sec < 60) return '방금';
+  if(sec < 3600) return Math.floor(sec / 60) + '분 전';
+  const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if(d >= day0) return Math.floor(sec / 3600) + '시간 전';
+  if(d >= new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)) return '어제';
+  return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + '/' : '') + (d.getMonth() + 1) + '/' + d.getDate();
+}
+function ntNorm(x){ const o = Object.assign({}, x); o.id = Number(x.id); return o; }
+
+/* ── 종과 배지 ── */
+function ntPaintBell(){
+  const n = NT.off ? 0 : Math.max(0, NT.unread | 0), t = n > 9 ? '9+' : String(n);
+  const b = document.getElementById('btnBell');
+  if(b){
+    const g = b.querySelector('.nb-badge');
+    if(g){ g.textContent = n > 0 ? t : ''; g.classList.toggle('hidden', !(n > 0)); }
+    b.classList.toggle('off', !!NT.off);
+    b.setAttribute('aria-label', NT.off ? '알림, 서버에 닿지 않음' : n > 0 ? '알림, 안 읽음 ' + n + '건' : '알림');
+  }
+  const f = document.getElementById('btnBellFold'); if(f) f.textContent = '알림' + (n > 0 ? ' ' + t : '');
+  const c = document.getElementById('nsCnt'); if(c) c.textContent = n > 0 ? '안 읽음 ' + n : '';
+  const a = document.getElementById('nsAllRead'); if(a) a.disabled = !(n > 0) || NT.allBusy || NT.err;
+}
+//  계정이 바뀌었으면(로그인, 로그아웃) 상태를 비운다. 지금 계정이 있으면 true
+function ntSyncUser(){
+  const me = ntMe();
+  if(me === NT.user) return !!me;
+  NT.user = me; NT.unread = 0; NT.off = false; NT.known = false; NT.toastPend = true; NT.top = null;
+  if(ntOpen()) closeModal('#noticeModal');
+  ntPaintBell();
+  return !!me;
+}
+//  토스트로 알렸거나 화면에서 본 안 읽은 알림 번호들(계정별 tc_noticeToasted:<login>, 최근 NT_SEEN_MAX 개). 같은 알림을 다시 토스트하지 않는다.
+//  가장 큰 번호 하나만 적으면 늦게 커밋된 작은 번호(다른 사람의 저장이 먼저 번호를 받고 나중에 커밋)를 영영 건너뛴다. 그래서 번호 집합이다.
+//  옛 판의 tc_noticeToast:<login>(가장 큰 번호)은 그 번호까지를 본 것으로 치는 바닥으로만 읽는다(더 적지 않는다)
+const NT_SEEN_MAX = 200;
+function ntSeenIds(){
+  let a = null; try{ a = JSON.parse(localStorage.getItem('tc_noticeToasted:' + NT.user) || 'null'); }catch(_){ a = null; }
+  return Array.isArray(a) ? a.map(Number).filter(x => Number.isFinite(x) && x > 0) : [];
+}
+function ntSeenFloor(){ let v = 0; try{ v = parseInt(localStorage.getItem('tc_noticeToast:' + NT.user), 10); }catch(_){} return Number.isFinite(v) ? v : 0; }
+//  토스트 거리: 안 읽었고 아직 알리지도 보지도 않은 것
+function ntUnseen(rows){ const s = new Set(ntSeenIds()), floor = ntSeenFloor(); return rows.filter(x => !x.readAt && x.id > floor && !s.has(x.id)); }
+//  본 알림(안 읽은 것만, 읽은 것은 토스트 거리가 아니다)을 집합에 더한다
+function ntNoteSeen(rows){
+  if(!NT.user) return;
+  const ids = ntSeenIds(), s = new Set(ids);
+  let add = false;
+  for(const x of rows){ const id = Number(x && x.id); if(x && !x.readAt && id > 0 && !s.has(id)){ ids.push(id); s.add(id); add = true; } }
+  if(add){ try{ localStorage.setItem('tc_noticeToasted:' + NT.user, JSON.stringify(ids.slice(-NT_SEEN_MAX))); }catch(_){} }
+}
+//  noticeCount 의 top({ id, at })을 비교할 수 있는 모양으로. 없으면 null
+function ntTop(t){ if(!t || typeof t !== 'object') return null; const id = Number(t.id), d = ntDateOf(t.at); return (id > 0 && d) ? { id, ms: d.getTime() } : null; }
+//  a 가 b 보다 새 받음인가(받은 시각, 같으면 번호). 목록 순서와 같다
+const ntNewer = (a, b) => !!a && (!b || a.ms > b.ms || (a.ms === b.ms && a.id > b.id));
+
+/* ── 조회 주기(7절) ── */
+//  문서가 없어진 창(닫힌 창, 시험의 닫힌 jsdom)에서는 다시 걸지 않는다. 걸면 주기가 창 없이 영영 돈다
+function ntSchedule(ms){ clearTimeout(NT.timer); NT.timer = 0; let live = false; try{ live = !!document.documentElement; }catch(_){} if(NT.on && live) NT.timer = setTimeout(ntTick, ms); }
+function ntTick(){ return ntCheck().then(() => ntSchedule(ntVisible() ? NT_POLL_VIS : NT_POLL_HID), () => ntSchedule(NT_POLL_VIS)).catch(() => {}); }
+function ntCheckNow(){ clearTimeout(NT.timer); NT.timer = 0; return ntTick(); }
+async function ntCheck(){
+  if(!NT.on || NT.busy) return;
+  if(!ntSyncUser() || ntGated()) return;
+  const user = NT.user;
+  NT.busy = true; NT.lastAt = Date.now();
+  let r = null;
+  try{ r = await hostRequest('noticeCount', {}, 15000); }catch(_){ r = null; }
+  NT.busy = false;
+  if(user !== NT.user) return;
+  if(!r || !r.ok){
+    const k = r && ((r.error && typeof r.error === 'object') ? r.error.kind : r.kind);
+    if(k !== 'gate'){ NT.off = true; ntPaintBell(); }   // 관문은 차단 카드가 말한다
+    return;
+  }
+  const n = Math.max(0, Number(r.unread) || 0), prev = NT.unread, top = ntTop(r.top);
+  //  새로 온 것: 수가 늘었거나, 가장 최근 안 읽은 받음이 더 새것이 되었다(일정 삭제가 안 읽은 변경을 대신하면 수는 그대로다. 합치기도 받은 시각이 오른다).
+  //  읽어서 top 이 옛것으로 내려가거나 없어진 것은 새로 온 것이 아니다
+  const fresh = n > prev || (NT.known && ntNewer(top, NT.top));
+  NT.off = false; NT.known = true; NT.unread = n; NT.top = top;
+  ntPaintBell();
+  if(ntOpen()){ if(fresh) ntRefreshOpen(); return; }          // 화면을 보고 있으면 목록이 는다(토스트 없음)
+  if(!ntVisible()){ if(fresh) NT.toastPend = true; return; }  // 숨어 있으면 다시 보일 때 묶어서 한 번
+  const want = n > 0 && (fresh || NT.toastPend);
+  NT.toastPend = false;
+  if(want) await ntToastNew(user);
+}
+//  창이 다시 보였다(트레이에서 돌아옴). 바로 한 번 센다. 창 활성화(focus)는 15초 안의 반복을 한 번으로
+function ntOnVisible(ev){
+  if(!NT.on) return;
+  if(!ntVisible()){ ntSchedule(NT_POLL_HID); return; }
+  if(Date.now() - NT.lastAt < ((ev && ev.type === 'focus') ? 15000 : 3000)) return;
+  ntCheckNow();
+}
+//  부팅 주입(__applyState)과 계정 확정(applyUser)마다 부른다. 계정이 처음 정해지거나 바뀌면 바로 세고, 끊겼다 돌아오면 다시 센다.
+//  applyUser 는 bootOk 보다 먼저 올 수 있다(그때는 관문에 막혀 못 센다). 그래서 이 계정으로 아직 한 번도 못 셌으면(known) 다음 주입 때 센다
+function ntOnBootApplied(){
+  if(!NT.on) return;
+  const me = ntMe();
+  if(me !== NT.user){ ntSyncUser(); if(me) ntCheckNow(); return; }
+  if(me && (NT.off || !NT.known) && !NT.busy && !ntGated()) ntCheckNow();
+}
+//  새 알림 토스트(8.5). 아직 알리지 않은 안 읽은 알림만, 한 번에 하나(여럿이면 건수로)
+async function ntToastNew(user){
+  let r = null;
+  try{ r = await hostRequest('noticeList', { unreadOnly: true }, 15000); }catch(_){ r = null; }
+  if(user !== NT.user || !r || !r.ok) return;
+  const rows = (Array.isArray(r.rows) ? r.rows : []).filter(x => x && x.id != null).map(ntNorm);
+  const fresh = ntUnseen(rows);
+  if(!fresh.length) return;
+  if(ntOpen()){ ntNoteSeen(fresh); return; }
+  if(ntGated() || !ntVisible()){ NT.toastPend = true; return; }
+  ntNoteSeen(fresh);
+  const cnt = (r.more && fresh.length === rows.length) ? Math.max(fresh.length, NT.unread) : fresh.length;
+  toast(cnt === 1 ? ntSentence(fresh[0]) : '새 알림 ' + cnt + '건', 'info', { label: '보기', fn: ntOpenScreen, quiet: true, icon: ICON.bell }, 6000);
+}
+
+/* ── 알림 화면(8.2, 8.3) ── */
+function ntToggle(){ if(ntOpen()) closeModal('#noticeModal'); else ntOpenScreen(); }
+function ntOpenScreen(){
+  if(!NT.on || ntGated()) return;
+  const ov = document.getElementById('noticeModal'); if(!ov || isOverlayOpen(ov)) return;
+  NT.filter = 'all'; NT.rows = []; NT.more = false; NT.cursor = null; NT.loaded = false; NT.err = false; NT.sel = null; NT.cur = null; NT.pick = true; NT.selGen++;
+  ntSyncFilter(); ntRenderList(); ntRenderPane(); ntSyncSel();
+  const bell = document.getElementById('btnBell');
+  let shown = !!bell; try{ shown = !!bell && getComputedStyle(bell).display !== 'none'; }catch(_){}
+  ov.__returnTo = shown ? bell : document.getElementById('btnMore');   // 좁은 창(⋯ 의 알림)이면 ⋯ 로 돌아간다
+  openModal(ov);
+  if(bell){ bell.classList.add('on'); bell.setAttribute('aria-expanded', 'true'); }
+  ntLoadList(false);
+}
+function ntOnClosed(){
+  NT.selGen++; NT.listGen++; NT.cur = null; NT.sel = null; NT.loading = false;
+  const bell = document.getElementById('btnBell'); if(bell){ bell.classList.remove('on'); bell.setAttribute('aria-expanded', 'false'); }
+}
+function ntSyncFilter(){ document.querySelectorAll('#nsFilter [data-f]').forEach(b => { const on = b.dataset.f === NT.filter; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+function ntSyncSel(){ const m = document.querySelector('#noticeModal .ns-modal'); if(m) m.classList.toggle('has-sel', NT.sel != null); }
+//  목록 읽기. more = 끝에 닿아 다음 30건. 첫 쪽이면 목록을 새로 그리고, 처음 열 때(pick)는 가장 최근의 안 읽은 알림(없으면 맨 위)을 고른다. 좁은 창은 목록부터
+//  다음 쪽 커서는 앞 쪽 마지막 줄의 값(받은 시각과 id)이다. 그 줄이 그 사이 합쳐지거나 지워져도 이어 읽는다(서버가 id 로 찾지 않는다).
+//  커서는 받은 쪽에서 바로 옮긴다: 새로 붙은 줄이 없어도(다 이미 있는 줄) 다음 쪽으로 넘어가 멈추지 않는다
+async function ntLoadList(more){
+  if(more && (NT.loading || !NT.more || !NT.cursor)) return;
+  const g = more ? NT.listGen : ++NT.listGen;
+  NT.loading = true;
+  const q = {};
+  if(NT.filter === 'unread') q.unreadOnly = true;
+  if(more){ q.beforeAt = NT.cursor.at; q.beforeId = NT.cursor.id; }
+  let r = null;
+  try{ r = await hostRequest('noticeList', q, 20000); }catch(_){ r = null; }
+  if(g !== NT.listGen || !ntOpen()) return;
+  NT.loading = false;
+  if(!r || !r.ok){
+    if(more) return;
+    NT.err = true; NT.loaded = true; NT.rows = []; NT.more = false; NT.cursor = null; NT.cur = null; NT.sel = null;
+    if(!(r && r.error && r.error.kind === 'gate')) NT.off = true;
+    ntRenderList(); ntRenderPane(); ntSyncSel(); ntPaintBell();
+    return;
+  }
+  NT.err = false; NT.off = false;
+  const rows = (Array.isArray(r.rows) ? r.rows : []).filter(x => x && x.id != null).map(ntNorm);
+  NT.more = r.more === true;
+  const last = rows[rows.length - 1];
+  if(last && last.createdAt) NT.cursor = { at: String(last.createdAt), id: last.id };
+  else { NT.more = false; if(!more) NT.cursor = null; }   // 커서를 옮길 수 없으면 더 읽지 않는다(같은 쪽을 되풀이하지 않게)
+  ntNoteSeen(rows);   // 화면에 든 알림은 토스트로 다시 알리지 않는다
+  if(more){
+    const have = new Set(NT.rows.map(x => x.id)), add = [];
+    for(const x of rows) if(!have.has(x.id)){ have.add(x.id); add.push(x); }   // 같은 번호는 한 줄(쪽 사이에 합쳐져 올라온 줄)
+    NT.rows = NT.rows.concat(add);
+    const box = document.getElementById('nsList'); if(box && add.length) box.insertAdjacentHTML('beforeend', add.map(ntRowHtml).join(''));
+    if(!add.length && NT.more){ ntLoadList(true); return; }   // 다 이미 있는 줄이었다. 커서는 옮겼으니 다음 쪽을 바로 읽는다
+  } else {
+    NT.rows = rows; NT.loaded = true;
+    ntRenderList(); ntPaintBell();
+    if(NT.pick){
+      NT.pick = false;
+      if(!ntNarrow()){ const f = rows.find(x => !x.readAt) || rows[0]; if(f) ntSelect(f.id); }
+    }
+  }
+  ntFill();
+}
+//  목록이 칸을 다 채우지 못했는데 더 있으면 이어서 읽는다(끝에 닿을 스크롤이 없다)
+function ntFill(){ const b = document.getElementById('nsList'); if(b && b.clientHeight > 0 && NT.more && !NT.loading && b.scrollHeight <= b.clientHeight + 4) ntLoadList(true); }
+//  목록에서 줄을 뺀다(서버에서 없어진 알림: 일정 삭제가 대신한 안 읽은 변경 줄, 되돌아와 지운 합친 줄).
+//  고른 줄이 빠지면 오류 없이 그 다음 줄(없으면 앞 줄)을 고른다
+function ntDropRows(ids){
+  const drop = new Set(ids); if(!drop.size) return;
+  const at = NT.rows.findIndex(x => x.id === NT.sel), selGone = at >= 0 && drop.has(NT.sel);
+  let next = null;
+  if(selGone){
+    for(let i = at + 1; i < NT.rows.length && !next; i++) if(!drop.has(NT.rows[i].id)) next = NT.rows[i];
+    for(let i = at - 1; i >= 0 && !next; i--) if(!drop.has(NT.rows[i].id)) next = NT.rows[i];
+  }
+  NT.rows = NT.rows.filter(x => !drop.has(x.id));
+  const box = document.getElementById('nsList');
+  if(box) for(const id of drop){ const el = box.querySelector('.nb-row[data-ntid="' + id + '"]'); if(el) el.remove(); }
+  if(!NT.rows.length) ntRenderList();
+  if(selGone){
+    NT.sel = null; NT.cur = null; NT.selGen++;
+    ntSyncSel(); ntRenderPane();
+    if(next) ntSelect(next.id);
+  }
+}
+const ntKey = x => { const d = ntDateOf(x && x.createdAt); return { id: Number(x && x.id) || 0, ms: d ? d.getTime() : 0 }; };
+//  화면이 열린 채 새 알림이 왔다(ntCheck). 첫 쪽을 다시 읽어 새 줄은 위에 끼우고, 이미 있는 줄은 그 자리에서 고친다(스크롤 자리 유지).
+//  전체 거르기면 첫 쪽이 덮는 범위 안에서 회신에 없는 줄은 서버에서 없어진 것이라 뺀다(고른 줄이면 다음 줄을 고른다)
+async function ntRefreshOpen(){
+  if(!NT.loaded || NT.err || NT.loading){ if(!NT.loading) ntLoadList(false); return; }
+  const g = NT.listGen;
+  let r = null;
+  try{ r = await hostRequest('noticeList', NT.filter === 'unread' ? { unreadOnly: true } : {}, 20000); }catch(_){ r = null; }
+  if(g !== NT.listGen || !ntOpen() || !r || !r.ok) return;
+  const rows = (Array.isArray(r.rows) ? r.rows : []).filter(x => x && x.id != null).map(ntNorm);
+  ntNoteSeen(rows);
+  const box = document.getElementById('nsList'); if(!box) return;
+  if(NT.filter === 'all'){
+    const got = new Set(rows.map(x => x.id)), edge = r.more === true && rows.length ? ntKey(rows[rows.length - 1]) : null;
+    ntDropRows(NT.rows.filter(x => !got.has(x.id) && (!edge || !ntNewer(edge, ntKey(x)))).map(x => x.id));
+  }
+  if(!NT.rows.length && rows.length){ const last = rows[rows.length - 1]; NT.more = r.more === true; NT.cursor = last.createdAt ? { at: String(last.createdAt), id: last.id } : null; }
+  const byId = new Map(NT.rows.map(x => [x.id, x])), add = [];
+  for(const x of rows){
+    const old = byId.get(x.id);
+    if(!old){ add.push(x); continue; }
+    Object.assign(old, x);
+    const el = box.querySelector('.nb-row[data-ntid="' + x.id + '"]'); if(el) el.outerHTML = ntRowHtml(old);
+  }
+  if(!add.length) return;
+  if(!NT.rows.length){ NT.rows = add; ntRenderList(); return; }
+  NT.rows = add.concat(NT.rows);
+  const h0 = box.scrollHeight;
+  box.insertAdjacentHTML('afterbegin', add.map(ntRowHtml).join(''));
+  if(box.scrollTop > 0) box.scrollTop += box.scrollHeight - h0;   // 위에 줄이 끼어도 보던 줄은 제자리
+}
+function ntRenderList(){
+  const box = document.getElementById('nsList'); if(!box) return;
+  if(NT.err) box.innerHTML = '<div class="nb-msg">서버에 닿지 않아 알림을 읽지 못했습니다</div>';
+  else if(!NT.loaded) box.innerHTML = '';
+  else if(!NT.rows.length) box.innerHTML = '<div class="nb-msg">' + (NT.filter === 'unread' ? '안 읽은 알림이 없습니다' : '알림이 없습니다') + '</div>';
+  else box.innerHTML = NT.rows.map(ntRowHtml).join('');
+}
+//  목록 한 줄(2.1 목록 한 줄의 구성). 제목은 자르지 않고 줄바꿈한다
+function ntRowHtml(n){
+  const K = ntKind(n), sn = ntSnap(n), unread = !n.readAt, sel = NT.sel === n.id;
+  const av = K.avatar === undefined ? '<span class="nb-av" aria-hidden="true">' + esc(ntActor(n).charAt(0)) + '</span>'
+    : K.avatar ? '<span class="nb-av adm" aria-hidden="true">' + esc(K.avatar) + '</span>' : '<span class="nb-av none" aria-hidden="true"></span>';
+  let who = '';
+  if(K.frame === 'event'){ const x = Number(n.actorExtra) || 0, c = ntMergeN(n); who = ntActor(n) + (x > 0 ? ' 외 ' + x + '명' : '') + (K.merged && c >= 2 ? ', ' + c + '번' : ''); }
+  else if(K.say) who = ntActor(n);
+  const top = '<div class="nb-top"><span class="nb-tag ' + K.cls + '">' + esc(K.tag) + '</span>' + (who ? '<span>' + esc(who) + '</span>' : '')
+    + '<span class="nb-ago">' + esc(ntAgo(n.createdAt)) + '</span></div>';
+  let body = '<div class="nb-title">' + esc(n.title || '') + '</div>';
+  if(K.frame === 'event'){
+    const when = [sn.date, ntTime(sn)].filter(Boolean).join(' '), pj = n.projectName || sn.projectName || '';
+    body += '<div class="nb-when">' + (when ? '<span>' + esc(when) + '</span>' : '')
+      + (pj ? '<span class="nb-pj"><i class="nb-dot" style="background:' + ntColor(sn.projectUid) + '"></i>' + esc(pj) + '</span>' : '') + '</div>';
+    if(K.merged){
+      const cs = ntChanges(ntDetail(n));
+      if(cs.length) body += '<div class="nb-chg">' + cs.map(c => '<span class="k">' + esc(c.k) + '</span><s>' + esc(c.from) + '</s> → <b>' + esc(c.to) + '</b>').join('<br>') + '</div>';
+    }
+  } else {
+    const b = ntDetail(n).body;
+    if(typeof b === 'string' && b.trim()) body += '<div class="nb-pre">' + esc(b.replace(/\s+/g, ' ').trim()) + '</div>';
+  }
+  return '<div class="nb-row' + (unread ? ' unread' : '') + (K.gone ? ' gone' : '') + (sel ? ' sel' : '') + '" role="button" tabindex="0" data-ntid="' + esc(String(n.id)) + '"'
+    + (sel ? ' aria-current="true"' : '') + '>' + av + '<div class="nb-bd">' + top + body + '</div></div>';
+}
+//  줄 하나의 표시(안 읽음, 고름)만 맞춘다. 목록 전체를 다시 그리지 않는다(화면이 출렁이지 않게)
+function ntRowSync(n){
+  const el = n && document.querySelector('#nsList .nb-row[data-ntid="' + n.id + '"]'); if(!el) return;
+  el.classList.toggle('unread', !n.readAt);
+  const sel = NT.sel === n.id;
+  el.classList.toggle('sel', sel);
+  if(sel) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
+}
+//  줄을 고른다: noticeGet(읽음도 같이) 회신이 오면 오른쪽을 그린다
+async function ntSelect(id){
+  const n = NT.rows.find(x => x.id === id); if(!n) return;
+  const prev = NT.rows.find(x => x.id === NT.sel);
+  NT.sel = id;
+  if(prev && prev !== n) ntRowSync(prev);
+  ntRowSync(n); ntSyncSel();
+  const g = ++NT.selGen;
+  let r = null;
+  try{ r = await hostRequest('noticeGet', { id }, 20000); }catch(_){ r = null; }
+  if(g !== NT.selGen || NT.sel !== id || !ntOpen()) return;
+  //  그 사이 서버에서 없어진 알림(일정 삭제가 안 읽은 변경을 대신함, 합친 줄이 되돌아와 지워짐). 오류 없이 그 줄을 빼고 다음 줄을 고르고, 목록을 다시 읽는다
+  if(r && !r.ok && r.error && r.error.kind === 'gone'){ ntDropRows([id]); ntRefreshOpen(); return; }
+  if(r && r.ok){
+    const was = !n.readAt;
+    if(r.notice && typeof r.notice === 'object') Object.assign(n, ntNorm(Object.assign({}, r.notice, { id })));
+    if(!n.readAt) n.readAt = new Date().toISOString();
+    if(was) NT.unread = Math.max(0, NT.unread - 1);
+    NT.cur = { n, ev: (r.event && typeof r.event === 'object') ? r.event : null, ok: true };
+    const el = document.querySelector('#nsList .nb-row[data-ntid="' + n.id + '"]'); if(el) el.outerHTML = ntRowHtml(n);   // 고친 줄(합친 횟수, 지워짐)도 따라온다
+  } else NT.cur = { n, ev: null, ok: false };
+  ntPaintBell(); ntRenderPane();
+}
+function ntBack(){
+  const n = NT.rows.find(x => x.id === NT.sel);
+  NT.sel = null; NT.cur = null; NT.selGen++;
+  if(n) ntRowSync(n);
+  ntSyncSel(); ntRenderPane();
+  const el = n && document.querySelector('#nsList .nb-row[data-ntid="' + n.id + '"]'); if(el){ try{ el.focus({ preventScroll: true }); }catch(_){} }
+}
+function ntRenderPane(){
+  const pane = document.getElementById('nsPane'); if(!pane) return;
+  const c = NT.cur;
+  pane.innerHTML = (c && !NT.err) ? ntPaneHtml(c.n, c.ev, c.ok) : '';
+  pane.scrollTop = 0;
+}
+//  오른쪽 자세히(8.3). 종류마다 화면을 따로 두지 않고 NOTICE_KINDS 의 블록을 위에서 아래로 켠다
+function ntPaneHtml(n, ev, ok){
+  const K = ntKind(n), d = ntDetail(n), out = [];
+  for(const b of K.blocks){
+    if(b === 'H') out.push('<div class="nd-hh"><span class="nb-tag ' + K.cls + '">' + esc(K.tag) + '</span><h3>' + esc(n.title || '') + '</h3></div>');
+    else if(b === 'S' && K.say){ const p = K.say(n); out.push('<div class="nd-sum"><span><b>' + esc(p[0]) + '</b>' + esc(p[1]) + '</span><span class="at">' + esc(ntAt(n.createdAt)) + '</span></div>'); }
+    else if(b === 'C'){
+      const cs = ntChanges(d);
+      if(cs.length) out.push('<div class="nd-sec">바뀐 내용</div><table class="nd-chg"><thead><tr><th scope="col"></th><th scope="col">전</th><th scope="col">후</th></tr></thead><tbody>'
+        + cs.map(c => '<tr><th scope="row">' + esc(c.k) + '</th><td class="old">' + esc(c.from) + '</td><td class="new">' + esc(c.to) + '</td></tr>').join('') + '</tbody></table>');
+    }
+    else if(b === 'E') out.push(ntEventHtml(n, K, ev, ok));
+    else if(b === 'R'){
+      const h = (Array.isArray(d.hist) ? d.hist : []).filter(x => x && typeof x === 'object');
+      if(h.length >= 2) out.push('<div class="nd-sec">바꾼 기록</div><ul class="nd-hist">' + h.map(x => '<li><span class="w">' + esc(ntAt(x.at)) + ', ' + esc(String(x.actor || '')) + '</span>'
+        + ntChanges(x).map(c => esc(c.k) + ' <s>' + esc(c.from) + '</s> → ' + esc(c.to)).join(', ') + '</li>').join('') + '</ul>');
+    }
+    else if(b === 'B'){ const body = d.body; if(typeof body === 'string' && body) out.push('<div class="nm-body">' + esc(body) + '</div>'); }
+    else if(b === 'G' && K.go && ntCanGo(ev)) out.push('<div class="ns-act"><button type="button" class="btn" id="nsGo">달력에서 보기</button></div>');
+  }
+  return out.join('');
+}
+//  E 일정 블록: 지금 모습(noticeGet 의 event), 없으면 알림 때 모습(detail.snap)에 작은 회색 꼬리표. 삭제 알림은 늘 snap, 전체 흐림, 제목 취소선
+function ntEventHtml(n, K, ev, ok){
+  const live = !K.gone && !!ev, o = live ? ev : ntSnap(n);
+  const gtag = (!live && !K.gone && ok) ? (n.targetGone ? '지운 일정' : '볼 수 없는 일정') : '';
+  const hot = new Set(K.merged ? ntChanges(ntDetail(n)).map(c => c.f) : []);
+  const dd = (f, html, extra) => '<dd class="' + [extra || '', hot.has(f) ? 'hot' : ''].join(' ').trim() + '">' + html + '</dd>';
+  const pj = o.projectName || n.projectName || '';
+  const date = String(o.date || '') + (o.repeatName ? ' (' + o.repeatName + ')' : '');
+  let h = '<div class="nd-sec">일정' + (gtag ? '<span class="nd-gtag">' + esc(gtag) + '</span>' : '') + '</div><dl class="nd-dl' + (K.gone ? ' nd-gone' : '') + '">'
+    + '<dt>제목</dt>' + dd('title', esc(o.title || n.title || ''), 't');
+  if(pj) h += '<dt>과제</dt>' + dd('', '<span class="nb-pj"><i class="nb-dot" style="background:' + ntColor(o.projectUid || ntSnap(n).projectUid) + '"></i>' + esc(pj) + '</span>');
+  if(date) h += '<dt>날짜</dt>' + dd('date', esc(date));
+  const tm = ntTime(o); if(tm) h += '<dt>시각</dt>' + dd('time', esc(tm));
+  if(o.place) h += '<dt>장소</dt>' + dd('place', esc(o.place));
+  const ppl = (live && Array.isArray(ev.people) ? ev.people : []).filter(p => p && typeof p === 'object')
+    .map(p => '<span' + (p.me === true ? ' class="me"' : '') + '>' + esc(String(p.name || p.loginId || '')) + '</span>');
+  if(K.meOut){ const me = (currentUser && (currentUser.name || currentUser.loginId)) || '나'; ppl.push('<span class="out">' + esc(String(me)) + '</span>'); }
+  if(ppl.length) h += '<dt>참여자</dt><dd><div class="nd-ppl">' + ppl.join('') + '</div></dd>';
+  if(live && ev.memo) h += '<dt>메모</dt>' + dd('', esc(ev.memo));
+  return h + '</dl>';
+}
+//  [달력에서 보기]: 과제 탭, 그 과제와 날짜로 옮기고 그 일정 칩을 강조한다. 화면은 닫는다(검색 결과 이동 pcsGo 와 같은 pcGoEvent)
+//  [달력에서 보기]가 닿을 수 있는 일정인가: 살아 있고(event), 그 과제가 과제 탭 왼쪽 목록에 있다(내 과제, 숨겨지지 않은 관심 과제).
+//  호스트가 inCalendar 로 알리고, 과제 목록을 이미 읽었으면 그 목록(pcGoEvent 가 켤 수 있는 과제)으로도 본다. 닿지 않으면 단추를 두지 않는다
+function ntCanGo(ev){
+  if(!ev || !ev.eventUid || ev.inCalendar !== true) return false;
+  if(!PCAL.loaded) return true;
+  const p = pcProj(String(ev.projectUid || ''));
+  return !!p && !p.hidden;
+}
+//  갈 날짜: 회차 알림이면 그 회차. 반복 일정 전체면 오늘 또는 그 뒤의 첫 회차(검색 이동 pcsGoDate 와 같은 규칙), 없으면 지난 마지막 회차. 아니면 시작일
+function ntGoDate(ev){
+  if(ev.occDate) return String(ev.occDate);
+  if(!ev.recurFreq || !ev.seriesStart) return String(ev.startDate || '');
+  const e = pcFromDto({ eventUid: ev.eventUid, projectUid: ev.projectUid, startDate: ev.seriesStart, endDate: ev.seriesEnd, recurFreq: ev.recurFreq, recurExcept: ev.recurExcept });
+  if(!e.recurFreq) return String(ev.startDate || '');
+  const t = todayYmd(), d = pcsGoDate(e, t);
+  if(d >= t || e.startDate >= t) return d;
+  const past = pcOccurrences([e], e.startDate > addDays(t, -800) ? e.startDate : addDays(t, -800), addDays(t, -1)).filter(x => x.occDate < t);
+  return past.length ? past[past.length - 1].occDate : d;
+}
+async function ntGo(){
+  const c = NT.cur, ev = c && c.ev;
+  if(!ntCanGo(ev)) return;
+  //  반복 일정은 그 회차 칩만 강조한다(회차 알림이든 전체 알림의 갈 날짜든)
+  const ds = ntGoDate(ev), occ = ev.occDate ? String(ev.occDate) : (ev.recurFreq ? ds : '');
+  closeModal('#noticeModal');
+  pcHlSet(ev.eventUid, occ, 0);
+  const ok = await pcGoEvent(String(ev.projectUid || ''), ds);
+  if(ok) pcHlSet(ev.eventUid, occ, 6000); else pcHlSet(null);
+}
+async function ntReadAll(){
+  if(NT.allBusy || !(NT.unread > 0)) return;
+  NT.allBusy = true; ntPaintBell();
+  //  화면에 읽어 둔 가장 최근 받음까지만 읽음으로 한다(그 뒤에 온, 아직 보지 못한 알림은 그대로 안 읽음)
+  const up = NT.rows.reduce((a, x) => { const k = ntKey(x); return (x.createdAt && ntNewer(k, a && ntKey(a))) ? x : a; }, null);
+  let r = null;
+  try{ r = await hostRequest('noticeReadAll', up ? { upToAt: String(up.createdAt), upToId: up.id } : {}, 20000); }catch(_){ r = null; }
+  NT.allBusy = false;
+  if(r && r.ok){
+    const now = new Date().toISOString();
+    NT.rows.forEach(x => { if(!x.readAt){ x.readAt = now; ntRowSync(x); } });
+    NT.unread = up ? Math.max(0, NT.unread - (Number(r.n) || 0)) : 0;
+    if(NT.unread > 0 && !NT.busy) ntCheckNow();   // 그 사이 온 것이 남았을 수 있다. 수를 다시 센다
+  } else if(!(r && r.error && r.error.kind === 'gate')) toast((r && r.error && r.error.message) || '모두 읽음으로 바꾸지 못했습니다', 'error');
+  ntPaintBell();
+}
+//  배선. 메인 창(위젯)이 아니면 종과 ⋯ 의 알림을 지우고 아무것도 하지 않는다
+function ntInit(){
+  NT.on = !!(HOST && !PEER && !SUBWIN);
+  const bell = document.getElementById('btnBell'), fold = document.getElementById('btnBellFold');
+  if(!NT.on){ if(bell) bell.remove(); if(fold) fold.remove(); return; }
+  if(bell) bell.addEventListener('click', ev => { ev.stopPropagation(); ntToggle(); });
+  const ov = document.getElementById('noticeModal');
+  if(ov){
+    new MutationObserver(() => { if(!isOverlayOpen(ov)) ntOnClosed(); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    ov.__focusFirst = () => ov.querySelector('#nsFilter [data-f].on');
+  }
+  const list = document.getElementById('nsList');
+  if(list){
+    list.addEventListener('click', ev => { const r = ev.target.closest('.nb-row[data-ntid]'); if(r) ntSelect(Number(r.dataset.ntid)); });
+    list.addEventListener('keydown', ev => {
+      if(ev.key !== 'Enter' && ev.key !== ' ') return;
+      const r = ev.target.closest('.nb-row[data-ntid]'); if(!r) return;
+      ev.preventDefault(); ntSelect(Number(r.dataset.ntid));
+    });
+    list.addEventListener('scroll', () => { if(list.scrollTop + list.clientHeight >= list.scrollHeight - 60) ntLoadList(true); });
+  }
+  const pane = document.getElementById('nsPane'); if(pane) pane.addEventListener('click', ev => { if(ev.target.closest('#nsGo')) ntGo(); });
+  const flt = document.getElementById('nsFilter');
+  if(flt) flt.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-f]'); if(!b || b.dataset.f === NT.filter) return;
+    NT.filter = b.dataset.f === 'unread' ? 'unread' : 'all';
+    ntSyncFilter();
+    ntLoadList(false);
+  });
+  const all = document.getElementById('nsAllRead'); if(all) all.addEventListener('click', ntReadAll);
+  const back = document.getElementById('nsBack'); if(back) back.addEventListener('click', ntBack);
+  document.addEventListener('visibilitychange', ntOnVisible);
+  window.addEventListener('focus', ntOnVisible);
+  ntPaintBell();
+  ntSchedule(NT_POLL_VIS);
+}
+
+/* ── 관리 화면 › 알림 › 전체 메시지(8.4). 관리 창에서만 문이 있다(AH_ITEMS.broadcast) ──
+ *  ★ 받는 사람은 고르지 않는다(보낼 때의 활성 사용자 전원, 보낸 사람 빼고). 확인 창 없이 보낸다. 보내는 동안 [보내기]는 흐리게만.
+ *  ★ 보낸 목록은 호스트가 읽은 최근 100건(제목, 보낸 시각, 읽음 n/m). 보낸 글은 고치거나 지우지 않는다. */
+const BC = { rows: [], loaded: false, busy: false, gen: 0, err: '', fresh: null };
+function openBroadcast(){
+  if(!HOST){ toast('전체 메시지는 데스크톱 위젯 전용입니다', 'warn'); return; }
+  openModal('#bcModal');
+  bcSync();
+  bcReload();
+}
+function bcSync(){ const b = document.getElementById('bcSend'), t = document.getElementById('bcTitle'); if(b && t) b.disabled = BC.busy || !t.value.trim(); }
+async function bcReload(){
+  const g = ++BC.gen;
+  let r = null;
+  try{ r = await hostRequest('broadcastList', {}, 20000); }catch(_){ r = null; }
+  if(g !== BC.gen) return;
+  if(r && r.ok){ BC.rows = (Array.isArray(r.rows) ? r.rows : []).filter(x => x && typeof x === 'object'); BC.loaded = true; BC.err = ''; }
+  else BC.err = (r && r.error && r.error.message) || '보낸 메시지를 읽지 못했습니다.';
+  bcRender();
+  try{ ahCounts(); }catch(_){}
+}
+function bcRender(){
+  const tb = document.getElementById('bcList'); if(!tb) return;
+  if(BC.err && !BC.rows.length){ tb.innerHTML = '<tr><td class="t" colspan="3">' + esc(BC.err) + '</td></tr>'; return; }
+  tb.innerHTML = BC.rows.map(x => '<tr' + (BC.fresh != null && String(x.id) === String(BC.fresh) ? ' class="new"' : '') + '><td class="t">' + esc(String(x.title || '')) + '</td>'
+    + '<td class="c-at">' + esc(ntAt(x.createdAt)) + '</td><td class="c-rd">' + (Number(x.read) || 0) + '/' + (Number(x.total) || 0) + '</td></tr>').join('');
+}
+async function bcSend(){
+  if(BC.busy) return;
+  const t = document.getElementById('bcTitle'), b = document.getElementById('bcBody'), ov = document.getElementById('bcModal');
+  const title = t ? t.value.trim() : '', body = b ? b.value.replace(/\s+$/, '') : '';
+  if(!title) return;
+  BC.busy = true; bcSync();
+  if(ov) ov.dataset.busy = '1';
+  let r = null;
+  try{ r = await hostRequest('broadcastSend', { title, body }, 60000); }catch(_){ r = null; }
+  //  시간 초과, 연결 끊김: 보내졌는지 모른다. 다시 누르면 두 번 갈 수 있으니 보낸 목록을 읽어 본다(bcSentJustNow)
+  if(!r || r.timeout === true || !r.ok && !(r.error && typeof r.error === 'object' && ['invalid', 'forbidden', 'gate'].includes(r.error.kind))){
+    const s = await bcSentJustNow(title);
+    if(s) r = { ok: true, id: s.id, n: Number(s.total) || 0 };
+  }
+  BC.busy = false;
+  if(ov) delete ov.dataset.busy;
+  if(r && r.ok){
+    if(t) t.value = ''; if(b) b.value = '';
+    BC.fresh = r.id;
+    toast('전체 메시지를 보냈습니다(' + (Number(r.n) || 0) + '명)', 'success');
+    bcReload();
+  } else if(!(r && r.error && r.error.kind === 'gate')) toast((r && r.error && typeof r.error === 'object' && r.error.message) || '보내지 못했습니다', 'error');
+  bcSync();
+}
+//  방금(2분 안) 이 관리자가 같은 제목으로 보낸 메시지가 맨 위에 있으면 그 줄. 보낸 목록은 최근 것부터다
+const BC_RECENT_MS = 120000;
+async function bcSentJustNow(title){
+  let r = null;
+  try{ r = await hostRequest('broadcastList', {}, 20000); }catch(_){ r = null; }
+  if(!r || !r.ok || !Array.isArray(r.rows)) return null;
+  const x = r.rows.find(y => y && y.mine === true);
+  const d = x && ntDateOf(x.createdAt);
+  return (x && d && String(x.title || '') === title && Math.abs(Date.now() - d.getTime()) <= BC_RECENT_MS) ? x : null;
+}
+function bcInit(){
+  const t = document.getElementById('bcTitle'), s = document.getElementById('bcSend');
+  if(t) t.addEventListener('input', bcSync);
+  if(s) s.addEventListener('click', bcSend);
+}
 
 /* ---------- 부팅 로딩 스켈레톤 ---------- */
 function showBootSkeleton(){ const s = document.getElementById('bootSkeleton'); if(s) s.classList.remove('hidden'); }

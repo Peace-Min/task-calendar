@@ -481,6 +481,7 @@ namespace TaskCalendarWidget
             "orgTitleGet", "titleAdd", "titleRename", "titleSetActive", "titleReorder",                      // 직급
             "unitAdd", "unitRename", "unitSetActive", "unitMove", "unitReorder",                             // 소속
             "trashGet", "trashRestore", "trashDelete",                                                       // 휴지통
+            "broadcastSend", "broadcastList",                                         // 전체 메시지(알림 종, docs/NOTIFY-BELL.md 8.4). 관리자 판정은 호스트가 요청마다 다시 한다
         };
         //  근태 창(ATTENDANCE-PLAN §3.2): 준비 알림, 날짜 이동 요청(메인 창이 payload 를 다시 만든다), 보고한 날 목록, 회사 보고 전송.
         //  ★ 웹의 ATTENDWIN_CMD 와 같아야 한다(tests/attendance-host.test.mjs). 근태 창은 내 달력을 읽거나 저장하지 않는다.
@@ -1076,6 +1077,18 @@ namespace TaskCalendarWidget
                     case "pcWatchRemove":
                     case "pcWatchCatalog":
                         _ = RunProjectCalendarAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
+                        break;
+
+                    // ----- 알림 종(docs/NOTIFY-BELL.md 6절, 구조 25): 알림 다섯은 메인 창 전용, 전체 메시지 둘은 관리 창도(관리자 판정은 호스트). 본문은 NoticeHost.cs -----
+                    //  회신은 ReplyOnUi(reqId)로 { ok, ... } 또는 { ok: false, error: { kind, message } }. 열람 창과 근태 창 허용 목록에 넣지 않는다.
+                    case "noticeCount":
+                    case "noticeList":
+                    case "noticeGet":
+                    case "noticeRead":
+                    case "noticeReadAll":
+                    case "broadcastSend":
+                    case "broadcastList":
+                        _ = RunNoticeAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
                         break;
 
                     // ----- 사용 영상(docs/GUIDE-VIDEOS.md): 메인 창 전용. 관리 창과 열람 창 허용 목록에 넣지 않는다. 본문은 GuideHost.cs -----

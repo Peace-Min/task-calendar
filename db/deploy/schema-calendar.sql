@@ -863,6 +863,8 @@ PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 --   **앞**에 있어야 한다. 아래는 이미 그 순서다(cal_task_hours 가 위쪽). 순서를 정리한답시고
 --   알파벳순으로 바꾸면 재적용이 ERROR 3730 으로 죽는다.
 DROP TABLE IF EXISTS cal_audit_trash;   -- 폐지(§7.5). 옛 배포분 정리용. 재생성하지 않는다
+DROP TABLE IF EXISTS cal_notice_recv;      -- 알림 받음(구조 25). cal_notice, app_user 를 참조, 자식 먼저
+DROP TABLE IF EXISTS cal_notice;           -- 알림 사건(구조 25). app_user 를 참조(이 파일이 지우지 않는다)
 DROP TABLE IF EXISTS cal_project_watch;    -- 과제 탭 보기만 목록(구조 21). app_user, project 를 참조(둘 다 이 파일이 지우지 않는다)
 DROP TABLE IF EXISTS project_schedule_image; -- 월간보고 개발 일정 그림(구조 17). project, app_user 를 참조(둘 다 이 파일이 지우지 않는다)
 DROP TABLE IF EXISTS cal_project_change;    -- 과제 캘린더(구조 16). cal_project_event 를 참조, 자식 먼저
@@ -1681,9 +1683,12 @@ CREATE TABLE cal_schema_meta (
 --   - 24 (2026-11-25): 주간보고 미처리사항(이관 조각 db/deploy/migrations/v24-weekly-notendwork.sql, docs/WEEKLY-BLOCKS.md W9).
 --       cal_report_weekly.notendwork(MEDIUMTEXT NULL, meeting 뒤)를 더한다. 기존 행은 NULL(미처리사항을 다루지 않은 주)이다.
 --       표 수는 그대로다. 앱 상수는 DbGate.AppStructureVersion(24).
+--   - 25 (2026-12-04): 알림 종(이관 조각 db/deploy/migrations/v25-notice.sql, docs/NOTIFY-BELL.md).
+--       알림 사건 표 cal_notice 와 사람별 받음 표 cal_notice_recv(아래 17)를 더한다. 옮길 데이터는 없다.
+--       표 수가 둘 는다. 앱 상수는 DbGate.AppStructureVersion(25).
 --   ★ app_ 세 키는 빈 값으로 시딩한다(새 버전 없음). 배포 때 release-v<버전>.sql 이 채운다(DB-RELEASE-OPS §4).
 --   ★ 첫 줄(db_structure_version)의 모양을 바꾸지 말 것. setup-taskcalendar.ps1 과 시험이 이 줄에서 기대값을 읽는다.
-INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '24', UTC_TIMESTAMP(3)),
+INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '25', UTC_TIMESTAMP(3)),
   ('db_updating', '0', UTC_TIMESTAMP(3)),
   ('app_latest_version', '', UTC_TIMESTAMP(3)),
   ('app_installer_file', '', UTC_TIMESTAMP(3)),
@@ -1935,3 +1940,67 @@ CREATE TABLE project_schedule_image (
   CONSTRAINT chk_project_schedule_image_sha  CHECK (sha256 REGEXP '^[0-9a-f]{64}$')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
   COMMENT='사람별 과제 개발 일정 그림(월간보고). 주인만 보고 고친다. 과제 삭제 때 함께 지워진다. 주인은 RESTRICT. 앱이 사람마다 과제당 5장, 장당 5MB 로 막는다.';
+
+-- =====================================================================
+--  17. 알림 종: 구조 번호 25 (2026-12-04, docs/NOTIFY-BELL.md §5)
+-- =====================================================================
+-- 과제 일정 참여자 알림(넣음, 뺌, 바뀜, 지움)과 관리자 전체 메시지를 담는다. 표는 둘이다.
+--   cal_notice       알림 사건 하나. 넣기, 빼기, 지움, 전체 메시지는 사건 하나에 받음 여러 행이다.
+--                    바뀜(pe_changed)만 받는 사람마다 사건 한 행이다(안 읽은 줄에 다음 변경을 합치려고, NOTIFY-BELL §4).
+--   cal_notice_recv  사람별 받음과 읽음. 읽음은 자기 user_id 조건으로만 바꾼다.
+-- ★ 종류(kind)와 대상 종류(target_type)는 글자 열이고 값이 정해진 코드라 utf8mb4_bin 이다(위 공통 규칙). ENUM 이면 종류를 더할 때마다 구조가 바뀐다. 허용 값은 호스트 NoticeKinds 한 곳이다.
+-- ★ 대상(일정)과 과제에는 FK 를 걸지 않는다. 일정이 지워지거나 과제가 사라져도 알림은 남고 화면은 detail 의 snap 으로 그린다.
+-- ★ 사람 FK 는 둘 다 RESTRICT(기존 통일 규칙)다. 그 사람의 기록으로 세는 것은 cal_notice.actor_user_id 하나다(ProjectDb.UserRecordTables).
+--   받음(cal_notice_recv)은 부속 표라, 휴지통에서 계정을 영구 삭제할 때 그 사람의 받음 줄을 먼저 지운다(키 WHERE).
+-- ★ 고치는 길은 둘뿐이다(호스트 NoticeDb). 읽음(read_at), 그리고 안 읽은 변경 알림 합치기(detail, actor_user_id, actor_extra,
+--   updated_at 과 받음의 created_at). 합친 값이 모두 원래대로 돌아오면 그 사건 행을 지운다(키 칸 WHERE, 받음은 CASCADE).
+--   지움(pe_deleted)이 오면 그 일정의 안 읽은 변경 알림 행을 같은 방법으로 지운다.
+-- ★ 보관: 지우지 않는다. 화면은 받은 지 90일 안만 읽는다(정리는 나중에 관리 화면 작업).
+-- ★ 이 두 정의는 이관 조각 db/deploy/migrations/v25-notice.sql 의 CREATE TABLE IF NOT EXISTS 와 **글자까지 같다**
+--   (작은따옴표만 두 겹). 그래서 정의 안에 -- 주석을 두지 않고 설명은 COMMENT 로 적는다.
+-- ★ 앱 계정 권한(grants-calendar.sql): 두 표 모두 SELECT, INSERT, UPDATE, DELETE.
+
+-- ---------------------------------------------------------------------
+--  17-1. cal_notice: 알림 사건
+-- ---------------------------------------------------------------------
+-- detail 은 JSON 글이다(v 1, NOTIFY-BELL §2.2). 일정 알림은 snap(그때 일정 모습), 변경은 changes(처음 값과 최신 값)와 hist(최대 20),
+--   전체 메시지는 body. 값은 서버가 만든 표시 글자다. 합친 기록이 길어질 수 있어 MEDIUMTEXT 다.
+CREATE TABLE cal_notice (
+  notice_id      BIGINT UNSIGNED   NOT NULL AUTO_INCREMENT COMMENT '알림 사건 번호',
+  kind           VARCHAR(20)       CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'pe_added, pe_removed, pe_changed, pe_deleted, broadcast. 정본은 호스트 NoticeKinds',
+  actor_user_id  SMALLINT UNSIGNED NOT NULL COMMENT '일으킨 사람(app_user.user_id). 전체 메시지는 보낸 관리자',
+  target_type    VARCHAR(20)       CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'pevent(과제 일정) 또는 broadcast',
+  target_id      INT UNSIGNED      NOT NULL COMMENT '과제 일정 event_id. 전체 메시지는 0',
+  occ_date       DATE              NULL DEFAULT NULL COMMENT '반복 일정 회차 날짜. 회차가 아니면 NULL',
+  project_id     INT UNSIGNED      NULL DEFAULT NULL COMMENT '과제 번호(project.id). FK 없음(과제가 지워져도 알림은 남는다)',
+  title_snap     VARCHAR(200)      NOT NULL DEFAULT '' COMMENT '그때의 일정 제목 또는 전체 메시지 제목',
+  detail         MEDIUMTEXT        NOT NULL COMMENT 'JSON(v 1). 일정 알림은 snap, 변경은 changes 와 hist, 전체 메시지는 body',
+  actor_extra    SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '합친 변경 알림의 다른 고친 사람 수(외 n명)',
+  created_at     DATETIME(3)       NOT NULL COMMENT '만든 시각(UTC)',
+  updated_at     DATETIME(3)       NOT NULL COMMENT '고친 시각(UTC). 안 읽은 변경 알림을 합칠 때만 바뀐다',
+  PRIMARY KEY (notice_id),
+  KEY ix_cal_notice_target (target_type, target_id),
+  KEY ix_cal_notice_kind (kind, notice_id),
+  KEY ix_cal_notice_actor (actor_user_id),
+  CONSTRAINT fk_cal_notice_actor FOREIGN KEY (actor_user_id) REFERENCES app_user (user_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  COMMENT='알림 사건(docs/NOTIFY-BELL.md). 변경 알림은 받는 사람마다 한 행이고 안 읽은 줄에 합친다. 대상에는 FK 를 걸지 않는다';
+
+-- ---------------------------------------------------------------------
+--  17-2. cal_notice_recv: 사람별 받음과 읽음
+-- ---------------------------------------------------------------------
+-- PK (user_id, notice_id) 가 같은 사건이 같은 사람에게 두 번 생기지 않게 막는다.
+-- 목록은 ix_cal_notice_recv_list(받은 시각 내림차순, 30건씩), 안 읽은 수는 ix_cal_notice_recv_unread(100 에서 멈춘다)로 읽는다.
+CREATE TABLE cal_notice_recv (
+  user_id     SMALLINT UNSIGNED NOT NULL COMMENT '받는 사람(app_user.user_id)',
+  notice_id   BIGINT UNSIGNED   NOT NULL COMMENT '알림 사건(cal_notice.notice_id)',
+  read_at     DATETIME(3)       NULL DEFAULT NULL COMMENT '읽은 시각(UTC). NULL 이면 안 읽음',
+  created_at  DATETIME(3)       NOT NULL COMMENT '받은 시각(UTC). 변경 알림을 합칠 때 올린다. 목록 순서와 90일 판정에 쓴다',
+  PRIMARY KEY (user_id, notice_id),
+  KEY ix_cal_notice_recv_list (user_id, created_at, notice_id),
+  KEY ix_cal_notice_recv_unread (user_id, read_at, created_at),
+  KEY ix_cal_notice_recv_notice (notice_id),
+  CONSTRAINT fk_cal_notice_recv_notice FOREIGN KEY (notice_id) REFERENCES cal_notice (notice_id) ON DELETE CASCADE  ON UPDATE RESTRICT,
+  CONSTRAINT fk_cal_notice_recv_user   FOREIGN KEY (user_id)   REFERENCES app_user (user_id)     ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  COMMENT='사람별 받음과 읽음. PK=(user_id,notice_id). 알림 사건이 지워지면 함께 지워진다(CASCADE)';

@@ -208,6 +208,14 @@ GRANT SELECT, INSERT, DELETE ON taskmgr.cal_project_watch TO 'taskmgr_app'@'%';
 -- ★ 배포 SQL 은 GRANT 를 하지 않는다. 표마다 권한을 주는 환경은 이 줄을 root 로 따로 돌린다(안 주면 1142).
 GRANT SELECT, INSERT, DELETE ON taskmgr.cal_project_event_member TO 'taskmgr_app'@'%';
 
+-- ---------- 알림 종(구조 번호 25, 2026-12-04, docs/NOTIFY-BELL.md §5.3) ----------
+--   cal_notice       SELECT, INSERT, UPDATE, DELETE  UPDATE 는 안 읽은 변경 알림 합치기. DELETE 는 합친 값이 원래대로 돌아온 줄과
+--                                                  지움이 대신한 안 읽은 변경 줄을 지울 때만(키 칸 notice_id WHERE). 호스트 NoticeDb 한 곳
+--   cal_notice_recv  SELECT, INSERT, UPDATE, DELETE  UPDATE 는 읽음과 합칠 때 받은 시각 올리기. 행은 사건 행의 CASCADE 로, 또는 휴지통에서 그 사람을 지울 때 함께 지워진다(DELETE)
+-- ★ 배포 SQL 은 GRANT 를 하지 않는다. 표마다 권한을 주는 환경은 이 줄들을 root 로 따로 돌린다(안 주면 1142).
+GRANT SELECT, INSERT, UPDATE, DELETE ON taskmgr.cal_notice      TO 'taskmgr_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON taskmgr.cal_notice_recv TO 'taskmgr_app'@'%';
+
 -- ---------- 월간보고 개발 일정 그림(구조 번호 17, docs/MONTHLY-REPORT-PLAN.md §6.4) ----------
 -- project_schedule_image 는 이름이 cal_ 로 시작하지 않지만 schema-calendar.sql 이 만드는 표라 권한도 이 파일이 정본이다.
 --   SELECT, INSERT, UPDATE, DELETE  자기 그림의 추가, 순서 바꾸기(UPDATE seq), 삭제(실제 행 삭제, 휴지통 없음). ScheduleImageDb 한 곳.

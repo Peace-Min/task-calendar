@@ -44,7 +44,8 @@ const ADMIN_CMDS = ['adminWinReady', 'userInfoGet', 'gateRecheck',
   'membersGet', 'saveUser', 'setUserActive', 'saveUserOrder',
   'orgTitleGet', 'titleAdd', 'titleRename', 'titleSetActive', 'titleReorder',
   'unitAdd', 'unitRename', 'unitSetActive', 'unitMove', 'unitReorder',
-  'trashGet', 'trashRestore', 'trashDelete'].sort();
+  'trashGet', 'trashRestore', 'trashDelete',
+  'broadcastSend', 'broadcastList'].sort();   // 전체 메시지(알림 종 2026-12-04, docs/NOTIFY-BELL.md 8.4). 관리자 판정은 호스트가 요청마다
 //  관리 창이 보내면 안 되는 것(내 달력 부팅과 저장, 보고, 창 조작, 다른 창 열기, 업데이트)
 const NEVER = ['ready', 'reloadState', 'saveState', 'replaceAllState', 'unsavedState', 'userLogin', 'userLogout', 'userSessionGet',
   'peerOpen', 'adminOpen', 'peerSchedule', 'peerMine', 'peerWinReady', 'netcusSubmit', 'netcusWeekSubmit', 'reminderSync',
@@ -379,10 +380,10 @@ if (!JSDOM) {
         A.ev("openModal('#userEditModal'); confirmBox('확인', '본문', '확인', '취소')"); await settle(40);
         const shown = shownChildren(A);
         assert.deepStrictEqual(shown.filter((x) => !['adminHub', 'userEditModal', 'confirmModal', 'toastWrap'].includes(x)), [], '관리 창에 허브 밖 화면이 보인다: ' + shown.join(','));
-        //  allowlist 의 원문: 허브, 허브에 붙는 화면 일곱, 편집 폼 둘, 확인 창 둘, 토스트, 관문 카드(그 밖의 body 직계는 감춘다)
+        //  allowlist 의 원문: 허브, 허브에 붙는 화면 여덟(전체 메시지 bcModal 은 NOTIFY-BELL 8.4), 편집 폼 둘, 확인 창 둘, 토스트, 관문 카드(그 밖의 body 직계는 감춘다)
         const allow = /html\[data-adminwin\] body > ((?::not\(#\w+\))+)\{ display:none !important \}/.exec(src);
         assert.ok(allow, '관리 창 allowlist 규칙을 찾지 못했다');
-        assert.deepStrictEqual([...allow[1].matchAll(/#(\w+)/g)].map((m) => m[1]).sort(), ['adminHub', 'codeModal', 'confirmModal', 'confirmTypedModal', 'customerModal', 'officialEditModal', 'officialModal',
+        assert.deepStrictEqual([...allow[1].matchAll(/#(\w+)/g)].map((m) => m[1]).sort(), ['adminHub', 'bcModal', 'codeModal', 'confirmModal', 'confirmTypedModal', 'customerModal', 'officialEditModal', 'officialModal',
           'orgTitleModal', 'roomAdminModal', 'toastWrap', 'trashModal', 'userAdminModal', 'userEditModal', 'vgGate'], '관리 창 allowlist 가 허브, 붙는 화면, 편집 폼, 확인 창, 토스트, 관문 카드가 아니다');
         assert.ok(shown.includes('userEditModal') && shown.includes('confirmModal'), '허브 위의 편집 폼, 확인 창이 관리 창에서 보이지 않는다');
         A.ev("document.getElementById('cfOk').click()"); await settle(FADE);

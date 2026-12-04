@@ -190,12 +190,14 @@ if($Port -lt 1 -or $Port -gt 65535){ Die "-Port 범위가 아닙니다: $Port" }
 #  ※ 2026-11-06 일간보고 과제별 줄(구조 번호 22)로 안 쓰는 표 셋(cal_task_hours, cal_user_pref, cal_migration_log)이 빠져
 #    20 → 17 이 됐다(docs/DB-V22-REPORT-HOURS.md). 옛 DB 의 실물은 schema-calendar.sql 의 DROP 목록이 지운다(재생성하지 않는다).
 #  ※ 2026-11-19 과제 일정 결과와 참여자(구조 번호 23)로 cal_project_event_member 가 늘어 17 → 18 이 됐다(docs/PC-EVENT-INLINE.md).
+#  ※ 2026-12-04 알림 종(구조 번호 25)으로 cal_notice, cal_notice_recv 가 늘어 18 → 20 이 됐다(docs/NOTIFY-BELL.md).
 $DESIGN_TABLES = @(
   'cal_category','cal_entry','cal_entry_except',
   'cal_todo','cal_todo_day_note',
   'cal_attendance','cal_report_daily','cal_report_hours','cal_report_weekly','cal_report_weekly_hours',
   'cal_user_rev','cal_schema_meta',
   'cal_project_event','cal_project_event_except','cal_project_event_member','cal_project_change','cal_project_watch',
+  'cal_notice','cal_notice_recv',
   'project_schedule_image'
 )
 # schema-calendar.sql 이 만들고 지우는(그래서 grants-calendar.sql 이 권한을 주는) 표 가운데 이름이 cal_ 로 시작하지 않는 것.

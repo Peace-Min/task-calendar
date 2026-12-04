@@ -80,7 +80,8 @@ namespace TaskCalendarWidget
         //  ★ 2026-11-19: 22 → 23(이관 조각 migrations/v23-pc-event-inline.sql, 과제 일정 결과와 참여자: cal_project_event 의 result,
         //    result_by_name, result_at 과 cal_project_event_member 표 하나).
         //  ★ 2026-11-25: 23 → 24(이관 조각 migrations/v24-weekly-notendwork.sql, 주간보고 미처리사항: cal_report_weekly.notendwork).
-        public const int AppStructureVersion = 24;
+        //  ★ 2026-12-04: 24 → 25(이관 조각 migrations/v25-notice.sql, 알림 종: cal_notice, cal_notice_recv 표 둘, docs/NOTIFY-BELL.md).
+        public const int AppStructureVersion = 25;
 
         //  키 다섯 개를 한 번에 읽는다. 연결을 열 때마다 도는 유일한 추가 쿼리다(DB-RELEASE-OPS §3.1 의 비용).
         internal const string MetaSql =

@@ -90,7 +90,8 @@ const checks = {
     // ★ 그러나 부속 2표(cal_user_rev·cal_project_watch, 구조 22 에서 서식 설정 표가 빠졌다)는 이 파일이 정본이고, 계정 영구 삭제가 app_user 보다 먼저 지운다 —
     //   DELETE 가 없으면 트랜잭션 첫 문장에서 1142 로 죽는다(2026-09-10 개발 DB 실측: loop-trash C02/C08 이 잡았다).
     //   cal_project_watch(구조 21, 과제 탭 보기만 목록)는 표마다 권한을 주는 환경에서 이 줄이 없으면 모든 사람의 영구 삭제가 1142 로 실패한다.
-    for (const t of ['cal_user_rev', 'cal_project_watch']) {
+    //   cal_notice_recv(구조 25, 받은 알림)도 같다: 전체 메시지가 모든 활성 사용자에게 한 줄씩 쓰므로 계정 영구 삭제가 먼저 지운다.
+    for (const t of ['cal_user_rev', 'cal_project_watch', 'cal_notice_recv']) {
       const re = new RegExp('GRANT ([A-Z, ]+) ON taskmgr\\.' + t + '\\b');
       const m = re.exec(calSql);
       assert.ok(m, `grants-calendar.sql 에 ${t} GRANT 가 없다`);
@@ -154,7 +155,8 @@ const checks = {
   //    ★ 시험에도 코드에도 목록을 박제하지 않는다 — 정본이 움직이면 둘 다 따라 움직여야 한다.
   userRecordTablesMatchCanon(cs, canonText) {
     //  부속 2표(구조 22): 로그인 한 번이면 생기는 cal_user_rev 와 그 사람의 화면 설정인 cal_project_watch(보기만 목록)
-    const ATTACHED = ['cal_user_rev', 'cal_project_watch'];
+    //  cal_notice_recv(구조 25): 받은 알림. 전체 메시지 한 번이면 모든 활성 사용자에게 생기므로 기록으로 세면 아무도 못 지운다
+    const ATTACHED = ['cal_user_rev', 'cal_project_watch', 'cal_notice_recv'];
     //  주석에는 옛 상태 서술이 일부러 남아 있다 — 지우고 본다(canon-schema 와 같은 규칙).
     const expect = canonUserRefTables(stripSqlComments(canonText)).filter((t) => !ATTACHED.includes(t)).sort();
     const actual = [...hostUserRecordTables(cs)].sort();
@@ -228,7 +230,7 @@ const checks = {
     const code = stripCs(cs);
     const del = csMember(cs, 'DeleteTrashAsync(');
     const outside = code.replace(del, '');
-    for (const t of ['project', 'app_user', 'customer', 'section_code', 'status_code', 'cal_user_rev', 'cal_project_watch']) {
+    for (const t of ['project', 'app_user', 'customer', 'section_code', 'status_code', 'cal_user_rev', 'cal_project_watch', 'cal_notice_recv']) {
       assert.ok(new RegExp('DELETE\\s+FROM\\s+' + t + '\\b').test(del),
         `영구 삭제에 ${t} 의 DELETE 문이 없다 — 다섯 표 + 부속 2표가 이 함수 하나에 모여 있어야 한다`);
       assert.ok(!new RegExp('DELETE\\s+FROM\\s+' + t + '\\b').test(outside),
@@ -236,7 +238,9 @@ const checks = {
     }
     const rev  = del.search(/DELETE\s+FROM\s+cal_user_rev\b/);
     const watch = del.search(/DELETE\s+FROM\s+cal_project_watch\b/);
+    const recv = del.search(/DELETE\s+FROM\s+cal_notice_recv\b/);
     const user = del.search(/DELETE\s+FROM\s+app_user\b/);
+    assert.ok(recv < user, '받은 알림(cal_notice_recv)을 app_user 보다 뒤에 지운다. 사람 FK RESTRICT 가 1451 로 거부해 전체 메시지를 받은 사람은 아무도 못 지운다');
     assert.ok(rev < user && watch < user,
       '부속 2표(cal_user_rev·cal_project_watch)를 app_user 보다 뒤에 지운다 — FK RESTRICT 가 1451 로 거부해 아무도 못 지운다(§3.1)');
     //  과제 영구 삭제의 로그에는 그 과제를 보기만으로 보던 줄 수도 남는다(구조 21). 막지는 않는다(과제 FK 가 CASCADE).
@@ -530,6 +534,28 @@ test('변이⑥-b: 부속 2표를 app_user 뒤로 옮기면 계약⑥ 이 실패
   bad = mutate(bad, '                    if (n == 0) { await tx.RollbackAsync(cts.Token); return (false, TrashGoneMsg); }',
                     PREF + '                    if (n == 0) { await tx.RollbackAsync(cts.Token); return (false, TrashGoneMsg); }');
   assert.throws(() => checks.deleteSqlLivesInOneFunction(bad), /app_user 보다 뒤에 지운다/);
+});
+
+test('변이③-c: 받은 알림(cal_notice_recv)을 기록 표로 되돌리면 계약③ 이 실패한다(전체 메시지 한 번 뒤 아무도 못 지운다)', () => {
+  const bad = mutate(pdb, '"cal_notice.actor_user_id",', '"cal_notice.actor_user_id", "cal_notice_recv.user_id",');
+  assert.throws(() => checks.userRecordTablesMatchCanon(bad, canonSql()), /정본과 다르다|기록 표에 끼었다/);
+});
+
+test('변이①-e: grants-calendar.sql 에서 cal_notice_recv 의 DELETE 를 빼면 계약① 이 실패한다(받은 알림도 부속 표)', () => {
+  const bad = mutate(calGrants,
+    'GRANT SELECT, INSERT, UPDATE, DELETE ON taskmgr.cal_notice_recv',
+    'GRANT SELECT, INSERT, UPDATE ON taskmgr.cal_notice_recv');
+  assert.throws(() => checks.grantsThreeFiles(createUser, userGrants, bad), /cal_notice_recv 에 DELETE 를 주지 않는다/);
+});
+
+test('변이⑥-d: 받은 알림 삭제를 빼거나 app_user 뒤로 옮기면 계약⑥ 이 실패한다', () => {
+  const RECV = '                        await using (var cmd = new MySqlCommand("DELETE FROM cal_notice_recv WHERE user_id=@u", conn, tx))\n' +
+               '                        { cmd.Parameters.AddWithValue("@u", targetUserId); await cmd.ExecuteNonQueryAsync(cts.Token); }\n';
+  const none = mutate(pdb, RECV, '');
+  assert.throws(() => checks.deleteSqlLivesInOneFunction(none), /cal_notice_recv 의 DELETE 문이 없다/);
+  const late = mutate(none, '                    if (n == 0) { await tx.RollbackAsync(cts.Token); return (false, TrashGoneMsg); }',
+    RECV + '                    if (n == 0) { await tx.RollbackAsync(cts.Token); return (false, TrashGoneMsg); }');
+  assert.throws(() => checks.deleteSqlLivesInOneFunction(late), /받은 알림\(cal_notice_recv\)을 app_user 보다 뒤에/);
 });
 
 test('변이⑦: 과제 복구에까지 sort_order 재매김을 번지게 하면 계약⑦ 이 실패한다', () => {

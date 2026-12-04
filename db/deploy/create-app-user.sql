@@ -32,6 +32,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON taskmgr.room_code    TO 'taskmgr_app'@'%
 --   반복 예외일 표(cal_project_event_except, 2026-11-02 구조 번호 20)도 같다(정본 grants-calendar.sql, SELECT, INSERT, DELETE).
 --   과제 탭 보기만 목록 표(cal_project_watch, 2026-11-04 구조 번호 21)도 같다(정본 grants-calendar.sql, SELECT, INSERT, DELETE).
 --   과제 일정 참여자 표(cal_project_event_member, 2026-11-19 구조 번호 23)도 같다(정본 grants-calendar.sql, SELECT, INSERT, DELETE).
+--   알림 종 표 둘(cal_notice, cal_notice_recv, 2026-12-04 구조 번호 25)도 같다(정본 grants-calendar.sql, SELECT, INSERT, UPDATE, DELETE).
 -- 월간보고 개발 일정 그림 표(project_schedule_image, 2026-10-22 구조 번호 17)도 schema-calendar.sql 이 만들므로
 --   권한은 grants-calendar.sql 한 곳에 둔다(SELECT, INSERT, UPDATE, DELETE. MONTHLY-REPORT-PLAN §6.4).
 

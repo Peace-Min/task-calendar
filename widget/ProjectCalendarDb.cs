@@ -64,7 +64,8 @@ namespace TaskCalendarWidget
     //      다른 칸이 그사이 바뀐 것은 충돌이 아니다. 성공하면 판을 올려 수정 창이 들고 있던 판은 낡는다(수정 창 저장은 지금 규칙대로 충돌).
     //      판정, 잠금 순서, 멱등, 커밋은 저장과 같다.
     // ================================================================================
-    internal sealed class ProjectCalendarDb
+    //  알림 종(구조 25, docs/NOTIFY-BELL.md)의 SQL 은 같은 클래스의 다른 조각 NoticeDb.cs 에 있다(partial).
+    internal sealed partial class ProjectCalendarDb
     {
         //  글자 상한. 화면(웹 상수), 이 호스트, DDL 칸 폭이 같은 숫자다(PROJECT-CALENDAR-PLAN §4.1).
         //  ★ 바꾸면 schema-calendar.sql 과 이관 조각의 칸 폭도 함께 바꾼다. tests/project-calendar-host.test.mjs 가 대조한다.
@@ -640,9 +641,11 @@ namespace TaskCalendarWidget
                         made = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 넣은 일정을 읽지 못했다");
                     }
                     await InsertChangeAsync(conn, tx, projectId, made.EventId, mutationUid, "create", me.Name, f.Title, null, createdMap, now, ct);
+                    //  알림(구조 25): 같은 트랜잭션 안, 커밋 앞. 실패하면 저장도 되돌아간다
+                    int notifiedNew = await NoticeApplyAsync(conn, tx, me, proj, null, made, null, now, ct);
                     await CommitWithGateAsync(conn, tx, ct);
                     _log("과제 일정 생성: " + projectUid + " " + eventUid);
-                    return SaveData(made, replayed: false);
+                    return SaveData(made, replayed: false, notifiedNew);
                 }
 
                 //  수정
@@ -680,9 +683,10 @@ namespace TaskCalendarWidget
                 if (membersChanged) await ApplyMembersAsync(conn, tx, cur.EventId, cur.Members, wantMembers!, now, ct);
                 await InsertChangeAsync(conn, tx, projectId, cur.EventId, mutationUid, "update", me.Name, f.Title, before, changed, now, ct);
                 var after = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 고친 일정을 읽지 못했다");
+                int notified = await NoticeApplyAsync(conn, tx, me, proj, cur, after, null, now, ct);   // 알림(구조 25), 커밋 앞
                 await CommitWithGateAsync(conn, tx, ct);
                 _log("과제 일정 수정: " + projectUid + " " + eventUid + " v" + after.RowVersion);
-                return SaveData(after, replayed: false);
+                return SaveData(after, replayed: false, notified);
             }
             catch { await SafeRollbackAsync(tx); throw; }
         }
@@ -782,9 +786,11 @@ namespace TaskCalendarWidget
                 if (want != null) await ApplyMembersAsync(conn, tx, cur.EventId, cur.Members, want, now, ct);
                 await InsertChangeAsync(conn, tx, projectId, cur.EventId, mutationUid, "update", me.Name, cur.F.Title, before, after, now, ct);
                 var done = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 고친 일정을 읽지 못했다");
+                //  알림(구조 25): 참여자를 고쳤을 때만 생긴다(메모, 결과는 알리지 않는다). 커밋 앞
+                int notified = await NoticeApplyAsync(conn, tx, me, proj, cur, done, null, now, ct);
                 await CommitWithGateAsync(conn, tx, ct);
                 _log("과제 일정 칸 고침(" + field + "): " + projectUid + " " + eventUid + " v" + done.RowVersion);
-                return SaveData(done, replayed: false);
+                return SaveData(done, replayed: false, notified);
             }
             catch { await SafeRollbackAsync(tx); throw; }
         }
@@ -845,9 +851,10 @@ namespace TaskCalendarWidget
                     await InsertChangeAsync(conn, tx, projectId, cur.EventId, mutationUid, "update", me.Name, cur.F.Title, null,
                         new Dictionary<string, object?>(StringComparer.Ordinal) { ["exceptDate"] = occDate }, now, ct);
                     var kept = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 고친 일정을 읽지 못했다");
+                    int notifiedOcc = await NoticeApplyAsync(conn, tx, me, proj, cur, kept, occDate, now, ct);   // 알림(구조 25): 그 회차의 pe_deleted, 커밋 앞
                     await CommitWithGateAsync(conn, tx, ct);
                     _log("과제 일정 이 날짜만 삭제: " + projectUid + " " + eventUid + " " + occDate);
-                    var od = (Dictionary<string, object?>)DeleteData(kept, replayed: false);
+                    var od = (Dictionary<string, object?>)DeleteData(kept, replayed: false, notifiedOcc);
                     od["exceptDate"] = occDate;
                     return od;
                 }
@@ -859,9 +866,10 @@ namespace TaskCalendarWidget
                 //  지운 일정의 제목은 title_snapshot 에 남는다. 앞 값은 모든 필드를 담는다(delete 는 before 만).
                 await InsertChangeAsync(conn, tx, projectId, cur.EventId, mutationUid, "delete", me.Name, cur.F.Title, FieldMap(cur.F, null), null, now, ct);
                 var after = await EventByUidForUpdateAsync(conn, tx, eventUid, ct) ?? throw new InvalidOperationException("방금 지운 일정을 읽지 못했다");
+                int notified = await NoticeApplyAsync(conn, tx, me, proj, cur, after, null, now, ct);   // 알림(구조 25): pe_deleted, 커밋 앞
                 await CommitWithGateAsync(conn, tx, ct);
                 _log("과제 일정 삭제: " + projectUid + " " + eventUid);
-                return DeleteData(after, replayed: false);
+                return DeleteData(after, replayed: false, notified);
             }
             catch { await SafeRollbackAsync(tx); throw; }
         }
@@ -1713,14 +1721,15 @@ namespace TaskCalendarWidget
             ["updatedAt"] = Iso(e.UpdatedAt),
         };
 
-        private static object SaveData(Ev e, bool replayed) => new Dictionary<string, object?>
+        //  notified: 이번 저장으로 알림을 받은 사람 수(구조 25, docs/NOTIFY-BELL.md 6절). 재시도와 바뀐 것 없음은 0.
+        private static object SaveData(Ev e, bool replayed, int notified = 0) => new Dictionary<string, object?>
         {
-            ["event"] = EventDto(e), ["rowVersion"] = e.RowVersion, ["replayed"] = replayed,
+            ["event"] = EventDto(e), ["rowVersion"] = e.RowVersion, ["replayed"] = replayed, ["notified"] = notified,
         };
 
-        private static object DeleteData(Ev e, bool replayed) => new Dictionary<string, object?>
+        private static object DeleteData(Ev e, bool replayed, int notified = 0) => new Dictionary<string, object?>
         {
-            ["eventUid"] = e.Uid, ["rowVersion"] = e.RowVersion, ["deleted"] = e.Deleted, ["replayed"] = replayed,
+            ["eventUid"] = e.Uid, ["rowVersion"] = e.RowVersion, ["deleted"] = e.Deleted, ["replayed"] = replayed, ["notified"] = notified,
             ["recurExcept"] = e.Except,
         };
 

@@ -65,9 +65,9 @@ const S = {
     assert.match(m, /<button class="x" data-close aria-label="닫기">×<\/button>/, '머리 ✕');
     assert.match(m, /<div class="ah-seg" id="ahSeg" role="tablist" aria-label="관리 묶음">/, '묶음 버튼 줄이 tablist 가 아니다(H1)');
     const tabs = [...m.matchAll(/<button type="button" role="tab" id="(\w+)" data-ahgrp="(\w+)"[^>]*>([\s\S]*?)<\/button>/g)];
-    assert.deepStrictEqual(tabs.map((t) => t[2]), ['people', 'proj', 'sched'], '묶음 버튼은 사람, 회사 과제, 일정 셋이다(SHARED-ROOMS 가안)');
+    assert.deepStrictEqual(tabs.map((t) => t[2]), ['people', 'proj', 'sched', 'notice'], '묶음 버튼은 사람, 회사 과제, 일정, 알림 넷이다(SHARED-ROOMS 가안, NOTIFY-BELL 8.4)');
     //  2026-12-01(UI-COPY-AUDIT-1201 2.9): 묶음 단추의 장식 이모지와 부제(설명 줄)를 지웠다. 이름만 남는다.
-    assert.deepStrictEqual(tabs.map((t) => t[3].replace(/<[^>]+>/g, '')), ['사람', '회사 과제', '일정'], '묶음 단추가 이름만이 아니다(이모지, 부제 없음)');
+    assert.deepStrictEqual(tabs.map((t) => t[3].replace(/<[^>]+>/g, '')), ['사람', '회사 과제', '일정', '알림'], '묶음 단추가 이름만이 아니다(이모지, 부제 없음)');
     assert.ok(!/ah-gic|ah-gd/.test(m), '묶음 단추에 아이콘이나 부제 자리가 남았다');
     const items = [...m.matchAll(/data-ahitem="(\w+)"[^>]*>([^<]+)<span class="ah-n" id="ahN\1"><\/span>/g)]
       .map((x) => [x[1], x[2]]);
@@ -75,7 +75,7 @@ const S = {
     //  ★ 2026-10-02(ADMIN-HUB-3 M2·M3) — 두 휴지통의 이름은 「🗑 휴지통」 하나다(예전: 「🚪 퇴사자」 · 「🗑 삭제된 항목」).
     //    묶음(👥 사람 / 📁 회사 과제)이 가른다 · 항목 id(gone · trash)는 그대로(기억·루프가 그 id 로 고른다).
     assert.deepStrictEqual(items, [['members', '구성원'], ['title', '직급'], ['unit', '소속'], ['gone', '휴지통'],
-      ['projects', '공식 과제'], ['cust', '발주처'], ['section', '구분'], ['status', '상태'], ['trash', '휴지통'], ['rooms', '회의실']], '항목 10개와 순서(H2, ADMIN-HUB-4 N4, SHARED-ROOMS)');
+      ['projects', '공식 과제'], ['cust', '발주처'], ['section', '구분'], ['status', '상태'], ['trash', '휴지통'], ['rooms', '회의실'], ['broadcast', '전체 메시지']], '항목 11개와 순서(H2, ADMIN-HUB-4 N4, SHARED-ROOMS, NOTIFY-BELL 8.4)');
     assert.ok(/<div class="ah-navgrp hidden" data-ahnavgrp="sched">/.test(m), '처음엔 일정 묶음의 항목도 숨어 있다');
     assert.ok(/<div class="ah-navgrp hidden" data-ahnavgrp="proj">/.test(m), '처음엔 사람 묶음의 항목만 보인다');
     assert.match(m, /<select id="ahSel" aria-label="관리 항목"><\/select>/, '좁은 창 고르기 상자(H11)');
