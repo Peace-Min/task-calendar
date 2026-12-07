@@ -211,7 +211,7 @@
 
 - 개발과 검증은 외부망 개발 PC 의 MySQL 에서 한다(위 "환경 구분"). `release-v<버전>.sql` 은 개발 DB 복사본과 서버와 같은 권한의 시험 계정으로 리허설한다. 실데이터 사본 리허설이 필요하면 폐쇄망 안에서 한다.
   - 구조 번호가 그대로인 판(이관 조각 없음, 0.31.0 처럼): `node tools/db-rehearsal/rehearse-same-structure.mjs --version <판> --prev <직전 판> --structure <번호> [--sha256 <Setup 해시>]`. 개발 DB 를 일회용 `zz_relsame` 에 복사하고 조립한 SQL 을 안전 갱신 모드로 두 번 돌려 meta 와 표, 칸, 색인이 그대로인지 본 뒤 지운다. 비밀번호는 환경 변수 `TC_DB_PW` 로만.
-  - 구조가 바뀌는 판은 그 판의 이관 리허설 스크립트(예: `rehearse-upgrade-22-24.mjs`, 0.31.0 의 구조 24 에서 25 로는 `rehearse-upgrade-24-25.mjs`, 구조 26 판은 24 와 25 에서 26 으로 가는 `rehearse-upgrade-24-26.mjs`).
+  - 구조가 바뀌는 판은 그 판의 이관 리허설 스크립트(예: `rehearse-upgrade-22-24.mjs`, 0.31.0 의 구조 24 에서 25 로는 `rehearse-upgrade-24-25.mjs`, 0.32.0(구조 26)은 24 와 25 에서 26 으로 가는 `rehearse-upgrade-24-26.mjs`. 폐쇄망 서버가 구조 24 라 release SQL 하나가 v25 와 v26 을 연달아 돈다).
 - 개발 중인 앱(구조 번호가 더 높음)이 실수로 서버에 붙어도 관문에서 막힌다. 운영 DB 가 개발 빌드로부터 보호된다.
 
 ## 8. 첫 사내 배포판에 넣을 것

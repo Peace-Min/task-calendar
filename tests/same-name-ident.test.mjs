@@ -100,7 +100,8 @@ const statics = {
     const f = (q) => ({ q, stOff: new Set() });
     assert.ok(X.offMatches(P('a', '가상 통합', '북부'), f('북부')), '표시 이름으로 찾지 못한다(결정 9)');
     assert.ok(!X.offMatches(P('a', '가상 통합', '북부'), f('남부')), '맞지 않는 말로 찾혔다');
-    assert.ok(/catLabel\(catById\(e\.categoryId\)\)\.toLowerCase\(\)\.includes\(ql\)/.test(extractFunction(src, 'runSearch')), '개인 검색이 표시 이름을 보지 않는다');
+    assert.ok(/catHit\(catById\(e\.categoryId\), ql\)/.test(extractFunction(src, 'runSearch')), '개인 검색이 표시 이름을 보지 않는다');
+    assert.ok(/catLabel\(c\)\.toLowerCase\(\)\.includes\(q\)/.test(extractFunction(src, 'catHit')), '과제 찾기(catHit)가 표시 이름을 보지 않는다');
   },
   dupCount(src) {
     //  가상: a 는 표시 이름, b 와 c 는 둘 다 비어 통상명칭으로 겹친다. 겹침: f, g 는 표시 이름이 같고 h 는 비어 통상명칭(갈린다)

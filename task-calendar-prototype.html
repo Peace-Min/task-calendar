@@ -10998,6 +10998,9 @@ function projNameHtml(name, ident, wrap){ return esc(projName(name, ident)); }
 function projOptName(name, ident){ return projName(name, ident); }
 function catOptLabel(c){ return c ? projOptName(c.name, catIdent(c)) : ''; }
 function catLabel(c){ return c ? projName(c.name, catIdent(c)) : ''; }
+//  과제 찾기 맞음(q = 소문자 찾을 글): 화면 이름(표시 이름)과 통상명칭 둘 다 본다
+function catHit(c, q){ return !!c && (catLabel(c).toLowerCase().includes(q) || String(c.name ?? '').toLowerCase().includes(q)); }
+//  wrap 은 이제 쓰지 않는다(꼬리표 없앤 뒤 남은 인자, 부르는 곳이 많아 그대로 둔다)
 function catLabelHtml(c, wrap){ return c ? projNameHtml(c.name, catIdent(c), wrap) : ''; }
 //  정렬: 통상명칭 기준 그대로, 같은 이름끼리만 표시 이름이 둘째 열쇠다(결정 8). 호출부의 이름 비교가 0 일 때만 쓴다.
 function identTieCmp(a, b){ return catIdent(a).localeCompare(catIdent(b), 'ko'); }
@@ -11755,8 +11758,8 @@ function fbListKey(S, ev, done){
 const FB_SRC = {
   idp: 'fbo-',
   rows(q){
-    //  찾기는 표시 이름으로도(구조 26, SAME-NAME-IDENT 결정 9)
-    const m = catUsageMap(), hit = state.categories.filter(c => !q || catLabel(c).toLowerCase().includes(q));
+    //  찾기는 표시 이름과 통상명칭 둘 다로(구조 26, SAME-NAME-IDENT 결정 9)
+    const m = catUsageMap(), hit = state.categories.filter(c => !q || catHit(c, q));
     const row = c => { const v = m.get(c.id) || { ev: 0, td: 0 };
       return { kind: 'opt', id: c.id, name: c.name, ident: catIdent(c), n: v.ev + v.td, ev: v.ev, td: v.td, dot: c.color, tip: catUsageTip(catLabel(c), v), on: filterCats === null || filterCats.has(c.id) }; };
     return catGroupWithHeads(hit, catGroupRank).map(r => r.head ? Object.assign({ kind: 'head' }, r.head) : row(r.item));
@@ -17813,7 +17816,7 @@ function runSearch(){
     const hits = state.entries.filter(e =>
       e.title.toLowerCase().includes(ql) ||
       (e.memo||'').toLowerCase().includes(ql) ||
-      catLabel(catById(e.categoryId)).toLowerCase().includes(ql));   // 표시 이름으로도 찾는다(구조 26)
+      catHit(catById(e.categoryId), ql));   // 표시 이름과 통상명칭 둘 다로 찾는다(구조 26)
     if(!hits.length){ sum.innerHTML = `'<b>${esc(q)}</b>': 일치하는 기록이 없습니다.`; res.innerHTML = '<div class="s-empty">검색 결과가 없습니다.</div>'; return; }
     const days = new Set(hits.map(e => e.date)).size;
     sum.innerHTML = `'<b>${esc(q)}</b>': <b>${hits.length}개</b> 기록, <b>${days}일</b>`;
@@ -22973,6 +22976,7 @@ const AT_PIN_MEM = new Map();   // localStorage 를 못 쓸 때 이 창 안의 �
 const AT_PIN_SVG = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9.8 1.5 14.5 6.2l-1.1 1.1-1-.3-2.6 2.6.2 2.9-1 1-2.6-2.6-3.3 3.3-.7-.7 3.3-3.3L3.1 7.6l1-1 2.9.2 2.6-2.6-.3-1z"/></svg>';
 function atPinnable(x){ return !!x && !!x.key && x.g !== 2; }
 //  who = 계정(없으면 atPrefWho), all = 과제 id 목록(없으면 일간과 주간 과제 목록을 합친 것). 계정을 모르면 빈 묶음
+//    같은 통상명칭 묶음(구조 26)은 묶인 어느 과제 id 로 저장했든 대표 과제 id 하나로 읽는다(화면 목록의 key). 쓸 때는 읽은 묶음을 그대로 쓰므로 옛 id 는 빠진다.
 function atPinLoad(who, all){
   if(PEER) return new Set();
   const w = who || atPrefWho(); if(!w) return new Set();
@@ -22981,8 +22985,9 @@ function atPinLoad(who, all){
   if(AT_PIN_MEM.has(k)) v = AT_PIN_MEM.get(k);
   else { try{ const s = localStorage.getItem(k); v = s != null ? JSON.parse(s) : null; }catch(_){ v = null; } }
   const ids = v && v.v === 1 && Array.isArray(v.ids) ? v.ids.map(String) : [];
-  const known = new Set((all || atProjectsAll().concat(awProjectsAll())).map(x => x.key));
-  return new Set(ids.filter(id => known.has(id)));
+  const repOf = new Map();
+  for(const x of (all || atProjectsAll().concat(awProjectsAll()))) if(x && x.key && !repOf.has(x.key)) repOf.set(x.key, String(x.rep || x.key));
+  return new Set(ids.filter(id => repOf.has(id)).map(id => repOf.get(id)));
 }
 //  쓰기: 저장소에 쓰고 이 창 안 기억은 버린다. 저장소를 못 쓸 때만 이 창 안 기억(AT_PIN_MEM)에 둔다. 계정을 모르면 쓰지 않는다
 function atPinSave(set, who){
@@ -23014,7 +23019,7 @@ function atPinChanged(){
 function atPinToggle(key){
   if(PEER || ATE.sending || !ATE.p) return;
   const x = atProjects().find(p => p.key === String(key)); if(!atPinnable(x)) return;
-  const pins = atPinLoad(), on = !pins.has(x.key);
+  const pins = atPinLoad(), on = !pins.has(x.key);   // pins 는 대표 과제 id(atPinLoad), 끄면 묶인 과제 id 도 저장에서 빠진다
   if(on) pins.add(x.key); else pins.delete(x.key);
   atPinSave(pins);
   if(on && !ATE.blocks.some(b => b.name === x.name)){
@@ -23305,7 +23310,7 @@ function atBlockPick(i, name){
 /* ── [+ 과제 추가] 체크 목록(일간, 주간과 같은 모양): 체크 = 그 과제의 블록이 있음 ──
  *  체크하면 캘린더 순서 자리에 0시간 빈 블록이 생기고, 체크를 풀면 그 블록이 내용(글, 시간)이 있어도 바로 지워진다
  *  (2026-11-30 사용자: 본인이 뺀 것이니 잠그지도, 묻지도, 되돌리기 알림도 두지 않는다). [전체 해제]만 빈 블록만 지운다. 열어 둔 채 이어서 고른다. */
-//  체크 목록 한 줄(일간, 주간 공용). attr = 과제 이름을 담는 data 속성 이름, 긴 이름은 두 줄까지(catFitName)
+//  체크 목록 한 줄(일간, 주간 공용). attr = 과제 이름을 담는 data 속성 이름, 긴 이름은 두 줄까지(.cat-nm, 그린 뒤 atCkFit 이 catFitName), 묶인 과제 줄은 자르지 않는다
 //    같은 통상명칭 묶음(구조 26, 시안 B)은 통상명칭 아래 작은 줄로 묶인 과제의 화면 이름을 하나씩 보인다(공식 순서).
 function atCkItem(x, attr, checked){
   const lb = esc(atLabel(x.name, x.key)), mem = Array.isArray(x.mem) && x.mem.length > 1 ? x.mem : null;
@@ -23314,8 +23319,8 @@ function atCkItem(x, attr, checked){
     + '<span class="aw-ck" aria-hidden="true">✓</span><i class="at-dot" style="background:' + x.color + '" aria-hidden="true"></i>'
     + (mem ? '<span class="at-gw">' + nm + '<span class="at-gm">' + atMemNames(mem).map(n => '<span>' + esc(n) + '</span>').join('') + '</span></span>' : nm) + '</button>';
 }
-//  과제 추가 찾기: 화면 이름과 묶인 과제의 화면 이름(일간, 주간 공용). q = 소문자 찾을 글
-function atCkHit(x, q){ return !q || [atLabel(x.name, x.key)].concat(atMemNames(x.mem)).some(n => n.toLowerCase().includes(q)); }
+//  과제 추가 찾기: 화면 이름, 통상명칭, 묶인 과제의 화면 이름(일간, 주간 공용). q = 소문자 찾을 글
+function atCkHit(x, q){ return !q || [atLabel(x.name, x.key), String(x.name)].concat(atMemNames(x.mem)).some(n => n.toLowerCase().includes(q)); }
 //  체크 목록에 묶음 머리를 끼운다(일간, 주간 공용). 머리는 data-addname 이 없는 div 라 체크, 전체 선택, 해제, Enter 대상이 아니다.
 function atCkGrouped(list, itemHtml){
   return catGroupWithHeads(list, x => x.g).map(r => r.head ? catGroupHeadHtml(r.head.g, r.head.n, 'at-grp') : itemHtml(r.item)).join('');

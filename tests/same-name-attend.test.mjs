@@ -12,6 +12,8 @@
 //   ⑤ 회사 글: 모양 그대로(`[통상명칭] : 시간` 과 내용), 같은 머리가 두 번 나가지 않고 표시 이름이 없다. 주간도 같다.
 //   ⑥ 월간: 같은 통상명칭 공식 과제는 한 줄(대표 과제 id), 제목 통상명칭, 수행 기간은 합친 기간, 실적 글은 묶인 과제 글을 공식 순서로 잇는다.
 //   ⑦ 이름 칸: 표시 이름, 꼬리표 없음, 고르기 글자 괄호 없음, 주간 왼쪽 목록과 편집 머리의 배지.
+//   ⑨ 고정 과제: 묶인 과제 id 로 저장된 핀(옛 판)도 대표 과제 묶음 블록으로 열리고 선택 1개, 끄면 묶인 과제 id 까지 저장에서 빠진다.
+//   ⑩ 찾기: 과제 추가 찾기, 기록 찾기, 보기 팝업 과제 찾기가 표시 이름과 통상명칭 둘 다로 찾는다.
 //   (M) 변이: 위 계약이 각각 한 줄 변이로 깨진다(mutate + throwsBy).
 // ★ 회사 사이트에는 아무것도 보내지 않는다. 과제 이름은 가짜다. jsdom 창은 시험마다 닫는다.
 // 생략 규약: jsdom 이 없으면 등록되지 않고 skip(판정 없음)으로 계수된다.
@@ -250,6 +252,45 @@ if (!JSDOM) {
         for (const s of [c.endwork, c.planwork, c.content]) assert.ok(!/2차 구축|유지보수/.test(s), '주간 회사 글에 표시 이름이 들어갔다');
       });
     },
+    //  ⑨ 고정 과제(핀): 대표가 아닌 묶인 과제 id(U1)로 저장된 핀
+    async pin(src) {
+      await withX(src, {}, async (X) => {
+        const store = () => JSON.parse(X.ev("localStorage.getItem('tc_attPin:me')") || 'null');
+        X.ev(`localStorage.setItem('tc_attSet:me', JSON.stringify({ v: 1, values: { 'daily.auto': 'none' } }))`);
+        X.ev(`localStorage.setItem('tc_attPin:me', JSON.stringify({ v: 1, ids: ['${U1}'] }))`);
+        assert.deepStrictEqual(X.evJSON('[...atPinLoad()]'), [U2], '묶인 과제 id 로 저장된 핀을 대표 과제 id 로 읽지 않는다');
+        assert.strictEqual(X.ev('atsPinText()'), '선택 1개', '묶인 과제 id 로 저장된 핀의 설정 창 개수가 1 이 아니다');
+        openDay(X);
+        assert.deepStrictEqual(X.evJSON('ATE.blocks.map(function(b){ return [b.name, b.catId]; })'), [[SAME1, U2]], '묶인 과제 id 로 고정한 과제가 묶음 블록(대표 과제 id)으로 열리지 않는다');
+        const pb = X.$$('#atBlocks button.at-pin[data-pin]').find((b) => b.dataset.pin === U2);
+        assert.ok(pb && pb.classList.contains('on') && pb.getAttribute('aria-pressed') === 'true', '묶음 블록 머리의 핀 단추가 켜져 보이지 않는다');
+        X.ev(`atPinToggle('${U2}')`);
+        assert.deepStrictEqual(store().ids, [], '핀을 끄면 묶인 과제 id 까지 저장에서 빠지지 않는다');
+        assert.strictEqual(X.ev('atsPinText()'), '선택 0개', '핀을 끈 뒤 설정 창 개수가 0 이 아니다');
+        X.ev(`atPinToggle('${U2}')`);
+        assert.deepStrictEqual([store().ids, X.ev('atsPinText()')], [[U2], '선택 1개'], '핀을 다시 켜면 대표 과제 id 하나로 저장되지 않는다');
+        //  묶인 과제 둘 다 저장돼 있어도 한 묶음(선택 1개), 끄면 둘 다 빠진다
+        X.ev(`localStorage.setItem('tc_attPin:me', JSON.stringify({ v: 1, ids: ['${U1}', '${U2}', '${U6}'] }))`);
+        assert.strictEqual(X.ev('atsPinText()'), '선택 2개', '같은 묶음의 과제 id 둘이 고정 과제 둘로 세어진다');
+        X.ev(`atPinToggle('${U2}')`);
+        assert.deepStrictEqual(store().ids, [U6], '핀을 끄면 묶인 과제 id 까지 저장에서 빠지지 않는다(둘 다 저장된 경우)');
+      });
+    },
+    //  ⑩ 찾기: 표시 이름과 통상명칭 둘 다
+    async search(src) {
+      await withX(src, {}, async (X) => {
+        openDay(X);
+        X.$('#atAdd').click();
+        const q = X.$('#atAddQ'), find = (t) => { q.value = t; q.dispatchEvent(new X.w.Event('input', { bubbles: true })); return X.$$('#atAddList [data-addname]').map((e) => e.dataset.addname); };
+        assert.deepStrictEqual(find('단독 체계'), [SINGLE], '과제 추가 찾기가 묶이지 않은 과제를 통상명칭으로 찾지 못한다');
+        assert.deepStrictEqual(find('단독 표시'), [SINGLE], '과제 추가 찾기가 표시 이름으로 찾지 못한다');
+        const rec = (t) => { X.ev("searchScope = 'personal'; searchMode = 'keyword'"); X.$('#sInput').value = t; X.ev('runSearch()'); return X.$('#sSummary').textContent; };
+        assert.ok(/1개/.test(rec('단독 체계')), '기록 찾기가 과제 통상명칭으로 찾지 못한다: ' + rec('단독 체계'));
+        assert.ok(/1개/.test(rec('단독 표시')), '기록 찾기가 과제 표시 이름으로 찾지 못한다: ' + rec('단독 표시'));
+        const fb = (t) => X.evJSON(`FB_SRC.rows(${JSON.stringify(t)}).filter(function(r){ return r.kind === 'opt'; }).map(function(r){ return r.id; })`);
+        assert.deepStrictEqual([fb('단독 체계'), fb('단독 표시')], [[U6], [U6]], '보기 팝업 과제 찾기가 표시 이름과 통상명칭 둘 다로 찾지 못한다');
+      });
+    },
     //  ⑥ 월간
     async monthly(src) {
       await withX(src, {}, async (X) => {
@@ -329,6 +370,8 @@ if (!JSDOM) {
   test('같은이름 근태④: 묶인 어느 과제 id 의 줄이든(새 보고, 옛 글, 임시 저장, 주간 시간 줄, 주간 목록, 일간 모으기) 묶음 하나로 돌아온다', () => C.restore(app));
   test('같은이름 근태⑤: 회사 글 모양은 그대로이고 같은 머리가 두 번 나가지 않으며 표시 이름이 없다(일간, 주간)', () => C.company(app));
   test('같은이름 근태⑥: 월간은 같은 통상명칭 한 줄(제목 통상명칭, 합친 기간, 실적 글은 공식 순서로 이음)', () => C.monthly(app));
+  test('같은이름 근태⑨: 묶인 과제 id 로 저장된 핀도 묶음 블록으로 열리고 선택 1개, 끄면 묶인 과제 id 까지 빠진다', () => C.pin(app));
+  test('같은이름 근태⑩: 과제 추가 찾기, 기록 찾기, 보기 팝업 찾기가 표시 이름과 통상명칭 둘 다로 찾는다', () => C.search(app));
   test('같은이름 근태⑦: 이름 칸은 표시 이름, 꼬리표 없음, 배지 모양과 풍선, 미정 블록 고르기 칸', () => Q.fitName(app));
   test('같은이름 근태⑧: 주간 과제별 왼쪽 목록과 편집 머리의 배지, 주간 과제 추가 목록의 묶인 과제 줄과 찾기', () => Q.weekly(app));
 
@@ -346,7 +389,7 @@ if (!JSDOM) {
   test('변이③k: 가져오기 카드 색 점이 첫 기록 과제 색이면 ③ 이 잡는다', () => throwsBy(() => C.screen(mutate(app, "(atProjects().some(p => p.name === it.blk.name) ? atProjColor(it.blk.name) : r.color)", 'r.color')), /색 점/));
   test('변이③c: 카드 머리에 배지를 빼면 ③ 이 잡는다', () => throwsBy(() => C.screen(mutate(app, "function atCardHead(name, key){ return '[' + esc(name) + ']' + atGroupBadge(key); }", "function atCardHead(name, key){ return '[' + esc(name) + ']'; }")), /가져오기 카드/));
   test('변이③d: 과제 추가 목록에서 묶인 과제 줄을 빼면 ③ 이 잡는다', () => throwsBy(() => C.screen(mutate(app, "(mem ? '<span class=\"at-gw\">' + nm + '<span class=\"at-gm\">' + atMemNames(mem).map(n => '<span>' + esc(n) + '</span>').join('') + '</span></span>' : nm)", 'nm')), /과제 추가 목록/));
-  test('변이③e: 찾기가 묶인 과제 화면 이름을 보지 않으면 ③ 이 잡는다', () => throwsBy(() => C.screen(mutate(app, '[atLabel(x.name, x.key)].concat(atMemNames(x.mem))', '[atLabel(x.name, x.key)]')), /묶인 과제 화면 이름으로/));
+  test('변이③e: 찾기가 묶인 과제 화면 이름을 보지 않으면 ③ 이 잡는다', () => throwsBy(() => C.screen(mutate(app, '[atLabel(x.name, x.key), String(x.name)].concat(atMemNames(x.mem))', '[atLabel(x.name, x.key), String(x.name)]')), /묶인 과제 화면 이름으로/));
   test('변이④: 저장 줄의 과제 id 를 대표 과제로 바꾸지 않으면 ④ 가 잡는다', () => throwsBy(() => C.restore(mutate(app, '  if(b.catId) return rep(list.find(x => x.key === b.catId));', '  if(b.catId) return list.find(x => x.key === b.catId) || null;')), /대표 과제 id/));
   test('변이④b: 옛 글 머리를 과제 하나일 때만 이으면 ④ 가 잡는다', () => throwsBy(() => C.restore(mutate(app, '  return reps.size === 1 ? rep(hit[0]) : null;', '  return hit.length === 1 ? rep(hit[0]) : null;')), /옛 글/));
   test('변이④c: 열린 블록 id 를 맞추지 않으면 ④ 가 잡는다', () => throwsBy(() => C.restore(mutate(app, '    if(p && p.key !== b.catId){ b.catId = p.key; changed = true; }\n', '')), /열린 블록/));
@@ -355,6 +398,10 @@ if (!JSDOM) {
   test('변이④f: 주간 가져올 시간에서 앞 줄만 남기면 ④ 가 잡는다', () => throwsBy(() => C.restore(mutate(app, 'put(atNameOfKey(x.catUid, all) || x.name, x.hours, true); }', 'put(atNameOfKey(x.catUid, all) || x.name, x.hours); }')), /가져올 시간/));
   test('변이⑤: 회사 글 안전장치(같은 이름 합치기)를 빼면 ⑤ 가 잡는다', () => throwsBy(() => C.company(mutate(app, '    const g = byNm.get(nm);\n', '    const g = null;\n')), /두 머리/));
   test('변이⑤c: 일간 회사 글 머리에 화면 이름을 쓰면 ⑤ 가 잡는다', () => throwsBy(() => C.company(mutate(app, 'const nm = b.name, body = atBodyNorm(b.text), h = atHoursOk(b.hours)', 'const nm = atLabel(b.name, b.catId), body = atBodyNorm(b.text), h = atHoursOk(b.hours)')), /모양이 바뀌었|표시 이름/));
+  test('변이⑨: 핀을 대표 과제 id 로 읽지 않으면 ⑨ 가 잡는다', () => throwsBy(() => C.pin(mutate(app, '.map(id => repOf.get(id)));', ');')), /대표 과제 id 로 읽지/));
+  test('변이⑨b: 핀을 묶인 과제 id 와 대표 과제 id 둘 다로 읽으면 ⑨ 가 잡는다', () => throwsBy(() => C.pin(mutate(app, '.map(id => repOf.get(id)));', '.flatMap(id => [id, repOf.get(id)]));')), /대표 과제 id 로 읽지|개수|빠지지/));
+  test('변이⑩: 과제 추가 찾기가 통상명칭을 보지 않으면 ⑩ 이 잡는다', () => throwsBy(() => C.search(mutate(app, '[atLabel(x.name, x.key), String(x.name)].concat(atMemNames(x.mem))', '[atLabel(x.name, x.key)].concat(atMemNames(x.mem))')), /통상명칭으로 찾지/));
+  test('변이⑩b: 과제 찾기(catHit)가 통상명칭을 보지 않으면 ⑩ 이 잡는다', () => throwsBy(() => C.search(mutate(app, " || String(c.name ?? '').toLowerCase().includes(q));", ');')), /기록 찾기가 과제 통상명칭/));
   test('변이⑥: 월간 목록이 과제마다 줄이면 ⑥ 이 잡는다', () => throwsBy(() => C.monthly(mutate(app, '  S.order = rptMRows().map(r => r.id);', '  S.order = rptMOfficial().map(c => c.id);')), /한 표/));
   test('변이⑥b: 월간 기간을 대표 과제 것만 쓰면 ⑥ 이 잡는다', () => throwsBy(() => C.monthly(mutate(app, '  const cs = rptMIdsOf(id).map(dbCatalogById).filter(Boolean);', '  const cs = [id].map(dbCatalogById).filter(Boolean);')), /합친 기간|기간이 틀렸다/));
   test('변이⑥c: 월간 실적 글을 대표 과제 것만 쓰면 ⑥ 이 잡는다', () => throwsBy(() => C.monthly(mutate(app, "proj.set(r.id, r.ids.map(id => byCat.get(id) || '')", "proj.set(r.id, [r.id].map(id => byCat.get(id) || '')")), /공식 순서로 잇지|한 표/));
