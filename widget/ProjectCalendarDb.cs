@@ -138,7 +138,7 @@ namespace TaskCalendarWidget
 
         //  "이 과제를 쓸 수 있나" 의 유일한 판정 SQL(§3.2). 내 과제에 넣은 공식 과제 = 과제 탭의 과제.
         private const string EligibleSql =
-            "SELECT p.id, p.uid, p.project_name, p.common_name, p.is_active, p.section_id, " +
+            "SELECT p.id, p.uid, p.project_name, p.common_name, p.ident_name, p.is_active, p.section_id, " +
             "IFNULL(cu.name, '') AS customer_name, c.uid AS cat_uid, c.color, c.cat_no " +
             "FROM cal_category c JOIN project p ON p.uid = c.project_uid " +
             "LEFT JOIN customer cu ON cu.customer_id = p.customer_id " +
@@ -159,6 +159,7 @@ namespace TaskCalendarWidget
         private sealed class Proj
         {
             public uint Id; public string Uid = ""; public string ProjectName = ""; public string CommonName = "";
+            public string IdentName = "";   // 표시 이름(구조 26, docs/SAME-NAME-IDENT.md 4절). Display 는 통상명칭 그대로, 표시 이름은 따로 싣는다
             public bool Active; public int SectionId; public string Customer = ""; public string CatUid = ""; public string Color = "";
             public bool Mine;   // 읽기 판정(ReadableProjectsAsync)이 채운다: 내 과제(cal_category, source='db')인가. 쓰기 판정 경로는 쓰지 않는다
             public string Display => CommonName.Length > 0 ? CommonName : ProjectName;
@@ -325,6 +326,7 @@ namespace TaskCalendarWidget
                     Uid = Str(rd, "uid"),
                     ProjectName = Str(rd, "project_name"),
                     CommonName = Str(rd, "common_name"),
+                    IdentName = Str(rd, "ident_name"),
                     Active = Convert.ToInt32(rd["is_active"], CultureInfo.InvariantCulture) == 1,
                     SectionId = Convert.ToInt32(rd["section_id"], CultureInfo.InvariantCulture),
                     Customer = Str(rd, "customer_name"),
@@ -350,7 +352,7 @@ namespace TaskCalendarWidget
             if (uids.Count == 0) return list;
             var (inSql, inPs) = InList("@u", uids.ConvertAll(u => (object)u));
             string sql =
-                "SELECT p.id, p.uid, p.project_name, p.common_name, p.is_active, p.section_id, IFNULL(cu.name, '') AS customer_name, " +
+                "SELECT p.id, p.uid, p.project_name, p.common_name, p.ident_name, p.is_active, p.section_id, IFNULL(cu.name, '') AS customer_name, " +
                 "EXISTS(SELECT 1 FROM cal_category c WHERE c.user_id=@me AND c.source='db' AND c.project_uid = p.uid) AS mine " +
                 "FROM project p LEFT JOIN customer cu ON cu.customer_id = p.customer_id " +
                 "WHERE p.uid IN (" + inSql + ") HAVING p.is_active = 1 OR mine = 1";
@@ -367,6 +369,7 @@ namespace TaskCalendarWidget
                     Uid = Str(rd, "uid"),
                     ProjectName = Str(rd, "project_name"),
                     CommonName = Str(rd, "common_name"),
+                    IdentName = Str(rd, "ident_name"),
                     Active = Convert.ToInt32(rd["is_active"], CultureInfo.InvariantCulture) == 1,
                     SectionId = Convert.ToInt32(rd["section_id"], CultureInfo.InvariantCulture),
                     Customer = Str(rd, "customer_name"),
@@ -503,6 +506,7 @@ namespace TaskCalendarWidget
                     ["name"] = p.Display,
                     ["projectName"] = p.ProjectName,
                     ["commonName"] = p.CommonName,
+                    ["identName"] = p.IdentName,   // 표시 이름(구조 26). 있으면 화면이 통상명칭 대신 쓴다. name 은 통상명칭 그대로
                     ["customer"] = p.Customer,
                     ["sectionId"] = p.SectionId,
                     ["color"] = p.Color,
@@ -1270,7 +1274,7 @@ namespace TaskCalendarWidget
             var me = await IdentityAsync(conn, null, login, ct);
             var rows = new List<Dictionary<string, object?>>();
             await using (var cmd = new MySqlCommand(
-                "SELECT p.uid, p.project_name, p.common_name, p.is_active, p.section_id, IFNULL(cu.name, '') AS customer_name, " +
+                "SELECT p.uid, p.project_name, p.common_name, p.ident_name, p.is_active, p.section_id, IFNULL(cu.name, '') AS customer_name, " +
                 "IFNULL(st.name, '') AS status_name, p.status_id " +
                 "FROM cal_project_watch w JOIN project p ON p.id = w.project_id " +
                 "LEFT JOIN customer cu ON cu.customer_id = p.customer_id " +
@@ -1290,6 +1294,7 @@ namespace TaskCalendarWidget
                         ["name"] = common.Length > 0 ? common : name,
                         ["projectName"] = name,
                         ["commonName"] = common,
+                        ["identName"] = Str(rd, "ident_name"),   // 표시 이름(구조 26)
                         ["customer"] = Str(rd, "customer_name"),
                         ["status"] = Str(rd, "status_name"),
                         ["statusId"] = rd.IsDBNull(sti) ? (object?)null : Convert.ToInt32(rd.GetValue(sti), CultureInfo.InvariantCulture),

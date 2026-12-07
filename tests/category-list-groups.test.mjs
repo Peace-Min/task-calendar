@@ -37,7 +37,9 @@ test('(U) catGroupWithHeads: 보이는 줄로 센 머리, 휴가와 기타는 �
 });
 
 test('(U) atNormProjects: 묶음 번호는 0~3 정수만 남기고 나머지는 뺀다(이름 중복 거르기는 그대로)', () => {
-  const fn = new Function('validColor', extractFunction(app, 'atNormProjects') + '; return atNormProjects;')((c) => c || '#000000');
+  //  같은 통상명칭 묶음(구조 26, docs/SAME-NAME-IDENT.md 6절)이 쓰는 도움 함수도 함께 꺼낸다. 같은 이름은 지금처럼 첫 과제 자리에 한 줄이다
+  const fn = new Function('validColor', [...['identNorm', 'atGroupKey', 'atGroups', 'atMemNorm', 'atNormProjects'].map((f) => extractFunction(app, f)),
+    'return atNormProjects;'].join('\n'))((c) => c || '#000000');
   const out = fn([{ key: 'k1', name: '가', color: '#111111', g: 0 }, { key: 'k2', name: '나', g: 3 }, { key: 'k3', name: '다', g: '1' },
     { key: 'k4', name: '라', g: 4 }, { key: 'k5', name: '마', g: 1.5 }, { key: 'k6', name: '바', g: -1 }, { key: 'k7', name: '가', g: 1 }, { key: 'k8', name: '사' }]);
   assert.deepStrictEqual(out.map((x) => [x.name, 'g' in x ? x.g : null]), [['가', 0], ['나', 3], ['다', null], ['라', null], ['마', null], ['바', null], ['사', null]]);
@@ -309,7 +311,7 @@ if (!JSDOM) {
     await assert.rejects(() => checks.popup(bad), /고를 수 있는 줄 모양|FB\.items|보기 팝업이 내 과제 순서/);
   });
   test('(M) 근태 payload 정리가 묶음 번호를 버리면 일간 시험이 실패한다', async () => {
-    const bad = mutate(app, '    if(Number.isInteger(x.g) && x.g >= 0 && x.g <= 3) p.g = x.g;', '');
+    const bad = mutate(app, '    if(Number.isInteger(first.g) && first.g >= 0 && first.g <= 3) p.g = first.g;', '');
     await assert.rejects(() => dayCheck(bad), /일간 \[과제 추가\] 목록 묶음 머리가 다르다/);
   });
   test('(M) 기타 상자 선 조건(앞 줄이 일반 과제)을 빼면 월간 시험이 실패한다', async () => {

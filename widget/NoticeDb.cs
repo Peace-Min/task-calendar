@@ -298,9 +298,10 @@ namespace TaskCalendarWidget
         }
 
         //  목록 한 줄의 SQL. 받은 시각(r.created_at)이 목록 순서와 90일 판정이다. 과제 이름은 지금 이름(없으면 detail.snap).
+        //  표시 이름(구조 26, docs/SAME-NAME-IDENT.md 4절)은 snap 에 넣지 않고 지금 값을 따로 싣는다(고치면 지난 알림도 지금 값으로 보인다).
         private const string NoticeRowSql =
             "SELECT n.notice_id, n.kind, n.actor_user_id, IFNULL(u.name, '') AS actor_name, n.actor_extra, n.target_type, n.target_id, " +
-            "DATE_FORMAT(n.occ_date, '%Y-%m-%d') AS occ, n.project_id, IFNULL(NULLIF(p.common_name, ''), IFNULL(p.project_name, '')) AS pname, " +
+            "DATE_FORMAT(n.occ_date, '%Y-%m-%d') AS occ, n.project_id, IFNULL(NULLIF(p.common_name, ''), IFNULL(p.project_name, '')) AS pname, IFNULL(p.ident_name, '') AS pident, " +
             "n.title_snap, n.detail, r.created_at AS recv_at, r.read_at, " +
             "CASE WHEN n.target_type <> 'pevent' THEN 0 " +
             "WHEN e.event_id IS NULL OR e.is_deleted = 1 THEN 1 " +
@@ -340,6 +341,7 @@ namespace TaskCalendarWidget
                 ["actorExtra"] = Convert.ToInt32(rd["actor_extra"], CultureInfo.InvariantCulture),
                 ["projectId"] = rd.IsDBNull(pi) ? null : Convert.ToInt64(rd.GetValue(pi), CultureInfo.InvariantCulture),
                 ["projectName"] = live.Length > 0 ? live : snapProject,
+                ["projectIdent"] = live.Length > 0 ? Str(rd, "pident") : "",   // 지금 표시 이름(과제가 없어 snap 이름을 쓰면 싣지 않는다)
                 ["targetId"] = Convert.ToInt64(rd["target_id"], CultureInfo.InvariantCulture),
                 ["occDate"] = NStr(rd, "occ"),
                 ["title"] = Str(rd, "title_snap"),
@@ -466,6 +468,7 @@ namespace TaskCalendarWidget
                 ["title"] = e.F.Title,
                 ["projectId"] = p.Id,
                 ["projectName"] = p.Display,
+                ["projectIdent"] = p.IdentName,   // 지금 표시 이름(구조 26). 있으면 화면이 통상명칭 대신 쓴다
                 ["date"] = occ != null ? NoticeRules.MdDow(occ) : NoticeRules.DateRangeDow(e.F.StartDate, e.F.EndDate),
                 ["start"] = allDay ? "" : e.F.StartTime,
                 ["end"] = allDay ? "" : e.F.EndTime,

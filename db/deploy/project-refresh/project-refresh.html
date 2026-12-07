@@ -226,7 +226,22 @@ function analyze(pText, cText) {
   var line = '과제 ' + p.counts.p + '건 (일반계약 ' + sec['일반계약'] + ', 선진행 ' + sec['선진행'] + ', 사업부관리 ' + sec['사업부관리']
     + (sec['그 밖'] ? ', 그 밖 ' + sec['그 밖'] : '') + '), 소제목 ' + p.counts.s + ', 발주처 ' + c.objs.length;
   var problems = missing.concat(p.problems.map(function (x) { return x.line + '행: ' + x.msg; }));
-  return { ok: ok, summary: line, problems: problems, paste: ok ? buildPaste(p.objs, c.objs) : null };
+  return { ok: ok, summary: line, problems: problems, dupNote: dupNote(p.objs), paste: ok ? buildPaste(p.objs, c.objs) : null };
+}
+
+// 적용 뒤 화면 이름(통상명칭, 비면 사업명)이 겹치는 과제(구조 26, docs/SAME-NAME-IDENT.md 7절). 관리 화면에서 표시 이름을 적을 과제를 한 줄로 알린다.
+// SQL 에는 영향이 없다. 빈 문자열 = 겹치는 이름 없음
+function dupNote(objs) {
+  var n = {}, order = [];
+  objs.forEach(function (o) {
+    if (o.t !== 'p') return;
+    var k = (o.common.trim() || o.pname.trim());
+    if (k === '') return;
+    if (!n[k]) { n[k] = 0; order.push(k); }
+    n[k]++;
+  });
+  var d = order.filter(function (k) { return n[k] > 1; });
+  return d.length ? '표시 이름을 적을 과제: ' + d.map(function (k) { return k + ' ' + n[k] + '건'; }).join(', ') : '';
 }
 </script>
 
@@ -247,6 +262,7 @@ function analyze(pText, cText) {
     var head = document.createElement('div');
     head.textContent = cur.summary;
     st.appendChild(head);
+    if (cur.dupNote) { var dn = document.createElement('div'); dn.textContent = cur.dupNote; st.appendChild(dn); }
     cur.problems.forEach(function (t) { var d = document.createElement('div'); d.className = 'bad'; d.textContent = t; st.appendChild(d); });
     setButtons(cur.ok);
   }

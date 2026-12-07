@@ -139,7 +139,7 @@ const S = {
     const sp = member(cs, 'private async Task SaveProjectAsync(string uid, int sectionId, int customerId, string projectName,');
     assert.match(sp, /if \(ok && autoSub && string\.IsNullOrEmpty\(uid\)\)\s*JsCall\("window\.__autoSubNext && window\.__autoSubNext\(" \+ JsonSerializer\.Serialize\(new \{ customerId, projectName \}\) \+ "\)"\);\s*if \(ok\) await LoadProjectsToWebAsync\(\);/,
       '새 과제를 만든 사람의 캘린더(메인 창)에 자동 편입 대상을 목록 알림보다 먼저 알리지 않는다(또는 폼이 아닌 저장도 편입한다)');
-    assert.match(member(cs, 'private void OnWebMessage(CoreWebView2WebMessageReceivedEventArgs e, CoreWebView2? origin)'), /GetStr\(doc, "note"\), GetBool\(doc, "confirm"\), GetBool\(doc, "autoSub"\)\);/, '편입 표시(autoSub)를 웹에서 받지 않는다');
+    assert.match(member(cs, 'private void OnWebMessage(CoreWebView2WebMessageReceivedEventArgs e, CoreWebView2? origin)'), /GetStr\(doc, "note"\), GetBool\(doc, "confirm"\), GetBool\(doc, "autoSub"\),\s*GetStrOrNull\(doc, "identName"\)\);/, '편입 표시(autoSub)를 웹에서 받지 않는다');
   },
   dialogOwner(cs) {
     assert.match(cs, /private Window DialogOwner\(WinKind\? from\) => \(Window\?\)\(from != null \? WinOf\(from\) : null\) \?\? this;/);

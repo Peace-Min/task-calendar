@@ -102,7 +102,8 @@ const S = {
     const code = rptMCode(src);
     assert.ok(!/[▲▼]/.test(code + paneHtml(src)), '월간 탭에 ▲▼ 순서 단추가 남아 있다');
     assert.ok(!/data-act="(up|down)"|act === 'up'|act === 'down'|\.order\.splice/.test(code), '월간 함수에 과제 순서 바꾸기가 남아 있다');
-    assert.ok(/S\.order = rptMOfficial\(\)\.map\(c => c\.id\);/.test(extractFunction(src, 'rptMSync')), '과제 목록이 내 과제(카테고리) 순서 그대로가 아니다');
+    //  같은 통상명칭 공식 과제는 한 줄(rptMRows, 구조 26, docs/SAME-NAME-IDENT.md 6절). 줄 순서는 내 과제 순서(묶음의 첫 과제 자리)
+    assert.ok(/S\.order = rptMRows\(\)\.map\(r => r\.id\);/.test(extractFunction(src, 'rptMSync')), '과제 목록이 내 과제(카테고리) 순서 그대로가 아니다');
   },
   noEditors(src) {
     const pane = paneHtml(src);

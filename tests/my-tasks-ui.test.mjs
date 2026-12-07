@@ -90,9 +90,9 @@ const statics = {
     assert.ok(/\.cat-grp\.off\{background:var\(--accent-soft\);color:var\(--accent-2\)\}/.test(css), '공식 묶음 머리가 옅은 파랑이 아니다');
     assert.ok(/\.cat-grp\.def\{background:var\(--panel\);border-top:2px solid var\(--line-2\)\}/.test(css), '기본 묶음 머리가 바탕 없이 위 굵은 선이 아니다');
     assert.ok(/#catList \.dt-body > \.cat-grp:first-child\{border-top:0\}/.test(css), '첫 묶음 머리가 열 머리글 아래에 선을 하나 더 긋는다');
-    //  두 칸(일정, 할 일), 칸마다 0 은 흐림, title 은 catUsageTip("과제명, 일정 N개, 할 일 N개") 하나(docs/CAT-COUNTS-SPLIT.md)
-    assert.ok(fn.includes('<span class="cat-count${u.ev ? \'\' : \' zero\'}" title="${esc(catUsageTip(c.name, u))}">${u.ev}</span>')
-      && fn.includes('<span class="cat-count${u.td ? \'\' : \' zero\'}" title="${esc(catUsageTip(c.name, u))}">${u.td}</span>') && !/\}건/.test(fn), '기록 수가 일정, 할 일 두 칸(catUsageTip title)이 아니거나 「건」이 붙었다');
+    //  두 칸(일정, 할 일), 칸마다 0 은 흐림, title 은 catUsageTip("과제명, 일정 N개, 할 일 N개") 하나(docs/CAT-COUNTS-SPLIT.md). 과제명은 표시 이름 글자 판(catLabel, 구조 26)
+    assert.ok(fn.includes('<span class="cat-count${u.ev ? \'\' : \' zero\'}" title="${esc(catUsageTip(catLabel(c), u))}">${u.ev}</span>')
+      && fn.includes('<span class="cat-count${u.td ? \'\' : \' zero\'}" title="${esc(catUsageTip(catLabel(c), u))}">${u.td}</span>') && !/\}건/.test(fn), '기록 수가 일정, 할 일 두 칸(catUsageTip title)이 아니거나 「건」이 붙었다');
     assert.ok(app.includes("const catUsageTip = (name, v) => name + ', 일정 ' + v.ev + '개, 할 일 ' + v.td + '개';"), '숫자 title 문구가 "과제명, 일정 N개, 할 일 N개" 가 아니다');
     //  열 폭은 공용 표 열 정의 하나(머리글과 줄이 같은 템플릿): ⠿ 16px, 점 12px, 과제 흡수, 표시 3.8em, 일정과 할 일 --cnt-w 둘, ⋯ 30px
     assert.deepStrictEqual([...tb.matchAll(/\{ key: '\w+', label: '[^']*', w: ('[^']+'|\{ fr: 1 \})/g)].map((x) => x[1]), ["'16px'", "'12px'", '{ fr: 1 }', "'3.8em'", "'var(--cnt-w)'", "'var(--cnt-w)'", "'30px'"], '목록 칸이 숫자 두 칸(--cnt-w 둘) 격자가 아니다');

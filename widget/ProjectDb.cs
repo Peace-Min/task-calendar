@@ -241,9 +241,9 @@ namespace TaskCalendarWidget
         }
 
         // 공식 과제 목록의 순서(PROJECT-ADMIN-UX §1.1, 구조 19). 구분 순서, 그 구분 안의 순서(sort_no, 빈 값은 뒤), 표시 이름
-        //   (통상명칭, 비었으면 사업명), 끝으로 id. 관리 목록, Excel 추출, '공식 과제 찾아보기'와 재연결 고르기가 모두 이 목록을 쓴다.
+        //   (통상명칭, 비었으면 사업명), 같은 이름끼리는 표시 이름(구조 26, SAME-NAME-IDENT 결정 8), 끝으로 id. 관리 목록, Excel 추출, '공식 과제 찾아보기'와 재연결 고르기가 모두 이 목록을 쓴다.
         internal const string ProjectListOrder =
-            "ORDER BY s.sort_order, s.section_id, p.sort_no IS NULL, p.sort_no, COALESCE(NULLIF(p.common_name, ''), p.project_name), p.id";
+            "ORDER BY s.sort_order, s.section_id, p.sort_no IS NULL, p.sort_no, COALESCE(NULLIF(p.common_name, ''), p.project_name), p.ident_name, p.id";
 
         // 공식 과제(is_active=1)를 읽어 JSON 배열 문자열로 반환. 연결/조회 실패 시 null(호출측이 웹에 ""를 넘겨 목록을 비운다).
         public async Task<string?> LoadProjectsJsonAsync()
@@ -258,7 +258,7 @@ namespace TaskCalendarWidget
                 //   상태는 NULL(상태 없음)이 있어 LEFT JOIN 이다. 구분·발주처는 NOT NULL + FK 라 내부 조인이다.
                 const string sql =
                     "SELECT p.uid, s.name AS section, p.section_id, c.name AS customer, p.customer_id, " +
-                    "p.project_name, p.contract_name, p.common_name, p.sort_no, " +
+                    "p.project_name, p.contract_name, p.common_name, p.ident_name, p.sort_no, " +
                     "DATE_FORMAT(p.start_date,'%Y-%m-%d') start_date, DATE_FORMAT(p.end_date,'%Y-%m-%d') end_date, " +
                     "DATE_FORMAT(p.dev_start_date,'%Y-%m-%d') dev_start_date, DATE_FORMAT(p.dev_end_date,'%Y-%m-%d') dev_end_date, " +
                     "st.name AS status, p.status_id, p.note, p.is_active " +
@@ -283,6 +283,7 @@ namespace TaskCalendarWidget
                         ["project_name"]  = Str(rd, "project_name"),
                         ["contract_name"] = Str(rd, "contract_name"),
                         ["common_name"]   = Str(rd, "common_name"),
+                        ["ident_name"]    = Str(rd, "ident_name"),       // 표시 이름(구조 26, docs/SAME-NAME-IDENT.md). 화면 표시 전용(있으면 통상명칭 대신), 빈 값은 ''
                         ["start_date"]    = Str(rd, "start_date"),
                         ["end_date"]      = Str(rd, "end_date"),
                         ["dev_start_date"] = Str(rd, "dev_start_date"),   // 개발시작일(구조 17, 월간보고 과제 수행 기간의 시작)
@@ -1323,6 +1324,30 @@ namespace TaskCalendarWidget
             }
         }
 
+        // 표시 이름 검증(구조 26, docs/SAME-NAME-IDENT.md 결정 2, 4절). 앞뒤 공백을 지운 값을 받는다. null(보내지 않음)과 빈 값은 통과.
+        //   30자 상한은 웹 identNorm 과 같은 셈이다(NFC 로 맞춘 뒤 코드 포인트 수, IdentNameLength). DB 칸 폭 40 은 여유다.
+        internal const int IdentNameMax = 30;
+        internal static string? IdentNameProblem(string? idn)
+        {
+            if (string.IsNullOrEmpty(idn)) return null;
+            if (idn.IndexOf('\n') >= 0 || idn.IndexOf('\r') >= 0) return "표시 이름에는 줄바꿈을 넣을 수 없습니다.";
+            if (IdentNameLength(idn) > IdentNameMax) return "표시 이름은 " + IdentNameMax + "자까지 적을 수 있습니다.";
+            return null;
+        }
+
+        // 표시 이름 글자 수(웹 identNorm 과 같은 규칙): NFC 로 맞춘 뒤 코드 포인트를 센다(서로게이트 쌍은 한 글자, 풀어 쓴 한글은 모아 쓴 글자 수).
+        internal static int IdentNameLength(string s)
+        {
+            string n = s.Normalize(System.Text.NormalizationForm.FormC);
+            int c = 0;
+            for (int i = 0; i < n.Length; i++)
+            {
+                if (char.IsHighSurrogate(n[i]) && i + 1 < n.Length && char.IsLowSurrogate(n[i + 1])) i++;
+                c++;
+            }
+            return c;
+        }
+
         // 이름 정규화(소프트 경고 비교용) — TRIM + 연속공백 1칸 축소 + 소문자화(ai_ci의 대소문자 무시 흉내).
         // ★ 하드 유니크(ai_ci·NO PAD)는 끝공백 변형을 '다른 값'으로 통과시켜 진짜 실수를 못 잡는다 — 그래서 C#에서 정규화 비교한다.
         private static string NormalizeName(string? s) =>
@@ -1337,13 +1362,18 @@ namespace TaskCalendarWidget
         // ★ 2026-10-15 — 구분·발주처·상태는 번호로 받는다(CODE-TABLE-IDS §4). 0 이하는 '없음'이다(상태만 허용).
         public async Task<(bool ok, string msg, bool needConfirm)> UpsertProjectAsync(string? uid, int sectionId, int customerId,
             string projectName, string? contractName, string? commonName, string? startDate, string? endDate, string? devStartDate, string? devEndDate, int? statusId,
-            string? note = null, bool confirmSimilar = false)
+            string? note = null, bool confirmSimilar = false, string? identName = null)
         {
             // ── 앱단 선검증(형식·필수) — DB까지 보내지 않고 바로 사용자 문장으로. 구분/상태 존재 검증은 연결 후(코드테이블 로드).
             string u = (uid ?? "").Trim();
             string pname = (projectName ?? "").Trim();
             string cn = (contractName ?? "").Trim(), mn = (commonName ?? "").Trim();   // 빈값은 ''(NULL 아님)
             string nt = (note ?? "").Trim();                                            // 비고(빈값 '')
+            //  표시 이름(구조 26, docs/SAME-NAME-IDENT.md 4절). null 은 '보내지 않음'이다: 추가는 '', 수정은 지금 값을 그대로 둔다.
+            //  앞뒤 공백을 지우고, 30자를 넘거나 줄바꿈이 있으면 거절한다(그 밖의 글자는 자유).
+            string? idn = identName == null ? null : identName.Trim().Normalize(System.Text.NormalizationForm.FormC);   // 웹과 같은 NFC 로 저장
+            string? idnBad = IdentNameProblem(idn);
+            if (idnBad != null) return (false, idnBad, false);
             string sd = (startDate ?? "").Trim(), ed = (endDate ?? "").Trim();
             int? st = statusId.HasValue && statusId.Value > 0 ? statusId : null;      // 상태 없음 = NULL
             string ded = (devEndDate ?? "").Trim();                                    // 개발종료일
@@ -1404,12 +1434,13 @@ namespace TaskCalendarWidget
                     //   한 문장에 섞지 않게 두 단계로 한다(코드값 추가의 MAX+10 과 같은 방식). 동시에 둘이 같은 번호를 받으면
                     //   표시 이름 순으로 서고, 다음 순서 저장(ReorderProjectsAsync)이 1 부터 다시 매긴다.
                     long sortNo = await NextProjectSortNoAsync(conn, null, sectionId, cts.Token);
-                    const string ins = "INSERT INTO project (section_id, customer_id, project_name, contract_name, common_name, " +
+                    const string ins = "INSERT INTO project (section_id, customer_id, project_name, contract_name, common_name, ident_name, " +
                                        "start_date, end_date, dev_start_date, dev_end_date, sort_no, status_id, note) " +
-                                       "VALUES (@sec,@cust,@pn,@cn,@mn,@sd,@ed,@dsd,@ded,@sort,@st,@note)";
+                                       "VALUES (@sec,@cust,@pn,@cn,@mn,@idn,@sd,@ed,@dsd,@ded,@sort,@st,@note)";
                     await using (var cmd = new MySqlCommand(ins, conn))
                     {
                         BindProject(cmd, sectionId, customerId, pname, cn, mn, sd, ed, dsd, ded, st, nt);
+                        cmd.Parameters.AddWithValue("@idn", idn ?? "");   // 표시 이름(보내지 않았으면 '')
                         cmd.Parameters.AddWithValue("@sort", sortNo);
                         await cmd.ExecuteNonQueryAsync(cts.Token);
                     }
@@ -1429,12 +1460,13 @@ namespace TaskCalendarWidget
                     long movedSortNo = await NextProjectSortNoAsync(conn, null, sectionId, cts.Token);
                     const string upd = "UPDATE project SET sort_no=IF(section_id=@sec, sort_no, @sortMoved), " +
                                        "section_id=@sec, customer_id=@cust, project_name=@pn, contract_name=@cn, " +
-                                       "common_name=@mn, start_date=@sd, end_date=@ed, dev_start_date=@dsd, dev_end_date=@ded, " +
+                                       "common_name=@mn, ident_name=IFNULL(@idn, ident_name), start_date=@sd, end_date=@ed, dev_start_date=@dsd, dev_end_date=@ded, " +
                                        "status_id=@st, note=@note WHERE uid=@uid";
                     int n;
                     await using (var cmd = new MySqlCommand(upd, conn))
                     {
                         BindProject(cmd, sectionId, customerId, pname, cn, mn, sd, ed, dsd, ded, st, nt);
+                        cmd.Parameters.AddWithValue("@idn", idn == null ? DBNull.Value : (object)idn);   // 표시 이름(보내지 않았으면 지금 값 그대로)
                         cmd.Parameters.AddWithValue("@sortMoved", movedSortNo);
                         cmd.Parameters.AddWithValue("@uid", u);
                         n = await cmd.ExecuteNonQueryAsync(cts.Token);

@@ -1686,9 +1686,12 @@ CREATE TABLE cal_schema_meta (
 --   - 25 (2026-12-04): 알림 종(이관 조각 db/deploy/migrations/v25-notice.sql, docs/NOTIFY-BELL.md).
 --       알림 사건 표 cal_notice 와 사람별 받음 표 cal_notice_recv(아래 17)를 더한다. 옮길 데이터는 없다.
 --       표 수가 둘 는다. 앱 상수는 DbGate.AppStructureVersion(25).
+--   - 26 (2026-12-04): 과제 표시 이름(이관 조각 db/deploy/migrations/v26-project-ident.sql, docs/SAME-NAME-IDENT.md 3절).
+--       과제 트랙 표 project 에 ident_name(VARCHAR(40) NOT NULL DEFAULT '', common_name 뒤)을 더한다. 정의는 schema-structure.sql.
+--       있던 과제는 빈 값이다. 표 수는 그대로다. 앱 상수는 DbGate.AppStructureVersion(26).
 --   ★ app_ 세 키는 빈 값으로 시딩한다(새 버전 없음). 배포 때 release-v<버전>.sql 이 채운다(DB-RELEASE-OPS §4).
 --   ★ 첫 줄(db_structure_version)의 모양을 바꾸지 말 것. setup-taskcalendar.ps1 과 시험이 이 줄에서 기대값을 읽는다.
-INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '25', UTC_TIMESTAMP(3)),
+INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '26', UTC_TIMESTAMP(3)),
   ('db_updating', '0', UTC_TIMESTAMP(3)),
   ('app_latest_version', '', UTC_TIMESTAMP(3)),
   ('app_installer_file', '', UTC_TIMESTAMP(3)),

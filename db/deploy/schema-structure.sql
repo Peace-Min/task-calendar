@@ -18,6 +18,9 @@
 --  ※ 2026-10-26 과제 순서(docs/PROJECT-ADMIN-UX.md §1.1, 구조 번호 19): project.sort_no(그 구분 안의 순서)를 status_id 와
 --     note 사이에 둔다. 구분, 상태와 날짜는 서로 묶이지 않는다(§1.4). 코드표 표 설명에서 고정 번호 문구를 지웠다.
 --     같은 변경을 이미 데이터가 있는 DB 에 하는 것은 이관 조각 migrations/v19-project-order.sql 이다.
+--  ※ 2026-12-04 과제 표시 이름(docs/SAME-NAME-IDENT.md 3절, 구조 번호 26, 12/07 표시 이름으로 바꿈): project.ident_name(앱 화면에서 통상명칭 대신 보이는 이름)을
+--     common_name 바로 뒤에 둔다. 빈 값은 '' 이고(그때는 통상명칭) 30자 상한은 앱과 호스트가 지킨다. 인덱스와 UNIQUE 는 없다.
+--     같은 변경을 이미 데이터가 있는 DB 에 하는 것은 이관 조각 migrations/v26-project-ident.sql 이다.
 --  주의: 맨 위 DROP 은 처음부터 다시 짓기 위한 것이다. 데이터가 있는 DB 에 다시 돌리면 지워진다.
 -- =====================================================================
 SET NAMES utf8mb4;
@@ -104,6 +107,7 @@ CREATE TABLE project (
   project_name  VARCHAR(200) NOT NULL,                 -- 사업명
   contract_name VARCHAR(200) NOT NULL DEFAULT '',      -- 계약명(빈값=''; NULL 금지)
   common_name   VARCHAR(200) NOT NULL DEFAULT '',      -- 통상명칭(빈값=''; NULL 금지)
+  ident_name    VARCHAR(40)  NOT NULL DEFAULT '',      -- 표시 이름(구조 26). 적으면 앱 화면에서 통상명칭 대신 보인다(관리자 입력, 30자, 빈값=''). 회사로 나가는 글에는 쓰지 않는다
   start_date    DATE         NULL,                     -- 계약시작일(미정=NULL)
   end_date      DATE         NULL,                     -- 계약종료일(미정=NULL)
   dev_start_date DATE        NULL,                     -- 개발시작일(월간보고 과제 수행 기간의 시작. 계약시작일과 별개. 미정=NULL)

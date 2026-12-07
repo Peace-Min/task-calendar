@@ -40,7 +40,7 @@
 > `cal_entry_commit` 표, `cal_entry.source`, `cal_category.uses_repo`, `cal_user_pref` 의 `git_author`, `svn_author`, `git_commit_body`
 > 칸과 그 CHECK 를 없앤다. 커밋 기록은 일반 일정으로 바꾸지 않고 버린다(되돌릴 수 없어 배포 전 백업 필수). 부팅 조회는 8개 표가 된다.
 > 아래 본문의 커밋 표, 저장소 플래그, 작성자 칸, `repo-paths.json` 이야기는 그 전의 기록이다.
-> **2026-12-04 현행(DB 구조 25)**: 2026-10-21 구조 14 부터 구조 변경은 이관 조각 `db/deploy/migrations/v<번호>-*.sql` 로 내고 배포 SQL
+> **2026-12-04 현행(DB 구조 26)**: 2026-10-21 구조 14 부터 구조 변경은 이관 조각 `db/deploy/migrations/v<번호>-*.sql` 로 내고 배포 SQL
 > `release-v<버전>.sql` 하나에 담긴다([`../docs/DB-RELEASE-OPS.md`](../docs/DB-RELEASE-OPS.md)). 판마다 바뀐 표는 이렇다.
 > 14 버전 관문(`cal_schema_meta` 의 키가 `schema_version` 하나에서 `db_structure_version`, `db_updating`, `app_` 세 키로. §5.5 덧붙임),
 > 15 `cal_room` 삭제와 `room_code`, 16 과제 캘린더 `cal_project_event`, `cal_project_change`(§5.10),
@@ -49,7 +49,8 @@
 > 21 과제 탭 보기만 목록 `cal_project_watch`(§5.10), 22 일간보고 과제별 줄(`cal_report_hours` 의 `cat_uid`, `project_uid`, `body` 등, 안 쓰는 표 셋 삭제),
 > 23 과제 일정 결과 칸 셋 `cal_project_event.result`, `result_by_name`, `result_at` 과 참여자 표 `cal_project_event_member`(§5.10),
 > 24 주간보고 미처리사항 `cal_report_weekly.notendwork`(§5.9.5),
-> 25 알림 종 `cal_notice`, `cal_notice_recv`([`../docs/NOTIFY-BELL.md`](../docs/NOTIFY-BELL.md) 5절).
+> 25 알림 종 `cal_notice`, `cal_notice_recv`([`../docs/NOTIFY-BELL.md`](../docs/NOTIFY-BELL.md) 5절),
+> 26 과제 표시 이름 `project.ident_name`([`../docs/SAME-NAME-IDENT.md`](../docs/SAME-NAME-IDENT.md) 3절, 과제 표는 `schema-structure.sql`).
 > 명부는 §5.1, 판별 정본은 `schema-calendar.sql` 의 `cal_schema_meta` 시딩 줄 위 주석이다.
 > 이 문서는 **결정과 근거**를 담는다. 컬럼 수준 DDL 의 단일 소스는
 > `db/deploy/schema-calendar.sql` 이다. 문서와 그 파일이 어긋나면 **그 파일이 정본**이다.
@@ -3427,6 +3428,10 @@ binlog 는 **변경 이력**이다. *"어느 상태에서 출발해 이 변경�
 ---
 
 ## 정정 이력
+
+- **2026-12-04, 같은 통상명칭 과제의 표시 이름**(12/07 식별명 꼬리표에서 표시 이름으로 바꿈)([`../docs/SAME-NAME-IDENT.md`](../docs/SAME-NAME-IDENT.md), 구조 번호 26).
+  - 머리 상자를 구조 26 현행으로, 26 요약을 더했다. 캘린더 표는 그대로이고 `project` 에 `ident_name` 한 칸이다(정본 `schema-structure.sql`).
+  - 이관은 `db/deploy/migrations/v26-project-ident.sql`.
 
 - **2026-12-04, 알림 종**([`../docs/NOTIFY-BELL.md`](../docs/NOTIFY-BELL.md), 구조 번호 25).
   - 머리 상자를 구조 25 현행으로, 25 요약을 더했다. §5.1 명부에 `cal_notice`, `cal_notice_recv` 를 더했다.

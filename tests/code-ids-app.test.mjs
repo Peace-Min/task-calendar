@@ -288,7 +288,7 @@ test('번호 앱 변이⑨: 비관리자 명부에 titleId 를 실으면 ④ 가
 function catalogCtx(src = app) {
   //  offStatuses: offStatusKind 가 진행, 종료 밖의 상태 색을 코드표 순서로 정한다(DATA-TABLE D3). 여기서는 빈 코드표(모르는 번호 = p0)
   const body = [extractCodeIdsBlock(src), constLine(src, 'offTrim'), constLine(src, 'offNorm'), constLine(src, 'OFF_NO_STATUS'), 'let offStatuses = [];',
-    extractFunction(src, 'offStatusKind'), extractFunction(src, 'offMatches'), extractFunction(src, 'mapDbRows'),
+    extractFunction(src, 'offStatusKind'), extractFunction(src, 'offMatches'), extractFunction(src, 'mapDbRows'), extractFunction(src, 'identNorm'),   // 표시 이름(구조 26)
     'return { offStatusKind, offMatches, mapDbRows, sectionColor, OFF_NO_STATUS };'].join('\n');
   return new Function(body)();
 }

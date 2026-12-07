@@ -426,7 +426,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
 .wr-hd.sun,.wr-hd.sun .num{color:var(--sun)} .wr-hd.sat,.wr-hd.sat .num{color:var(--sat)}
 .wr-hd.sel{box-shadow:inset 0 -2px 0 var(--ctl-border)}
 .wr-name{position:sticky;left:0;z-index:2;background:var(--panel);padding:6px 10px;border-left:3px solid var(--c);min-width:0;display:flex;align-items:flex-start;font-weight:700;line-height:19px}
-.wr-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wr-name span{min-width:0;word-break:keep-all;overflow-wrap:anywhere}   /* 이름은 자르지 않고 줄을 바꾼다(12/07 사용자 지적, 과제 탭 목록 12/03 과 같은 생각) */
 .wr-name.etc{--c:var(--line-2);font-weight:600;color:var(--muted)}
 .wr-name.mine{background:var(--mine-bg);color:var(--mine-text);border-left-color:var(--mine-bar)}
 .wr-table > .gridrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:1px;row-gap:2px;background:var(--line);min-height:32px}
@@ -1031,6 +1031,12 @@ body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none
 .off-stchk:empty{display:none}
 .off-stchk .check{flex:none;margin:0;white-space:nowrap}
 .off-stchk-lb{flex:none;font-size:var(--fs-meta);font-weight:700;color:var(--muted)}
+/* 같은 이름 체크와 표시 이름 열(구조 26, docs/SAME-NAME-IDENT.md 7절). 수와 빈 표시는 주의색 글자(--warn-text) */
+.off-dupchk{flex:none;margin:0;white-space:nowrap;font-weight:600}
+.off-dupn{font-size:var(--fs-meta);font-weight:700;color:var(--warn-text);font-variant-numeric:tabular-nums}
+.off-dupn:empty{display:none}
+.off-idn-empty{font-size:var(--fs-meta);color:var(--warn-text)}
+.off-ed-hint{margin-top:4px;font-size:var(--fs-meta);color:var(--muted)}
 .off-toolrow{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2)}
 .off-toolrow .spacer{flex:1}
 /* 400px 폭: [초기화][⬇ Excel 추출][＋ 새 공식 과제] 가 10px 여유를 두고도 둘째 줄로 접혔다(loop-ui-visual V3 · 2026-09-18 — 「＋ 발주처 관리」를
@@ -2748,7 +2754,7 @@ html.dark .pc-ev:hover{filter:brightness(1.15)}
 .pc-whday.sun{color:var(--sun)} .pc-whday.sat{color:var(--sat)}
 .pc-whday.sel{box-shadow:inset 0 -2px 0 var(--ctl-border)}
 .pc-wname{position:sticky;left:0;z-index:2;background:var(--panel);padding:8px 10px;display:flex;flex-direction:column;gap:3px;min-width:0;border-left:3px solid var(--c)}
-.pc-wpn{font-size:var(--fs-body);font-weight:700;line-height:1.35}
+.pc-wpn{font-size:var(--fs-body);font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 한 줄 말줄임(구조 26): 표시 이름이 길어도 행 높이가 출렁이지 않게 */
 .pc-wmeta{font-size:var(--fs-micro);color:var(--muted)}
 .pc-wcells{row-gap:3px;min-height:64px}
 .pc-wday{background:var(--panel);cursor:pointer}
@@ -3066,6 +3072,13 @@ body:not(.at-nodate) .nav-per{display:none}
 .at-mi:disabled{color:var(--faint-text);cursor:default;background:none}
 .at-mi small{margin-left:auto;color:var(--faint-text)}
 .at-mi .cat-nm{flex:1;min-width:0}
+/* 같은 통상명칭 묶음(구조 26, docs/SAME-NAME-IDENT.md 6절): 과제 수 배지(풍선에 묶인 과제), 과제 추가 목록의 묶인 과제 줄(시안 B) */
+.at-gn{display:inline-block;flex:none;min-width:18px;margin-left:5px;padding:0 5px;border-radius:999px;background:var(--line);color:var(--muted);font-size:var(--fs-micro);font-weight:700;line-height:17px;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.at-mi.at-mg{align-items:flex-start}
+.at-mi.at-mg .aw-ck,.at-mi.at-mg .at-dot{margin-top:3px}
+.at-gw{flex:1;min-width:0;display:flex;flex-direction:column}
+.at-gm{display:block;margin-top:2px;padding-left:8px;border-left:2px solid var(--line);color:var(--muted);font-size:var(--fs-micro);line-height:1.45}
+.at-gm>span{display:block;overflow-wrap:anywhere}
 /* 근태 추가 목록 묶음 머리(docs/CATEGORY-LIST-GROUPS.md): 내 과제 머리와 같은 색 규칙, 여백만 체크 줄(.at-mi)에 맞춘다 */
 .at-grp{display:flex;align-items:center;gap:6px;flex:none;margin-top:4px;padding:3px 8px;border-radius:var(--r-sm);background:var(--bg);font-size:var(--fs-meta);font-weight:700;color:var(--muted);cursor:default;user-select:none}
 .at-grp:first-child{margin-top:0}
@@ -3301,7 +3314,7 @@ html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden } 
 .aw-mfoot .at-mnew{border-top:0;padding-top:5px;flex:1}
 /* 좁은 창(820px 이하)의 자유 입력 체크 목록은 화면 기준(.aw-fixed)으로 열 때 자리를 정한다(awAddPlace). 단추 아래에 흘러 붙으면 시간 줄이 늘 때 같이 밀렸다 */
 .aw-hr{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 24px;align-items:center;gap:8px;min-width:0}
-.aw-hn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw-hn{min-width:0;word-break:keep-all;overflow-wrap:anywhere}   /* 자르지 않고 줄바꿈(12/07) */
 .at-ed .aw-hr .at-bhn{width:64px}
 .aw-hsum{color:var(--muted);font-size:var(--fs-meta)}
 .aw-hsum b{color:var(--text)}
@@ -3414,7 +3427,7 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
 .aw-pa-rows .at-add{margin-top:6px;flex:none}
 .aw-tl{flex:none}
 .aw-tl[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2)}
-.aw-tl .cat-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw-tl .cat-nm{word-break:keep-all;overflow-wrap:anywhere}   /* 이름은 자르지 않고 줄을 바꾼다(12/07 사용자 지적 '가상 통...') */
 .aw-tl small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .aw-tl-meet{border-top:1px solid var(--line);border-radius:0;padding:9px 12px}
 .aw-pa-host{min-height:0;min-width:0;display:flex;flex-direction:column}
@@ -4263,13 +4276,16 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
     </div>
     <div class="modal-body">
       <div class="off-tools">
-        <input type="text" id="offSearch" autocomplete="off" spellcheck="false" aria-label="공식 과제 검색" placeholder="사업명, 통상명칭, 발주처 검색">
+        <input type="text" id="offSearch" autocomplete="off" spellcheck="false" aria-label="공식 과제 검색" placeholder="사업명, 통상명칭, 표시 이름, 발주처 검색">
         <div class="off-filters">
           <select id="offCustomer" aria-label="발주처 필터"></select>
           <select id="offSection" aria-label="구분 필터"></select>
         </div>
         <!-- 상태 체크박스(PROJECT-ADMIN-UX §1.2): 상태표에서 자동으로 만든다(fillStatusChecks). 고른 것은 이 PC 에 기억한다 -->
         <div class="off-stchk" id="offStChecks" role="group" aria-label="상태 거르기"></div>
+        <!-- 같은 이름(구조 26, docs/SAME-NAME-IDENT.md 7절): 통상명칭이 겹치는 과제만 남긴다. 이 PC 에 기억하지 않는다(열 때 꺼짐).
+             관리 화면에서만 선다(offDupSync). 수 = 화면 이름이 같은 이름 묶음의 다른 과제와 겹쳐 아직 못 가르는 과제(0 이면 숨김) -->
+        <label class="check off-dupchk hidden" id="offDupWrap"><input type="checkbox" id="offDup"> 같은 이름 <span class="off-dupn" id="offDupN"></span></label>
         <!-- 도구줄 = **조회·추가**만 선다(초기화·추출·새 과제). 기준 정보 관리·휴지통 같은
              부차 동작은 아래 하단 줄(.modal-foot)로 모았다(2026-09-18) — 600px 폭에서 이 줄은
              이미 꽉 차, 버튼이 하나만 더 서도 두 줄로 접힌다(loop-ui-visual V3). -->
@@ -4319,6 +4335,11 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <input type="text" id="offEdName" maxlength="200" autocomplete="off" placeholder="필수">
       <label for="offEdCommon">통상명칭</label>
       <input type="text" id="offEdCommon" maxlength="200" autocomplete="off" placeholder="비우면 사업명">
+      <!-- 표시 이름(구조 26, docs/SAME-NAME-IDENT.md 7절): 적으면 앱 화면에서 통상명칭 대신 보인다. 30자, 비워도 된다.
+           회사로 나가는 글에는 들어가지 않는다. 같은 이름 과제가 없어도 적을 수 있다. -->
+      <label for="offEdIdent">표시 이름</label>
+      <input type="text" id="offEdIdent" maxlength="30" autocomplete="off" placeholder="선택" aria-describedby="offEdIdentHint">
+      <div class="off-ed-hint" id="offEdIdentHint">비워 두면 통상명칭이 보입니다. 근태 보고에는 통상명칭으로 나갑니다.</div>
       <label for="offEdContract">계약명</label>
       <input type="text" id="offEdContract" maxlength="200" autocomplete="off" placeholder="예: 전쟁 여신 무기 개발 용역">
       <!-- 이 폼은 **과제만** 고친다: 발주처·구분·상태는 고르기만 하고 마스터를 늘리지 않는다.
@@ -7677,6 +7698,7 @@ function mapDbRows(arr){
       devEndDate:String(r.dev_end_date || ''),   // 개발종료일 — 계약종료일과 별개. 상세·편집·Excel 에만 쓰인다(목록 행은 폭 고정)
       projectName:String(r.project_name || ''), contractName:String(r.contract_name || ''),
       commonName:String(r.common_name || ''),   // 편집 폼이 '통상명칭 비어 있음'과 '사업명과 같음'을 구분해야 해서 원본도 보존
+      ident:identNorm(r.ident_name),   // 표시 이름(구조 26, SAME-NAME-IDENT). 화면 표시 전용, 있으면 통상명칭 대신 보인다. name 은 통상명칭 그대로(근태, 회사 글이 쓴다)
       //  구분 안 순서(구조 19 project.sort_no, PROJECT-ADMIN-UX §1.1). 빈 값은 null = 그 구분의 뒤(이름순)
       sortNo:(r.sortNo == null || r.sortNo === '' || !Number.isInteger(Number(r.sortNo)) || Number(r.sortNo) < 0) ? null : Number(r.sortNo),
       note:String(r.note || '') };   // 비고(관리 화면 전용 내부메모) — 편집 폼에서만 노출. 편입분엔 안 넘어감(라벨 최소 메타 원칙)
@@ -8285,7 +8307,13 @@ function buildMineOverlay(entries, cats){
 }
 //  내 과제 목록(빈 과제도 줄로 보이게). 메인 창이 겹 끝에 { _mineCats } 한 칸으로 붙여 보내고, 열람 창이 떼어 낸다(pvMineGet).
 function buildMineCats(cats){
-  return (Array.isArray(cats) ? cats : []).filter(Boolean).map(c => ({ key: (c.source === 'db' ? String(c.id) : 'm:' + String(c.id)), name: String(c.name || ''), color: String(c.color || '') }));
+  //  표시 이름(구조 26)은 있을 때만 싣는다(편입분의 ident, syncSubscribedDbMeta 가 채운다). 열람 창의 주간 과제 줄 이름이 쓴다
+  return (Array.isArray(cats) ? cats : []).filter(Boolean).map(c => {
+    const o = { key: (c.source === 'db' ? String(c.id) : 'm:' + String(c.id)), name: String(c.name || ''), color: String(c.color || '') };
+    const id = c.source === 'db' ? identNorm(c.ident) : '';
+    if(id) o.ident = id;
+    return o;
+  });
 }
 
 //  iframe 을 만들고, 뜨면 데이터를 넣는다.
@@ -10933,7 +10961,7 @@ async function submitLogout(){
 // P3.5 단일 목록 모델: state.categories = 캘린더의 '유일한' 과제 목록. DB 유래 과제도 source:'db'로 여기에 함께 담기고 XML에 영속된다.
 // (이전의 이중 목록 — state.categories vs dbCatalog — 은 소비 지점 33곳 중 일부만 병합돼 필터바에 DB 과제가 안 뜨는 실버그를 낳았다.)
 // dbCatalog = DB 전체 목록(구독 후보) — 카탈로그 화면·재연결 select 전용. 사용자가 고른 것(구독)만 state.categories로 편입된다.
-let dbCatalog = [];   // [{ id:'db-<uid>', name, color, source:'db', customer, section, status, customerId, sectionId, statusId, startDate, endDate, devStartDate, devEndDate, projectName, contractName, commonName }]
+let dbCatalog = [];   // [{ id:'db-<uid>', name, color, source:'db', customer, section, status, customerId, sectionId, statusId, startDate, endDate, devStartDate, devEndDate, projectName, contractName, commonName, ident }]
 /* ---------- 코드값 고정 번호(CODE-TABLE-IDS §3) ----------
    ★ 동작은 이름 글자가 아니라 이 번호로 판정한다. 이름은 관리 화면에서 바꿀 수 있고 바꿔도 동작은 그대로다.
    ★ 호스트에 같은 표가 한 벌 있다(widget/ProjectDb.cs 의 CodeIds). 시험(code-ids-app)이 둘을 대조한다.
@@ -10947,6 +10975,32 @@ function sectionColor(sectionId){ return DB_SECTION_COLORS[codeIdOf(sectionId)] 
 const dbCatalogById = id => dbCatalog.find(c => c.id === id) || null;
 // 과제 해석: 단일 목록(state.categories) 우선 → 미편입 db-* 엣지는 카탈로그 폴백 → null. 기존 render/label 코드가 그대로 동작.
 const catById   = id => state.categories.find(c => c.id === id) || dbCatalogById(id) || null;
+/* ---------- 과제 이름 표시: 표시 이름이 있으면 통상명칭 대신(구조 26, docs/SAME-NAME-IDENT.md 5절) ----------
+   화면 이름은 표시 이름(ident)이 있으면 그 글자, 비면 통상명칭이다(구조 26 이전과 똑같다). 꼬리표, 괄호, 둘째 칸은 없다(12/07 사용자 결정).
+   ★ name(통상명칭)은 DB 소유 그대로 둔다. 근태와 회사로 나가는 글, 월간 문서, Excel, 보고 기록은 name 만 쓴다(결정 5).
+     표시 이름은 따로 나른다: dbCatalog 의 ident(mapDbRows), 편입분의 ident(syncSubscribedDbMeta, 저장 경로는 이 키를 모른다),
+     열람 창 과제의 ident(호스트가 싣는다), 과제 탭 DTO 의 identName(pcProjFromDto, pcWatchFromDto 가 ident 로 옮긴다).
+   글자 판(projName, catLabel)은 select, title, aria-label, 토스트에 쓰고, HTML 판(projNameHtml, catLabelHtml)은 그 글자를 이스케이프한 것이다.
+   wrap 인자는 옛 호출 모양을 위해 받기만 한다(줄바꿈과 말줄임은 칸의 CSS 가 정한다, 구조 26 이전과 같다). */
+//  ★ 함수 선언으로 둔다(끌어올림). mapDbRows 같은 앞쪽 코드도 부른다. 30 은 호스트 ProjectDb.IdentNameMax 와 같다.
+//    셈은 호스트 IdentNameLength 와 같다: NFC 로 맞춘 뒤 코드 포인트 30개(이모지 같은 서로게이트 쌍을 반으로 자르지 않고, 풀어 쓴 한글은 모아 쓴 글자로 센다).
+function identNorm(v){ return [...String(v ?? '').replace(/[\r\n]+/g, ' ').trim().normalize('NFC')].slice(0, 30).join(''); }
+function catIdent(c){
+  if(!c) return '';
+  if(c.ident != null) return identNorm(c.ident);
+  if(c.source !== 'db') return '';
+  const live = dbCatalogById(c.id);
+  return live ? identNorm(live.ident) : '';
+}
+function projName(name, ident){ return identNorm(ident) || String(name ?? ''); }
+function projNameHtml(name, ident, wrap){ return esc(projName(name, ident)); }
+//  고르기 목록(select option) 글자도 같은 화면 이름이다(괄호 없음)
+function projOptName(name, ident){ return projName(name, ident); }
+function catOptLabel(c){ return c ? projOptName(c.name, catIdent(c)) : ''; }
+function catLabel(c){ return c ? projName(c.name, catIdent(c)) : ''; }
+function catLabelHtml(c, wrap){ return c ? projNameHtml(c.name, catIdent(c), wrap) : ''; }
+//  정렬: 통상명칭 기준 그대로, 같은 이름끼리만 표시 이름이 둘째 열쇠다(결정 8). 호출부의 이름 비교가 0 일 때만 쓴다.
+function identTieCmp(a, b){ return catIdent(a).localeCompare(catIdent(b), 'ko'); }
 const entryById = id => state.entries.find(e => e.id === id) || null;
 
 /* ---------- DB 과제 구독(편입)/동기화 — 단일 목록 유지 장치 (SRP: 출처 인지는 여기·관리UI·카탈로그·재연결·보고정책·XML에서만) ----------
@@ -10986,10 +11040,11 @@ function subscribeDbCat(src, s){
   // ★ 재편입(멱등 경로)에서 color는 절대 덮지 않는다(2026-07-30) — 색은 로컬 소유다.
   //   DB에 색 컬럼 자체가 없고(전 테이블), 신규 편입의 초기색도 앱이 고른다(pickFreeColor, F24).
   //   사용자가 고른 색이 편입 재실행으로 날아가면 안 된다. DB 기준으로 맞출 것은 name·dbGone뿐.
-  if(cur){ Object.assign(cur, { name: src.name || '(공식 과제)', source:'db', dbGone: !!src.dbGone }); return cur; }
+  if(cur){ Object.assign(cur, { name: src.name || '(공식 과제)', source:'db', dbGone: !!src.dbGone }); if(src.ident != null) cur.ident = identNorm(src.ident); return cur; }
   const color = pickFreeColor(s.categories);   // 신규 편입의 초기값: 내 과제들이 아직 안 쓴 팔레트 색(F24, 예전엔 구분 색이라 다 겹쳤다)
   const c = { id: src.id, source:'db', dbGone: !!src.dbGone, name: src.name || '(공식 과제)', color,
     desc:'', createdAt: nowIso() };
+  if(src.ident != null) c.ident = identNorm(src.ident);   // 표시 이름(구조 26). 화면 표시 전용, 저장 경로는 이 키를 모른다
   return catGroupInsert(s, c);   // 공식 묶음 끝(추가, 공식 과제로 연결 모두, CATEGORY-GROUPS §1-7)
 }
 // 편입분의 '로컬 소유' 필드만 갱신 — 소유권 분리의 쓰기 쪽 단일 출입구(2026-07-27, color 편입 2026-07-30).
@@ -11026,6 +11081,7 @@ function syncSubscribedDbMeta(){
     const before = key(c);
     if(src){
       c.name = src.name;   // color는 건드리지 않는다 — 로컬 소유
+      c.ident = identNorm(src.ident);   // 표시 이름(구조 26). 표시 전용이라 저장할 변경(key)에 넣지 않는다. 다시 그리기는 refreshDbUi 가 한다
       c.dbGone = false;
     }else{
       c.dbGone = true;   // 카탈로그 활성 목록에 없음 = DB에서 숨김/삭제됨
@@ -11599,7 +11655,8 @@ function fbFill(S, initial){
     //  r.n == null = 개수 열 없음(근태 보고 설정의 고정 과제 팝업). 흐리게(zero)도 하지 않는다
     return `<div class="fb-opt${r.n == null || r.n ? '' : ' zero'}" role="option" id="${src.idp}${i++}" data-id="${esc(r.id)}" aria-selected="${r.on}" title="${esc(r.tip)}">`
       + `<span class="fb-ind" aria-hidden="true">${FB_CHECK}</span>` + (r.dot != null ? `<span class="dot" style="background:${validColor(r.dot)}"></span>` : '')
-      + `<span class="nm">${filterMarkQ(r.name, q)}</span>`
+      //  표시 이름(구조 26)이 있으면 통상명칭 대신 그 글자다(projName)
+      + `<span class="nm">${filterMarkQ(projName(r.name, r.ident), q)}</span>`
       + (r.ev != null ? `<span class="n2${r.ev ? '' : ' c0'}">${r.ev}</span><span class="n2${r.td ? '' : ' c0'}">${r.td}</span>` : r.n != null ? `<span class="n">${r.n}</span>` : '') + '</div>';
   }).join('');
   const st = S.lb.scrollTop;
@@ -11698,9 +11755,10 @@ function fbListKey(S, ev, done){
 const FB_SRC = {
   idp: 'fbo-',
   rows(q){
-    const m = catUsageMap(), hit = state.categories.filter(c => !q || String(c.name).toLowerCase().includes(q));
+    //  찾기는 표시 이름으로도(구조 26, SAME-NAME-IDENT 결정 9)
+    const m = catUsageMap(), hit = state.categories.filter(c => !q || catLabel(c).toLowerCase().includes(q));
     const row = c => { const v = m.get(c.id) || { ev: 0, td: 0 };
-      return { kind: 'opt', id: c.id, name: c.name, n: v.ev + v.td, ev: v.ev, td: v.td, dot: c.color, tip: catUsageTip(c.name, v), on: filterCats === null || filterCats.has(c.id) }; };
+      return { kind: 'opt', id: c.id, name: c.name, ident: catIdent(c), n: v.ev + v.td, ev: v.ev, td: v.td, dot: c.color, tip: catUsageTip(catLabel(c), v), on: filterCats === null || filterCats.has(c.id) }; };
     return catGroupWithHeads(hit, catGroupRank).map(r => r.head ? Object.assign({ kind: 'head' }, r.head) : row(r.item));
   },
   none(){ return state.categories.length ? '일치하는 과제 없음' : '과제 없음'; },
@@ -11803,7 +11861,7 @@ function chipHtml(item){
   const colorStyle = mine ? '' : ` style="border-left-color:${col};background:${tint(col, seg !== 'single' ? 0.2 : undefined)}"`;
   return `<div class="chip${timed?' chip-timed':''}${mine?' chip-mine':''}${rangeCls}" draggable="${(PEER||mine||kind==='recur')?'false':'true'}"
     data-id="${esc(e.id)}" data-occ="${esc(occDate)}" data-kind="${kind}"${colorStyle}
-    title="${mine?'내 일정, ':''}${time?esc(time)+' ':''}${esc(e.title)}${c?', '+esc(c.name):''}${span}${e.recur?', '+esc(recurLabel(e)):''}">${aL}${tdisp?`<span class="chip-t">${esc(tdisp)}</span>`:''}${timed?`<span class="ctitle">${label}</span>`:label}${aR}</div>`;
+    title="${mine?'내 일정, ':''}${time?esc(time)+' ':''}${esc(e.title)}${c?', '+esc(catLabel(c)):''}${span}${e.recur?', '+esc(recurLabel(e)):''}">${aL}${tdisp?`<span class="chip-t">${esc(tdisp)}</span>`:''}${timed?`<span class="ctitle">${label}</span>`:label}${aR}</div>`;
 }
 // 할 일 칩(그리드) — 일정 막대와 구분: 초록 계열 + 체크 글리프, 제목
 function todoChipHtml(item){
@@ -11821,7 +11879,7 @@ function todoChipHtml(item){
   return `<div class="chip chip-todo${t.done ? ' done' : ''}${rangeCls}" draggable="${PEER ? 'false' : 'true'}"
     data-todo="${esc(t.id)}" data-occ="${esc(t.due)}" data-kind="todo"
     aria-label="할 일${t.done ? ' 완료' : ''}: ${esc(t.text)}"
-    title="할 일${t.done ? ' (완료)' : ''}: ${esc(t.text)}${c?', '+esc(c.name):''}${span}">${aL}${ring}${label}${aR}</div>`;
+    title="할 일${t.done ? ' (완료)' : ''}: ${esc(t.text)}${c?', '+esc(catLabel(c)):''}${span}">${aL}${ring}${label}${aR}</div>`;
 }
 
 // 월 보기 밀도(설정): 'fixed'(고정·현행) | 'dense'(촘촘히) | 'expand'(펼침·스크롤). 기본 고정.
@@ -12277,7 +12335,7 @@ function barChipHtml(it, pos){
     return `<div class="chip chip-todo chip-bar${t.done ? ' done' : ''}${edge}" draggable="${PEER ? 'false' : 'true'}"
     data-todo="${esc(t.id)}" data-occ="${esc(t.due)}" data-kind="todo"${geo}
     aria-label="할 일${t.done ? ' 완료' : ''}: ${esc(t.text)}"
-    title="할 일${t.done ? ' (완료)' : ''}: ${esc(t.text)}${c ? ', ' + esc(c.name) : ''}${span}">${aL}${ring}<span class="txt">${star}${esc(t.text)}</span>${spanTxt}${aR}</div>`;
+    title="할 일${t.done ? ' (완료)' : ''}: ${esc(t.text)}${c ? ', ' + esc(catLabel(c)) : ''}${span}">${aL}${ring}<span class="txt">${star}${esc(t.text)}</span>${spanTxt}${aR}</div>`;
   }
   const e = x.occ, c = catById(e.categoryId), col = validColor(c && c.color);
   const kind = e.recur ? 'recur' : ((e.endDate && e.endDate > e.date) ? 'range' : 'simple');
@@ -12293,7 +12351,7 @@ function barChipHtml(it, pos){
   const styleGeo = mine ? geo : geo.replace('style="', `style="border-left-color:${col};background:${tint(col, it.multi ? 0.2 : undefined)};`);
   return `<div class="chip chip-bar${timed ? ' chip-timed' : ''}${mine ? ' chip-mine' : ''}${edge}" draggable="${(PEER || mine || kind === 'recur') ? 'false' : 'true'}"
     data-id="${esc(e.id)}" data-occ="${esc(e._occStart)}" data-kind="${kind}"${styleGeo}
-    title="${mine ? '내 일정, ' : ''}${time ? esc(time) + ' ' : ''}${esc(e.title)}${c ? ', ' + esc(c.name) : ''}${span}${e.recur ? ', ' + esc(recurLabel(e)) : ''}">${inner}</div>`;
+    title="${mine ? '내 일정, ' : ''}${time ? esc(time) + ' ' : ''}${esc(e.title)}${c ? ', ' + esc(catLabel(c)) : ''}${span}${e.recur ? ', ' + esc(recurLabel(e)) : ''}">${inner}</div>`;
 }
 //  할 일 순서: 배열 순서(0.28.0, docs/ITEM-ORDER.md). 중요, 완료로 다시 세우지 않는다(달력 칸과 오른쪽 패널이 같다).
 function todoZoneCmp(a, b){ return itemOrderCmp('t', a, b); }
@@ -12362,25 +12420,8 @@ function renderMonthBars(g, dens, pick, opts){
 //                각자만 가진 과제는 굵은 선 아래(맞추지 않는다).
 //  ★ 칸(.cell)과 막대(barChipHtml, .gridrow[data-from])는 월간 막대 달력과 같은 모양이라 누르기, 끌어 옮기기, 날짜 고르기가 그대로 돈다.
 //    날짜 머리(.wr-hd)도 .cell 이라 키보드 포커스(roving)는 머리 줄에만 둔다(과제 줄 칸은 tabindex 없음).
-//  왼쪽 과제 이름: 한 줄(줄 높이가 출렁이지 않게). 넘치면 앞부분 … 끝부분(앞 6할, 끝 최대 8자. 끝에서 갈리는 이름을 가린다, 내 과제 창과 같은 생각).
-//  원래 이름은 data-full, 전체는 칸의 title. 재지 못하면(숨은 창, jsdom) 그대로 둔다. 창 폭이 바뀌면 다시 맞춘다.
-function wrFitName(el){
-  const full = String(el.dataset.full || '');
-  el.textContent = full;
-  if(!el.clientWidth || el.scrollWidth <= el.clientWidth + 1 || full.length <= 3) return;
-  //  남길 글자 수 n 을 찾는다. 앞이 6할, 끝은 나머지(최대 8자). 좁은 칸에서 끝만 남고 앞이 한 글자가 되지 않게.
-  const cut = n => { const tail = Math.min(CAT_NAME_TAIL, Math.floor(n * 0.4)); return full.slice(0, n - tail).trimEnd() + '…' + (tail ? full.slice(-tail) : ''); };
-  let lo = 1, hi = full.length - 1, best = 1;
-  while(lo <= hi){
-    const n = (lo + hi) >> 1;
-    el.textContent = cut(n);
-    if(el.scrollWidth <= el.clientWidth + 1){ best = n; lo = n + 1; } else hi = n - 1;
-  }
-  el.textContent = cut(best);
-}
-function wrFitNames(root){ if(root) root.querySelectorAll('.wr-name span[data-full]').forEach(wrFitName); }
-let __wrFitT = 0;
-window.addEventListener('resize', () => { clearTimeout(__wrFitT); __wrFitT = setTimeout(() => { wrFitNames(document.getElementById('grid')); wrFitNames(document.getElementById('gridMine')); }, 120); });
+//  왼쪽 과제 이름: 자르지 않고 줄을 바꾼다(12/07 사용자 지적 '가상...관제'). 이름은 표시 이름, 비면 통상명칭(projNameHtml).
+//  줄 높이는 그리는 순간 정해지고 누르거나 고를 때 바뀌지 않는다(일정이 많은 줄도 원래 높다). 전체 이름은 칸의 title 에도.
 function wrCatOf(it){ const x = it.occ || it.todo; return x ? x.categoryId : null; }
 function wrMineKey(it){ const c = it.occ && it.occ._cat; return c && c.key ? String(c.key) : ''; }
 function renderWeekRows(g, part){
@@ -12408,7 +12449,10 @@ function renderWeekRows(g, part){
   }
   html += '</div>';
   //  한 과제 줄. groups 를 위에서 아래로 차선을 쌓는다(앞 묶음 차선 수만큼 뒤 묶음을 내린다). minN = 나란히 보기에서 반대편과 맞출 차선 수.
-  const row = (name, color, groups, cls, minN) => {
+  //  nm = 과제(이름과 표시 이름, 구조 26) 또는 글자('분류 없음'). 보이는 글자는 projName(표시 이름, 비면 통상명칭).
+  const row = (nm, color, groups, cls, minN) => {
+    const name = typeof nm === 'string' ? nm : String(nm.name || ''), ident = typeof nm === 'string' ? '' : (nm.source === 'db' ? catIdent(nm) : identNorm(nm.ident));
+    const label = projName(name, ident);
     let off = 0, chips = '';
     for(const items of groups){
       const lay = L(items);
@@ -12421,7 +12465,7 @@ function renderWeekRows(g, part){
       const ds = addDays(from, i);
       cells += `<div class="${calCellCls(ds, 'cell wr-c', { sel: selectedDate })}" data-date="${ds}" style="grid-column:${i + 1};grid-row:1 / -1"></div>`;
     }
-    return `<div class="wr-name${cls ? ' ' + cls : ''}" style="--c:${color}" title="${esc(name)}"><span data-full="${esc(name)}">${esc(name)}</span></div>`
+    return `<div class="wr-name${cls ? ' ' + cls : ''}" style="--c:${color}" title="${esc(label)}"><span>${projNameHtml(name, ident, true)}</span></div>`
       + `<div class="gridrow" role="row" data-from="${from}" style="grid-template-rows:3px repeat(${n}, 19px) minmax(4px,1fr)">${cells}${chips}</div>`;
   };
   const gap = '<div class="wr-gap" aria-hidden="true"></div>';
@@ -12432,19 +12476,19 @@ function renderWeekRows(g, part){
   const mineColor = 'var(--mine-bar)';
   if(part === 'all'){
     //  개인 창, 열람 창 겹쳐 보기: 과제 줄(같은 DB 과제면 내 막대를 아래 차선에) + 기타 + (겹이면) 내 과제 줄
-    for(const c of cats) html += row(c.name, validColor(c.color), [ofCat(theirs, c.id), showMine && shared.has(c.id) ? mineOf(c.id) : []]);
+    for(const c of cats) html += row(c, validColor(c.color), [ofCat(theirs, c.id), showMine && shared.has(c.id) ? mineOf(c.id) : []]);
     if(etcTheirs.length) html += row('분류 없음', 'var(--line-2)', [etcTheirs], 'etc');
   } else {
     //  나란히 보기: 같은 DB 과제를 위에(양쪽 같은 차선 수), 각자 과제를 굵은 선 아래에
     const sharedCats = state.categories.filter(c => shared.has(c.id) && (filterCats === null || filterCats.has(c.id)));   // 필터로 고른 과제만(양쪽 같은 목록이라 줄 맞춤은 그대로)
     for(const c of sharedCats){
       const n = Math.max(L(ofCat(theirs, c.id)).lanes, L(mineOf(c.id)).lanes);
-      html += part === 'peer' ? row(c.name, validColor(c.color), [ofCat(theirs, c.id)], '', n) : row(c.name, validColor(c.color), [mineOf(c.id)], 'mine', n);
+      html += part === 'peer' ? row(c, validColor(c.color), [ofCat(theirs, c.id)], '', n) : row(c, validColor(c.color), [mineOf(c.id)], 'mine', n);
     }
     if(part === 'peer'){
       const own = cats.filter(c => !shared.has(c.id));
       if(sharedCats.length && own.length) html += gap;
-      for(const c of own) html += row(c.name, validColor(c.color), [ofCat(theirs, c.id)]);
+      for(const c of own) html += row(c, validColor(c.color), [ofCat(theirs, c.id)]);
       if(etcTheirs.length) html += row('분류 없음', 'var(--line-2)', [etcTheirs], 'etc');
     }
   }
@@ -12452,14 +12496,13 @@ function renderWeekRows(g, part){
     const own = mineCats.filter(m => !shared.has(m.key));
     const etcMine = mineAll.filter(x => { const k = wrMineKey(x); return !k || !mineCats.some(m => m.key === k); });
     if((own.length || etcMine.length) && (part === 'all' || shared.size)) html += gap;
-    for(const m of own) html += row(m.name, validColor(m.color), [mineOf(m.key)], 'mine');
+    for(const m of own) html += row(m, validColor(m.color), [mineOf(m.key)], 'mine');
     if(etcMine.length) html += row('분류 없음', mineColor, [etcMine], 'mine etc');
   }
   html += '</div>';
   g.innerHTML = html;
   g.classList.remove('bars', 'dense', 'expand');
   g.classList.add('wrows');
-  wrFitNames(g);
   if(!showTheirs) g.classList.add('wrows-mine'); else g.classList.remove('wrows-mine');
 }
 //  막대 달력의 +N: 줄 높이를 재서 칸마다 보이는 차선 수를 정하고(pmFitWeek) 넘친 기록을 숨긴 뒤, 그 칸의 다음 차선 자리에 +N 단추를 단다.
@@ -12712,7 +12755,7 @@ function dpTdDetHtml(t){
   const cat = catById(t.categoryId), period = !!(t.due && t.endDate && t.endDate > t.due);
   let h = '';
   if(t.due && !period) h += dpDetLn(ICON.calendar, esc('기한 ' + todoPeriodLabel(t)));
-  if(cat) h += dpDetLn(`<i class="dp-det-dot" style="background:${validColor(cat.color)}" aria-hidden="true"></i>`, esc(cat.name));
+  if(cat) h += dpDetLn(`<i class="dp-det-dot" style="background:${validColor(cat.color)}" aria-hidden="true"></i>`, catLabelHtml(cat));
   const nd = todoNoteDate(t), memo = period ? String((t.dayNotes || {})[nd] || '') : String(t.note || '');
   if(memo.trim()) h += `<div class="dp-det-memo"${period ? ` title="${esc(fmtShort(nd))} 설명"` : ''}>${linkifyHtml(memo)}</div>`;
   return `<div class="dp-det dp-tdet" data-tid="${esc(t.id)}">${h}${dpDetAcHtml()}</div>`;
@@ -12741,7 +12784,7 @@ function cardHtml(e, overlaps){
     ? `<span class="badge ovl-badge" title="${esc(ovWho(ovl[0]) + '과 시간이 겹칩니다: ' + ovl.map(o => ovRange(o) + ' ' + o.title).join(', '))}">${ICON.clock} 시간 겹침 ${esc(ovRange(ovl[0]))}${ovl.length > 1 ? ` 외 ${ovl.length - 1}` : ''}</span>`
     : '';
   const grip = dpGripHtml();   // 순서 바꾸기 손잡이(0.28.0), 맨 윗줄 왼쪽 과제 표 앞. 열람 창에는 없다
-  const top = (c || ovl || grip) ? `<div class="card-top">${grip}${c ? `<span class="badge cat-tag" style="background:${tint(col)}" title="${esc(c.name)}">${esc(c.name)}</span>` : ''}${ovlBadge}</div>` : '';
+  const top = (c || ovl || grip) ? `<div class="card-top">${grip}${c ? `<span class="badge cat-tag" style="background:${tint(col)}" title="${esc(catLabel(c))}">${catLabelHtml(c)}</span>` : ''}${ovlBadge}</div>` : '';
   return `<div class="card${flashTargetId === e.id ? ' flash' : ''}${e._mine ? ' card-mine' : ''}${ovl ? ' card-ovl' : ''}" data-id="${esc(e.id)}" data-occ="${esc(occS)}" style="--c:${col}">`
     + top + `<div class="card-title">${esc(e.title)}</div>` + whenRow + rangeLine + recurLine
     + (e.memo ? `<div class="card-memo">${linkifyHtml(e.memo)}</div>` : '')
@@ -13849,7 +13892,7 @@ function catOptgroupsHtml(cats){
   for(const c of cats){
     const g = Math.min(2, catGroupRank(c));
     if(g !== cur){ out += (cur < 0 ? '' : '</optgroup>') + `<optgroup label="${esc(CAT_GROUP_HEAD[g][1])}">`; cur = g; }
-    out += `<option value="${esc(c.id)}">${esc(c.name)}</option>`;
+    out += `<option value="${esc(c.id)}">${esc(catOptLabel(c))}</option>`;   // 화면 이름(구조 26, 표시 이름 또는 통상명칭)
   }
   return cur < 0 ? out : out + '</optgroup>';
 }
@@ -13870,7 +13913,7 @@ function ensureCatOption(sel, id){
   if(sel.value === id) return;   // 이미 존재
   const c = catById(id);
   // 단일 목록 + 마이그레이션으로 참조된 과제는 catById로 해석된다. 못 찾으면 출처 불문 '알 수 없음'(전시 코드는 출처를 모른다).
-  const label = c ? c.name : '(알 수 없는 과제)';
+  const label = c ? catLabel(c) : '(알 수 없는 과제)';
   const opt = document.createElement('option');
   opt.value = id; opt.textContent = label;
   sel.appendChild(opt);
@@ -13962,7 +14005,7 @@ function catTable(){
     rows: () => state.categories, id: c => c.id,
     group: { of: c => String(Math.min(2, catGroupRank(c))), head: (g, n) => catGroupHeadInner(+g, n), noFold: true, cls: g => 'cat-grp ' + CAT_GROUP_HEAD[+g][0] },
     rowClass: () => 'cat-row',
-    rowAttrs: c => { const kind = catKindOf(c), g = catGroupRank(c); return `tabindex="0" data-kind="${kind}" data-grp="${g > 1 ? 2 : g}"${kind === 'default' ? ' data-default="1"' : ''} aria-label="${esc(c.name)} 수정"`; },
+    rowAttrs: c => { const kind = catKindOf(c), g = catGroupRank(c); return `tabindex="0" data-kind="${kind}" data-grp="${g > 1 ? 2 : g}"${kind === 'default' ? ' data-default="1"' : ''} aria-label="${esc(catLabel(c))} 수정"`; },
     afterRender: el => catFitNames(el),
     cols: [
       //  휴가, 기타는 고정이라 ⠿ 와 ⋯ 가 없다(§1-5). 칸은 비워 둔다(줄 격자가 다른 줄과 같게). 같은 이름의 옛 중복 줄도 ⠿ 는 없다(catOrderable).
@@ -13970,7 +14013,7 @@ function catTable(){
         cell: c => catOrderable(c) ? `<span class="cat-grip" data-catgrip aria-hidden="true" title="끌어서 순서 바꾸기">⠿</span>` : `<span class="cat-grip" aria-hidden="true"></span>` },
       { key: 'dot', label: '', w: '12px', resize: false, cls: 'cat-dotc', cell: c => `<span class="cat-dot" style="background:${validColor(c.color)}"></span>` },
       { key: 'nm', label: '과제', w: { fr: 1 }, grow: true, resize: false, cls: 'cat-main',
-        cell: c => { const nm = esc(c.name); return `<div class="cat-name"><span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span></div>`
+        cell: c => { const nm = esc(catLabel(c)); return `<div class="cat-name"><span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span></div>`
           + (c.desc ? `<div class="cat-desc" title="${esc(c.desc)}">${esc(c.desc)}</div>` : ''); } },
       //  "공식" 표는 없다. 묶음 머리(공식 과제 n)가 대신한다(CATEGORY-GROUPS §1-3). 사라진 공식 과제의 "삭제됨" 만 남는다.
       //  표시는 이름 뒤가 아니라 고정 칸(이름 길이에 따라 움직이지 않게, 2026-11-02 사용자)
@@ -13979,11 +14022,11 @@ function catTable(){
           ? `<span class="cat-tag gone" title="공식 과제 목록에서 사라진 과제입니다">삭제됨</span>` : '';
           return `<span class="cat-tagcol">${tag}</span>`; } },
       { key: 'ev', label: '일정', w: 'var(--cnt-w)', end: true, resize: false,
-        cell: c => { const u = catU(c); return `<span class="cat-count${u.ev ? '' : ' zero'}" title="${esc(catUsageTip(c.name, u))}">${u.ev}</span>`; } },
+        cell: c => { const u = catU(c); return `<span class="cat-count${u.ev ? '' : ' zero'}" title="${esc(catUsageTip(catLabel(c), u))}">${u.ev}</span>`; } },
       { key: 'td', label: '할 일', w: 'var(--cnt-w)', end: true, resize: false,
-        cell: c => { const u = catU(c); return `<span class="cat-count${u.td ? '' : ' zero'}" title="${esc(catUsageTip(c.name, u))}">${u.td}</span>`; } },
+        cell: c => { const u = catU(c); return `<span class="cat-count${u.td ? '' : ' zero'}" title="${esc(catUsageTip(catLabel(c), u))}">${u.td}</span>`; } },
       { key: 'more', label: '', w: '30px', resize: false, cls: 'cat-morec',
-        cell: c => { const nm = esc(c.name); return catKindOf(c) === 'default' ? ''
+        cell: c => { const nm = esc(catLabel(c)); return catKindOf(c) === 'default' ? ''
           : `<button type="button" class="cat-more" data-catmore aria-haspopup="menu" aria-expanded="false" aria-label="${nm} 더 보기" title="더 보기">⋯</button>`; } },
     ],
   });
@@ -14024,9 +14067,9 @@ function openCatMoveModal(fromId){
   const targets = state.categories.filter(c => c.id !== fromId && isPickableCat(c) && !isDefaultTask(c));   // 대상에도 휴가, 기타는 없다
   if(!targets.length){ toast('합칠 다른 과제가 없습니다', 'warn'); return; }
   __catMoveFrom = fromId;
-  $('#cmvInfo').innerHTML = `<b>${esc(from.name)}</b> 과제의 ${esc(what)}${catCountJosa(what, '을', '를')} 합칠 과제를 고르세요.`;
+  $('#cmvInfo').innerHTML = `<b>${esc(catLabel(from))}</b> 과제의 ${esc(what)}${catCountJosa(what, '을', '를')} 합칠 과제를 고르세요.`;
   const sel = $('#cmvTarget');
-  sel.innerHTML = `<option value="">과제를 고르세요</option>` + targets.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  sel.innerHTML = `<option value="">과제를 고르세요</option>` + targets.map(c => `<option value="${esc(c.id)}">${esc(catOptLabel(c))}</option>`).join('');
   sel.value = '';
   const kind = catKindOf(from);
   $('#cmvAfter').checked = false;
@@ -14054,8 +14097,9 @@ function runCatMove(){
   closeModal('#catMoveModal');
   renderCatModal(); renderAll();
   atSumRefresh();   // 취합 화면이 떠 있으면 과제 이름과 순서를 다시 반영
-  toast(`'${from.name}' 과제의 ${what}${catCountJosa(what, '을', '를')} '${to.name}' 과제로 합쳤습니다`
-    + (gone ? (kind === 'official' ? `. '${from.name}'은(를) 내 캘린더에서 뺐습니다` : `. '${from.name}' 과제를 삭제했습니다`) : ''), 'success');
+  const fromNm = catLabel(from), toNm = catLabel(to);   // 화면 이름(구조 26, 표시 이름 또는 통상명칭)
+  toast(`'${fromNm}' 과제의 ${what}${catCountJosa(what, '을', '를')} '${toNm}' 과제로 합쳤습니다`
+    + (gone ? (kind === 'official' ? `. '${fromNm}'은(를) 내 캘린더에서 뺐습니다` : `. '${fromNm}' 과제를 삭제했습니다`) : ''), 'success');
 }
 function renderCatModal(){
   catMenuClose(false);
@@ -14081,7 +14125,7 @@ function catRowRefresh(id){
 // 낭독: 「<과제명>: 3번째에서 2번째로 옮겼습니다」(#catLive, aria-live=polite, ADMIN-HUB-3 M8 에서 이어 쓴다).
 function catAnnounce(c, from, to){
   const live = document.getElementById('catLive'); if(!live || !c) return;
-  live.textContent = String(c.name || '') + ': ' + (from + 1) + '번째에서 ' + (to + 1) + '번째로 옮겼습니다';
+  live.textContent = catLabel(c) + ': ' + (from + 1) + '번째에서 ' + (to + 1) + '번째로 옮겼습니다';
 }
 // 과제 순서 옮기기(R2): 끌기와 ⋯ 메뉴(위로, 아래로, 맨 위로, 맨 아래로)가 함께 쓰는 한 곳.
 //   바꾸기는 moveCategory(관문 → 자리 옮김 → 저장 **1회**)다. 여러 칸이어도 저장은 한 번이다.
@@ -14153,7 +14197,7 @@ function catMenuOpen(btn){
   catMenuClose(false);
   if(same || !c || isDefaultTask(c)) return;   // 같은 ⋯ 를 다시 누르면 닫기만 한다. 휴가, 기타는 ⋯ 가 없다(§1-5)
   const m = document.createElement('div');
-  m.className = 'cat-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', c.name);
+  m.className = 'cat-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', catLabel(c));
   m.innerHTML = catMenuHtml(c);
   row.appendChild(m);
   btn.setAttribute('aria-expanded', 'true');
@@ -14203,7 +14247,7 @@ async function catUnsub(id){
   const c = state.categories.find(x => x.id === id);
   if(!c || !isOfficialCat(c)) return;
   if(!catRemovable(c)){ toast('일정이나 할 일이 있는 과제는 뺄 수 없습니다', 'warn'); return; }
-  if(unsubscribeDbCat(id)){ save(); renderCatModal(); renderAll(); toast(`'${c.name}'을(를) 내 캘린더에서 뺐습니다`, 'success'); }
+  if(unsubscribeDbCat(id)){ save(); renderCatModal(); renderAll(); toast(`'${catLabel(c)}'을(를) 내 캘린더에서 뺐습니다`, 'success'); }
 }
 //  과제 삭제(일반) = 그 과제의 데이터도 삭제(DEFAULT-TASKS §4.5). 무엇이 몇 개 지워지는지 확인창에 적는다(0 인 항목은 뺀다).
 //  공식 과제는 빼기 길로만, 기본 과제(휴가, 기타)는 지우지 않는다(메뉴에도 없다, DEFAULT-TASKS §4.4).
@@ -14212,7 +14256,7 @@ async function catDelete(id){
   const c = state.categories.find(x => x.id === id);
   if(!c || isOfficialCat(c) || isDefaultTask(c)) return;
   const what = catDataCountText(catDataCounts(c.id));
-  const msg = `'${c.name}' 과제를 삭제할까요?\n`
+  const msg = `'${catLabel(c)}' 과제를 삭제할까요?\n`
     + (what
       ? `이 과제의 ${what}${catCountJosa(what, '이', '가')} 함께 삭제되고 되돌릴 수 없습니다.\n남기려면 먼저 '다른 과제와 합치기'를 쓰세요.`
       : '이 과제에는 일정, 할 일이 없습니다.');
@@ -14246,7 +14290,7 @@ function ceOffInfoHtml(c){
   const span = (a, b) => { a = offDate(a); b = offDate(b); return (a || b) ? `<span class="off-per">${a ? esc(a) : mut} ~ ${b ? esc(b) : mut}</span>` : mut; };
   const nm = offTrim(c.name);
   const row = (l, v) => `<dt>${l}</dt><dd>${v}</dd>`;
-  return `<div class="ce-on">${esc(c.name)}</div>`
+  return `<div class="ce-on">${catLabelHtml(c, true)}</div>`
     + `<dl class="ce-dl">`
     + (offTrim(c.projectName) === nm ? '' : row('사업명', val(c.projectName)))
     + (offTrim(c.contractName) === nm ? '' : row('계약명', val(c.contractName)))
@@ -14265,7 +14309,7 @@ function openCatEdit(id){
   const nm = $('#ceName'), fx = $('#ceFixed'), lb = $('#ceNameLb');
   nm.classList.toggle('hidden', fixed); $('#ceCount').classList.toggle('hidden', fixed); fx.classList.toggle('hidden', !fixed);
   nm.value = fixed ? '' : c.name;
-  fx.textContent = fixed ? c.name : '';
+  fx.textContent = fixed ? catLabel(c) : '';
   //  공식 과제는 이름 칸 대신 정보 블록(F25, 이름은 블록 맨 위에 한 번). 카탈로그에 없으면(dbGone) 지금처럼 이름 글자만
   const oc = isOfficialCat(c) && !c.dbGone ? dbCatalogById(c.id) : null, inf = $('#ceInfo');
   inf.innerHTML = oc ? ceOffInfoHtml(oc) : ''; inf.classList.toggle('hidden', !oc);
@@ -15208,19 +15252,59 @@ function catalogFilters(searchId, custId, secId){
            customerId:cu.v, customer:cu.t, sectionId:sc.v, section:sc.t,
            stOff:new Set(ex.map(o => o.k)), stOffNames:ex.map(o => o.t) };
 }
-function offFilters(){ return catalogFilters('offSearch', 'offCustomer', 'offSection'); }
+//  같은 이름 체크(구조 26)는 관리 화면에서만 거른다. 겹치는 통상명칭 집합은 거를 때마다 한 번 만든다(표시 이름 열의 빈 표시도 쓴다)
+function offFilters(){
+  const f = catalogFilters('offSearch', 'offCustomer', 'offSection');
+  f.dup = offDupOnly && offOrderAllowed();
+  f.dupNames = offDupNames(dbCatalog);
+  f.dupClash = offDupClashIds(dbCatalog);
+  return f;
+}
 // '활성 필터'는 기본값에서 벗어난 것만 센다. 상태 체크는 하나라도 끄면 필터 하나다(기본은 모두 켬).
 function offActiveFilterCount(f){
-  return (f.q ? 1 : 0) + (f.customer ? 1 : 0) + (f.section ? 1 : 0) + (f.stOff && f.stOff.size ? 1 : 0);
+  return (f.q ? 1 : 0) + (f.customer ? 1 : 0) + (f.section ? 1 : 0) + (f.stOff && f.stOff.size ? 1 : 0) + (f.dup ? 1 : 0);
 }
+/* ---------- 같은 이름과 표시 이름(구조 26, docs/SAME-NAME-IDENT.md 7절) ----------
+   같은 이름 = 통상명칭(name, 앞뒤 공백 제외)이 글자까지 같은 과제가 둘 이상. 근태의 이름 열쇠(catNameKey)와 같은 셈이다.
+   체크는 기억하지 않는다(창을 열 때 꺼짐). 옆의 수는 같은 이름 과제 가운데 화면 이름(표시 이름, 비면 통상명칭)이
+   묶음의 다른 과제와 겹쳐 아직 못 가르는 과제 수이고 0 이면 숨는다(근태 밖 화면에서 이름이 겹쳐 보이는 과제). 근태는 표시 이름과 상관없이 묶음 하나다. */
+let offDupOnly = false;
+function offDupNames(list){
+  const n = new Map();
+  for(const c of (list || [])){ const k = catNameKey(c); if(k) n.set(k, (n.get(k) || 0) + 1); }
+  return new Set([...n].filter(([, v]) => v > 1).map(([k]) => k));
+}
+//  화면 이름이 같은 이름 묶음 안에서 겹치는 과제 id 집합
+function offDupClashIds(list){
+  const names = offDupNames(list), seen = new Map(), out = new Set();
+  for(const c of (list || [])){
+    const k = catNameKey(c); if(!k || !names.has(k)) continue;
+    if(!seen.has(k)) seen.set(k, new Map());
+    const m = seen.get(k), shown = (identNorm(c.ident) || k).trim(), first = m.get(shown);
+    if(first === undefined){ m.set(shown, c.id); continue; }
+    out.add(String(first)); out.add(String(c.id));
+  }
+  return out;
+}
+function offDupClashCount(list){ return offDupClashIds(list).size; }
+function offDupSync(){
+  const wrap = document.getElementById('offDupWrap'); if(!wrap) return;
+  const on = offOrderAllowed();
+  wrap.classList.toggle('hidden', !on);
+  const cb = document.getElementById('offDup'); if(cb) cb.checked = offDupOnly && on;
+  const n = on ? offDupClashCount(dbCatalog) : 0, el = document.getElementById('offDupN');
+  if(el){ el.textContent = n ? String(n) : ''; el.title = n ? `화면 이름이 겹치는 같은 이름 과제 ${n}건` : ''; }
+}
+function offDupToggle(on){ offDupOnly = !!on; offRefilter(); }
 //  ★ 판정은 전부 번호다(CODE-TABLE-IDS §3·§4). 상태는 끈 체크박스의 열쇠(번호, 없음은 OFF_NO_STATUS)로 거른다.
 function offMatches(c, f){
   const sid = codeIdOf(c.statusId);
   if(f.stOff && f.stOff.has(sid == null ? OFF_NO_STATUS : String(sid))) return false;
   if(f.customerId && String(codeIdOf(c.customerId)) !== String(f.customerId)) return false;
   if(f.sectionId && String(codeIdOf(c.sectionId)) !== String(f.sectionId)) return false;
+  if(f.dup && !(f.dupNames || offDupNames(dbCatalog)).has(catNameKey(c))) return false;
   if(f.q){
-    const hay = offNorm([c.name, c.projectName, c.contractName, c.customer].join(' '));
+    const hay = offNorm([c.name, c.ident, c.projectName, c.contractName, c.customer].join(' '));   // 표시 이름으로도 찾는다(결정 9)
     if(!hay.includes(f.q)) return false;
   }
   return true;
@@ -15241,7 +15325,7 @@ function offGroups(list){
   out.forEach(([, rows]) => rows.sort((a, b) => {
     const x = no(a), y = no(b);
     if(x !== y){ if(x == null) return 1; if(y == null) return -1; return x - y; }
-    return String(a.name).localeCompare(String(b.name), 'ko');
+    return String(a.name).localeCompare(String(b.name), 'ko') || identTieCmp(a, b);   // 같은 이름끼리만 표시 이름(결정 8)
   }));
   return out;
 }
@@ -15330,7 +15414,7 @@ function offGripSync(){
 }
 function offMoreHtml(c){
   if(codeIdOf(c.sectionId) == null) return '';
-  return `<button type="button" class="off-more-btn" data-offmore="${esc(c.id)}" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(c.name)} 순서 옮기기" title="순서 옮기기">⋯</button>`;
+  return `<button type="button" class="off-more-btn" data-offmore="${esc(c.id)}" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(catLabel(c))} 순서 옮기기" title="순서 옮기기">⋯</button>`;
 }
 const offGroupHead = (k, n) => `<span role="cell">${esc(k)}</span><span class="off-grp-n">${n}건</span>`;
 function offTable(ord){
@@ -15345,6 +15429,11 @@ function offTable(ord){
     { key: 'nm', label: '통상명칭', headHtml: '<span class="off-h-narrow"> / 발주처</span>', w: { fr: 1.6 }, grow: true, cls: 'off-nm', sort: 'text',
       text: c => offTrim(c.name),
       cell: c => `${esc(c.name)}${catIsSubscribed(c.id) ? `<span class="off-subtick" title="캘린더에 추가됨">✓</span>` : ''}<span class="off-sub-cust">${esc(offTrim(c.customer) || '-')}</span>` },
+    //  표시 이름(구조 26, SAME-NAME-IDENT 7절). 비었고 같은 이름 묶음에서 화면 이름이 겹치면 '비어 있음'(관리 화면에서만)
+    //  머리 정렬은 두지 않는다(결정 8: 정렬은 통상명칭 기준, 표시 이름은 같은 이름끼리 둘째 열쇠일 뿐)
+    { key: 'idn', label: '표시 이름', w: 'fit', tiny: 'hide', cls: 'off-idn', fit: { sample: '가나다라마바사아' },
+      text: c => identNorm(c.ident),
+      cell: c => { const i = identNorm(c.ident); return i ? `<span title="${esc(i)}">${esc(i)}</span>` : (ord && ((__offF && __offF.dupClash) || offDupClashIds(dbCatalog)).has(String(c.id)) ? '<span class="off-idn-empty">비어 있음</span>' : ''); } },
     { key: 'cust', label: '발주처', w: { fr: 1 }, tiny: 'hide', cls: 'off-cust', sort: 'text', text: c => offTrim(c.customer), cell: c => offMutHtml(offTrim(c.customer), '-') },
     { key: 'sec', label: '구분', w: 'fit', narrow: 'hide', cls: 'off-sec', text: c => offTrim(c.section), cell: c => offMutHtml(offTrim(c.section), '-'),
       fit: { values: offSectionFitNames } },
@@ -15380,6 +15469,7 @@ function offFilterUi(f){
   if(cnt) cnt.textContent = all.length ? `${n} / ${all.length}건` : '0건';
   const nf = offActiveFilterCount(f);
   const fc = document.getElementById('offFilterCount'); if(fc) fc.textContent = nf ? `필터 ${nf}개 적용 중` : '';
+  offDupSync();   // 같은 이름 체크와 수(구조 26)
   const rb = document.getElementById('offReset'); if(rb) rb.disabled = (nf === 0);
   offSyncExportBtn(n);   // 추출 버튼은 '지금 뽑히는 건수'를 그대로 반영(0건이면 비활성, 빈 파일 방지)
 }
@@ -15426,7 +15516,7 @@ function renderOfficialDetail(){
   if(!c){ offSelId = null; box.innerHTML = `<div class="off-d-empty">왼쪽에서 과제를 선택하세요</div>`; return; }
   const k = offStatusKind(c.statusId), st = offTrim(c.status), per = offPeriod(c);
   const val = v => { const s = offTrim(v); return s ? esc(s) : `<span class="off-mut">미정</span>`; };
-  box.innerHTML = `<div class="off-d-title">${esc(c.name)}</div>`
+  box.innerHTML = `<div class="off-d-title">${catLabelHtml(c, true)}</div>`
     + `<dl class="off-dl">`
     +   `<dt>사업명</dt><dd>${val(c.projectName)}</dd>`
     +   `<dt>계약명</dt><dd>${val(c.contractName)}</dd>`
@@ -15471,11 +15561,11 @@ function offSubscribeFromCatalog(id){
   subscribeDbCat(src); save();
   renderAll(); try{ renderCatModal(); }catch(_){}
   renderOfficial();
-  toast(`'${src.name}'을(를) 캘린더에 추가했습니다`, 'success');
+  toast(`'${catLabel(src)}'을(를) 캘린더에 추가했습니다`, 'success');
 }
 function offUnsubscribeFromCatalog(id){
   if(guardEdit()) return;
-  const src = dbCatalogById(id), nm = src ? src.name : '공식 과제';
+  const src = dbCatalogById(id), nm = src ? catLabel(src) : '공식 과제';
   if(!catRemovable(catById(id))){ toast('사용 중인 과제는 제거할 수 없습니다', 'warn'); return; }
   if(unsubscribeDbCat(id)){ save(); renderAll(); try{ renderCatModal(); }catch(_){} renderOfficial(); toast(`'${nm}'을(를) 캘린더에서 제거했습니다`, 'success'); }
 }
@@ -15521,7 +15611,8 @@ function caColsCommon(g){
   return {
     nm: (fr) => ({ key: 'nm', label: '통상명칭', headHtml: '<span class="ca-h-narrow"> / 발주처</span>', w: { fr }, grow: true, cls: 'ca-nmcell', sort: 'text',
       text: r => offTrim(g(r).name),
-      cell: r => { const c = g(r), nm = esc(c.name); return `<span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span><span class="ca-sub-cust">${esc(offTrim(c.customer) || '-')}</span>`; } }),
+      cell: r => { const c = g(r), nm = esc(catLabel(c));   // 표시 이름이 있으면 통상명칭 대신(구조 26)
+        return `<span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span><span class="ca-sub-cust">${esc(offTrim(c.customer) || '-')}</span>`; } }),
     cust: (o) => Object.assign({ key: 'cust', label: '발주처', w: { fr: 1 }, cls: 'ca-c ca-c-cust', sort: 'text',
       text: r => offTrim(g(r).customer), cell: r => esc(offTrim(g(r).customer) || '-') }, o),
     st: () => ({ key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide', cls: 'ca-c ca-c-st',
@@ -15665,7 +15756,7 @@ function catAddOfficial(id){
   //  그 줄만 다시(.have 와 "✓ 내 과제"). 다른 줄과 스크롤 자리는 그대로
   const row = __caShown === 'add' ? caAddTable().update(id) : null;
   if(row) try{ row.focus({ preventScroll: true }); }catch(_){}   // 누른 버튼이 사라졌으니 포커스는 그 줄로(body 로 떨어지지 않게)
-  toast(`'${src.name}'을(를) 내 캘린더에 추가했습니다`, 'success');
+  toast(`'${catLabel(src)}'을(를) 내 캘린더에 추가했습니다`, 'success');
   return true;
 }
 //  일반 과제 [추가]: 이름이 비었거나 같은 이름이 있으면 막는다(예전 입력 폼과 같은 규칙). 되면 창을 닫는다.
@@ -15723,6 +15814,7 @@ function offToggleGroup(sec){
 function offResetFilters(){
   const set = (id, v) => { const e = document.getElementById(id); if(e) e.value = v; };
   set('offSearch', ''); set('offCustomer', ''); set('offSection', '');
+  offDupOnly = false;   // 같은 이름 체크도 끈다(구조 26)
   offStReset();   // 상태 체크는 모두 켬(기억도 함께, 재연결 고르기와 한 벌이다)
   offRefilter();
 }
@@ -15743,6 +15835,7 @@ function openOfficialModal(){
 //  상태 체크는 되돌리지 않는다: 고른 것을 이 PC 에 기억한다(PROJECT-ADMIN-UX §1.2).
 function offResetFiltersSilently(){
   ['offSearch', 'offCustomer', 'offSection'].forEach(id => { const e = document.getElementById(id); if(e) e.value = ''; });
+  offDupOnly = false;   // 같은 이름 체크는 기억하지 않는다(열 때 꺼짐, 구조 26)
 }
 
 /* ---------- 과제 순서 옮기기: ⋯ 메뉴, 끌기, 저장 ---------- */
@@ -15829,7 +15922,7 @@ function offOrdMenuOpen(btn){
   const it = (how, t, off) => `<button type="button" role="menuitem" data-offmv="${how}"${off ? ' disabled' : ''}><span>${t}</span></button>`;
   const m = document.createElement('div');
   m.className = 'off-ordmenu'; m.setAttribute('role', 'menu');
-  m.setAttribute('aria-label', `${c.name} 순서 옮기기(${n}개 중 ${i + 1}번째)`);
+  m.setAttribute('aria-label', `${catLabel(c)} 순서 옮기기(${n}개 중 ${i + 1}번째)`);
   m.innerHTML = it('top', '맨 위로', i === 0) + it('up', '한 칸 위로', i === 0)
     + it('down', '한 칸 아래로', i === n - 1) + it('bottom', '맨 아래로', i === n - 1)
     + `<div class="off-om-pos" role="none"><input type="number" id="offOrdTo" min="1" max="${n}" value="${i + 1}" aria-label="옮길 순서(1부터 ${n}까지)">`
@@ -16206,6 +16299,7 @@ function offEditOpen(id){
   const set = (elId, v) => { const e = document.getElementById(elId); if(e) e.value = v || ''; };
   set('offEdName', c ? c.projectName : '');
   set('offEdCommon', c ? c.commonName : '');   // 표시용 name이 아니라 원본 common_name(빈값 그대로 유지)
+  set('offEdIdent', c ? identNorm(c.ident) : '');   // 표시 이름(구조 26)
   set('offEdContract', c ? c.contractName : '');
   set('offEdStart', c ? offDate(c.startDate) : '');
   set('offEdEnd', c ? offDate(c.endDate) : '');
@@ -16233,6 +16327,7 @@ function offEdSaveNow(){
     projectName: val('offEdName'),
     contractName: val('offEdContract'),
     commonName: val('offEdCommon'),
+    identName: identNorm(val('offEdIdent')),   // 표시 이름(구조 26). 30자, 줄바꿈 없음(호스트도 본다). 빈 값이면 지운다
     startDate: val('offEdStart'),
     endDate: val('offEdEnd'),
     devStartDate: val('offEdDevStart'),   // 개발시작일(구조 17)
@@ -16299,7 +16394,7 @@ window.__projectSaved = function(ok, msg, needConfirm){
 function offHideProject(id){
   const c = dbCatalogById(id); if(!c) return;
   confirmBox('공식 과제 숨김',
-    `'${c.name}'을(를) 공식 과제 목록에서 숨깁니다. 이 과제로 태그된 일정과 할 일은 그대로 남습니다. 계속할까요? 숨긴 과제는 이 화면의 '휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`,
+    `'${catLabel(c)}'을(를) 공식 과제 목록에서 숨깁니다. 이 과제로 태그된 일정과 할 일은 그대로 남습니다. 계속할까요? 숨긴 과제는 이 화면의 '휴지통'에서 복구하거나 영구 삭제할 수 있습니다(관리자).`,
     '숨김')
     .then(r => {
       if(r !== 'ok') return;
@@ -17338,8 +17433,8 @@ function rlCellHtml(c){
   const tgt = to ? (dbCatalogById(to) || catById(to)) : null;   // 온라인 카탈로그 우선, 이미 편입된 것 폴백
   if(tgt){
     const meta = rlPickedMeta(tgt);
-    return `<span class="rl-picked" title="${esc(tgt.name + (meta ? ', ' + meta : ''))}">`
-      + `<span class="rl-picked-nm">${esc(tgt.name)}</span>`
+    return `<span class="rl-picked" title="${esc(catLabel(tgt) + (meta ? ', ' + meta : ''))}">`
+      + `<span class="rl-picked-nm">${catLabelHtml(tgt, true)}</span>`
       + (meta ? `<span class="rl-picked-meta">${esc(meta)}</span>` : '')
       + `<button type="button" class="lnk rl-clear" data-rlclear="${esc(c.id)}">해제</button></span>`;
   }
@@ -17396,7 +17491,7 @@ function rlpRowHtml(c){
     + `<span class="rlp-v${v ? '' : ' rlp-mut'}">${esc(v || '-')}</span></span>`;
   return `<div class="off-row rlp-row${picked ? ' on' : ''}" role="row" tabindex="-1" data-rlpid="${esc(c.id)}">`
     + `<span class="rlp-head" role="none">`
-    +   `<span class="rlp-nm" role="cell" title="${esc(c.name)}">${esc(c.name)}${picked ? `<span class="off-subtick" title="현재 선택됨">✓</span>` : ''}</span>`
+    +   `<span class="rlp-nm" role="cell" title="${esc(catLabel(c))}">${catLabelHtml(c, true)}${picked ? `<span class="off-subtick" title="현재 선택됨">✓</span>` : ''}</span>`
     +   `<span class="rlp-sec${sec ? '' : ' rlp-mut'}" role="cell" title="구분: ${esc(sec || '없음')}">${esc(sec || '구분 없음')}</span>`
     +   `<span class="rlp-st ${k}" role="cell" title="상태: ${esc(st || '미정')}"><i class="off-dot ${k}" aria-hidden="true"></i>${esc(st || '미정')}</span>`
     + `</span>`
@@ -17693,7 +17788,7 @@ function sRowHtml(e, q){
     <div style="min-width:0">
       <div class="s-title">${hl(e.title, q)}</div>
       ${snip?`<div class="s-memo">${snip}</div>`:''}
-      <div class="s-meta">${c?hl(c.name,q):''}${time?(c?', ':'')+esc(time):''}${badges}</div>
+      <div class="s-meta">${c?(catIdent(c)?`<b>${hl(catIdent(c),q)}</b> `:'')+hl(c.name,q):''}${time?(c?', ':'')+esc(time):''}${badges}</div>
     </div>
   </button>`;
 }
@@ -17718,7 +17813,7 @@ function runSearch(){
     const hits = state.entries.filter(e =>
       e.title.toLowerCase().includes(ql) ||
       (e.memo||'').toLowerCase().includes(ql) ||
-      (catById(e.categoryId)?.name || '').toLowerCase().includes(ql));
+      catLabel(catById(e.categoryId)).toLowerCase().includes(ql));   // 표시 이름으로도 찾는다(구조 26)
     if(!hits.length){ sum.innerHTML = `'<b>${esc(q)}</b>': 일치하는 기록이 없습니다.`; res.innerHTML = '<div class="s-empty">검색 결과가 없습니다.</div>'; return; }
     const days = new Set(hits.map(e => e.date)).size;
     sum.innerHTML = `'<b>${esc(q)}</b>': <b>${hits.length}개</b> 기록, <b>${days}일</b>`;
@@ -17728,11 +17823,11 @@ function runSearch(){
     if(!catId){ sum.textContent = ''; res.innerHTML = '<div class="s-empty">과제를 선택하세요.</div>'; return; }
     const c = catById(catId);
     const list = state.entries.filter(e => e.categoryId === catId);
-    if(!list.length){ sum.innerHTML = `<b>${esc(c?.name||'')}</b>: 기록이 없습니다.`; res.innerHTML = '<div class="s-empty">검색 결과가 없습니다.</div>'; return; }
+    if(!list.length){ sum.innerHTML = `<b>${catLabelHtml(c, true)}</b>: 기록이 없습니다.`; res.innerHTML = '<div class="s-empty">검색 결과가 없습니다.</div>'; return; }
     const dates = list.map(e => e.date).sort();
     const upper = list.map(e => (e.recur && e.recur.until) ? e.recur.until : (e.endDate || e.date))
       .reduce((a,b) => maxStr(a,b), dates[dates.length-1]);   // 기간/반복 종료까지 반영한 상한
-    sum.innerHTML = `<b>${esc(c?.name||'')}</b>: 총 <b>${list.length}건</b>, ${fmtDateK(dates[0])} ~ ${fmtDateK(upper)}`;
+    sum.innerHTML = `<b>${catLabelHtml(c, true)}</b>: 총 <b>${list.length}건</b>, ${fmtDateK(dates[0])} ~ ${fmtDateK(upper)}`;
     res.innerHTML = groupByDateHtml(list, '', true);
   }
 }
@@ -18493,14 +18588,26 @@ function rptMPlanDefault(from, to){
 }
 function rptMName(){ return (currentUser && currentUser.name) ? String(currentUser.name) : ''; }
 function rptMOfficial(){ return state.categories.filter(isOfficialCat); }
+//  월간 과제 줄(구조 26, docs/SAME-NAME-IDENT.md 6절): 같은 통상명칭 공식 과제는 한 줄이다(근태와 같은 묶음 atGroups).
+//    [{ id: 대표 과제 id(근태와 같은 공식 순서 맨 앞 과제), ids: 묶인 과제 id(공식 순서) }], 내 과제 순서(묶음의 첫 과제 자리).
+//    줄의 과제명은 통상명칭, 수행 기간은 묶인 과제 기간을 합친 것(rptMTerm), 실적 글은 묶인 과제 글을 공식 순서로 잇는다(rptMBuildWeek). 그림은 대표 과제 것이다.
+function rptMRows(){
+  const rank = new Map(dbCatalog.map((d, i) => [d.id, i]));
+  const src = rptMOfficial().map(c => Object.assign({ key: c.id, name: String(c.name || '').trim() || String(c.id) }, rank.has(c.id) ? { ord: rank.get(c.id) } : {}, c.dbGone ? { gone: true } : {}));
+  return [...atGroups(src).values()].sort((a, b) => a.at - b.at).map(e => ({ id: e.rep.key, ids: e.list.map(x => x.key) }));
+}
+//  월간 줄 id 의 묶인 과제 id(공식 순서). 모르는 id 는 그 id 하나
+function rptMIdsOf(id){ const r = rptMRows().find(x => x.id === id); return r ? r.ids : [id]; }
 //  과제명(§4): 정한 공식 이름(통상명칭, 없으면 사업명 = dbCatalog 의 name). 서버 정보가 없으면 카테고리 이름. 고치지 않는다.
 function rptMCatName(id){ const c = dbCatalogById(id) || catById(id); return (c && c.name) ? String(c.name) : '(공식 과제)'; }
 // 과제 수행 기간(§4): DB 개발 시작일 ~ 개발종료일을 YYYY/MM 으로. 비어 있는 쪽은 문서에서 빈칸(계약 날짜로 대신하지 않는다).
+//  같은 통상명칭 묶음 줄(rptMRows)은 묶인 과제 기간을 합친다: 시작은 가장 이른 날, 끝은 가장 늦은 날(빈 날은 보지 않는다).
 function rptMTerm(id){
-  const c = dbCatalogById(id);
+  const cs = rptMIdsOf(id).map(dbCatalogById).filter(Boolean);
   const ym = s => { const m = /^(\d{4})-(\d{2})/.exec(String(s || '')); return m ? m[1] + '/' + m[2] : ''; };
-  const a = ym(c && c.devStartDate), b = ym(c && c.devEndDate);
-  return { a, b, known: !!c, text: (a || b) ? (a + ' ~ ' + b) : '' };
+  const days = k => cs.map(c => String(c[k] || '')).filter(s => /^\d{4}-\d{2}/.test(s)).sort();
+  const a = ym(days('devStartDate')[0]), b = ym(days('devEndDate').pop());
+  return { a, b, known: cs.length > 0, text: (a || b) ? (a + ' ~ ' + b) : '' };
 }
 //  HW 양식의 과제 수행 기간(MONTHLY-TEMPLATE-HW 3.3): payload 의 term(YYYY/MM ~ YYYY/MM)을 'YYYY년 M월 ~ YYYY년 M월' 로. 끝이 비면 'YYYY년 M월 ~'.
 function rptMTermHw(term){
@@ -18529,14 +18636,16 @@ function rptMBuildWeek(parsed){
     if(hit) put(hit, body);
     else unid.push({ key, name: String(t.name || ''), text: body });
   }
+  //  같은 통상명칭 묶음 줄은 묶인 과제 글을 공식 순서로 잇는다(빈 글은 뺀다, 같은 줄을 지우지는 않는다)
   const proj = new Map();
-  for(const c of rptMOfficial()) proj.set(c.id, byCat.get(c.id) || '');
+  for(const r of rptMRows()) proj.set(r.id, r.ids.map(id => byCat.get(id) || '').filter(t => String(t).trim()).join('\n'));
   const etc = state.categories.filter(c => !isOfficialCat(c)).map(c => ({ key: c.id, name: String(c.name || ''), text: byCat.get(c.id) || '' }));
   return { proj, etc, unid };
 }
 //  주간보고 [과제] 머리 이름 정규화(parseNetcusWeekly 와 같은 규칙).
 function rptMNcKey(s){ return String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ''); }
 //  내 카테고리만으로 만든 머리 이름 표(정규화 이름 -> 카테고리 id). 공식 과제는 dbCatalog 의 통상명칭과 사업명도 받는다. 겹치면 내 순서 앞쪽.
+//    같은 통상명칭 과제는 월간 한 줄이라(rptMRows) 어느 과제로 맞춰도 그 줄 글이 된다(rptMBuildWeek, 구조 26).
 function rptMNcAliases(){
   const m = new Map();
   for(const c of state.categories){
@@ -18565,10 +18674,10 @@ function rptMHasSet(S){
   if(w) for(const [k, t] of w.proj) if(String(t).trim()) has.add(k);
   return has;
 }
-//  과제 목록 = 구독한 공식 과제를 내 과제(카테고리) 순서 그대로(2026-10-23: 이 탭에서 순서를 바꾸지 않는다).
+//  과제 목록 = 구독한 공식 과제를 내 과제(카테고리) 순서 그대로(2026-10-23: 이 탭에서 순서를 바꾸지 않는다). 같은 통상명칭은 한 줄(rptMRows).
 //  처음 체크: 읽기 전이면 모두 켬(v7 결정 28), 읽은 뒤면 '기록 있음'(첫 읽기에서 rptMFill 이 다시 정한다, 결정 29).
 function rptMSync(S, has){
-  S.order = rptMOfficial().map(c => c.id);
+  S.order = rptMRows().map(r => r.id);
   const read = !!rptMAuto(S);
   for(const id of S.order) if(!_rptMOwn(S.checked, id)) S.checked[id] = read ? !!(has && has.has(id)) : true;
 }
@@ -18727,9 +18836,10 @@ function rptMRenderUnid(){
   const items = (w && w.unid) || [];
   box.classList.toggle('hidden', !items.length);
   if(!items.length){ box.innerHTML = ''; return; }
-  const offs = rptMOfficial();
+  //  고르기 칸은 월간 줄마다 하나(같은 통상명칭 묶음은 통상명칭 한 줄), 묶이지 않은 과제는 화면 이름(표시 이름, 비면 통상명칭)
+  const rows = rptMRows();
   const opts = to => '<option value="">미선택</option>'
-    + offs.map(c => `<option value="${esc(c.id)}"${to === c.id ? ' selected' : ''}>${esc(rptMCatName(c.id))}</option>`).join('')
+    + rows.map(r => `<option value="${esc(r.id)}"${to === r.id ? ' selected' : ''}>${esc(r.ids.length > 1 ? rptMCatName(r.id) : projOptName(rptMCatName(r.id), catIdent(catById(r.id))))}</option>`).join('')
     + `<option value="etc"${to === 'etc' ? ' selected' : ''}>기타</option>`;
   box.innerHTML = '<div class="as-boxh">미식별 <span class="rptm-badge" data-unid-badge></span></div>'
     + items.map(u => { const to = S.unidTo.get(u.key) || '', first = String(u.text).split('\n').find(l => l.trim()) || '';
@@ -18748,7 +18858,7 @@ function rptMUnidBadge(S, items){
 //  기억하지 않는다(이 탭을 연 동안, 같은 기간에서만).
 function rptMUnidSet(key, to){
   const S = __rptM; if(!S) return;
-  const ok = to === 'etc' || rptMOfficial().some(c => c.id === to);
+  const ok = to === 'etc' || rptMRows().some(r => r.id === to);
   if(ok) S.unidTo.set(key, to); else S.unidTo.delete(key);
   if(ok && to !== 'etc' && S.order.includes(to) && !S.checked[to]){
     S.checked[to] = true;
@@ -19525,7 +19635,7 @@ function todoRowHtml(t, opts){
   const star = ro
     ? (t.prio === 'high' ? `<span class="todo-star-btn on" role="img" aria-label="중요">${ICON.starFill}</span>` : '')
     : `<button class="todo-star-btn${t.prio==='high'?' on':''}" data-act="star" title="중요 표시" aria-label="중요 토글">${t.prio==='high'?ICON.starFill:ICON.star}</button>`;
-  const dot = (cat && !opts.noDot) ? `<span class="todo-dot" style="background:${validColor(cat.color)}" title="${esc(cat.name)}"></span>` : '';
+  const dot = (cat && !opts.noDot) ? `<span class="todo-dot" style="background:${validColor(cat.color)}" title="${esc(catLabel(cat))}"></span>` : '';
   return `<div class="todo-row${t.done ? ' done' : ''}${open ? ' open' : ''}${flashTodoId===t.id?' flash':''}" data-id="${esc(t.id)}"${opts.all ? ` data-go="${esc(t.due || '')}"` : ''}>
     ${opts.panel ? dpGripHtml() : ''}${check}
     <div class="todo-main"><span class="todo-text"${textAttr}>${esc(t.text)}</span>${dueUnder ? `<div class="todo-dueline">${dueHtml}</div>` : ''}</div>
@@ -19573,7 +19683,7 @@ function todoAllPjHtml(gk, p){
   const oldest = gk === 'over' ? p.items.map(todoEndDate).filter(Boolean).sort()[0] : '';
   const dot = p.cat ? `<i class="ta-pj-dot" style="background:${validColor(p.cat.color)}" aria-hidden="true"></i>` : '<i class="ta-pj-dot ta-pj-none" aria-hidden="true"></i>';
   return `<button type="button" class="ta-pj" data-ta="pj" data-k="${esc(k)}" aria-expanded="${!folded}"><span class="ta-pj-tw" aria-hidden="true">${folded ? '▸' : '▾'}</span>${dot}`
-    + `<span class="ta-pj-nm">${esc(p.cat ? p.cat.name : '과제 없음')}</span><span class="ta-pj-n">${p.items.length}</span>`
+    + `<span class="ta-pj-nm">${p.cat ? catLabelHtml(p.cat) : '과제 없음'}</span><span class="ta-pj-n">${p.items.length}</span>`
     + (oldest ? `<span class="ta-pj-old">${esc(fmtShort(oldest))}부터</span>` : '') + '</button>'
     + (folded ? '' : `<div class="dp-todos">${p.items.map(t => todoRowHtml(t, { all: true, noDot: true })).join('')}</div>`);
 }
@@ -21197,6 +21307,7 @@ function bind(){
       const i = ev.target.closest && ev.target.closest('[data-offst]'); if(i) offStToggle(i.dataset.offst, i.checked);
     }); });
   { const r = $('#offReset'); if(r) r.addEventListener('click', offResetFilters); }
+  { const d = $('#offDup'); if(d) d.addEventListener('change', () => offDupToggle(d.checked)); }   // 같은 이름(구조 26)
   { const box = $('#offList'); if(box){
       box.addEventListener('click', ev => {
         if(ev.target.closest('#offResetIn')){ offResetFilters(); return; }   // 빈 상태 안내의 '필터 초기화'
@@ -21809,12 +21920,19 @@ function atBlockBlank(b){ return !!b && atHoursOk(b.hours) && Math.round(b.hours
 //    내용이 있는 0시간 블록은 `[과제명] : 0` 아래 내용으로 나간다.
 //    자유 메모(과제와 상관없는 글)가 있으면 맨 앞에 두고 빈 줄 하나 뒤에 블록이 온다. 줄 앞 공백을 &nbsp; 로 바꾸는 것은 부르는 쪽(reportEditedBodyOut)이 한다.
 //    보낼 글은 늘 조각을 빈 줄 하나로 이은 것이다(bad = 그 블록이 보내기를 막는가).
+//    같은 통상명칭 과제는 블록부터 한 묶음이라(구조 26, 결정 6) 이름이 같은 블록이 없다. 그래도 있으면 첫 블록 자리에서 한 조각으로 합친다
+//    (머리는 통상명칭, 시간은 더하고 내용은 블록 순서대로 줄바꿈으로 잇는다). 같은 머리가 회사로 두 번 나가지 않게 하는 안전장치다.
 function atComposeParts(blocks, memo){
-  const m = atBodyNorm(memo);
-  const parts = (blocks || []).filter(b => b && b.name && !atBlockBlank(b)).map(b => {
-    const body = atBodyNorm(b.text);
-    return { text: '[' + b.name + '] : ' + atHoursText(atHoursOk(b.hours) ? b.hours : 0) + (body.trim() ? '\n' + body : ''), bad: !!atBlockProblem(b, blocks) };
-  });
+  const m = atBodyNorm(memo), groups = [], byNm = new Map();
+  for(const b of (blocks || [])){
+    if(!b || !b.name || atBlockBlank(b)) continue;
+    const nm = b.name, body = atBodyNorm(b.text), h = atHoursOk(b.hours) ? b.hours : 0, bad = !!atBlockProblem(b, blocks);
+    const g = byNm.get(nm);
+    if(g){ g.h += h; if(body.trim()) g.bodies.push(body); g.bad = g.bad || bad; continue; }
+    const ng = { nm, h, bodies: body.trim() ? [body] : [], bad };
+    byNm.set(nm, ng); groups.push(ng);
+  }
+  const parts = groups.map(g => ({ text: '[' + g.nm + '] : ' + atHoursText(Math.round(g.h * 100) / 100) + (g.bodies.length ? '\n' + g.bodies.join('\n') : ''), bad: g.bad }));
   if(m.trim()) parts.unshift({ text: m, bad: false });
   return parts;
 }
@@ -21822,12 +21940,13 @@ function atCompose(blocks, memo){ return atComposeParts(blocks, memo).map(p => p
 //  보고 기록용 과제별 줄(cal_report_hours, 구조 22): 글에서 읽지 않고 블록에서 바로 만든다. [{name, catUid, projectUid, hours, body}]
 //    빈 블록(atBlockBlank, 0시간이고 내용 없음)은 뺀다(호스트 DailyLineKept 와 같다, 회사 글과도 같다). 같은 과제 id 블록은 한 줄로 합친다(시간은 더하고 내용은 줄바꿈으로 잇는다).
 //    projectUid = 공식 과제(id 가 db-<uid>)의 uid, 개인 과제는 null. body = 회사로 나가는 그 블록의 내용(앞 빈 줄과 끝 공백만 정리).
+//    같은 통상명칭 묶음(구조 26)의 줄은 대표 과제 id 로 싣는다(atRepKey, 공식 순서 맨 앞 과제). 사람마다 같은 과제에 쌓인다.
 const AT_DB_CAT_RE = /^db-([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
 function atHoursPayload(blocks){
   const out = [], byCat = new Map();
   for(const b of (blocks || [])){
     if(!b || !b.name || !atHoursOk(b.hours)) continue;
-    const h = Math.round(b.hours * 100) / 100, body = atBodyNorm(b.text), cat = (typeof b.catId === 'string' && b.catId) ? b.catId : null;
+    const h = Math.round(b.hours * 100) / 100, body = atBodyNorm(b.text), cat = (typeof b.catId === 'string' && b.catId) ? atRepKey(b.catId) : null;
     if(atBlockBlank(b)) continue;
     const had = cat ? byCat.get(cat) : null;
     if(had){ had.hours = Math.round((had.hours + h) * 100) / 100; if(body.trim()) had.body = had.body.trim() ? had.body + '\n' + body : body; continue; }
@@ -21877,13 +21996,14 @@ function atParseReport(content, names){
 }
 //  블록을 지금 과제 목록에 맞춘다(임시 저장, 되살린 보고, 글 해석). all = 내 과제 [{key, name}](이름이 같은 과제도 모두, atProjectsAll).
 //    id 가 있으면 id 로 찾고 이름을 지금 이름으로 바꾼다. id 가 없으면 이름이 글자까지 같은 과제가 하나뿐일 때만 그 과제다(구조 22).
+//    같은 통상명칭 묶음(구조 26)은 묶음의 어느 과제 id 로도, 통상명칭으로도 찾고 늘 대표 과제(rep)를 돌려준다(묶음 블록 하나로 돌아온다).
 //    opt.idOnly(새 보고의 줄): id 로만 찾는다(이름으로 찾지 않는다). 못 찾은 블록과 같은 과제의 두 번째 블록은 미정 블록으로(머리 줄을 내용 첫 줄에 둔다).
 function atCatResolve(b, all, idOnly){
-  const list = all || [];
-  if(b.catId) return list.find(x => x.key === b.catId) || null;
+  const list = all || [], rep = x => (x && x.rep && list.find(y => y.key === x.rep)) || x || null;
+  if(b.catId) return rep(list.find(x => x.key === b.catId));
   if(idOnly || !b.name) return null;
-  const hit = list.filter(x => x.name === b.name);
-  return hit.length === 1 ? hit[0] : null;
+  const hit = list.filter(x => atGroupKey(x.name) === atGroupKey(b.name)), reps = new Set(hit.map(x => x.rep || x.key));
+  return reps.size === 1 ? rep(hit[0]) : null;
 }
 function atBlocksKnown(blocks, all, opt){
   const idOnly = !!(opt && opt.idOnly), used = new Set();
@@ -21923,12 +22043,14 @@ function atBlocksDropDead(blocks, all){
   return true;
 }
 //  열린 블록의 과제 이름을 id 로 지금 이름에 맞춘다(과제 이름을 바꾸고 돌아왔다). 바뀐 블록이 있으면 true.
+//    같은 통상명칭 묶음의 블록은 대표 과제 id 로 바꾼다(관리 화면 순서가 바뀌어 대표 과제가 달라졌다, 구조 26).
 function atBlocksRename(blocks, all){
   let changed = false;
   for(const b of (blocks || [])){
     if(!b.catId) continue;
-    const p = (all || []).find(x => x.key === b.catId);
+    const p = atCatResolve({ catId: b.catId }, all, true);
     if(p && p.name !== b.name){ b.name = p.name; changed = true; }
+    if(p && p.key !== b.catId){ b.catId = p.key; changed = true; }
   }
   return changed;
 }
@@ -21937,16 +22059,96 @@ function atBlocksSig(blocks){ return JSON.stringify((blocks || []).map(b => [b.n
 function atSame(a, b){ return !!a && !!b && String(a.memo || '') === String(b.memo || '') && atBlocksSig(a.blocks) === atBlocksSig(b.blocks) && a.status === b.status && a.overtime === b.overtime; }
 //  내 캘린더 과제 목록(과제 추가 메뉴와 미정 블록의 고르기 칸). 근태 창은 payload 의 것, 브라우저는 지금 내 달력(과제 창에서 막 만든 과제도 바로 나온다).
 //  g = 묶음 번호(catGroupRank 0~3). 근태 창은 내 달력이 없어 이 번호로 추가 목록의 묶음 머리를 그린다(docs/CATEGORY-LIST-GROUPS.md).
-function atBuildProjects(){ return (state.categories || []).map(c => ({ key: String(c.id), name: String(c.name), color: validColor(c.color), g: catGroupRank(c) })); }
+//  근태 화면 표시용 표시 이름(구조 26, docs/SAME-NAME-IDENT.md 5절). 과제 id(블록 catId, 주간 catUid, 목록 key)로 찾는다.
+//    과제 id 찾기용 목록(atAllList)의 ident 는 묶이지 않은 과제에만 실린다(같은 통상명칭 묶음은 통상명칭으로 보인다).
+function atIdentOf(key){
+  const x = atAllFind(key);
+  return x ? identNorm(x.ident) : '';
+}
+/* ── 같은 통상명칭 과제 묶음(구조 26, docs/SAME-NAME-IDENT.md 결정 6, 7, 2026-12-07 사용자 결정) ──
+ *  근태에서는 통상명칭(앞뒤 공백 제외)이 같은 내 과제를 표시 이름과 상관없이 늘 한 블록으로 쓴다. 회사는 한 과제로 보기 때문이다.
+ *  근태 이름(블록, 고르기, 주간 시간표의 열쇠)은 통상명칭 그대로이고 같은 이름은 한 번만 나온다.
+ *  ★ 대표 과제(시간이 저장되는 과제): 묶음 가운데 DB 에서 사라지지 않은 과제를 공식 순서(ord, 관리 화면 공식 과제 목록 순서 = 호스트
+ *    ORDER BY 와 같은 dbCatalog 순서)로 세워 맨 앞 과제다. 사람마다 다른 내 과제 순서로 고르면 같은 일이 사람마다 다른 과제에 쌓인다.
+ *    공식 순서를 모르면(개인 과제, 카탈로그를 못 읽음) 목록 순서다. 블록과 보고 기록 줄의 과제 id 는 대표 과제 id 다(atRepKey).
+ *  ★ 되살리기: 묶음의 어느 과제 id 로 저장된 줄이든 묶음 블록으로 돌아온다(atCatResolve 가 대표 과제를 돌려준다).
+ *    과제 id 찾기용 목록(atNormProjectsAll)은 과제마다 한 줄이고 rep 에 대표 과제 id 를 싣는다.
+ *  ★ 화면: 묶음(과제 둘 이상)은 통상명칭과 과제 수 배지(atGroupBadge, 풍선에 묶인 과제의 화면 이름), 과제 추가 목록에는 묶인 과제 화면 이름을
+ *    작은 줄로 보인다(atCkItem). 과제가 하나뿐인 묶음은 보통 과제다(표시 이름이 있으면 그것). 화면 목록의 mem 이 묶인 과제다(공식 순서). */
+//  묶음 열쇠(통상명칭 앞뒤 공백 제외)
+function atGroupKey(name){ return String(name == null ? '' : name).trim(); }
+//  원본 과제 목록([{ key, name, ident, gone, ord }])을 통상명칭 묶음으로(월간 과제 줄 rptMRows 도 쓴다).
+//    Map(묶음 열쇠 -> { at: 첫 과제 자리, rep: 대표 과제, list: 과제 전부(공식 순서, 같은 id 는 한 번), live: 그중 사라지지 않은 과제, all })
+function atGroups(list){
+  const g = new Map(), arr = Array.isArray(list) ? list : [];
+  arr.forEach((x, i) => {
+    if(!x || typeof x !== 'object' || x.name == null) return;
+    const k = atGroupKey(x.name); if(!k) return;
+    if(!g.has(k)) g.set(k, { at: i, all: [] });
+    g.get(k).all.push({ x, i });
+  });
+  const ordOf = e => Number.isInteger(e.x.ord) && e.x.ord >= 0 ? e.x.ord : Infinity;
+  for(const e of g.values()){
+    const seen = new Set(), sorted = e.all.slice().sort((a, b) => (ordOf(a) - ordOf(b)) || (a.i - b.i)).map(a => a.x)
+      .filter(x => { const k = x.key == null ? '' : String(x.key); if(k && seen.has(k)) return false; if(k) seen.add(k); return true; });
+    e.list = sorted;
+    e.live = sorted.filter(x => x.gone !== true);
+    e.rep = (e.live.length ? e.live : sorted)[0];
+  }
+  return g;
+}
+//  묶인 과제 한 줄(화면 이름에 쓴다)
+function atMemNorm(m){ const o = { key: String(m.key == null ? '' : m.key), name: String(m.name == null ? '' : m.name) }, idn = identNorm(m.ident); if(idn) o.ident = idn; return o; }
+//  과제 id 찾기용 목록(근태 창은 일간 payload 와 주간 맥락, 메인 창은 내 달력). 근태 창은 내 달력이 없다.
+function atAllList(){ return ATTENDWIN ? ((ATE.p && ATE.p.allProjects) || []).concat(ATW.ctx.allProjects || ATW.ctx.projects || []) : atProjectsAll(); }
+function atAllFind(key){ if(!key) return null; const k = String(key); return atAllList().find(p => p.key === k) || null; }
+//  묶음의 대표 과제 id(모르는 id 는 그대로)
+function atRepKey(key){ const x = atAllFind(key); return x && x.rep ? x.rep : (key == null ? null : String(key)); }
+//  묶인 과제(둘 이상일 때만, 공식 순서). 과제가 하나뿐이면 null
+function atMemOf(key){
+  if(!key) return null;
+  const k = atRepKey(key), L = ATTENDWIN ? ((ATE.p && ATE.p.projects) || []).concat(ATW.ctx.projects || []) : atProjects();
+  const x = L.find(p => p.key === k);
+  return x && Array.isArray(x.mem) && x.mem.length > 1 ? x.mem : null;
+}
+//  묶인 과제의 화면 이름(표시 이름, 비면 통상명칭)
+function atMemNames(mem){ return (mem || []).map(m => projName(m.name, m.ident)); }
+//  묶음 배지(HTML): 과제 수, 풍선은 묶인 과제 화면 이름. 묶음이 아니면 ''
+function atGroupBadge(key){
+  const mem = atMemOf(key);
+  return mem ? '<span class="at-gn" title="' + esc(atMemNames(mem).join(', ')) + '">' + mem.length + '</span>' : '';
+}
+//  가져오기 목록 머리(HTML): 회사 글 모양 그대로 [통상명칭], 묶음이면 배지
+function atCardHead(name, key){ return '[' + esc(name) + ']' + atGroupBadge(key); }
+//  화면 이름(글자 판, select, title, aria-label): 표시 이름, 비면 통상명칭. 묶음은 통상명칭(atIdentOf 가 빈 값)
+function atLabel(name, key){ return projName(name, atIdentOf(key)); }
+//  과제 id 의 근태 이름(list = atProjectsAll 꼴, 없으면 ''). 묶음의 어느 과제 id 든 통상명칭이다.
+function atNameOfKey(key, list){ const k = key == null ? '' : String(key); const x = k ? (list || []).find(p => p.key === k) : null; return x ? x.name : ''; }
+//  ident = 표시 이름(구조 26), 근태 창이 묶인 과제 줄과 화면 이름에 쓴다(내 달력이 없다). name 은 통상명칭 그대로다(회사 글).
+//  ord = 공식 순서(dbCatalog 자리, 호스트가 준 관리 화면 순서). 묶음의 대표 과제를 고른다. 공식 과제가 아니거나 카탈로그에 없으면 싣지 않는다.
+function atBuildProjects(){
+  const rank = new Map(dbCatalog.map((d, i) => [d.id, i]));
+  return (state.categories || []).map(c => {
+    const p = { key: String(c.id), name: String(c.name), ident: catIdent(c), color: validColor(c.color), g: catGroupRank(c) };
+    if(isOfficialCat(c) && rank.has(c.id)) p.ord = rank.get(c.id);
+    if(isOfficialCat(c) && c.dbGone) p.gone = true;   // 대표 과제와 묶인 과제 줄에서 뺀다(atGroups)
+    return p;
+  });
+}
+//  화면 목록: 묶음마다 한 줄(첫 과제 자리), key = 대표 과제 id, name = 통상명칭. 받은 목록을 다시 걸러도 같다(근태 창은 받은 목록을 또 거른다, mem 과 ord 를 지킨다).
 function atNormProjects(list){
-  const out = [], seen = new Set();
-  for(const x of (Array.isArray(list) ? list : [])){
-    if(!x || typeof x !== 'object' || x.name == null) continue;
-    const name = String(x.name);
-    if(!name.trim() || seen.has(name)) continue;
-    const p = { key: String(x.key == null ? '' : x.key), name, color: validColor(x.color) };
-    if(Number.isInteger(x.g) && x.g >= 0 && x.g <= 3) p.g = x.g;   // 묶음 번호. 없거나 이상하면 빼고, 그러면 목록이 머리 없이 그려진다(옛 payload)
-    seen.add(name); out.push(p);
+  const out = [], arr = Array.isArray(list) ? list : [];
+  for(const e of [...atGroups(arr).values()].sort((a, b) => a.at - b.at)){
+    const r = e.rep, first = arr[e.at];
+    const mem = e.all.length === 1 && Array.isArray(r.mem) ? r.mem.filter(m => m && typeof m === 'object').map(atMemNorm)
+              : e.live.length > 1 ? e.live.map(atMemNorm) : [];
+    const p = { key: String(r.key == null ? '' : r.key), name: String(r.name), color: validColor(r.color) };
+    const idn = identNorm(r.ident); if(idn && mem.length < 2) p.ident = idn;
+    if(mem.length > 1) p.mem = mem;
+    if(Number.isInteger(r.ord) && r.ord >= 0) p.ord = r.ord;
+    if(r.gone === true) p.gone = true;
+    if(Number.isInteger(first.g) && first.g >= 0 && first.g <= 3) p.g = first.g;   // 묶음 번호. 없거나 이상하면 빼고, 그러면 목록이 머리 없이 그려진다(옛 payload)
+    out.push(p);
   }
   return out;
 }
@@ -21954,14 +22156,19 @@ function atProjects(){
   if(!ATTENDWIN){ try{ return atNormProjects(atBuildProjects()); }catch(_){} }
   return (ATE.p && ATE.p.projects) || [];
 }
-//  과제 id 찾기용 목록(이름이 같은 과제도 모두, id 로만 중복을 거른다). 화면 목록(atProjects)은 이름으로 거른다.
+//  과제 id 찾기용 목록(이름이 같은 과제도 모두, id 로만 중복을 거른다). 화면 목록(atProjects)은 묶음마다 한 줄이다.
+//    name = 묶음의 통상명칭(대표 과제 이름), rep = 대표 과제 id, ident = 묶이지 않은 과제의 표시 이름(atIdentOf).
 function atNormProjectsAll(list){
-  const out = [], seen = new Set();
-  for(const x of (Array.isArray(list) ? list : [])){
+  const out = [], seen = new Set(), arr = Array.isArray(list) ? list : [], groups = atGroups(arr);
+  for(const x of arr){
     if(!x || typeof x !== 'object' || x.name == null || x.key == null) continue;
-    const key = String(x.key), name = String(x.name);
-    if(!key || !name.trim() || seen.has(key)) continue;
-    seen.add(key); out.push({ key, name });
+    const key = String(x.key), e = groups.get(atGroupKey(x.name));
+    if(!key || !e || seen.has(key)) continue;
+    const p = { key, name: String(e.rep.name), rep: String(e.rep.key == null ? key : e.rep.key) }, idn = identNorm(x.ident);
+    if(idn && e.live.length < 2) p.ident = idn;
+    if(Number.isInteger(x.ord) && x.ord >= 0) p.ord = x.ord;
+    if(x.gone === true) p.gone = true;
+    seen.add(key); out.push(p);
   }
   return out;
 }
@@ -21969,7 +22176,7 @@ function atProjectsAll(){
   if(!ATTENDWIN){ try{ return atNormProjectsAll(atBuildProjects()); }catch(_){} }
   return (ATE.p && ATE.p.allProjects) || [];
 }
-//  화면에서 이름으로 고른 과제의 id(같은 이름이면 화면 목록의 첫 과제).
+//  화면에서 이름으로 고른 과제의 id(묶음은 대표 과제).
 function atProjKey(name){ const x = atProjects().find(p => p.name === name); return x && x.key ? x.key : null; }
 function atProjNames(){ return atProjects().map(x => x.name); }
 function atProjColor(name){ const x = atProjects().find(p => p.name === name); return x ? x.color : validColor(''); }
@@ -22395,8 +22602,21 @@ function atCalLines(row){
 function atCalBody(row){ return atCalLines(row).map(g => g.join('\n')).join('\n'); }
 //  패널의 과제 목록(지금 출처와 날짜). id 는 체크 상태의 열쇠, blk 는 불러올 블록.
 //    이전 보고는 그날 보고를 되살린 것(atSavedParts: 새 보고는 메모와 줄, 옛 보고는 글 해석)이라 과제 미정 블록이 섞일 수 있고, 자유 메모는 메모 카드(memo)가 된다.
+//    개인 일정은 같은 통상명칭 묶음(구조 26)의 과제를 카드 하나로 모은다(대표 과제 id, 기록은 목록 순서대로). 블록도 묶음 하나다.
 function atPanelItems(){
-  if(ATE.src === 'cal') return atCalRows().map(r => ({ id: 'c:' + r.key, row: r, blk: { name: r.name, catId: r.key || null, hours: 0, text: atCalBody(r), raw: '' } }));
+  if(ATE.src === 'cal'){
+    const all = atProjectsAll(), out = [], byKey = new Map();
+    for(const r of atCalRows()){
+      const p = r.key ? atCatResolve({ catId: r.key }, all, true) : null, k = p ? p.key : r.key;
+      const had = k ? byKey.get(k) : null;
+      if(had){ had.row.all = had.row.all.concat(r.all); had.row.kept = had.row.kept.concat(r.kept); continue; }
+      const it = { id: 'c:' + k, row: Object.assign({}, r, p ? { key: k, name: p.name } : {}) };
+      if(k) byKey.set(k, it);
+      out.push(it);
+    }
+    for(const it of out) it.blk = { name: it.row.name, catId: it.row.key || null, hours: 0, text: atCalBody(it.row), raw: '' };
+    return out;
+  }
   const v = ATE.prev;
   if(v.loading || v.err || v.date !== ATE.srcDate || v.content == null) return [];
   const r = atSavedParts(v.row || { content: v.content }, atProjNames(), atProjectsAll());
@@ -22772,12 +22992,12 @@ function atPinSave(set, who){
   try{ localStorage.setItem(k, JSON.stringify(v)); AT_PIN_MEM.delete(k); }catch(_){ AT_PIN_MEM.set(k, v); }
 }
 //  과제 이름(핀 단추 aria-label): 일간과 주간 과제 목록에서 id 로
-function atPinName(key){ const x = atProjects().find(p => p.key === key) || awProjects().find(p => p.key === key); return x ? x.name : ''; }
+function atPinName(key){ const x = atProjects().find(p => p.key === key) || awProjects().find(p => p.key === key); return x ? atLabel(x.name, x.key) : ''; }
 //  핀 단추 하나(x = 과제). 핀을 둘 수 없는 과제는 같은 폭의 빈 자리.
 function atPinHtml(x, pins){
   if(!atPinnable(x)) return '<span class="at-pin ph" aria-hidden="true"></span>';
   const on = pins.has(x.key);
-  return '<button type="button" class="at-pin' + (on ? ' on' : '') + '" data-pin="' + esc(x.key) + '" aria-pressed="' + on + '" title="' + (on ? '고정 풀기' : '고정') + '" aria-label="' + esc(x.name) + ' ' + (on ? '고정 풀기' : '고정') + '">' + AT_PIN_SVG + '</button>';
+  return '<button type="button" class="at-pin' + (on ? ' on' : '') + '" data-pin="' + esc(x.key) + '" aria-pressed="' + on + '" title="' + (on ? '고정 풀기' : '고정') + '" aria-label="' + esc(atLabel(x.name, x.key)) + ' ' + (on ? '고정 풀기' : '고정') + '">' + AT_PIN_SVG + '</button>';
 }
 //  고정 과제가 바뀐 뒤 다시 칠하기 한 곳(7.3): 보이는 핀 단추(일간 블록 머리와 과제 추가 목록, 주간 과제별 블록과 과제 추가 목록),
 //    설정 창의 선택 n개와 라디오, 열린 고정 과제 팝업의 체크. 켬과 끔만 고친다(다시 그리지 않는다).
@@ -22966,11 +23186,11 @@ function atBlocksRender(){
   //  머리 순서: [색 점] [과제명] (오른쪽으로) [시간 칸] 시간 [✕]. 과제명은 글자라 고칠 수 없다(자물쇠 표시는 번잡해서 뺐다, 2026-10-29 사용자)
   const release = holdHeight(box);   // 새 글 칸이 접힌 채 레이아웃을 강제해도 내용 높이가 줄지 않게
   box.innerHTML = memoHtml + (n ? ATE.blocks.map((b, i) => {
-    const pr = atBlockShowProblem(b), lab = b.name || '과제 미정';
+    const pr = atBlockShowProblem(b), lab = b.name ? atLabel(b.name, b.catId) : '과제 미정';
     const head = b.name
-      ? '<i class="at-dot" style="background:' + atProjColor(b.name) + '" aria-hidden="true"></i><span class="at-bn">' + esc(b.name) + '</span>'
+      ? '<i class="at-dot" style="background:' + atProjColor(b.name) + '" aria-hidden="true"></i><span class="at-bn">' + esc(lab) + '</span>' + atGroupBadge(b.catId)
       : '<select class="at-bpick" data-bpick="' + i + '" aria-label="과제 고르기"><option value="">과제를 고르세요</option>'
-        + projs.filter(x => !used.has(x.name)).map(x => '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>').join('') + '</select>';
+        + projs.filter(x => !used.has(x.name)).map(x => '<option value="' + esc(x.name) + '">' + esc(atLabel(x.name, x.key)) + '</option>').join('') + '</select>';
     return '<div class="at-blk' + (pr ? ' bad' : '') + '" data-bi="' + i + '">'
       + '<div class="at-bh">' + head
       + '<span class="at-bhr">' + atPinHtml(b.name ? projs.find(x => x.name === b.name) : null, pins) + '<input type="number" min="0" max="24" step="0.5" class="at-bhn' + (atHoursBad(b) ? ' bad' : '') + '" data-bh="' + i + '" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(b.hours)) + '"'
@@ -23086,11 +23306,16 @@ function atBlockPick(i, name){
  *  체크하면 캘린더 순서 자리에 0시간 빈 블록이 생기고, 체크를 풀면 그 블록이 내용(글, 시간)이 있어도 바로 지워진다
  *  (2026-11-30 사용자: 본인이 뺀 것이니 잠그지도, 묻지도, 되돌리기 알림도 두지 않는다). [전체 해제]만 빈 블록만 지운다. 열어 둔 채 이어서 고른다. */
 //  체크 목록 한 줄(일간, 주간 공용). attr = 과제 이름을 담는 data 속성 이름, 긴 이름은 두 줄까지(catFitName)
+//    같은 통상명칭 묶음(구조 26, 시안 B)은 통상명칭 아래 작은 줄로 묶인 과제의 화면 이름을 하나씩 보인다(공식 순서).
 function atCkItem(x, attr, checked){
-  return '<button type="button" class="at-mi aw-mi" role="menuitemcheckbox" aria-checked="' + !!checked + '" ' + attr + '="' + esc(x.name) + '">'
+  const lb = esc(atLabel(x.name, x.key)), mem = Array.isArray(x.mem) && x.mem.length > 1 ? x.mem : null;
+  const nm = '<span class="cat-nm" data-full="' + lb + '" title="' + lb + '">' + lb + '</span>';
+  return '<button type="button" class="at-mi aw-mi' + (mem ? ' at-mg' : '') + '" role="menuitemcheckbox" aria-checked="' + !!checked + '" ' + attr + '="' + esc(x.name) + '">'
     + '<span class="aw-ck" aria-hidden="true">✓</span><i class="at-dot" style="background:' + x.color + '" aria-hidden="true"></i>'
-    + '<span class="cat-nm" data-full="' + esc(x.name) + '" title="' + esc(x.name) + '">' + esc(x.name) + '</span></button>';
+    + (mem ? '<span class="at-gw">' + nm + '<span class="at-gm">' + atMemNames(mem).map(n => '<span>' + esc(n) + '</span>').join('') + '</span></span>' : nm) + '</button>';
 }
+//  과제 추가 찾기: 화면 이름과 묶인 과제의 화면 이름(일간, 주간 공용). q = 소문자 찾을 글
+function atCkHit(x, q){ return !q || [atLabel(x.name, x.key)].concat(atMemNames(x.mem)).some(n => n.toLowerCase().includes(q)); }
 //  체크 목록에 묶음 머리를 끼운다(일간, 주간 공용). 머리는 data-addname 이 없는 div 라 체크, 전체 선택, 해제, Enter 대상이 아니다.
 function atCkGrouped(list, itemHtml){
   return catGroupWithHeads(list, x => x.g).map(r => r.head ? catGroupHeadHtml(r.head.g, r.head.n, 'at-grp') : itemHtml(r.item)).join('');
@@ -23129,7 +23354,7 @@ function atAddRender(){
   const L = $('#atAddList'); if(!L) return;
   const qe = $('#atAddQ'), q = (qe ? qe.value : '').trim().toLowerCase();
   const byName = new Map(ATE.blocks.filter(b => b.name).map(b => [b.name, b]));
-  const list = atProjects().filter(x => !q || x.name.toLowerCase().includes(q)), pins = atPinLoad();
+  const list = atProjects().filter(x => atCkHit(x, q)), pins = atPinLoad();
   //  줄 = 체크 줄(주간과 같은 atCkItem) + 줄 끝 고정 핀(항목 11). 핀은 체크 줄 밖이라 눌러도 체크가 바뀌지 않는다.
   L.innerHTML = list.length ? atCkGrouped(list, x => { const b = byName.get(x.name); return '<div class="at-mrow">' + atCkItem(x, 'data-addname', !!b) + atPinHtml(x, pins) + '</div>'; })
     : '<div class="at-none">' + (atProjects().length ? '맞는 과제가 없습니다.' : '내 과제가 없습니다.') + '</div>';
@@ -23279,7 +23504,7 @@ function atPanelRender(){
           }).join('') + '</ul>'
         : '<div class="at-none">기록 없음</div>';
       return '<div class="at-card' + (on ? '' : ' off') + '"><label class="at-card-h"><input type="checkbox" data-atid="' + idA + '"' + (on ? ' checked' : '') + '>'
-        + '<i class="at-dot" style="background:' + r.color + '" aria-hidden="true"></i><span class="at-cnm">[' + esc(r.name) + ']</span>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</label>' + body + '</div>';
+        + '<i class="at-dot" style="background:' + (atProjects().some(p => p.name === it.blk.name) ? atProjColor(it.blk.name) : r.color) + '" aria-hidden="true"></i><span class="at-cnm">' + atCardHead(it.blk.name, it.blk.catId) + '</span>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</label>' + body + '</div>';
     }
     if(it.memo != null) return '<div class="at-card' + (on ? '' : ' off') + '"><label class="at-card-h"><input type="checkbox" data-atid="' + idA + '"' + (on ? ' checked' : '') + '>'
       + '<span class="at-cnm">자유 메모</span></label><ul class="at-recs">' + it.memo.split('\n').map(l => '<li>' + esc(l) + '</li>').join('') + '</ul></div>';
@@ -23287,7 +23512,7 @@ function atPanelRender(){
     const b = it.blk, lines = b.text ? b.text.split('\n') : [];
     return '<div class="at-card' + (on ? '' : ' off') + '"><label class="at-card-h"><input type="checkbox" data-atid="' + idA + '"' + (on ? ' checked' : '') + '>'
       + (b.name ? '<i class="at-dot" style="background:' + atProjColor(b.name) + '" aria-hidden="true"></i>' : '')
-      + '<span class="at-cnm">' + (b.name ? '[' + esc(b.name) + ']' : '과제 미정') + '</span><small>' + esc(atHoursText(b.hours)) + '시간</small></label>'
+      + '<span class="at-cnm">' + (b.name ? atCardHead(b.name, b.catId) : '과제 미정') + '</span><small>' + esc(atHoursText(b.hours)) + '시간</small></label>'
       + (lines.length ? '<ul class="at-recs">' + lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>' : '<div class="at-none">내용 없음</div>') + '</div>';
   }).join('');
   const cards = $('#atCards'); if(cards) cards.innerHTML = html;
@@ -23810,6 +24035,7 @@ function awHoursVal(v){ const n = Number(v); return isFinite(n) && n > 0 ? n : 0
 function awHoursFor(hrs, hours){ const o = {}, h = hours || {}; for(const n of (hrs || [])) o[n] = awHoursVal(h[n]); return o; }
 function awHoursTotal(hrs, hours){ const h = awHoursFor(hrs, hours); return Math.round(Object.keys(h).reduce((a, n) => a + h[n], 0) * 100) / 100; }
 //  회사로: `[과제] : 시간` 줄들, `-----`, `합계 : n`(§13.2). 과제가 없으면 빈 글.
+//    같은 통상명칭 과제는 한 이름(묶음, 구조 26)이라 한 줄로 나간다.
 function awHoursText(hrs, hours){
   const h = awHoursFor(hrs, hours), names = Object.keys(h);
   if(!names.length) return '';
@@ -23845,6 +24071,7 @@ function awSortHrs(hrs, names){
 //  보고 기록용 과제투입시간(cal_report_weekly_hours, 결정 14): [{name, catUid, projectUid, hours}], 0 시간은 넣지 않는다(호스트도 거른다).
 //    catUid = 그 과제의 id(구조 22, 공식 과제 이관의 열쇠). 캘린더에 없는 이름이면 ''.
 //    projectUid = 공식 과제(캘린더 과제 키 db-<uid>)의 uid, 개인 과제는 빈 값. 과제 이름이 바뀌어도 사람 사이 합산이 끊기지 않게 한다.
+//    같은 통상명칭 묶음(구조 26)은 화면 목록 한 줄이고 그 key 가 대표 과제 id(공식 순서 맨 앞)라 줄도 대표 과제로 간다.
 function awHoursPayload(hrs, hours, projects){
   const keyOf = new Map();
   for(const p of (projects || [])) if(!keyOf.has(p.name)) keyOf.set(p.name, String(p.key || ''));
@@ -23950,6 +24177,7 @@ function awBlkUsed(blk){ return ((blk && blk.tasks) || []).filter(t => awHoursVa
 //  과제별 조립(§2, 인트라넷 글 모양은 자유 입력과 같다). heads = { 과제 키: 머리 글 }.
 //    진행사항: 과제 순서대로 머리 글(있으면) + [과제명] + 글(비면 -), 과제 사이 빈 줄. 미처리사항, 차주계획: 글이 있는 과제만 [과제명] + 글.
 //    names, hours = 과제투입시간(awHoursText, awHoursPayload 에 그대로 넘긴다).
+//    같은 통상명칭 과제는 한 과제(묶음, 구조 26)라 머리도 하나다.
 function awBlkCompose(blk, heads){
   const used = awBlkUsed(blk), hd = heads || {};
   const endwork = used.map(t => {
@@ -24040,6 +24268,8 @@ function awProjects(){
   return ATW.ctx.projects || [];
 }
 function awProjNames(){ return awProjects().map(x => x.name); }
+//  근태 이름의 과제 id(묶음은 대표 과제, 목록에 없으면 '')
+function awKeyOfName(n){ return (awProjects().find(p => p.name === n) || {}).key || ''; }
 //  과제 id 찾기용 목록(이름이 같은 과제도 모두). 근태 창은 주간 맥락(ATW.ctx)의 과제 원본으로 만든다.
 function awProjectsAll(){
   if(!ATTENDWIN){ try{ return atNormProjectsAll(atBuildProjects()); }catch(_){} }
@@ -24189,13 +24419,14 @@ function awWeekAnchor(mon, subj){
 }
 //  그 주의 과제별 시간 [{ key, name, hours }](많은 순). 임시 저장이 있으면 그것(편집 화면이 여는 것), 아니면 보낸 기록.
 //    과제는 id 로 센다: 기록은 줄의 catUid(없으면 공식 과제 uid, 그것도 없으면 이름), 임시 저장은 과제별 catUid 나 이름으로 찾은 캘린더 과제 id.
+//    같은 통상명칭 묶음(구조 26)은 묶음의 어느 과제 id 든 대표 과제 하나로 센다(atRepKey).
 function awWeekTasks(row, draft, projects){
   const keyOf = new Map();
   for(const p of (projects || [])) if(p && !keyOf.has(p.name)) keyOf.set(p.name, String(p.key || ''));
   const acc = new Map();
   const add = (key, name, h) => {
     h = awHoursVal(h); name = String(name || ''); if(!h || !name.trim()) return;
-    const k = key || keyOf.get(name) || ('n:' + name), x = acc.get(k);
+    const k = (key && atRepKey(key)) || keyOf.get(name) || ('n:' + name), x = acc.get(k);
     if(x) x.hours += h; else acc.set(k, { key: k, name, hours: h });
   };
   if(draft){
@@ -24318,22 +24549,22 @@ function awListRender(){
 //  카드 html. 가운데: 쓴 주는 과제별 시간 막대와 범례(그 외를 누르면 전체 목록), 쓰지 않은 주는 작성, 글만 있고 시간이 0이면 흐린 시간 없음.
 function awCardHtml(it, tab){
   const b = it.bar, per = awPeriodLabel(it.mon), st = AW_ST_TEXT[it.status] || '';
-  const hr = h => atHoursText(h) + '시간', tip = t => esc(t.name + ' ' + hr(t.hours));
+  const hr = h => atHoursText(h) + '시간', tip = t => esc(projName(t.name, atIdentOf(t.key)) + ' ' + hr(t.hours));
   const col = t => awProjColor(t.name, t.key);
   let mid = '', all = '';
   if(it.status === 'none') mid = '<button type="button" class="btn sm" data-awwrite tabindex="-1">작성</button>';
   else if(it.known && !b.total) mid = '<span class="aw-nohr">시간 없음</span>';
   else if(b.total){
     const open = AWL.open.has(it.mon), on = ' aria-expanded="' + (open ? 'true' : 'false') + '"';
-    mid = '<div class="aw-bar" role="img" aria-label="과제별 시간: ' + esc(b.segs.map(t => t.name + ' ' + hr(t.hours)).concat(b.other ? ['그 외 ' + b.other.n + '개 ' + hr(b.other.hours)] : []).join(', ')) + '">'
-      + b.segs.map(t => '<span class="aw-seg" style="flex-grow:' + t.pct.toFixed(3) + ';background:' + col(t) + '" title="' + tip(t) + '"><span class="aw-sl">' + esc(t.name) + '</span></span>').join('')
-      + (b.other ? '<span class="aw-seg other" style="flex-grow:' + b.other.pct.toFixed(3) + '" title="' + esc(b.other.tasks.map(t => t.name + ' ' + hr(t.hours)).join(', ')) + '"><span class="aw-sl">그 외 ' + b.other.n + '개</span></span>' : '')
+    mid = '<div class="aw-bar" role="img" aria-label="과제별 시간: ' + esc(b.segs.map(t => projName(t.name, atIdentOf(t.key)) + ' ' + hr(t.hours)).concat(b.other ? ['그 외 ' + b.other.n + '개 ' + hr(b.other.hours)] : []).join(', ')) + '">'
+      + b.segs.map(t => '<span class="aw-seg" style="flex-grow:' + t.pct.toFixed(3) + ';background:' + col(t) + '" title="' + tip(t) + '"><span class="aw-sl">' + esc(projName(t.name, atIdentOf(t.key))) + '</span></span>').join('')
+      + (b.other ? '<span class="aw-seg other" style="flex-grow:' + b.other.pct.toFixed(3) + '" title="' + esc(b.other.tasks.map(t => projName(t.name, atIdentOf(t.key)) + ' ' + hr(t.hours)).join(', ')) + '"><span class="aw-sl">그 외 ' + b.other.n + '개</span></span>' : '')
       + '</div><div class="aw-lg">'
-      + b.segs.map(t => '<span class="aw-li" title="' + tip(t) + '"><i class="at-dot" style="background:' + col(t) + '" aria-hidden="true"></i><span class="aw-ln">' + esc(t.name) + '</span></span>').join('')
-      + (b.other ? '<button type="button" class="aw-li aw-lo" data-awmore' + on + ' title="' + esc(b.other.tasks.map(t => t.name + ' ' + hr(t.hours)).join(', ')) + '"><i class="at-dot aw-dot-o" aria-hidden="true"></i><span class="aw-ln">그 외 ' + b.other.n + '개</span></button>' : '')
+      + b.segs.map(t => '<span class="aw-li" title="' + tip(t) + '"><i class="at-dot" style="background:' + col(t) + '" aria-hidden="true"></i><span class="aw-ln">' + esc(projName(t.name, atIdentOf(t.key))) + '</span></span>').join('')
+      + (b.other ? '<button type="button" class="aw-li aw-lo" data-awmore' + on + ' title="' + esc(b.other.tasks.map(t => projName(t.name, atIdentOf(t.key)) + ' ' + hr(t.hours)).join(', ')) + '"><i class="at-dot aw-dot-o" aria-hidden="true"></i><span class="aw-ln">그 외 ' + b.other.n + '개</span></button>' : '')
       + '<button type="button" class="aw-lmore" data-awmore' + on + ' hidden></button></div>';
     //  그 외를 펼친 전체 목록은 카드 한 줄을 다 쓴다(카드의 셋째 줄)
-    all = (open ? '<ul class="aw-all" aria-label="과제별 시간">' + b.all.map(t => '<li><i class="at-dot" style="background:' + col(t) + '" aria-hidden="true"></i><span class="aw-ln" title="' + esc(t.name) + '">' + esc(t.name) + '</span><span class="aw-ah">' + hr(t.hours) + '</span></li>').join('') + '</ul>' : '');
+    all = (open ? '<ul class="aw-all" aria-label="과제별 시간">' + b.all.map(t => '<li><i class="at-dot" style="background:' + col(t) + '" aria-hidden="true"></i><span class="aw-ln" title="' + esc(projName(t.name, atIdentOf(t.key))) + '">' + esc(projName(t.name, atIdentOf(t.key))) + '</span><span class="aw-ah">' + hr(t.hours) + '</span></li>').join('') + '</ul>' : '');
   }
   const lab = [it.title, per, st, b.total ? hr(b.total) : ''].filter(Boolean).join(', ');
   return '<div class="aw-card' + (it.status ? ' ' + it.status : '') + '" role="listitem" tabindex="' + (tab ? '0' : '-1') + '" data-awmon="' + it.mon + '" aria-label="' + esc(lab) + '">'
@@ -24446,18 +24677,23 @@ function awNormPayload(o){
 /* ── 편집 화면 열기 ── */
 function awEmpty(mon, picked){ return { subj: picked || calWeekTitle(mon), picked: picked || '', prog: '', plan: '', hrs: [], hours: {}, meet: '', blk: null }; }
 //  완료한 주(DB 기록)를 편집 상태로 되살린다. 제목은 달력에서 막 고른 것이 있으면 그것, 아니면 기록의 제목.
-function awFromSaved(sv, names, mon, picked){
+//    all = 내 과제 [{key, name}](이름이 같은 과제도 모두). 시간 줄의 과제 id(catUid)로 지금 근태 이름을 찾는다(같은 통상명칭 묶음의 어느 과제 id 든 묶음 이름, 구조 26).
+function awFromSaved(sv, names, mon, picked, all){
   const subj = picked || sv.subject || calWeekTitle(mon);
   //  과제투입시간: 시간 줄(DB 표)이 있으면 그것 그대로, 없으면(옛 기록, 표가 없는 DB) 글(content)의 `[과제] : 시간` 줄에서.
   let hrs, hours = {};
-  if(Array.isArray(sv.hours) && sv.hours.length){ hrs = sv.hours.map(h => h.name); for(const h of sv.hours) hours[h.name] = h.hours; }
+  if(Array.isArray(sv.hours) && sv.hours.length){
+    const nmOf = h => atNameOfKey(h.catUid, all) || h.name;
+    //  두 줄이 한 이름이 되면(같은 통상명칭 묶음의 과제별 줄) 시간을 더한다(뒤 줄이 앞 줄을 덮지 않게)
+    hrs = sv.hours.map(nmOf); for(const h of sv.hours){ const n = nmOf(h); hours[n] = Math.round(((n in hours ? Number(hours[n]) || 0 : 0) + (Number(h.hours) || 0)) * 100) / 100; }
+  }
   else { hours = awParseHours(sv.content); hrs = Object.keys(hours); }
   return { subj, picked: picked || '',
            prog: atDecode(sv.endwork).replace(/\s+$/, ''), plan: atDecode(sv.plan).replace(/\s+$/, ''), hrs: awSortHrs(hrs, names), hours, meet: atDecode(sv.meeting).replace(/\s+$/, '') };
 }
 //  완료한 주를 과제별로(W10): 저장된 진행사항, 미처리사항, 차주계획 글을 [과제명] 머리 줄로 나누고 시간은 시간 줄(없으면 과제투입시간 글)에서.
 function awBlkFromSaved(sv, projects, heads, mon){
-  const f = awFromSaved(sv, (projects || []).map(p => p.name), mon, '');
+  const f = awFromSaved(sv, (projects || []).map(p => p.name), mon, '', awProjectsAll());
   return awBlkFromTexts({ prog: f.prog, todo: atDecode(sv.notendwork || '').replace(/\s+$/, ''), plan: f.plan, hrs: f.hrs, hours: f.hours }, projects, heads);
 }
 function awCur(){
@@ -24495,7 +24731,7 @@ function awEdOpen(raw, opt){
   AWE.p = p; AWE.mon = p.mon; AWE.gen++; AWE.showErr = false; AWE.cal.open = false; AWE.im.cal.open = false; AWE.nav = false;
   awAddOpen(''); awImSrcOpen(false);
   clearTimeout(AWE.timer); AWE.timer = null;
-  AWE.base = p.saved ? awFromSaved(p.saved, names, p.mon, picked) : awEmpty(p.mon, picked);
+  AWE.base = p.saved ? awFromSaved(p.saved, names, p.mon, picked, p.allProjects) : awEmpty(p.mon, picked);
   AWE.base.hrs = awSortHrs(AWE.base.hrs, names);
   //  과제별 처음 상태(W10): 완료한 주는 저장된 글을 [과제명] 머리 줄로 나눈다. 처음 여는 주는 awAutoImport 가 이번 주 일간 보고로 채운다(W8).
   AWE.base.blk = p.saved ? awBlkFromSaved(p.saved, p.projects, awHeadsLoad(), p.mon) : null;
@@ -24645,9 +24881,11 @@ function awRender(){
 //  과제투입시간(결정 14): 진행사항과 따로 움직이는 목록. 줄 = 색 점, 과제명(글자, 고칠 수 없다), 시간 숫자 칸(0~168, 0.5), ✕. 캘린더 과제 순서.
 function awHoursRender(){
   const box = $('#awHours'); if(!box) return;
-  box.innerHTML = AWE.hrs.map((n, i) => '<div class="aw-hr"><i class="at-dot" style="background:' + awProjColor(n) + '" aria-hidden="true"></i><span class="aw-hn" title="' + esc(n) + '">' + esc(n) + '</span>'
-      + '<input type="number" min="0" max="' + AW_HOURS_MAX + '" step="0.5" class="at-bhn" data-wh="' + i + '" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(awHoursVal(AWE.hours[n]))) + '" aria-label="' + esc(n) + ' 투입시간">'
-      + '<button type="button" class="at-bx" data-whx="' + i + '" title="빼기" aria-label="' + esc(n) + ' 빼기">✕</button></div>').join('');
+  const kOf = awKeyOfName;
+  box.innerHTML = AWE.hrs.map((n, i) => { const k = kOf(n), lb = esc(atLabel(n, k));
+    return '<div class="aw-hr"><i class="at-dot" style="background:' + awProjColor(n) + '" aria-hidden="true"></i><span class="aw-hn" title="' + lb + '">' + projNameHtml(n, atIdentOf(k), true) + atGroupBadge(k) + '</span>'
+      + '<input type="number" min="0" max="' + AW_HOURS_MAX + '" step="0.5" class="at-bhn" data-wh="' + i + '" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(awHoursVal(AWE.hours[n]))) + '" aria-label="' + lb + ' 투입시간">'
+      + '<button type="button" class="at-bx" data-whx="' + i + '" title="빼기" aria-label="' + lb + ' 빼기">✕</button></div>'; }).join('');
   if(AWE.sending || AWE.busy) box.querySelectorAll('input, button').forEach(e => { e.disabled = true; });
   awHSumRender();
 }
@@ -24852,7 +25090,7 @@ function awAddRender(){
   const L = $('#awAddList'); if(!L || !AWE.add) return;
   const qe = $('#awAddQ'), q = (qe ? qe.value : '').trim().toLowerCase();
   const blk = AWE.add === 'blk', used = new Set(blk ? (AWE.blk ? AWE.blk.tasks.map(t => t.name) : []) : AWE.hrs), all = awProjects(), pins = blk ? awPinLoad() : null;
-  const list = all.filter(x => !q || x.name.toLowerCase().includes(q));
+  const list = all.filter(x => atCkHit(x, q));
   //  과제별 줄 = 체크 줄 + 줄 끝 고정 핀(일간 [+ 과제 추가]와 같다). 체크를 풀면 글이 있어도 빠진다(2026-11-30)
   if(blk){
     L.innerHTML = list.length ? atCkGrouped(list, x => { const t = awBlkTask(x.name); return '<div class="at-mrow">' + atCkItem(x, 'data-awaddname', !!t) +atPinHtml(x, pins) + '</div>'; })
@@ -24957,7 +25195,7 @@ function awBlkRender(){
   if(!AWE.cur) AWE.view = 'meet';
   const sc = rows.scrollTop;
   rows.innerHTML = AWE.blk.tasks.map(t => '<button type="button" class="at-mi aw-tl" data-awpick="' + esc(t.name) + '" aria-pressed="false">'
-      + '<i class="at-dot" style="background:' + awProjColor(t.name) + '" aria-hidden="true"></i><span class="cat-nm" title="' + esc(t.name) + '">' + esc(t.name) + '</span><small></small></button>').join('')
+      + '<i class="at-dot" style="background:' + awProjColor(t.name) + '" aria-hidden="true"></i><span class="cat-nm" title="' + esc(atLabel(t.name, t.catUid)) + '">' + esc(atLabel(t.name, t.catUid)) + atGroupBadge(t.catUid || awKeyOfName(t.name)) + '</span><small></small></button>').join('')
     + '<div class="at-add"><button type="button" class="btn at-addb" data-awadd="blk" aria-expanded="' + (AWE.add === 'blk') + '" aria-controls="awAddMenu">+ 과제 추가</button></div>';
   rows.scrollTop = sc;
   if(AWE.sending || AWE.busy) rows.querySelectorAll('button').forEach(e => { e.disabled = true; });
@@ -24982,7 +25220,7 @@ function awBlkSumRender(){
 //  머리 글 칸(W4, F21): 세 칸과 같은 모양(라벨, 오른쪽 ×)의 한 줄 입력. 머리 글이 있거나 `+ 머리 글` 로 연 과제(AWE.hdOpen)만 보인다.
 function awHeadFieldHtml(t){
   return '<div class="aw-wf aw-hdf"><div class="aw-wf-h"><span class="at-lb" id="awLb-head">머리 글</span>'
-    + '<button type="button" class="at-bx aw-fx" data-awhdx="1" title="머리 글 지우기" aria-label="' + esc(t.name) + ' 머리 글 지우기">×</button></div>'
+    + '<button type="button" class="at-bx aw-fx" data-awhdx="1" title="머리 글 지우기" aria-label="' + esc(atLabel(t.name, t.catUid)) + ' 머리 글 지우기">×</button></div>'
     + '<input type="text" class="aw-hd-i" data-awhd="1" autocomplete="off" spellcheck="false" aria-labelledby="awLb-head"></div>';
 }
 function awHeadShown(t){ return !!t && (!!awHeadsLoad()[awHeadKey(t)] || AWE.hdOpen === awHeadKey(t)); }
@@ -24996,11 +25234,11 @@ function awBlkEdRender(){
       + '<div class="aw-wfs"><div class="aw-wf"><textarea class="at-bt" data-awmeet="1" spellcheck="false" aria-label="회의내용"></textarea></div></div></div>';
     ed.querySelector('textarea').value = AWE.meet;
   } else {
-    const x = awProjects().find(p => p.name === t.name) || null, pins = awPinLoad(), nm = esc(t.name), hdOn = awHeadShown(t);
+    const x = awProjects().find(p => p.name === t.name) || null, pins = awPinLoad(), nm = esc(atLabel(t.name, t.catUid || (x && x.key))), hdOn = awHeadShown(t);
     const field = k => '<div class="aw-wf"><div class="aw-wf-h"><span class="at-lb" id="awLb-' + k + '">' + AW_BLK_LABEL[k] + '</span>'
       + '<button type="button" class="at-bx aw-fx" data-awclr="' + k + '" title="' + AW_BLK_LABEL[k] + ' 지우기" aria-label="' + nm + ' ' + AW_BLK_LABEL[k] + ' 지우기">×</button></div>'
       + '<textarea class="at-bt" data-awf="' + k + '" spellcheck="false" rows="2" aria-labelledby="awLb-' + k + '"></textarea></div>';
-    ed.innerHTML = '<div class="at-blk aw-pa-ed" data-awtask="' + nm + '"><div class="at-bh"><i class="at-dot" style="background:' + awProjColor(t.name) + '" aria-hidden="true"></i><span class="at-bn" title="' + nm + '">' + nm + '</span>'
+    ed.innerHTML = '<div class="at-blk aw-pa-ed" data-awtask="' + esc(t.name) + '"><div class="at-bh"><i class="at-dot" style="background:' + awProjColor(t.name) + '" aria-hidden="true"></i><span class="at-bn" title="' + nm + '">' + nm + '</span>' + atGroupBadge(t.catUid || (x && x.key))
       + '<span class="at-bhr"><button type="button" class="at-lnk aw-hd-add" data-awhead="1" aria-label="' + nm + ' 머리 글 넣기"' + (hdOn ? ' hidden' : '') + '>+ 머리 글</button>'
       + atPinHtml(x, pins) + '<input type="number" min="0" max="' + AW_HOURS_MAX + '" step="0.5" class="at-bhn" data-awbh="1" inputmode="decimal" autocomplete="off" value="' + esc(atHoursText(t.hours)) + '" aria-label="' + nm + ' 시간">시간</span>'
       + '<button type="button" class="at-bx" data-awbx="1" title="블록 지우기" aria-label="' + nm + ' 블록 지우기">✕</button></div>'
@@ -25252,8 +25490,9 @@ function awImTexts(row){
 }
 //  가져올 시간(F20): 그 주 기록의 과제투입시간 줄(cal_report_weekly_hours), 없으면 content 글의 `[과제] : n`. { 과제명: 시간 }(글 순서, 0 시간은 뺀다)
 function awImHours(row){
-  const h = {}, put = (n, v) => { const x = Math.min(AW_HOURS_MAX, awHoursVal(v)); if(String(n).trim() && x > 0 && !(n in h)) h[n] = x; };
-  if(row && Array.isArray(row.hours) && row.hours.length) for(const x of row.hours) put(x.name, x.hours);
+  //  시간 줄은 같은 이름이면 더한다(같은 통상명칭 묶음의 과제별 줄이 한 이름이 된다, 구조 26). 글에서 읽을 때는 이름마다 한 줄이다.
+  const h = {}, put = (n, v, add) => { if(!String(n).trim()) return; const x = Math.min(AW_HOURS_MAX, awHoursVal(v) + (add && n in h ? h[n] : 0)); if(x > 0 && (add || !(n in h))) h[n] = Math.round(x * 100) / 100; };
+  if(row && Array.isArray(row.hours) && row.hours.length){ const all = awProjectsAll(); for(const x of row.hours) put(atNameOfKey(x.catUid, all) || x.name, x.hours, true); }   // 과제 id 로 지금 근태 이름(묶음은 통상명칭)
   else { const p = awParseHours(row && row.content); for(const n of Object.keys(p)) put(n, p[n]); }
   return h;
 }
@@ -27001,7 +27240,7 @@ function pcRange(){ return PCAL.view === 'week' ? pcWeekRange(PCAL.anchor) : pcM
 function pcNarrow(){ try{ return !!(window.matchMedia && window.matchMedia('(max-width:760px)').matches); }catch(_){ return false; } }
 function pcProjFromDto(p){
   const o = (p && typeof p === 'object') ? p : {};
-  return { projectUid: String(o.projectUid || ''), name: String(o.name || o.commonName || o.projectName || ''), customer: String(o.customer || ''),
+  return { projectUid: String(o.projectUid || ''), name: String(o.name || o.commonName || o.projectName || ''), ident: identNorm(o.identName), customer: String(o.customer || ''),
     color: validColor(o.color), active: o.active === true, writable: o.writable === true, mine: o.mine !== false, members: Number(o.members) || 0 };
 }
 //  관심 과제 한 건(pcWatchList 의 projects). 과제별 색이 없다: 색은 회색 토큰 하나(PC_WATCH_C, 점선 일정과 왼쪽 띠), 색점 자리는 빈 동그라미(pcDotCls).
@@ -27011,7 +27250,7 @@ function pcDotCls(p){ return 'pc-dot' + (p && p.mine === false ? ' pc-ring' : ''
 function pcWatchFromDto(p){
   const o = (p && typeof p === 'object') ? p : {};
   const hidden = o.hidden === true;
-  return { projectUid: String(o.projectUid || ''), name: String(o.name || o.commonName || o.projectName || ''), customer: String(o.customer || ''),
+  return { projectUid: String(o.projectUid || ''), name: String(o.name || o.commonName || o.projectName || ''), ident: identNorm(o.identName), customer: String(o.customer || ''),
     status: String(o.status || ''), statusId: codeIdOf(o.statusId), sectionId: codeIdOf(o.sectionId),
     color: PC_WATCH_C, active: !hidden, hidden, writable: false, mine: false, members: Number(o.members) || 0 };
 }
@@ -27216,14 +27455,14 @@ function pcRowHtml(p, sel, w){
   const on = sel.has(p.projectUid) && !(w && p.hidden), u = esc(p.projectUid);   // 숨겨진 관심 과제는 켜 있어도 달력에 없다(체크를 비워 보인다)
   const sub = w ? (p.hidden ? '숨겨진 과제' : [p.customer, p.status].filter(Boolean).join(', ')) : '';
   return '<li class="pc-row' + (w ? ' pc-row-w' : '') + (w && p.hidden ? ' pc-hid' : '') + '" style="--c:' + p.color + '">'
-    + '<input type="checkbox" data-act="toggle" data-uid="' + u + '" data-fk="ck-' + u + '"' + (on ? ' checked' : '') + (w && p.hidden ? ' disabled' : '') + ' aria-label="' + esc(p.name) + ' 달력에 표시">'
+    + '<input type="checkbox" data-act="toggle" data-uid="' + u + '" data-fk="ck-' + u + '"' + (on ? ' checked' : '') + (w && p.hidden ? ' disabled' : '') + ' aria-label="' + esc(catLabel(p)) + ' 달력에 표시">'
     + '<span class="' + pcDotCls(p) + '" aria-hidden="true"></span>'
-    + '<span class="pc-nm"><span class="pc-name" data-full="' + esc(p.name) + '" title="' + esc(p.name) + '">' + esc(p.name) + '</span>'
+    + '<span class="pc-nm"><span class="pc-name" data-full="' + esc(catLabel(p)) + '" title="' + esc(catLabel(p)) + '">' + catLabelHtml(p, true) + '</span>'
     + (w ? (sub ? '<span class="pc-sub" title="' + esc(sub) + '">' + esc(sub) + '</span>' : '') : (p.writable ? '' : '<span class="pc-state">숨긴 과제, 읽기 전용</span>')) + '</span>'
     //  n명은 참여자 명단 단추다(밑줄 글자 모양, 기획 §6.9). 숨겨진 관심 과제는 읽을 수 없어 단추가 없다.
-    + (w && p.hidden ? '' : '<button type="button" class="pc-mbc" id="pcMbc-' + u + '" data-act="members" data-uid="' + u + '" data-fk="mb-' + u + '" title="참여자 보기" aria-label="' + esc(p.name + ' 참여자 ' + p.members + '명 보기') + '">' + p.members + '명</button>')
+    + (w && p.hidden ? '' : '<button type="button" class="pc-mbc" id="pcMbc-' + u + '" data-act="members" data-uid="' + u + '" data-fk="mb-' + u + '" title="참여자 보기" aria-label="' + esc(catLabel(p) + ' 참여자 ' + p.members + '명 보기') + '">' + p.members + '명</button>')
     //  × 는 관심 과제 줄에만 있다(마우스를 올릴 때만, 확인 창 없이 목록에서 뺀다).
-    + (w ? '<button type="button" class="pc-wx" data-act="watchRemove" data-uid="' + u + '" data-fk="wx-' + u + '" title="관심 과제에서 빼기" aria-label="' + esc(p.name + ' 관심 과제에서 빼기') + '">×</button>' : '')
+    + (w ? '<button type="button" class="pc-wx" data-act="watchRemove" data-uid="' + u + '" data-fk="wx-' + u + '" title="관심 과제에서 빼기" aria-label="' + esc(catLabel(p) + ' 관심 과제에서 빼기') + '">×</button>' : '')
     + '</li>';
 }
 //  왼쪽 목록의 지금 탭('mine' | 'watch')과 그 탭의 과제(docs/PC-WATCH-2.md §3). 탭은 목록만 바꾼다. 달력은 두 탭 체크의 합(pcVisible).
@@ -27303,7 +27542,7 @@ function pcEvHtml(it, mode, style){
   const timed = !!e.startTime && e.startDate === e.endDate;
   const m1 = pcFirstLine(e.memo);
   const mi = m1 ? '<span class="pc-mi">' + PC_IC.memo + '</span>' : '';   // 브라우저 기본 말풍선(title)은 두지 않는다(공용 말풍선과 겹친다, HOVER-TIP 2절)
-  const aria = p.name + ', ' + e.title + ', ' + pcWhenText(e) + (e.recurFreq ? ', 반복' : '') + (m1 ? ', 메모 있음' : '') + (it.cl ? ', 앞에서 이어짐' : '') + (it.cr ? ', 뒤로 이어짐' : '');
+  const aria = catLabel(p) + ', ' + e.title + ', ' + pcWhenText(e) + (e.recurFreq ? ', 반복' : '') + (m1 ? ', 메모 있음' : '') + (it.cl ? ', 앞에서 이어짐' : '') + (it.cr ? ', 뒤로 이어짐' : '');
   const cls = 'pc-ev' + (timed ? ' timed' : '') + (it.cl ? ' cl' : '') + (it.cr ? ' cr' : '') + (p.mine === false ? ' pc-watchev' : '') + (pcHlIs(e) ? ' pc-hl' : '');   // pc-hl: 알림의 [달력에서 보기]가 옮겨 온 일정(pcGoEvent)   // 관심 과제: 흰 바탕, 회색 점선 테두리, 흐린 글자
   const st = '--c:' + p.color + ';' + (p.mine === false ? '' : '--cb:' + tint(p.color, .2) + ';') + (style || '');   // 관심 과제는 회색 토큰 하나(배경은 CSS)
   const data = 'data-ev="' + esc(e.eventUid) + '"' + (e.occDate ? ' data-occ="' + e.occDate + '"' : '') + ' data-c0="' + it.c0 + '" data-c1="' + it.c1 + '"';
@@ -27377,7 +27616,7 @@ function pcRenderWeek(body){
   if(!ps.length) h += '<div class="pc-wnone">표시할 과제를 선택하세요</div>';
   for(const p of ps){
     const L = pcLayoutWeek(pcOccurrences(PCAL.events.filter(e => !e.deleted && e.projectUid === p.projectUid), R.from, R.to), R.from, order);
-    h += '<div class="pc-wname" style="--c:' + p.color + '"><span class="pc-wpn">' + (p.mine === false ? '<span class="pc-dot pc-ring" aria-hidden="true"></span>' : '') + esc(p.name) + '</span><span class="pc-wmeta">' + p.members + '명, 이번 주 ' + L.items.length + '건</span>'
+    h += '<div class="pc-wname" style="--c:' + p.color + '"><span class="pc-wpn" title="' + esc(catLabel(p)) + '">' + (p.mine === false ? '<span class="pc-dot pc-ring" aria-hidden="true"></span>' : '') + catLabelHtml(p) + '</span><span class="pc-wmeta">' + p.members + '명, 이번 주 ' + L.items.length + '건</span>'
       + (p.writable ? '' : '<span class="pc-state">' + (p.mine === false ? '관심 과제' : '숨긴 과제, 읽기 전용') + '</span>') + '</div>';   // 관심 과제도 writable=false 다(숨긴 과제와 구분)
     h += '<div class="pc-wcells" data-from="' + R.from + '" data-proj="' + esc(p.projectUid) + '" style="grid-template-rows:4px' + (L.lanes ? ' repeat(' + L.lanes + ', auto)' : '') + ' minmax(20px,1fr)">';
     days.forEach((ds, i) => {
@@ -27466,7 +27705,7 @@ function pcDayRowHtml(e){
   const when = e.startDate === e.endDate ? (e.startTime ? e.startTime + ' ~ ' + (e.endTime || '') : fmtShort(e.startDate) + ' 하루') : fmtShort(e.startDate) + ' ~ ' + fmtShort(e.endDate);
   const m1 = pcFirstLine(e.memo);
   const mi = m1 ? '<span class="pc-mi">' + PC_IC.memo + '</span>' : '';   // 브라우저 기본 말풍선(title)은 두지 않는다(공용 말풍선과 겹친다, HOVER-TIP 2절)
-  const tip = p.name + ', ' + when;
+  const tip = catLabel(p) + ', ' + when;
   const aria = tip + ', ' + e.title + (e.recurFreq ? ', 반복' : '') + (m1 ? ', 메모 있음' : '') + (p.writable ? '' : ', 읽기 전용');
   const pre = timed ? '<span class="pc-dl-tm">' + esc(e.startTime + (e.endTime ? '~' + e.endTime : '')) + '</span>'
     : e.startDate !== e.endDate ? '<span class="pc-dl-rg">' + fmtShort(e.startDate) + '~' + fmtShort(e.endDate) + '</span>' : '';
@@ -27513,7 +27752,7 @@ function pcTipHtml(el){
   const s = (e.recurFreq && /^\d{4}-\d{2}-\d{2}$/.test(occ)) ? occ : e.startDate, en = addDays(s, span);
   const row = (k, v) => '<div class="ht-row"><span class="ht-k">' + k + '</span> <span class="ht-v">' + v + '</span></div>';   // 이름표 칸 + 값 칸(시안: 이름표 왼쪽 정렬)
   let h = '<div class="ht-pc">';
-  if(p.name) h += '<div class="ht-proj"><span class="' + pcDotCls(p) + '" style="--c:' + p.color + '" aria-hidden="true"></span><span>' + esc(p.name) + '</span>'
+  if(p.name) h += '<div class="ht-proj"><span class="' + pcDotCls(p) + '" style="--c:' + p.color + '" aria-hidden="true"></span><span>' + catLabelHtml(p, true) + '</span>'
     + (p.mine === false ? '<span class="ht-watch">관심 과제</span>' : '') + '</div>';
   h += '<div class="ht-title">' + esc(e.title) + '</div>';
   h += row('언제', esc(pcTipWhen(e, s, en)));
@@ -27551,7 +27790,7 @@ function pcOpenDayList(ds, anchor, opt){
   const uids = [...new Set(evs.map(e => e.projectUid))].sort((a, b) => ord(a) - ord(b) || (a < b ? -1 : a > b ? 1 : 0));
   const groups = uids.map(u => {
     const p = pcProj(u) || { name: '', color: '#8a93a6', writable: false };
-    return '<div class="pc-dl-g" style="--c:' + p.color + '"><div class="pc-dl-gh"><i' + (p.mine === false ? ' class="pc-ring"' : '') + '></i><span class="pc-dl-nm">' + esc(p.name) + '</span>'
+    return '<div class="pc-dl-g" style="--c:' + p.color + '"><div class="pc-dl-gh"><i' + (p.mine === false ? ' class="pc-ring"' : '') + '></i><span class="pc-dl-nm">' + catLabelHtml(p) + '</span>'
       + (p.mine === false ? '<span class="pc-dl-ro">관심 과제</span>' : (p.writable ? '' : '<span class="pc-dl-ro">읽기 전용</span>')) + '</div>'
       + evs.filter(e => e.projectUid === u).sort(pcDaySort).map(pcDayRowHtml).join('') + '</div>';
   }).join('');
@@ -27617,7 +27856,7 @@ function pcRenderDetail(){
   const D = PCAL.de, ta0 = document.getElementById('pcdEd');
   let keep = null;
   if(ta0 && D.field && D.field !== 'members'){ D.draft = ta0.value; keep = { focus: document.activeElement === ta0, s: ta0.selectionStart, en: ta0.selectionEnd, top: ta0.scrollTop }; }
-  body.innerHTML = '<div class="pcd-proj"><span class="' + pcDotCls(p) + '" style="--c:' + p.color + '" aria-hidden="true"></span>' + esc(p.name) + (watchOnly ? '<span class="pc-ro" style="margin-left:0">관심 과제</span>' : ro ? '<span class="pc-ro" style="margin-left:0">숨긴 과제, 읽기 전용</span>' : '') + '</div>'
+  body.innerHTML = '<div class="pcd-proj"><span class="' + pcDotCls(p) + '" style="--c:' + p.color + '" aria-hidden="true"></span>' + catLabelHtml(p, true) + (watchOnly ? '<span class="pc-ro" style="margin-left:0">관심 과제</span>' : ro ? '<span class="pc-ro" style="margin-left:0">숨긴 과제, 읽기 전용</span>' : '') + '</div>'
     + '<h3 class="pcd-title">' + esc(e.title) + '</h3>'
     + '<dl class="pcd-grid">'
     + '<dt>날짜</dt><dd>' + esc(o.startDate === o.endDate ? pcMd(o.startDate) : pcMd(o.startDate) + ' ~ ' + pcMd(o.endDate) + ', ' + (diffDays(o.startDate, o.endDate) + 1) + '일') + '</dd>'
@@ -28091,10 +28330,10 @@ function pcOpenForm(opt){
   const vis = pcVisible(), one = vis.length === 1 && vis[0].writable ? vis[0].projectUid : '';
   if(e){
     const p = pcProj(e.projectUid);
-    sel.innerHTML = '<option value="' + esc(e.projectUid) + '">' + esc(p ? p.name : '') + '</option>';
+    sel.innerHTML = '<option value="' + esc(e.projectUid) + '">' + esc(p ? catOptLabel(p) : '') + '</option>';
     sel.value = e.projectUid; sel.disabled = true;
   } else {
-    sel.innerHTML = '<option value="">과제를 선택하세요</option>' + PCAL.projects.filter(p => p.writable).map(p => '<option value="' + esc(p.projectUid) + '">' + esc(p.name) + '</option>').join('');
+    sel.innerHTML = '<option value="">과제를 선택하세요</option>' + PCAL.projects.filter(p => p.writable).map(p => '<option value="' + esc(p.projectUid) + '">' + esc(catOptLabel(p)) + '</option>').join('');
     sel.disabled = false;
     const want = (o.projectUid && (pcProj(o.projectUid) || {}).writable) ? o.projectUid : one;
     sel.value = want;
@@ -28365,7 +28604,7 @@ function pcOpenMembers(uid, opt){
   if(!p) return;
   pcClosePop(true);
   const M = PCAL.mb;
-  M.uid = p.projectUid; M.name = p.name; M.n = p.members; M.hit = o.hit instanceof Set ? o.hit : null; M.qhit = String(o.qhit || '');
+  M.uid = p.projectUid; M.name = catLabel(p); M.n = p.members; M.hit = o.hit instanceof Set ? o.hit : null; M.qhit = String(o.qhit || '');
   M.status = 'loading'; M.err = ''; M.groups = []; M.total = p.members;
   const sr = document.getElementById('pcmSearch'); if(sr) sr.value = '';
   pcRenderMembers();
@@ -28433,7 +28672,7 @@ async function pcWatchAdd(src){
   const r = await pcReq('pcWatchAdd', { projectUid: src.uid });
   if(!r.ok) return r;
   if(PCAL.loaded && !PCAL.projects.some(p => p.projectUid === src.uid) && !PCAL.watch.some(p => p.projectUid === src.uid)){
-    PCAL.watch.push(pcWatchFromDto({ projectUid: src.uid, name: src.name, customer: src.customer, status: src.status, statusId: src.statusId, sectionId: src.sectionId, members: src.members, hidden: false }));
+    PCAL.watch.push(pcWatchFromDto({ projectUid: src.uid, name: src.name, identName: src.ident, customer: src.customer, status: src.status, statusId: src.statusId, sectionId: src.sectionId, members: src.members, hidden: false }));
     if(Array.isArray(PCAL.sel) && PCAL.sel.indexOf(src.uid) < 0) PCAL.sel.push(src.uid);
     if(PCAL.known.indexOf(src.uid) < 0) PCAL.known.push(src.uid);
     pcPrefsSave();
@@ -28458,7 +28697,7 @@ async function pcWatchRemove(uid){
   const r = await pcWatchRemoveReq(uid);
   if(!r.ok){ if(r.error.kind === 'gate') return; toast('목록에서 빼지 못했습니다. ' + pcErrText(r.error), 'error'); return; }
   pcWatchDrop(uid);
-  toast("'" + p.name + "'을(를) 관심 과제에서 뺐습니다", 'info');
+  toast("'" + catLabel(p) + "'을(를) 관심 과제에서 뺐습니다", 'info');
 }
 
 /* ── 정렬 머리(앱 공용, docs/PC-WATCH-2.md §7.3) ───────────────────────────────────────────────
@@ -28595,7 +28834,7 @@ function caWatchMatch(r){
   r.hits = [];
   if(!offMatches(r.c, F.base)) return false;
   if(q){
-    const hay = offNorm([r.c.name, r.c.projectName, r.c.contractName, r.c.customer].join(' '));
+    const hay = offNorm([r.c.name, r.c.ident, r.c.projectName, r.c.contractName, r.c.customer].join(' '));   // 표시 이름으로도(구조 26)
     if(!hay.includes(q) && !r.names.some(n => offNorm(n).includes(q))) return false;
   }
   if(CAW.who !== null && !r.ids.some(id => CAW.who.has(id))) return false;   // null = 전체, 빈 묶음 = 선택 없음(아무 과제도 안 남는다)
@@ -28618,7 +28857,7 @@ function caWatchActHtml(uid, id){
 const caWatchMine = r => catIsSubscribed(r.c.id) || PCAL.projects.some(p => p.projectUid === r.uid);
 //  참여자 칸: n명 단추(참여자 명단 창) + 찾기나 [참여자]에 걸린 사람
 function caWatchMemHtml(r){
-  const n = r.ids.length, nm = esc(r.c.name);
+  const n = r.ids.length, nm = esc(catLabel(r.c));
   r.hk = r.hits.join('\n');
   const hit = r.hits.length ? '<span class="ca-hitn"><b>' + esc(r.hits[0]) + '</b>' + (r.hits.length > 1 ? ' 외 ' + (r.hits.length - 1) : '') + ' 포함</span>' : '';
   return n ? '<button type="button" class="ca-mbc" data-cawm="' + esc(r.uid) + '" title="참여자 보기" aria-label="' + nm + ' 참여자 ' + n + '명 보기">' + n + '명</button>' + hit : '<span class="ca-na">0명</span>';
@@ -28690,7 +28929,7 @@ function caWatchMembers(uid){
   const info = CAW.cat.get(uid), ids = info ? info.memberIds : [];
   const hit = new Set();
   if(CAW.who !== null) CAW.who.forEach((nm, id) => { if(ids.indexOf(id) >= 0) hit.add(nm); });
-  pcOpenMembers(uid, { name: c.name, members: ids.length, hit, qhit: offNorm(($('#caSearch') || {}).value) });
+  pcOpenMembers(uid, { name: catLabel(c), members: ids.length, hit, qhit: offNorm(($('#caSearch') || {}).value) });
 }
 //  [보기]와 "✓ 보는 중". 창은 닫히지 않고 아래에 이번에 넣은 개수를 보인다. 누른 줄만 바꾼다(표를 다시 그리지 않는다).
 async function caWatchToggle(uid, on){
@@ -28700,7 +28939,7 @@ async function caWatchToggle(uid, on){
   try{
     if(on){
       const info = CAW.cat.get(uid);
-      r = await pcWatchAdd({ uid, name: c.name, customer: c.customer, status: c.status, statusId: c.statusId, sectionId: c.sectionId, members: info ? info.memberIds.length : 0 });
+      r = await pcWatchAdd({ uid, name: c.name, ident: c.ident, customer: c.customer, status: c.status, statusId: c.statusId, sectionId: c.sectionId, members: info ? info.memberIds.length : 0 });
     } else r = await pcWatchRemoveReq(uid);
   } finally { CAW.busy.delete(uid); }
   if(!r || !r.ok){
@@ -28933,7 +29172,7 @@ function pcRenderChangesTools(){
   const opt = (v, t, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(t) + '</option>';
   el.innerHTML = '<div class="seg seg-auto" role="group" aria-label="묶기">' + [['project', '과제별'], ['date', '날짜순'], ['event', '일정별']].map(([v, t]) =>
       '<button type="button" class="seg-b' + (R.group === v ? ' active' : '') + '" data-act="rcGroup" data-v="' + v + '" aria-pressed="' + (R.group === v) + '">' + t + '</button>').join('') + '</div>'
-    + '<label>과제 <select id="pccProj">' + opt('all', '표시 중인 과제 전체 (' + vis.length + ')', R.proj === 'all') + vis.map(p => opt(p.projectUid, p.name, R.proj === p.projectUid)).join('') + '</select></label>'
+    + '<label>과제 <select id="pccProj">' + opt('all', '표시 중인 과제 전체 (' + vis.length + ')', R.proj === 'all') + vis.map(p => opt(p.projectUid, catLabel(p), R.proj === p.projectUid)).join('') + '</select></label>'
     + '<label>기간 <select id="pccDays">' + [['7', '최근 7일'], ['30', '최근 30일'], ['all', '전체']].map(([v, t]) => opt(v, t, R.days === v)).join('') + '</select></label>'
     + '<label>종류 <select id="pccKind">' + [['all', '전체'], ['create', '추가'], ['update', '수정'], ['delete', '삭제']].map(([v, t]) => opt(v, t, R.kind === v)).join('') + '</select></label>';
 }
@@ -28964,7 +29203,7 @@ function pcRcRowHtml(c, withProj, gone){
   }).join('');
   return '<div class="pcc-row"><div class="pcc-time">' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + '</div><div><div class="pcc-line"><span class="pcc-who">' + esc(c.actor) + '</span>'
     + '<span class="pcc-act ' + (occDel ? 'delete' : esc(c.action)) + '">' + act + '</span>'
-    + (withProj ? '<span class="pcc-proj"><span class="' + pcDotCls(p) + '" style="--c:' + p.color + '" aria-hidden="true"></span>' + esc(p.name) + '</span>' : '')
+    + (withProj ? '<span class="pcc-proj"><span class="' + pcDotCls(p) + '" style="--c:' + p.color + '" aria-hidden="true"></span>' + catLabelHtml(p, true) + '</span>' : '')
     + title + '</div><ul class="pcc-diffs">' + diffs + '</ul></div></div>';
 }
 function pcRcDayGroups(rows, withProj, gone){
@@ -28986,7 +29225,7 @@ function pcRenderChanges(){
   else if(R.group === 'project'){
     h = pcAll().filter(p => R.rows.some(c => c.projectUid === p.projectUid)).map(p => {
       const cs = R.rows.filter(c => c.projectUid === p.projectUid);
-      return '<details class="pcc-grp" open><summary><span class="' + pcDotCls(p) + '" style="--c:' + p.color + ';margin-top:0" aria-hidden="true"></span><b>' + esc(p.name) + '</b><small>불러온 ' + cs.length + '건</small></summary><div>' + pcRcDayGroups(cs, false, gone) + '</div></details>';
+      return '<details class="pcc-grp" open><summary><span class="' + pcDotCls(p) + '" style="--c:' + p.color + ';margin-top:0" aria-hidden="true"></span><b>' + catLabelHtml(p, true) + '</b><small>불러온 ' + cs.length + '건</small></summary><div>' + pcRcDayGroups(cs, false, gone) + '</div></details>';
     }).join('');
   } else {
     const keys = []; R.rows.forEach(c => { if(keys.indexOf(c.eventUid) < 0) keys.push(c.eventUid); });
@@ -29096,7 +29335,7 @@ function pcsGoDate(e, today){
 function pcsFillSelect(){
   const sel = document.getElementById('sProjSelect'); if(!sel) return;
   const keep = sel.value, mine = PCAL.projects, watch = PCAL.watch.filter(p => !p.hidden);
-  const opt = p => '<option value="' + esc(p.projectUid) + '">' + esc(p.name) + '</option>';
+  const opt = p => '<option value="' + esc(p.projectUid) + '">' + esc(catOptLabel(p)) + '</option>';
   sel.innerHTML = '<option value="">달력에 보이는 과제 전체 (' + pcVisible().length + ')</option>'
     + (mine.length ? '<optgroup label="내 과제">' + mine.map(opt).join('') + '</optgroup>' : '')
     + (watch.length ? '<optgroup label="관심 과제">' + watch.map(opt).join('') + '</optgroup>' : '');
@@ -29119,7 +29358,7 @@ function pcsDayText(ds){
 function pcsRowHtml(e, ds, q){
   const p = pcProj(e.projectUid) || { name: '', color: '#8a93a6', mine: true };
   const ring = p.mine === false;
-  const meta = [esc(p.name)];
+  const meta = [catLabelHtml(p, true)];
   if(e.startTime) meta.push(esc(e.startTime + (e.endTime ? '~' + e.endTime : '')));
   if(e.location) meta.push(hl(e.location, q));
   //  찾은 말이 메모에 없고 결과에만 있으면 결과 조각을 보인다(검색 대상에 결과를 더했다, docs/PC-EVENT-INLINE.md D10)
@@ -29159,7 +29398,7 @@ async function pcsRun(){
   }
   let q = inp.value.trim(), cut = false;
   if([...q].length > PCS_QMAX){ q = [...q].slice(0, PCS_QMAX).join(''); cut = true; }
-  const scope = pick ? pp.name : '달력에 보이는 과제 ' + targets.length + '개';
+  const scope = pick ? catLabel(pp) : '달력에 보이는 과제 ' + targets.length + '개';
   if(!q && !pick){
     say('', '검색어를 입력하세요.');
     return;
@@ -29813,7 +30052,7 @@ function ntRowHtml(n){
   if(K.frame === 'event'){
     const when = [sn.date, ntTime(sn)].filter(Boolean).join(' '), pj = n.projectName || sn.projectName || '';
     body += '<div class="nb-when">' + (when ? '<span>' + esc(when) + '</span>' : '')
-      + (pj ? '<span class="nb-pj"><i class="nb-dot" style="background:' + ntColor(sn.projectUid) + '"></i>' + esc(pj) + '</span>' : '') + '</div>';
+      + (pj ? '<span class="nb-pj"><i class="nb-dot" style="background:' + ntColor(sn.projectUid) + '"></i>' + projNameHtml(pj, n.projectIdent, true) + '</span>' : '') + '</div>';   // 표시 이름은 지금 값(구조 26, snap 은 통상명칭 그대로)
     if(K.merged){
       const cs = ntChanges(ntDetail(n));
       if(cs.length) body += '<div class="nb-chg">' + cs.map(c => '<span class="k">' + esc(c.k) + '</span><s>' + esc(c.from) + '</s> → <b>' + esc(c.to) + '</b>').join('<br>') + '</div>';
@@ -29897,11 +30136,11 @@ function ntEventHtml(n, K, ev, ok){
   const gtag = (!live && !K.gone && ok) ? (n.targetGone ? '지운 일정' : '볼 수 없는 일정') : '';
   const hot = new Set(K.merged ? ntChanges(ntDetail(n)).map(c => c.f) : []);
   const dd = (f, html, extra) => '<dd class="' + [extra || '', hot.has(f) ? 'hot' : ''].join(' ').trim() + '">' + html + '</dd>';
-  const pj = o.projectName || n.projectName || '';
+  const pj = o.projectName || n.projectName || '', pji = live ? ev.projectIdent : n.projectIdent;   // 표시 이름은 지금 값(구조 26)
   const date = String(o.date || '') + (o.repeatName ? ' (' + o.repeatName + ')' : '');
   let h = '<div class="nd-sec">일정' + (gtag ? '<span class="nd-gtag">' + esc(gtag) + '</span>' : '') + '</div><dl class="nd-dl' + (K.gone ? ' nd-gone' : '') + '">'
     + '<dt>제목</dt>' + dd('title', esc(o.title || n.title || ''), 't');
-  if(pj) h += '<dt>과제</dt>' + dd('', '<span class="nb-pj"><i class="nb-dot" style="background:' + ntColor(o.projectUid || ntSnap(n).projectUid) + '"></i>' + esc(pj) + '</span>');
+  if(pj) h += '<dt>과제</dt>' + dd('', '<span class="nb-pj"><i class="nb-dot" style="background:' + ntColor(o.projectUid || ntSnap(n).projectUid) + '"></i>' + projNameHtml(pj, pji, true) + '</span>');
   if(date) h += '<dt>날짜</dt>' + dd('date', esc(date));
   const tm = ntTime(o); if(tm) h += '<dt>시각</dt>' + dd('time', esc(tm));
   if(o.place) h += '<dt>장소</dt>' + dd('place', esc(o.place));

@@ -51,7 +51,8 @@ const hostChecks = {
     const sql = /private const string EligibleSql =\s*([\s\S]*?);\n/.exec(c);
     assert.ok(sql, 'EligibleSql 이 없다');
     const flat = sql[1].replace(/"\s*\+\s*"/g, '').replace(/^\s*"|"\s*$/g, '');
-    assert.strictEqual(flat, "SELECT p.id, p.uid, p.project_name, p.common_name, p.is_active, p.section_id, IFNULL(cu.name, '') AS customer_name, c.uid AS cat_uid, c.color, c.cat_no FROM cal_category c JOIN project p ON p.uid = c.project_uid LEFT JOIN customer cu ON cu.customer_id = p.customer_id WHERE c.user_id=@me AND c.source='db'",
+    //  2026-12-04 구조 26: 표시 이름 칸(p.ident_name)을 싣는 것만 더했다(표시 전용, 판정 조건은 그대로)
+    assert.strictEqual(flat, "SELECT p.id, p.uid, p.project_name, p.common_name, p.ident_name, p.is_active, p.section_id, IFNULL(cu.name, '') AS customer_name, c.uid AS cat_uid, c.color, c.cat_no FROM cal_category c JOIN project p ON p.uid = c.project_uid LEFT JOIN customer cu ON cu.customer_id = p.customer_id WHERE c.user_id=@me AND c.source='db'",
       '쓰기 판정 SQL(EligibleSql)이 바뀌었다(내 과제만, PC-WATCH §3: 손대지 않는다)');
     assert.strictEqual((c.match(/\bEligibleSql\b/g) || []).length, 2, 'EligibleSql 을 EligibleProjectsAsync 밖에서도 쓴다');
     assert.ok(extractCsMember(cs, 'private static async Task<List<Proj>> EligibleProjectsAsync(').includes('EligibleSql'), 'EligibleProjectsAsync 가 EligibleSql 을 쓰지 않는다');
@@ -220,7 +221,7 @@ test('보기만W③: 보기 모드는 새 창이 아니다(과제 추가 창 #ca
   assert.strictEqual((src.match(/id="catAddModal"/g) || []).length, 1, '과제 추가 창이 둘 이상이다');
   assert.strictEqual((src.match(/id="pcMembersModal"/g) || []).length, 1, '참여자 명단 창이 둘 이상이다');
   assert.ok(/openCatAdd\('watch'\)/.test(extractFunction(src, 'pcOnViewClick')), '과제 탭의 [다른 과제 보기]가 과제 추가 창을 보기 모드로 열지 않는다');
-  assert.ok(/pcOpenMembers\(uid, \{ name: c\.name/.test(extractFunction(src, 'caWatchMembers')), '참여자 수 단추가 과제 탭의 참여자 명단 창(pcOpenMembers)을 열지 않는다');
+  assert.ok(/pcOpenMembers\(uid, \{ name: catLabel\(c\)/.test(extractFunction(src, 'caWatchMembers')), '참여자 수 단추가 과제 탭의 참여자 명단 창(pcOpenMembers)을 열지 않는다');
   //  2026-11-05(PC-WATCH-2 §4, §7.3): [참여자]는 #peerPicker 여러 명 모드를 쓰지 않는다. 겉은 개인 보기 팝업(fbHeadMarkup 의 찾기, 전체 선택/해제),
   //  속은 다른 사람 일정 보기 조직도 함수(pkRenderOrg, pkTreeEl, pkUnitListEl)를 체크 모드(CAWP)로. 1차의 평평한 팀 목록(CAW_WHO_SRC)은 걷었다
   const who = extractFunction(src, 'caWhoOpen');

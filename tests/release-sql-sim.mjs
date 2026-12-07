@@ -62,6 +62,8 @@
 //   참여자 표 cal_project_event_member 는 cal_project_watch 처럼 표 모양(defs: 열 수, 기본 키 열 수, FK 의 대상과 규칙)이다.
 //   알림 종(v25 조각 migrations/v25-notice.sql, 2026-12-04 docs/NOTIFY-BELL.md): 새 표 둘 cal_notice, cal_notice_recv 도 같은 표 모양(defs)이다.
 //   열 수, 기본 키 열 수, FK 의 대상과 규칙(app_user 를 RESTRICT 로, 받음 표는 cal_notice 를 CASCADE 로)을 표 모양에서 읽어 답한다.
+//   과제 표시 이름(v26 조각 migrations/v26-project-ident.sql, 2026-12-04 docs/SAME-NAME-IDENT.md): ALTER TABLE project ADD COLUMN <칸>
+//   VARCHAR(n) NOT NULL DEFAULT '' AFTER <칸>, ALGORITHM=INSTANT(있는 과제 행은 '' 가 된다)와 COLUMN_TYPE(크기까지) 하위 질의.
 //
 // ★ *.test.mjs 가 아니다(러너가 수집하지 않는다. ps-guard-lib.mjs 머리말과 같은 이유).
 
@@ -249,7 +251,17 @@ export const PROJECT_V19 = () => {
   p.cols.splice(p.cols.indexOf('status_id:smallint?') + 1, 0, 'sort_no:int unsigned?');
   return p;
 };
-const colOf = (c) => { const [name, t] = c.split(':'); return { name, type: t.replace('?', ''), nullable: t.endsWith('?') }; };
+//  v26: ident_name 을 common_name 뒤에 넣는다(docs/SAME-NAME-IDENT.md 3절). 형은 COLUMN_TYPE 글자('varchar(40)'), NULL 을 막고, 기본값은 빈 값('').
+//    칸 글자 끝의 '=값' 은 기본값이다(없으면 기본값 없음). 'ident_name:varchar(40)=' 은 DEFAULT '' 다.
+export const PROJECT_V26 = () => {
+  const p = PROJECT_V19();
+  p.cols.splice(p.cols.indexOf('common_name:varchar') + 1, 0, 'ident_name:varchar(40)=');
+  return p;
+};
+const colOf = (c) => {
+  const [name, t0] = c.split(':'), eq = t0.indexOf('='), t = eq < 0 ? t0 : t0.slice(0, eq);
+  return { name, type: t.replace('?', ''), nullable: t.endsWith('?'), def: eq < 0 ? undefined : t0.slice(eq + 1) };
+};
 
 // ── 주간보고 표의 모양(v20): 열 순서, 형(COLUMN_TYPE 글자), NULL 허용 ─────────────────────
 //  정본 schema-calendar.sql 의 cal_report_weekly. 19 까지는 회의내용 칸이 없고, v20 이 plan 뒤에 meeting 을 넣는다.
@@ -593,14 +605,16 @@ export class FakeDb {
     //  v17: project 의 칸(이름만, 또는 형과 NULL 허용까지), 바로 앞 칸 자리, CHECK 이름
     //  v17, v19: DATA_TYPE 은 형의 첫 낱말('int'), COLUMN_TYPE 은 형 글자 전체('int unsigned')와 비교한다.
     //  v20: cal_report_weekly 도 같은 모양으로 묻는다.
-    m = /^SELECT COUNT\(\*\) FROM information_schema\.COLUMNS WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(project|cal_report_weekly)' AND COLUMN_NAME = '(\w+)'(?: AND (DATA_TYPE|COLUMN_TYPE) = '([\w ]+)' AND IS_NULLABLE = '(YES|NO)')?$/.exec(s);
+    //  v26: 기본값(COLUMN_DEFAULT = '글자')도 볼 수 있다. 칸 글자에 기본값이 없으면 맞지 않는다.
+    m = /^SELECT COUNT\(\*\) FROM information_schema\.COLUMNS WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(project|cal_report_weekly)' AND COLUMN_NAME = '(\w+)'(?: AND (DATA_TYPE|COLUMN_TYPE) = '([\w ()]+)' AND IS_NULLABLE = '(YES|NO)'(?: AND COLUMN_DEFAULT = '((?:[^']|'')*)')?)?$/.exec(s);
     if (m) {
       if (!this.schema) return 0;
       const c = this.shapeCols(m[1]).map(colOf).find((x) => x.name === m[2]);
       if (!c) return 0;
       if (m[3] === undefined) return 1;
       const got = m[3] === 'DATA_TYPE' ? c.type.split(' ')[0] : c.type;
-      return got === m[4] && c.nullable === (m[5] === 'YES') ? 1 : 0;
+      const defOk = m[6] === undefined || c.def === m[6].replace(/''/g, "'");
+      return got === m[4] && c.nullable === (m[5] === 'YES') && defOk ? 1 : 0;
     }
     //  v19: 코드표 표 설명(정확히 같은 글자일 때만 1)
     m = /^SELECT COUNT\(\*\) FROM information_schema\.TABLES WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(section_code|status_code)' AND TABLE_COMMENT = '((?:[^']|'')*)'$/.exec(s);
@@ -813,6 +827,19 @@ export class FakeDb {
       this.project.cols.splice(at + 1, 0, `${m[1]}:${m[2].toLowerCase()}?`);
       //  v19: 과제 행은 sort_no 만 흉내 낸다(새 칸은 NULL 로 생긴다).
       if (m[1] === 'sort_no' && this.hasTable('project')) for (const r of this.tables.project) r.sort_no = null;
+      this.writes.push({ k: `col:project.${m[1]}`, v: 'add' });
+      return;
+    }
+    //  v26: project 에 표시 이름 칸 하나(VARCHAR NOT NULL DEFAULT '', AFTER). 이미 있으면 1060. 있는 과제 행은 새 칸이 '' 로 생긴다.
+    if ((m = /^ALTER TABLE project ADD COLUMN (\w+) VARCHAR\((\d+)\) NOT NULL DEFAULT '' AFTER (\w+), ALGORITHM=INSTANT$/.exec(q))) {
+      if (this.tx) throw new Error('트랜잭션 안의 DDL(자동 확정된다)');
+      this.mutating(s, opts);
+      const names = this.project.cols.map((c) => colOf(c).name);
+      if (names.includes(m[1])) throw new SqlStop(`1060 칸 ${m[1]} 이 이미 있다`);
+      const at = names.indexOf(m[3]);
+      if (at < 0) throw new SqlStop(`1054 칸 ${m[3]} 이 없다`);
+      this.project.cols.splice(at + 1, 0, `${m[1]}:varchar(${m[2]})=`);   // 기본값 ''
+      if (this.hasTable('project')) for (const r of this.tables.project) r[m[1]] = '';
       this.writes.push({ k: `col:project.${m[1]}`, v: 'add' });
       return;
     }

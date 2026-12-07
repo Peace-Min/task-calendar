@@ -88,7 +88,8 @@ function mutate(from, to, src) {
 
 test('호스트: UpsertProjectAsync에 confirmSimilar 파라미터 + needConfirm 반환', () => {
   const b = upsertBody();
-  assert.ok(/bool confirmSimilar = false\)/.test(b), 'confirmSimilar 파라미터가 없다');
+  //  구조 26: 뒤에 표시 이름(identName)이 붙었다. confirmSimilar 기본 false 계약은 그대로다.
+  assert.ok(/bool confirmSimilar = false(?:, string\? identName = null)?\)/.test(b), 'confirmSimilar 파라미터가 없다');
   // 소프트경고 반환: (false, msg, true) — 메시지 존재 → ok 플래그 → 3-튜플 순으로 좁힌다.
   //  ※ 옛 단언은 `|| /비슷한 과제가 있습니다: /` 폴백이 앞 절의 상위집합이라 앞 절이 죽은 코드였고,
   //    needConfirm 은 본문 아무 데나 있는 `, true);` 로도 통과해 값 뒤집기를 못 잡았다(변이⑲·⑳).
@@ -147,7 +148,8 @@ test('호스트: 죽은 코드 — SoftDeletedDuplicateExistsAsync 제거', () =
 // ── 브리지 & 웹 계약 ────────────────────────────────────────────────────
 test('브리지: saveProject가 confirm을 읽어 전달, ProjectSaved가 needConfirm 3인자로 통지', () => {
   //  2026-10-22(ADMIN-WINDOW): 뒤에 편입 표시(autoSub)가 붙었다. note, confirm 을 읽는 계약은 그대로다.
-  assert.ok(/GetStr\(doc, "note"\), GetBool\(doc, "confirm"\)(?:, GetBool\(doc, "autoSub"\))?\);/.test(mainWindow), 'saveProject가 note·confirm을 읽지 않는다');
+  //  구조 26: 끝에 표시 이름(GetStrOrNull identName)이 붙었다.
+  assert.ok(/GetStr\(doc, "note"\), GetBool\(doc, "confirm"\)(?:, GetBool\(doc, "autoSub"\))?(?:,\s*GetStrOrNull\(doc, "identName"\))?\);/.test(mainWindow), 'saveProject가 note·confirm을 읽지 않는다');
   assert.ok(/confirmSimilar: confirm/.test(mainWindow), 'confirm을 UpsertProjectAsync로 전달하지 않는다');
   assert.ok(/private void ProjectSaved\(bool ok, string msg, bool needConfirm = false\)/.test(mainWindow),
     'ProjectSaved가 needConfirm 3인자가 아니다');

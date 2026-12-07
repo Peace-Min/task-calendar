@@ -89,8 +89,9 @@ const checks = {
     const keys = ord[1].replace(/^ORDER BY /, '').split(/,\s*(?![^()]*\))/).map((x) => x.trim());
     assert.deepStrictEqual(keys.slice(0, 4), ['s.sort_order', 's.section_id', 'p.sort_no IS NULL', 'p.sort_no'],
       `과제 목록 순서가 (구분 순서, 구분, 빈 순서는 뒤, 순서) 로 시작하지 않는다: ${ord[1]}`);
-    assert.ok(/^COALESCE\(NULLIF\(p\.common_name, ''\), p\.project_name\)$/.test(keys[4]) && keys[5] === 'p.id',
-      `같은 순서 안에서 표시 이름(통상명칭, 비었으면 사업명), id 순이 아니다: ${ord[1]}`);
+    //  같은 이름끼리는 표시 이름이 둘째 열쇠다(구조 26, docs/SAME-NAME-IDENT.md 결정 8)
+    assert.ok(/^COALESCE\(NULLIF\(p\.common_name, ''\), p\.project_name\)$/.test(keys[4]) && keys[5] === 'p.ident_name' && keys[6] === 'p.id',
+      `같은 순서 안에서 통상명칭(비었으면 사업명), 표시 이름(ident_name), id 순이 아니다: ${ord[1]}`);
   },
 
   // ③ 순서 저장
@@ -196,7 +197,7 @@ test('과제 순서 변이②: 정본 표 설명에 고정 번호 문구를 되�
   assert.throws(() => checks.structure({ ...src, frag: mutate(src.frag, "ALTER TABLE status_code COMMENT = ''상태 코드. PK=status_id, name=UNIQUE 라벨. Admin 관리.''", "ALTER TABLE status_code COMMENT = ''상태 코드.''") }), /status_code 표 설명이 정본과 다르다/);
 });
 test('과제 순서 변이③: 목록을 옛 순서(통상명칭만)로 되돌리거나 빈 순서를 앞으로 보내면 ② 가 잡는다', () => {
-  const ord = '"ORDER BY s.sort_order, s.section_id, p.sort_no IS NULL, p.sort_no, COALESCE(NULLIF(p.common_name, \'\'), p.project_name), p.id"';
+  const ord = '"ORDER BY s.sort_order, s.section_id, p.sort_no IS NULL, p.sort_no, COALESCE(NULLIF(p.common_name, \'\'), p.project_name), p.ident_name, p.id"';
   assert.throws(() => checks.listOrder(mutate(src.pdb, ord, '"ORDER BY p.common_name"')), /로 시작하지 않는다/);
   assert.throws(() => checks.listOrder(mutate(src.pdb, ord, ord.replace('p.sort_no IS NULL, ', ''))), /로 시작하지 않는다/);
   assert.throws(() => checks.listOrder(mutate(src.pdb, '                        ["sortNo"]        = IntOrNull(rd, "sort_no"),', '')), /sortNo/);

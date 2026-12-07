@@ -318,7 +318,7 @@ namespace TaskCalendarWidget
                     //  ★ description 은 싣지 않는다(P3) — 설정 화면의 값이다.
                     //  ★ 정렬은 부팅(1/10)과 같다 — sort_order, 동률은 uid.
                     await using (var cmd = new MySqlCommand(
-                        "SELECT c.uid, c.name, c.color, c.source, " +
+                        "SELECT c.uid, c.name, c.color, c.source, IFNULL(p.ident_name, '') AS ident_name, " +
                         "(c.source='db' AND (p.uid IS NULL OR p.is_active=0)) AS db_gone " +
                         "FROM cal_category c LEFT JOIN project p ON p.uid = c.project_uid " +
                         "WHERE c.user_id=@u ORDER BY c.sort_order, c.uid", conn))
@@ -332,6 +332,9 @@ namespace TaskCalendarWidget
                                 ["id"] = Str(rd, "uid"), ["name"] = Str(rd, "name"), ["color"] = Str(rd, "color"),
                             };
                             AddDbSourceFlags(c, rd);
+                            //  표시 이름(구조 26, docs/SAME-NAME-IDENT.md 5절, 있으면 화면이 통상명칭 대신 쓴다): 열람 창은 과제 목록(__applyProjects)을 받지 않으므로 여기서 싣는다.
+                            //  공식 과제에만, 화면 표시 전용(저장 경로는 이 키를 모른다). 부팅 조회는 싣지 않는다(메인 창은 목록에서 받는다).
+                            if (c.ContainsKey("source")) c["ident"] = Str(rd, "ident_name");
                             cats.Add(c);
                         }
                     }

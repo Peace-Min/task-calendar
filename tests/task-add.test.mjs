@@ -663,8 +663,8 @@ if (!JSDOM) {
     await assert.rejects(() => checks.unsubNow(bad), /묻었다|물었다/);
   });
   test('변이②: 공식 과제 [추가] 뒤 창을 닫으면 런타임⑧ 이 실패한다', async () => {
-    const bad = mutate("  toast(`'${src.name}'을(를) 내 캘린더에 추가했습니다`, 'success');\n  return true;",
-      "  closeModal('#catAddModal');\n  toast(`'${src.name}'을(를) 내 캘린더에 추가했습니다`, 'success');\n  return true;", src);
+    const bad = mutate("  toast(`'${catLabel(src)}'을(를) 내 캘린더에 추가했습니다`, 'success');\n  return true;",
+      "  closeModal('#catAddModal');\n  toast(`'${catLabel(src)}'을(를) 내 캘린더에 추가했습니다`, 'success');\n  return true;", src);
     await assert.rejects(() => checks.addOfficial(bad), /창이 닫혔다/);
   });
   test('변이③: 줄 클릭이 수정 창을 열지 않으면 런타임③ 이 실패한다', async () => {

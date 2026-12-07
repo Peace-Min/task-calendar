@@ -290,7 +290,8 @@ if (!JSDOM) {
       //  2차(7절): 공용 표 열 템플릿. No(정렬 머리 'No▲' 31), 통상명칭 흡수, 발주처, 구분('구분 없음' 5자 50.4 → 51), 상태('1차 납품완료' + 점 83), 계약기간(견본 23자 → 상한 160)
       //  시안 E(8절): 흡수 열 minmax(160, 340), 발주처도 내용 폭('(예시) 발주처 1' 10자 → 101), 남는 폭은 끝 빈 1fr 트랙(마지막 열이 계약기간이라)
       const cols = () => { const l = box.querySelector('.dt-list'); return l ? width(l, '--dt-cols') : ''; };
-      assert.strictEqual(cols(), '31px minmax(160px, 340px) 101px 51px 83px 160px 1fr', '공식 과제 관리를 열자마자 재지 않았다: ' + cols());
+      //  표시 이름 열(구조 26, 81px = 표본 '가나다라마바사아' 맞춤 폭)이 통상명칭 뒤에 있다
+      assert.strictEqual(cols(), '31px minmax(160px, 340px) 81px 101px 51px 83px 160px 1fr', '공식 과제 관리를 열자마자 재지 않았다: ' + cols());
       const st = W.d.querySelector('#offList .off-row[data-id="db-5"] .off-st');
       assert.ok(st && st.className === 'off-st p1' && st.closest('.dt-c').title === '검수중' && st.querySelector('.off-stx').textContent === '검수중', '줄의 상태 칸(종류, title, .off-stx)이 다르다');
       const s = W.d.getElementById('offSearch');
@@ -298,7 +299,7 @@ if (!JSDOM) {
       s.value = '관제'; s.dispatchEvent(new W.w.Event('input', { bubbles: true }));
       assert.strictEqual(W.d.querySelectorAll('#offList .off-row:not([hidden])').length, 1, '찾기가 걸러지지 않았다(시험 전제)');
       assert.strictEqual(W.d.querySelector('#offList .off-row[data-id="db-1"]'), row1, '거르면서 줄을 다시 그렸다(D9: hidden 만)');
-      assert.strictEqual(cols(), '31px minmax(160px, 340px) 101px 51px 83px 160px 1fr', '찾기로 거르자 구분, 상태 칸 폭이 바뀌었다');
+      assert.strictEqual(cols(), '31px minmax(160px, 340px) 81px 101px 51px 83px 160px 1fr', '찾기로 거르자 구분, 상태 칸 폭이 바뀌었다');
       assert.strictEqual(box.querySelector('.dt-meas'), null, '재는 칸이 목록에 남았다');
     });
   });

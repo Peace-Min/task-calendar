@@ -428,6 +428,10 @@ namespace TaskCalendarWidget
         private static string GetStr(JsonDocument d, string key) =>
             d.RootElement.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? (v.GetString() ?? "") : "";
 
+        //  키가 없거나 문자열이 아니면 null(보내지 않음). 빈 문자열과 구별해야 하는 칸(표시 이름, 구조 26)에 쓴다.
+        private static string? GetStrOrNull(JsonDocument d, string key) =>
+            d.RootElement.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? (v.GetString() ?? "") : null;
+
         private static bool GetBool(JsonDocument d, string key) =>
             d.RootElement.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.True;
 
@@ -730,7 +734,8 @@ namespace TaskCalendarWidget
                         _ = SaveProjectAsync(GetStr(doc, "uid"), GetInt(doc, "sectionId"), GetInt(doc, "customerId"),
                             GetStr(doc, "projectName"), GetStr(doc, "contractName"), GetStr(doc, "commonName"),
                             GetStr(doc, "startDate"), GetStr(doc, "endDate"), GetStr(doc, "devStartDate"), GetStr(doc, "devEndDate"), GetInt(doc, "statusId"),
-                            GetStr(doc, "note"), GetBool(doc, "confirm"), GetBool(doc, "autoSub"));
+                            GetStr(doc, "note"), GetBool(doc, "confirm"), GetBool(doc, "autoSub"),
+                            GetStrOrNull(doc, "identName"));   // 표시 이름(구조 26). 키가 없으면 null = 수정 때 지금 값 그대로
                         break;
                     case "setProjectActive":   // 소프트삭제(active=false)/복구 — 목록에서 감추기
                         _ = SetProjectActiveAsync(GetStr(doc, "uid"), GetBool(doc, "active"));
@@ -1475,10 +1480,11 @@ namespace TaskCalendarWidget
         // 공식 과제 추가/수정 — 성공하면 곧바로 재조회해서 목록(dbCategories)까지 갱신한다(사용자가 새로고침을 누를 필요 없게).
         private async Task SaveProjectAsync(string uid, int sectionId, int customerId, string projectName,
             string contractName, string commonName, string startDate, string endDate, string devStartDate, string devEndDate, int statusId, string note, bool confirm,
-            bool autoSub = false)
+            bool autoSub = false, string? identName = null)
         {
             var (ok, msg, needConfirm) = await _projectDb.UpsertProjectAsync(uid, sectionId, customerId, projectName,
-                contractName, commonName, startDate, endDate, devStartDate, devEndDate, statusId > 0 ? statusId : (int?)null, note: note, confirmSimilar: confirm);
+                contractName, commonName, startDate, endDate, devStartDate, devEndDate, statusId > 0 ? statusId : (int?)null, note: note, confirmSimilar: confirm,
+                identName: identName);
             ProjectSaved(ok, msg, needConfirm);
             //  새 과제를 편집 폼으로 등록했으면(autoSub) 만든 사람의 캘린더(메인 창)에 자동으로 넣는다(만든 사람은 쓸 것). 저장은 관리 창에서
             //  하므로 메인 창에 대상을 알려 둔다. 바로 뒤의 목록 알림(__applyProjects)이 그 대상을 찾아 넣는다(같은 웹뷰라 순서가 지켜진다).

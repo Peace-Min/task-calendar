@@ -124,16 +124,25 @@ namespace TaskCalendarWidget
 
         //  줄로 다시 만든 회사 글(웹 atCompose 와 같은 꼴): 메모, 그다음 `[과제] : 시간` 과 내용, 조각 사이 빈 줄 하나.
         //    저장 뒤 보낸 글(content)과 견주어 다르면 로그만 남긴다(content 는 보낸 원본이라 고치지 않는다).
+        //    같은 과제명(통상명칭) 줄은 첫 자리에서 한 조각으로 합친다(구조 26, docs/SAME-NAME-IDENT.md 결정 6. 웹 atComposeParts 와 같다):
+        //    줄은 과제별(cat_uid)로 남지만 회사 글은 같은 통상명칭을 한 머리로 보낸다. 시간은 더하고 내용은 줄 순서대로 줄바꿈으로 잇는다.
         internal static string ComposeDaily(string? memo, IReadOnlyList<ReportHourLine> lines)
         {
             var parts = new List<string>();
             string m = NormText(memo);
             if (m.Trim().Length > 0) parts.Add(m);
+            var order = new List<string>();
+            var sum = new Dictionary<string, decimal>(StringComparer.Ordinal);
+            var bodies = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (var l in lines)
             {
-                string b = NormText(l.Body);
-                parts.Add("[" + l.TaskName + "] : " + decimal.Round(l.Hours, 2).ToString("0.##", CultureInfo.InvariantCulture) + (b.Trim().Length > 0 ? "\n" + b : ""));
+                string n = l.TaskName ?? "", b = NormText(l.Body);
+                if (!sum.ContainsKey(n)) { order.Add(n); sum[n] = 0m; bodies[n] = new List<string>(); }
+                sum[n] += l.Hours;
+                if (b.Trim().Length > 0) bodies[n].Add(b);
             }
+            foreach (var n in order)
+                parts.Add("[" + n + "] : " + decimal.Round(sum[n], 2).ToString("0.##", CultureInfo.InvariantCulture) + (bodies[n].Count > 0 ? "\n" + string.Join("\n", bodies[n]) : ""));
             return string.Join("\n\n", parts);
         }
 
