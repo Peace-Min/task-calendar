@@ -32,7 +32,7 @@
 상태: 결과까지. 사용자 퇴근 뒤 혼자 진행(지시: QA, 위키, 버전 갱신, 커밋, 푸시). 배포(공유 폴더 업로드, Workbench 실행)는 사용자 몫이다.
 
 ### 판정
-P0 없음. 웹 검토 P1 하나는 고쳤다(아래). P2 는 하나(운용 안내 한 줄)와 둘(찾기, 주석)을 고치고 나머지는 기록만 한다. A 리허설 32/0(임시 해시. 빌드 뒤 실제 해시로 한 번 더), 실DB 루프 38/38.
+P0 없음. 웹 검토 P1 하나는 고쳤다(아래). P2 는 하나(운용 안내 한 줄)와 둘(찾기, 주석)을 고치고 나머지는 기록만 한다. A 리허설 32/0(빌드 뒤 실제 Setup 해시로 다시 32/0), 실DB 루프 38/38, 전체 strict 4296/0/0.
 
 ### 항목별
 | # | 항목 | 결과 |
@@ -41,7 +41,7 @@ P0 없음. 웹 검토 P1 하나는 고쳤다(아래). P2 는 하나(운용 안�
 | B | 호스트 리뷰(Opus) | P0, P1 없음. 두 조각 규칙(4.2, 5, 5.1, 5.2), 구조 번호 26 일치, 권한 파일 셋에 새 표, 매개변수 SQL, 관리자 전체 메시지의 관리자 재확인, 알림이 일정 저장과 같은 트랜잭션, 휴지통 영구 삭제 순서, ident_name null 과 빈 값 구분 확인. P2 고침 하나: 최신화가 계약명이나 계약시작일이 바뀐 과제를 새로 넣으면 표시 이름이 숨긴 옛 과제에 남는다는 운용 안내를 docs/PROJECT-REFRESH.md 6번에 더함 |
 | C | 웹 리뷰(Opus) | P0 없음. **P1 고침**: 같은 통상명칭 묶음의 대표가 아닌 과제 id 로 저장된 고정 과제(0.31 에서 고정)가 대표 과제가 바뀌면 일간에 고정 블록이 안 생기고 끌 수도 없었다 → `atPinLoad` 가 저장 id 를 대표 과제 id 로 맞춰 읽고 같은 묶음은 하나로(끄면 묶인 id 까지 저장에서 빠짐). P2 고침: 보기 팝업 과제 찾기, 기록 찾기, 근태 과제 추가 찾기가 표시 이름이 있는 과제를 통상명칭으로 못 찾던 것(`catHit`), wrap 인자 주석. 시험 same-name-attend 51/0(⑨ 고정, ⑩ 찾기, 변이 4개 더함). 회사 글 누출 없음(전수 grep), XSS 없음 |
 | D | 실제 위젯(실데이터와 가짜 과제, CDP) | 표시 이름: 날짜 패널 카드, 개인 주간 왼쪽, 내 과제, 과제 추가, 과제 탭, 고르기 목록, 관리 목록과 편집 창(안내 글 "비워 두면 통상명칭이 보입니다. 근태 보고에는 통상명칭으로 나갑니다."). 근태 묶음: 블록 머리 배지 2, 과제 추가 목록에 묶인 과제 줄(B), 가져오기 카드 한 장(색 점이 블록과 다르던 것을 이 자리에서 고치고 시험 ③k 더함), 주간 왼쪽 목록. 캡처 `dist/proto/same-name/display/`, `dist/proto/same-name/merge/`. 알림 종, 토스트, 전체 메시지 받기는 loop-notice 가 실DB 로 덮음 |
-| E | 회귀 | 실DB 루프 run-loops 첫 실행 22/38: loop-admin-hub 1건은 루프 기대값이 낡음(관리 화면 왼쪽 항목이 전체 메시지로 11개) → 루프 고침. 관리자 15개는 위젯 로그인 풀림으로 판정 없음(0.30.0, 0.31.0 때와 같음). P1 고친 빌드로 loop-admin-hub, loop-attendance, loop-attendance-weekly, loop-same-name 다시 통과, 위젯 다시 띄워 관리자 15개 통과. 합계 38/38. 이번 판 주력: loop-notice 31/0, loop-same-name 15/0, loop-attendance 140/0, loop-monthly-report 32/0, loop-monthly-docx 225/0. 전체 strict 는 버전 갱신 관문 줄 |
+| E | 회귀 | 실DB 루프 run-loops 첫 실행 22/38: loop-admin-hub 1건은 루프 기대값이 낡음(관리 화면 왼쪽 항목이 전체 메시지로 11개) → 루프 고침. 관리자 15개는 위젯 로그인 풀림으로 판정 없음(0.30.0, 0.31.0 때와 같음). P1 고친 빌드로 loop-admin-hub, loop-attendance, loop-attendance-weekly, loop-same-name 다시 통과, 위젯 다시 띄워 관리자 15개 통과. 합계 38/38. 이번 판 주력: loop-notice 31/0, loop-same-name 15/0, loop-attendance 140/0, loop-monthly-report 32/0, loop-monthly-docx 225/0. 전체 strict 는 아래 버전 갱신 관문 |
 | F | 위키와 배포 문서 | 위키 9쪽 20곳 "0.31.0 다음 버전부터" 를 "0.32.0 부터" 로. CHANGELOG 머리 "다음 판:" 을 "v0.32.0:" 로. DB-RELEASE-OPS 리허설 줄에 0.32.0(24 에서 26, 조각 둘 연속). 앱 안 패치노트와 RELEASE_NOTES 는 버전 올릴 때 |
 
 ### 기록만(고치지 않음, 다음 판 후보)
@@ -56,3 +56,20 @@ P0 없음. 웹 검토 P1 하나는 고쳤다(아래). P2 는 하나(운용 안�
 - C P2: 과제 탭 목록 폭을 숨은 탭에서 붙이면 다음 창 크기 바꿈까지 창 폭에 묶이지 않는다.
 - C P2: 메인 창에서 근태 목록을 부를 때마다 묶음을 다시 만든다(과제 100개 안팎에서는 체감 없음).
 - 사용자 미확인: 근태 주간 보고 목록의 시간 막대 안 글자도 표시 이름으로 바꿨다(앱 화면은 모두 대신한다는 결정에 맞춤, 회사로 나가지 않음). 월간 합치기의 실적 글은 중복 줄을 거르지 않고 잇는다. 좁은 자리(근태 블록 머리, 가져오기 카드, 주간 목록)는 묶인 과제 줄 대신 숫자 배지와 풍선.
+
+### 버전 갱신 관문(2026-12-07)
+- 버전 0.32.0: csproj, APP_VERSION 과 변경이력, 패치노트(v0.31.0 은 old 로), RELEASE_NOTES, 인스톨러 MyAppVersion.
+- 빌드 한 번(`installer\publish-update.ps1 -Build`) 성공. 산출물 뒤 다시 돌리지 않았다.
+- `TaskCalendarWidget-Setup-v0.32.0.exe` sha256 `096b75ea6e9ca644376f80307bb670a11b48319dc757380360aa35c6ec8e7e11` = latest.json sha256 = release-v0.32.0.sql 안 해시(2곳).
+- `release-v0.32.0.sql` sha256 `5cd183b75d59b97141aa5a0b408f145ddc3b67aee5ad5990e3c92bda5302d9b7`. 이관 조각 사슬 v14 에서 v26, 서버(구조 24)에서는 v25, v26 이 돈다.
+- 실제 해시로 리허설 `rehearse-upgrade-24-26.mjs --version 0.32.0 --sha256 <위 해시>` 32/0.
+- `TC_TEST_STRICT=1 node tests/run-tests.mjs` 4296 pass / 0 fail / 0 skip, exit 0.
+
+### 폐쇄망 확인 목록(사용자)
+1. 폐쇄망에서 clone 해 빌드한 Setup 과 그 빌드의 release-v0.32.0.sql 을 짝으로 쓴다(외부망 SQL 을 넘기지 않는다).
+2. Setup 을 공유 폴더에 올리고 latest.json 도 올린다. 옛 Setup 은 지우지 않는다.
+3. Workbench Data Export 로 taskcalendar 백업(파일 끝 '-- Dump completed').
+4. 실행 전에 `SHOW GRANTS FOR 'taskmgr_app'@'%';` 를 본다. `taskcalendar.*` 전체 권한이면 그대로, 표마다 권한이면 알림 표 둘(cal_notice, cal_notice_recv) 권한을 먼저 준다(DB-RELEASE-OPS 4장, 안 주면 참여자 있는 일정 저장이 1142).
+5. Workbench 에서 release-v0.32.0.sql 을 한 번 실행. 끝나면 meta db_structure_version 26, db_updating 0.
+6. 위젯 하나로 업데이트, 관리 화면에서 같은 통상명칭 과제에 표시 이름을 넣고 근태 블록 하나, 회사 글은 통상명칭인지 본다.
+
