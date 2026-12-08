@@ -43,6 +43,30 @@ test('변이: 반환값을 보지 않고 늘 ok 를 돌려주면(예전 꼴) 잡
   assert.throws(() => check(bad), /반환값 false/);
 });
 
+//  저장은 주입(스냅샷 교체)이 끝난 뒤에 스냅샷을 잡는다(2026-12-08). 웹의 bootDefaultsFlush 저장이 주입 회신보다 먼저 오면
+//  첫 부팅은 "부팅 스냅샷이 없습니다"로 버려지고(휴가, 기타가 DB 에 안 감), 다시 읽기는 옛 토큰으로 나가 충돌했다(실DB loop-conflict-ui U5, U6).
+const checkWait = (src) => {
+  const b = bootBody(src);
+  const k = b.indexOf('_bootApplying = applied.Task'), e = b.indexOf('ExecuteScriptAsync(js)');
+  assert.ok(k >= 0 && e > k, '주입 전에 진행 중 표시(_bootApplying)를 세우지 않는다');
+  assert.ok(/finally \{ applied\.TrySetResult\(\); \}/.test(b), '주입이 끝나도(실패해도) 진행 중 표시를 풀지 않는다');
+  const i = src.indexOf('private async Task SaveStateToDbAsync(');
+  assert.ok(i >= 0, 'SaveStateToDbAsync 가 없다');
+  const s = src.slice(i, i + 1500), w = s.indexOf('await Task.WhenAny(_bootApplying'), r = s.indexOf('var snap = _calSnap;');
+  assert.ok(w >= 0 && r > w, '저장이 주입 끝을 기다리지 않고 스냅샷을 잡는다');
+};
+test('저장: 부팅 주입이 끝난 뒤 스냅샷을 잡는다', () => checkWait(cs));
+test('변이: 저장이 기다리지 않으면 잡힌다', () => {
+  const bad = cs.replace('if (!_bootApplying.IsCompleted) await Task.WhenAny(_bootApplying, Task.Delay(10000));', '');
+  assert.notStrictEqual(bad, cs, '변이 앵커가 없다');
+  assert.throws(() => checkWait(bad), /기다리지 않고/);
+});
+test('변이: 주입 뒤 진행 중 표시를 풀지 않으면 잡힌다', () => {
+  const bad = cs.replace('finally { applied.TrySetResult(); }', '');
+  assert.notStrictEqual(bad, cs, '변이 앵커가 없다');
+  assert.throws(() => checkWait(bad), /풀지 않는다/);
+});
+
 //  웹 쪽: __applyState 는 적용하면 true, 안에서 실패해 옛 화면을 두면 false 를 돌려준다(호스트가 이것으로 가른다)
 const app = loadAppSource();
 const JSDOM = (await importOptional('jsdom'))?.JSDOM || null;

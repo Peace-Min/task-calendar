@@ -12,7 +12,8 @@
  * ===================================================================================== */
 
 export const isAdminWinUrl = (u) => /tcapp\.local/i.test(u || '') && /[?&]win=admin\b/.test(u || '');
-export const isMainWinUrl = (u) => /tcapp\.local/i.test(u || '') && !/peer(win)?=1/.test(u || '') && !/[?&]win=admin\b/.test(u || '');
+//  ?win= 이 붙은 창(관리, 근태 등)은 모두 메인이 아니다. 숨긴 근태 창이 먼저 잡혀 '로그인 안 됨' 판정 없음이 되던 것(2026-12-08)
+export const isMainWinUrl = (u) => /tcapp\.local/i.test(u || '') && !/peer(win)?=1/.test(u || '') && !/[?&]win=/.test(u || '');
 
 //  CDP 의 page 대상 목록(webSocketDebuggerUrl 이 있는 것만)
 export async function pageTargets(port) {

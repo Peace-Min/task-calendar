@@ -2,7 +2,7 @@
 //
 // 지키는 것(jsdom 브라우저, HOST=false):
 //   ① 묶음: 통상명칭이 같은 내 과제는 표시 이름이 있든 없든 근태 목록에 한 줄(통상명칭, 첫 과제 자리)이다. 근태 창 payload 로도 같고
-//      받은 목록을 다시 걸러도 같다. 과제가 하나뿐인 묶음은 배지가 없고 이름은 통상명칭이다(0.32.1, 표시 이름은 풍선과 추가 목록 아래 줄).
+//      받은 목록을 다시 걸러도 같다. 과제가 하나뿐인 묶음은 배지가 없고 이름은 통상명칭이다(0.32.0, 표시 이름은 풍선과 추가 목록 아래 줄).
 //   ② 대표 과제: 묶음의 과제 id 는 관리 화면 공식 순서(dbCatalog 순서)의 맨 앞 과제다. 내 과제 순서가 아니다. 공식 순서를 모르면 목록 순서.
 //      일간 보고 기록 줄(atHoursPayload)과 주간 시간 줄(awHoursPayload)은 대표 과제 id 로 싣는다.
 //   ③ 블록과 화면: 개인 일정 가져오기는 묶음 카드 하나와 블록 하나(기록은 목록 순서), 블록 머리와 카드 머리에 과제 수 배지(풍선에 묶인 과제 화면 이름),
@@ -11,8 +11,8 @@
 //      과제 id 없는 옛 글의 [통상명칭] 머리도 묶음 블록이다. 열린 블록은 대표 과제 id 로 맞춘다(atBlocksRename).
 //   ⑤ 회사 글: 모양 그대로(`[통상명칭] : 시간` 과 내용), 같은 머리가 두 번 나가지 않고 표시 이름이 없다. 주간도 같다.
 //   ⑥ 월간: 같은 통상명칭 공식 과제는 한 줄(대표 과제 id), 제목 통상명칭, 수행 기간은 합친 기간, 실적 글은 묶인 과제 글을 공식 순서로 잇는다.
-//   ⑦ 이름 칸: 근태 이름은 늘 통상명칭(0.32.1), 꼬리표 없음, 고르기 글자 괄호 없음, 주간 왼쪽 목록과 편집 머리의 배지, 배지는 테두리 원(간격 5px).
-//   ⑪ 0.32.1: 과제가 하나뿐인 묶음은 머리가 통상명칭이고 title 에 표시 이름, 과제 추가 목록은 표시 이름 아래 줄 하나,
+//   ⑦ 이름 칸: 근태 이름은 늘 통상명칭(0.32.0), 꼬리표 없음, 고르기 글자 괄호 없음, 주간 왼쪽 목록과 편집 머리의 배지, 배지는 테두리 원(간격 5px).
+//   ⑪ 0.32.0: 과제가 하나뿐인 묶음은 머리가 통상명칭이고 title 에 표시 이름, 과제 추가 목록은 표시 이름 아래 줄 하나,
 //      묶음 아래 줄에서 표시 이름이 빈 과제는 계약명(.at-gc, 더 흐린 글자), 핀은 머리 줄 높이.
 //   ⑨ 고정 과제: 묶인 과제 id 로 저장된 핀(옛 판)도 대표 과제 묶음 블록으로 열리고 선택 1개, 끄면 묶인 과제 id 까지 저장에서 빠진다.
 //   ⑩ 찾기: 과제 추가 찾기, 기록 찾기, 보기 팝업 과제 찾기가 표시 이름과 통상명칭 둘 다로 찾는다.
@@ -194,7 +194,7 @@ if (!JSDOM) {
         //  가져오기 카드: 묶음은 카드 하나, 머리 [통상명칭] 과 배지
         const cards = X.$$('#atCards .at-cnm').map((e) => [e.firstChild && e.firstChild.nodeType === 3 ? e.firstChild.textContent : e.textContent, (e.querySelector('.at-gn') || {}).textContent || '']);
         assert.deepStrictEqual(cards, [['[' + SAME1 + ']', '2'], ['[' + OTHER + ']', ''], ['[' + SINGLE + ']', '']], '가져오기 카드가 묶음 하나([통상명칭]과 배지)가 아니다');
-        //  풍선(0.32.1): 과제가 하나뿐인 묶음의 표시 이름만 머리 title 에(블록 머리, 가져오기 카드 머리). 묶음은 배지 풍선이 있어 머리 title 이 없다
+        //  풍선(0.32.0): 과제가 하나뿐인 묶음의 표시 이름만 머리 title 에(블록 머리, 가져오기 카드 머리). 묶음은 배지 풍선이 있어 머리 title 이 없다
         const tips = (sel) => X.$$(sel).map((e) => e.getAttribute('title') || '');
         assert.deepStrictEqual(tips('#atBlocks .at-blk[data-bi] .at-bn'), ['', '', '단독 표시'], '블록 머리 풍선(title)이 과제가 하나뿐인 묶음의 표시 이름이 아니다');
         assert.deepStrictEqual(tips('#atCards .at-cnm'), ['', '', '단독 표시'], '가져오기 카드 머리 풍선(title)이 과제가 하나뿐인 묶음의 표시 이름이 아니다');
@@ -206,7 +206,7 @@ if (!JSDOM) {
         const items = X.$$('#atAddList [data-addname]').map((e) => [e.dataset.addname, e.querySelector('.cat-nm').textContent, [...e.querySelectorAll('.at-gm > span')].map((s) => s.textContent)]);
         assert.deepStrictEqual(items.map((r) => [r[0], r[1], r[0] === SAME2 ? r[2].slice(0, 1) : r[2]]), [[SAME1, SAME1, ['유지보수', '2차 구축']], [OTHER, OTHER, []], [SAME2, SAME2, [SAME2]], [SINGLE, SINGLE, ['단독 표시']]],
           '과제 추가 목록이 묶음 한 줄(통상명칭 아래 묶인 과제 화면 이름)이 아니거나 혼자인 과제가 통상명칭 아래 표시 이름 한 줄이 아니다');
-        //  표시 이름이 빈 묶인 과제(U3)는 아래 줄이 머리와 같아지므로 계약명(.at-gc), 계약명도 빈 과제(U4)는 이름 그대로(0.32.1)
+        //  표시 이름이 빈 묶인 과제(U3)는 아래 줄이 머리와 같아지므로 계약명(.at-gc), 계약명도 빈 과제(U4)는 이름 그대로(0.32.0)
         const subs = X.$$('#atAddList [data-addname]').find((e) => e.dataset.addname === SAME2);
         assert.deepStrictEqual([...subs.querySelectorAll('.at-gm > span')].map((s) => [s.textContent, s.className]), [[SAME2, ''], ['가상 물류 플랫폼 운영 용역', 'at-gc']],
           '표시 이름이 빈 묶인 과제의 아래 줄이 계약명(.at-gc)이 아니거나 계약명이 빈 과제가 이름이 아니다');
@@ -352,13 +352,13 @@ if (!JSDOM) {
         assert.ok(!/atIdentOf\(t\.key\)/.test(src), '근태 주간 목록 카드에 표시 이름이 남았다');
         assert.strictEqual(X.ev(`projOptName(${JSON.stringify(SAME1)}, '2차 구축')`), '2차 구축', '고르기 글자가 표시 이름(괄호 없음)이 아니다');
         assert.strictEqual(X.ev(`projOptName(${JSON.stringify(OTHER)}, '')`), OTHER, '표시 이름이 없는 과제의 고르기 글자가 바뀌었다');
-        //  배지 모양(0.32.1): 테두리만 있는 작은 원(배경 투명, 1.5px 테두리, 진한 글자), 높이는 옛 알약과 같은 17px. 풍선은 묶인 과제 화면 이름
+        //  배지 모양(0.32.0): 테두리만 있는 작은 원(배경 투명, 1.5px 테두리, 진한 글자), 높이는 옛 알약과 같은 17px. 풍선은 묶인 과제 화면 이름
         const gn = (/\.at-gn\{([^}]*)\}/.exec(src) || [])[1] || '';
         assert.ok(/background:transparent/.test(gn) && /border:1\.5px solid/.test(gn) && /color:var\(--text\)/.test(gn) && /height:17px/.test(gn) && /box-sizing:border-box/.test(gn)
           && /border-radius:999px/.test(gn) && /font-size:var\(--fs-micro\)/.test(gn) && /margin-left:5px/.test(gn), '묶음 배지 CSS 가 테두리 원(배경 투명, 1.5px 테두리, 높이 17px, 간격 5px)이 아니다');
         //  블록 머리는 .at-bh 의 gap 8px 이 있어 배지 앞 여백을 줄여 세 곳 모두 5px
         assert.ok(/\.at-bh\{[^}]*gap:8px/.test(src) && src.includes('.at-bh .at-bn+.at-gn{margin-left:-3px}'), '블록 머리의 이름과 배지 간격이 5px(gap 8px - 3px)이 아니다');
-        //  과제 추가 목록(0.32.1): 핀은 머리 줄 높이(줄 위로 맞춤), 계약명 줄은 아래 줄(--muted)보다 흐린 글자
+        //  과제 추가 목록(0.32.0): 핀은 머리 줄 높이(줄 위로 맞춤), 계약명 줄은 아래 줄(--muted)보다 흐린 글자
         assert.ok(src.includes('.at-mrow{display:flex;align-items:flex-start;gap:2px}') && src.includes('.at-mrow>.at-pin{margin-top:3px}'), '과제 추가 목록의 핀이 머리 줄 높이가 아니다');
         assert.ok(src.includes('.at-gm>.at-gc{color:var(--faint-text)}') && /\.at-gm\{[^}]*color:var\(--muted\)/.test(src), '계약명 줄(.at-gc)이 아래 줄보다 흐린 글자가 아니다');
         assert.strictEqual(X.ev(`atGroupBadge('${U1}')`), '<span class="at-gn" title="유지보수, 2차 구축">2</span>', '묶음 배지가 과제 수와 풍선(묶인 과제 화면 이름)이 아니다');
@@ -436,7 +436,7 @@ if (!JSDOM) {
   test('변이⑦d: HTML 판에 꼬리표를 되살리면 ⑦ 이 잡는다', () => throwsBy(() => Q.fitName(mutate(app, 'function projNameHtml(name, ident, wrap){ return esc(projName(name, ident)); }', "function projNameHtml(name, ident, wrap){ const i = identNorm(ident); return i ? '<b class=\"pjn-id\">' + esc(i) + '</b> ' + esc(name) : esc(name); }")), /HTML 판이 표시 이름|꼬리표 표시/));
   test('변이⑦e: 근태 주간 목록 CSS 가 말줄임이면 ⑦ 이 잡는다', () => throwsBy(() => Q.fitName(mutate(app, '.aw-tl .cat-nm{word-break:keep-all;overflow-wrap:anywhere}', '.aw-tl .cat-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}')), /근태 주간 왼쪽 목록/));
   test('변이⑦f: 주간 막대 표 이름 칸이 통상명칭만 쓰면 ⑦ 이 잡는다', () => throwsBy(() => Q.fitName(mutate(app, '<span>${projNameHtml(name, ident, true)}</span>', '<span>${esc(name)}</span>')), /표시 이름\(projNameHtml\)/));
-  //  0.32.1(근태 이름은 늘 통상명칭, 풍선과 아래 줄, 계약명 줄, 배지 모양과 간격, 핀 높이)
+  //  0.32.0(근태 이름은 늘 통상명칭, 풍선과 아래 줄, 계약명 줄, 배지 모양과 간격, 핀 높이)
   test('변이⑪: 근태 이름이 표시 이름으로 돌아가면 ①, ③ 이 잡는다', async () => {
     const m = mutate(app, "function atLabel(name, key){ return String(name == null ? '' : name); }", 'function atLabel(name, key){ return projName(name, atIdentOf(key)); }');
     await throwsBy(() => C.group(m), /통상명칭이 아니다/);

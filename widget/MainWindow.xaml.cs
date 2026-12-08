@@ -610,6 +610,7 @@ namespace TaskCalendarWidget
                 switch (cmd)
                 {
                     case "ready":
+                        if (fromWin == null) NoticeCardClose("웹 다시 읽음");   // 메인 웹이 다시 뜨면 웹이 잃은 알림 카드를 남기지 않는다(리뷰 P2)
                         //  ★ 2026-09-01 — 데이터 출처는 **DB 하나**다(XmlRetired = true).
                         //    갈래가 있던 자리다: TC_DATA_SOURCE 로 파일을 고를 수 있었고, 파일이면
                         //    data.xml 을 읽어 window.__applyXml 로 주입했다. 이관이 끝난 지금 그 파일은
@@ -816,9 +817,11 @@ namespace TaskCalendarWidget
                         RunUserSessionGet(GetStr(doc, "reqId"));
                         break;
                     case "userLogin":        // 게이트에서 [로그인]을 눌렀을 때만 — 여기서만 netcus로 나간다
+                        NoticeCardClose("계정 전환");   // 앞 사람의 알림 카드를 남기지 않는다
                         _ = RunUserLoginAsync(GetStr(doc, "reqId"), GetStr(doc, "id"), GetStr(doc, "pw"));
                         break;
                     case "userLogout":       // 세션 + netcus 자격 동시 삭제(둘 중 하나만 지우면 반쪽 상태가 남는다)
+                        NoticeCardClose("로그아웃");
                         RunUserLogout(GetStr(doc, "reqId"));
                         break;
                     case "userInfoGet":      // 사용자 정보 모달 — 권한을 '열 때마다' DB에서 새로 읽는다(세션에 없음)
@@ -1094,6 +1097,13 @@ namespace TaskCalendarWidget
                     case "broadcastSend":
                     case "broadcastList":
                         _ = RunNoticeAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
+                        break;
+                    // ----- 카드뷰(docs/NOTICE-DELIVERY.md 4): 메인 창 웹 전용. 어느 창의 허용 목록에도 넣지 않는다. 본문은 NoticeHost.cs -----
+                    case "noticeCard":       // 알림 카드를 띄우거나(없으면) 같은 창의 내용을 바꾼다(있으면). 회신 없음
+                        if (fromWin == null) NoticeCardShow(doc);
+                        break;
+                    case "noticeCardClose":  // 알림 카드가 있으면 닫는다. 회신 없음
+                        if (fromWin == null) NoticeCardClose("웹");
                         break;
 
                     // ----- 사용 영상(docs/GUIDE-VIDEOS.md): 메인 창 전용. 관리 창과 열람 창 허용 목록에 넣지 않는다. 본문은 GuideHost.cs -----
@@ -2581,6 +2591,10 @@ namespace TaskCalendarWidget
         //  ★ 번호는 재사용되므로 삭제된 항목의 번호가 남아 있으면 나중에 '다른 행'을 가리킨다(H-1) —
         //    그래서 통째로 교체한다(부분 갱신 금지).
         private CalendarSnapshot? _calSnap;
+        //  부팅(다시 읽기) 주입이 끝날 때까지 저장을 세운다(2026-12-08). 웹은 주입 직후 기본 과제(휴가, 기타)와 묶음 순서를
+        //  저장하는데(bootDefaultsFlush), 그 저장이 _calSnap 교체(주입 회신 뒤)보다 먼저 오면 첫 부팅에서는 "부팅 스냅샷이 없습니다"로
+        //  조용히 버려지고, 다시 읽기에서는 옛 토큰으로 나가 충돌한다(충돌 뒤 [새로고침]이 다시 충돌, 안내가 남음).
+        private Task _bootApplying = Task.CompletedTask;
 
         private async Task BootFromDbAsync()
         {
@@ -2635,6 +2649,8 @@ namespace TaskCalendarWidget
             //  스냅샷은 화면에 넣기가 성공했을 때만 바꾼다(0.28.0). 서버 내용으로 스냅샷만 바뀌고 화면은 옛것이면,
             //  화면에 없는 새 행(예: 방금 개인 일정에 등록한 일정)을 다음 저장이 '지운 것'으로 보고 DB 에서 지운다.
             //  실패하면 옛 스냅샷을 두어 화면과 짝을 맞춘다(그 rev 차이는 ProjectCalendarHost 의 복사 뒤 맞춤이 다룬다).
+            var applied = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _bootApplying = applied.Task;
             try
             {
                 var res = await web.CoreWebView2.ExecuteScriptAsync(js);
@@ -2642,6 +2658,7 @@ namespace TaskCalendarWidget
                 else Log("DB 상태 주입 실패(웹): " + res + ", 스냅샷은 그대로");
             }
             catch (Exception ex) { Log("DB 상태 주입 실패: " + ex.Message + ", 스냅샷은 그대로"); }
+            finally { applied.TrySetResult(); }
         }
 
         //  DB 모드 저장 — 웹이 상태 전체를 넘기면 CalendarWriteDb 가 차이만 쓴다(§3.1~3.4).
@@ -2653,6 +2670,8 @@ namespace TaskCalendarWidget
         //  하고, 두 벌이 되면 한쪽만 고치는 사고가 난다(실제로 그렇게 커밋 표가 빠졌었다).
         private async Task SaveStateToDbAsync(string reqId, string stateJson, bool replaceAll = false)
         {
+            //  주입 중이면 끝(_calSnap 교체)을 기다린 뒤 스냅샷을 잡는다(위 _bootApplying). 주입이 멈춰도 저장은 10초 뒤 지금 스냅샷으로 간다
+            if (!_bootApplying.IsCompleted) await Task.WhenAny(_bootApplying, Task.Delay(10000));
             var snap = _calSnap;
             if (snap == null)
             {

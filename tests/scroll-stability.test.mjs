@@ -183,7 +183,7 @@ if (!JSDOM) {
       //  같은 통상명칭 과제 이름(구조 26, SAME-NAME-IDENT 6절): 블록 머리와 고르기 칸 글자는 진짜 함수로, 표시 이름 찾기만 빈 값(과제 목록이 없다)
       "function atIdentOf(){ return ''; } function atGroupBadge(){ return ''; }",
       extractFn(s, 'identNorm'), extractFn(s, 'projName'), extractFn(s, 'atLabel'),
-      "function atGroupKey(n){ return String(n == null ? '' : n).trim(); }", extractFn(s, 'atIdentTip'), extractFn(s, 'atIdentAttr'),   // 머리 풍선(0.32.1)
+      "function atGroupKey(n){ return String(n == null ? '' : n).trim(); }", extractFn(s, 'atIdentTip'), extractFn(s, 'atIdentAttr'),   // 머리 풍선(0.32.0)
       'function waRefresh(){}',   // 작성 보조 도구 다시 맞추기(docs/WRITING-ASSIST.md, feat/writing-assist 병합). 이 시험은 높이 잠금만 본다
       'var __placeMin = null; function atAddShown(){ return true; } function atAddPlace(){ __placeMin = document.getElementById("atBlocks").style.minHeight; }',
       extractFn(s, 'atBlockShowProblem'), extractFn(s, 'atHoursBad'), extractFn(s, 'atFocusKey'), extractFn(s, 'atFocusRestore'),

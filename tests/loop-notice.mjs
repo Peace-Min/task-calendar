@@ -150,9 +150,9 @@ async function main() {
       ok('N3 가장 최근의 안 읽은 알림(그 줄)을 골랐다', picked, S(await J('({ sel: NT.sel, top: (document.querySelector("#nsList .nb-row") || {}).dataset })')));
       if (!picked) await ev(`(async () => { await ntSelect(${nid}); return true; })()`);
       await waitFor(`!!document.querySelector('#nsPane .nd-hh')`, 15000);
-      const pane = await J(`({ chg: document.querySelectorAll('#nsPane .nd-chg tbody tr').length, hist: document.querySelectorAll('#nsPane .nd-hist li').length,
-        go: !!document.getElementById('nsGo'), gtag: (document.querySelector('#nsPane .nd-gtag') || {}).textContent || '', row: document.querySelector('#nsList .nb-row[data-ntid="${nid}"]').className })`);
-      ok('N3 오른쪽: 바뀐 내용 표, 바꾼 기록 둘, [달력에서 보기], 회색 꼬리표 없음', pane.chg >= 1 && pane.hist === 2 && pane.go && !pane.gtag, S(pane));
+      const pane = await J(`({ chg: document.querySelectorAll('#nsPane .nd-chg .nd-cl').length, hist: document.querySelectorAll('#nsPane .nd-hist li').length,
+        go: !!(document.getElementById('nsGo') && !document.getElementById('nsGo').disabled), gtag: (document.querySelector('#nsPane .nd-gtag') || {}).textContent || '', row: document.querySelector('#nsList .nb-row[data-ntid="${nid}"]').className })`);
+      ok('N3 오른쪽: 바뀐 내용 줄, 바꾼 기록 둘, [달력에서 보기] 눌림, 회색 꼬리표 없음', pane.chg >= 1 && pane.hist === 2 && pane.go && !pane.gtag, S(pane));
       ok('N3 고른 줄은 읽음 표시', !/\bunread\b/.test(pane.row), pane.row);
       ok('N3 읽음이 DB 에 적혔다(W 의 받음 줄)', num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${W} AND notice_id=${nid} AND read_at IS NOT NULL`) === 1);
       ok('N3 T 의 받음은 그대로 안 읽음', num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${T} AND notice_id=${nid} AND read_at IS NULL`) === 1);

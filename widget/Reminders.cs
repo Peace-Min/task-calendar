@@ -3,15 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
@@ -154,10 +150,9 @@ namespace TaskCalendarWidget
                 string urgency = stageMins >= 60 ? "#5b7cfa" : stageMins >= 30 ? "#d9a23a" : stageMins >= 10 ? "#e8743b" : "#e0524e";
                 if (o.Win == null || !o.Win.Alive)
                 {
-                    int idx = _remSched.Count(x => x.Win != null && x.Win.Alive);   // 스택 오프셋(겹침 방지)
                     Log("reminder fire: '" + o.Title + "' " + dispMins + "m (stage " + stageMins + ", theme " + _remTheme + ")");
-                    o.Win = new ReminderWindow(o.Title, o.OccStart, o.StartTime, o.EndTime, o.Loc, dispMins, urgency, RemPalette(_remTheme), () => RemAck(o));
-                    o.Win.ShowReminder(idx);
+                    o.Win = new ReminderWindow(o.Title, o.OccStart, o.StartTime, o.EndTime, o.Loc, dispMins, urgency, CardWindowBase.Palette(_remTheme), () => RemAck(o));
+                    o.Win.ShowCard();   // 공용 쌓기(CardStack)의 맨 위로. 알림 카드와 같은 자리에 쌓인다
                 }
                 else o.Win.UpdateStage(dispMins, urgency);
             }
@@ -176,6 +171,7 @@ namespace TaskCalendarWidget
         {
             try { _remTimer?.Stop(); } catch { }
             foreach (var o in _remSched) { try { o.Win?.CloseHard(); } catch { } }
+            NoticeCardClose("정리");   // 알림 카드(카드뷰)도 닫는다
         }
 
         // ----- 영속(reminders.json) : acks(확인 이력)만. read-modify-write, 손상 방어, GC. -----
@@ -219,104 +215,27 @@ namespace TaskCalendarWidget
             }
             catch (Exception ex) { Log("reminders 저장 실패: " + ex.Message); }
         }
-
-        // 테마별 카드 팔레트(앱 6테마). 긴급 헤더·테두리는 단계색으로 별도 고정.
-        private static RemTheme RemPalette(string theme) => theme switch
-        {
-            "dark"     => new RemTheme { Panel = "#1a2031", Text = "#e6e9f2", Muted = "#a8b0c3", Line = "#3a4357", BtnBg = "#e9ecf4", BtnText = "#141a28", HeadText = "#ffffff" },
-            "forest"   => new RemTheme { Panel = "#ffffff", Text = "#1d2a22", Muted = "#54665b", Line = "#c3d6c8", BtnBg = "#243027", BtnText = "#ffffff", HeadText = "#ffffff" },
-            "sepia"    => new RemTheme { Panel = "#fbf6ec", Text = "#4a3a28", Muted = "#7a6a52", Line = "#d4c2a3", BtnBg = "#3a2e20", BtnText = "#fbf6ec", HeadText = "#ffffff" },
-            "contrast" => new RemTheme { Panel = "#ffffff", Text = "#000000", Muted = "#2a2a2a", Line = "#111111", BtnBg = "#000000", BtnText = "#ffffff", HeadText = "#000000" },
-            _          => new RemTheme { Panel = "#ffffff", Text = "#1d2433", Muted = "#5b6373", Line = "#d6dbe6", BtnBg = "#2a2f3a", BtnText = "#ffffff", HeadText = "#ffffff" },
-        };
     }
 
-    internal sealed class RemTheme
+    // 코드-온리 리마인더 창(XAML 불필요). 틀(테두리, 머리 띠, Topmost, 쌓기, FlashWindowEx)은 공용 CardWindowBase(CardWindows.cs).
+    // 여기는 미리알림 내용만: 머리 "N분 후 시작"(단계색), 시각, 제목, 시각과 장소, 확인(알림 끄기). ✕ 는 치우기(다음 단계에 다시 뜸), ack 아님.
+    internal sealed class ReminderWindow : CardWindowBase
     {
-        public string Panel = "", Text = "", Muted = "", Line = "", BtnBg = "", BtnText = "", HeadText = "";
-    }
-
-    // 코드-온리 리마인더 창(XAML 불필요). Topmost + ShowInTaskbar + FlashWindowEx(무음 시각 신호).
-    internal sealed class ReminderWindow : Window
-    {
-        [DllImport("user32.dll")] private static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
-        [StructLayout(LayoutKind.Sequential)] private struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
-        private const uint FLASHW_ALL = 3, FLASHW_TIMERNOFG = 12;
-
-        public bool Alive { get; private set; } = true;
         private readonly Action _onAck;
-        private readonly Border _card, _head;
-        private readonly TextBlock _stageTx;
-
-        private static SolidColorBrush SB(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
 
         public ReminderWindow(string title, string occStart, string startTime, string endTime, string loc, int mins, string urgency, RemTheme pal, Action onAck)
+            : base("일정 알림", urgency, pal.HeadText, pal.Panel, mins + "분 후 시작", startTime)
         {
             _onAck = onAck;
-            Title = "일정 알림"; Width = 300; SizeToContent = SizeToContent.Height;
-            WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize;
-            Topmost = true; ShowInTaskbar = true; ShowActivated = false;
-            AllowsTransparency = true; Background = Brushes.Transparent;
-            WindowStartupLocation = WindowStartupLocation.Manual;
 
-            _card = new Border
-            {
-                CornerRadius = new CornerRadius(12), Background = SB(pal.Panel),
-                BorderBrush = SB(urgency), BorderThickness = new Thickness(2), Margin = new Thickness(10),
-                Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 4, Opacity = 0.4, Color = Colors.Black },
-                SnapsToDevicePixels = true,
-            };
-            var root = new StackPanel();
-
-            // 헤더(긴급색) — "N분 후 시작" + 시각 + 닫기(✕)
-            _head = new Border { Background = SB(urgency), Padding = new Thickness(12, 7, 9, 7) };
-            var hg = new Grid();
-            hg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            hg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            _stageTx = new TextBlock { Text = mins + "분 후 시작", Foreground = SB(pal.HeadText), FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-            var hr = new StackPanel { Orientation = Orientation.Horizontal };
-            hr.Children.Add(new TextBlock { Text = startTime, Foreground = SB(pal.HeadText), FontSize = 12, Opacity = 0.92, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
-            var x = new TextBlock { Text = "✕", Foreground = SB(pal.HeadText), FontSize = 12, Opacity = 0.9, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
-            x.MouseLeftButtonUp += (_, _) => CloseHard();   // 닫기=치우기(다음 단계에 다시 뜸), ack 아님
-            hr.Children.Add(x);
-            Grid.SetColumn(_stageTx, 0); Grid.SetColumn(hr, 1);
-            hg.Children.Add(_stageTx); hg.Children.Add(hr);
-            _head.Child = hg;
-
-            // 본체 — 제목 / 시각·장소 / 확인
-            var body = new StackPanel { Margin = new Thickness(14, 12, 14, 13) };
-            body.Children.Add(new TextBlock { Text = title, Foreground = SB(pal.Text), FontSize = 15.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            // 본체: 제목 / 시각과 장소 / 확인
+            Body.Children.Add(new TextBlock { Text = title, Foreground = SB(pal.Text), FontSize = 15.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
             string meta = startTime + (string.IsNullOrEmpty(endTime) ? "" : "~" + endTime) + (string.IsNullOrEmpty(loc) ? "" : ", " + loc);
-            body.Children.Add(new TextBlock { Text = meta, Foreground = SB(pal.Muted), FontSize = 12.5, Margin = new Thickness(0, 5, 0, 0), TextWrapping = TextWrapping.Wrap });
+            Body.Children.Add(new TextBlock { Text = meta, Foreground = SB(pal.Muted), FontSize = 12.5, Margin = new Thickness(0, 5, 0, 0), TextWrapping = TextWrapping.Wrap });
 
-            var okBorder = new Border { Background = SB(pal.BtnBg), CornerRadius = new CornerRadius(8), Cursor = Cursors.Hand, Margin = new Thickness(0, 13, 0, 0) };
-            okBorder.Child = new TextBlock { Text = "확인(알림 끄기)", Foreground = SB(pal.BtnText), FontSize = 13.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 9, 0, 9) };
-            okBorder.MouseEnter += (_, _) => okBorder.Opacity = 0.9;
-            okBorder.MouseLeave += (_, _) => okBorder.Opacity = 1.0;
-            okBorder.MouseLeftButtonUp += (_, _) => { try { _onAck(); } catch { } };
-            body.Children.Add(okBorder);
-
-            root.Children.Add(_head);
-            root.Children.Add(body);
-            _card.Child = root;
-            Content = _card;
-
-            Closed += (_, _) => Alive = false;
-        }
-
-        public void ShowReminder(int stackIndex)
-        {
-            var wa = SystemParameters.WorkArea;
-            const double est = 160;
-            Left = wa.Right - Width - 16;
-            Top = wa.Bottom - est - 16 - stackIndex * (est + 8);
-            Show();
-            // 실제 높이로 위치 보정(첫 렌더 후)
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                try { Top = wa.Bottom - ActualHeight - 16 - stackIndex * (ActualHeight + 8); } catch { }
-            }), DispatcherPriority.Loaded);
-            Flash();
+            var okBorder = MakeButton("확인(알림 끄기)", pal, true, () => _onAck());
+            okBorder.Margin = new Thickness(0, 13, 0, 0);
+            Body.Children.Add(okBorder);
         }
 
         public void UpdateStage(int mins, string urgency)
@@ -324,31 +243,11 @@ namespace TaskCalendarWidget
             if (!Alive) return;
             try
             {
-                _stageTx.Text = mins + "분 후 시작";
-                _head.Background = SB(urgency);
-                _card.BorderBrush = SB(urgency);
-                Topmost = false; Topmost = true;   // z-order 위로
-                Flash();
+                HeadLeft.Text = mins + "분 후 시작";
+                SetHeadColor(urgency);
+                Raise();   // z-order 위로, 다시 깜빡임
             }
             catch { }
-        }
-
-        private void Flash()
-        {
-            try
-            {
-                var h = new WindowInteropHelper(this).Handle;
-                if (h == IntPtr.Zero) return;
-                var fi = new FLASHWINFO { cbSize = (uint)Marshal.SizeOf<FLASHWINFO>(), hwnd = h, dwFlags = FLASHW_ALL | FLASHW_TIMERNOFG, uCount = uint.MaxValue, dwTimeout = 0 };
-                FlashWindowEx(ref fi);
-            }
-            catch { }
-        }
-
-        public void CloseHard()
-        {
-            Alive = false;
-            try { Close(); } catch { }
         }
     }
 }

@@ -33,20 +33,32 @@ function mutate(text, find, repl) {
 }
 function styleOf(src) { return [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'); }
 
+//  카드와 토스트의 태그 색은 종류마다 고정 '#rrggbb'(NOTICE-DELIVERY 4절). 모르는 종류도
+function kindColors(src) {
+  const m = /const NOTICE_KINDS = \{([\s\S]*?)\n\};/.exec(src);
+  for (const line of [...m[1].matchAll(/^  \w+:\s+\{[^\n]*/gm)].map((x) => x[0]).concat([/const NOTICE_UNKNOWN = [^\n]*/.exec(src)[0]]))
+    assert.match(line, /bg: '#[0-9a-f]{6}', fg: '#[0-9a-f]{6}'/, '종류 태그 색(bg, fg)이 고정 #rrggbb 가 아니다: ' + line.slice(0, 40));
+}
 // ── (S) 정적 ─────────────────────────────────────────────────────────
 test('(S) 종류 표 다섯과 모르는 종류, 칸 이름 한 곳, 조회 주기 60초와 5분', () => {
   const m = /const NOTICE_KINDS = \{([\s\S]*?)\n\};/.exec(app);
   assert.ok(m, 'NOTICE_KINDS 가 없다');
   assert.deepStrictEqual([...m[1].matchAll(/^  (\w+):\s+\{/gm)].map((x) => x[1]), ['pe_added', 'pe_removed', 'pe_changed', 'pe_deleted', 'broadcast'], '종류 다섯(2.1)이 아니다');
-  assert.match(app, /const NOTICE_UNKNOWN = \{ tag: '알림',[^\n]*blocks: \['H', 'B'\], go: false/, '모르는 종류는 꼬리표 "알림", 제목과 본문만(2.3)');
+  assert.match(app, /const NOTICE_UNKNOWN = \{ tag: '알림',[^\n]*frame: 'message', go: false/, '모르는 종류는 꼬리표 "알림", 메시지 틀(2.3, NOTICE-DELIVERY 3절)');
+  kindColors(app);
   assert.match(app, /const NOTICE_FIELDS = \{ date: '날짜', time: '시각', title: '제목', place: '장소' \};/);
   assert.match(app, /const NT_POLL_VIS = 60000, NT_POLL_HID = 300000;/, '조회 주기(7절)');
 });
-test('(S) 배지는 종 안의 절대 위치(종 폭 고정), 제목은 자르지 않는다, 549px 이하 ⋯ 의 "알림 n", 720px 이하 한 칸', () => {
+//  목록 한 줄은 두 줄 고정(NOTICE-DELIVERY 3절): 두 줄 다 높이가 정해져 있고 제목은 한 줄 말줄임. 줄 높이가 제목 길이로 변하지 않는다(출렁임 없음)
+function rowFrameCss(css) {
+  assert.match(css, /\.nb-l1,\.nb-l2\{[^}]*height:22px/, '목록 줄의 두 줄 높이가 고정이 아니다');
+  const t = /\.nb-title\{([^}]*)\}/.exec(css);
+  assert.ok(t && /ellipsis/.test(t[1]) && /nowrap/.test(t[1]), '목록 제목이 한 줄 말줄임이 아니다(두 줄 고정이 깨진다)');
+}
+test('(S) 배지는 종 안의 절대 위치(종 폭 고정), 목록 줄 두 줄 고정(제목 말줄임), 549px 이하 ⋯ 의 "알림 n", 720px 이하 한 칸', () => {
   const css = styleOf(app);
   assert.match(css, /#btnBell\{position:relative\}\s*#btnBell \.nb-badge\{position:absolute;/, '배지가 절대 위치가 아니다(숫자에 따라 종 폭이 변한다)');
-  const t = /\.nb-title\{([^}]*)\}/.exec(css);
-  assert.ok(t && !/ellipsis|line-clamp|nowrap/.test(t[1]), '목록 제목이 잘린다(제목은 줄바꿈, 8.2)');
+  rowFrameCss(css);
   assert.match(css, /@media \(max-width:549px\)\{ #btnBell\{display:none\} \}/, '549px 이하에서 종을 접는 규칙이 없다');
   assert.match(app, /<div class="mm-fold-pk">[\s\S]{0,200}<button id="btnBellFold">알림<\/button>[\s\S]{0,40}<hr>\s*<\/div>/, '⋯ 의 접기 자리(.mm-fold-pk)에 "알림" 이 없다');
   assert.match(css, /#noticeModal \.ns-modal\.has-sel \.ns-list\{display:none\}/, '좁은 창에서 고르면 목록을 감추지 않는다');
@@ -125,16 +137,18 @@ if (!JSDOM) {
     occDate: D(14), startDate: D(14), endDate: D(14), place: '3층 회의실', memo: '', people: [{ name: '김연구', me: true }, { name: '김하늘' }],
     recurFreq: null, recurExcept: [], seriesStart: D(14), seriesEnd: D(14), inCalendar: true };
 
-  async function boot({ url = 'https://tcapp.local/', seed = null, src = app, full = true } = {}) {
+  async function boot({ url = 'https://tcapp.local/', seed = null, src = app, full = true, host = true } = {}) {
     const clock = fakeClock(), posts = [];
     const dom = new JSDOM(src, {
       runScripts: 'dangerously', pretendToBeVisual: true, url, virtualConsole: jsdomMod.VirtualConsole ? new jsdomMod.VirtualConsole() : undefined,
       beforeParse(win) {
-        win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posts.push(o || {}); }, addEventListener() {}, removeEventListener() {} } };
+        if (host) win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posts.push(o || {}); }, addEventListener() {}, removeEventListener() {} } };
         win.scrollTo = () => {};
         win.HTMLElement.prototype.scrollIntoView = function () {};
         win.setTimeout = clock.setTimeout; win.clearTimeout = clock.clearTimeout;
-        win.__narrow = false; win.__vis = 'visible';
+        win.__narrow = false; win.__vis = 'visible'; win.__focus = true;
+        //  앱 창이 맨 앞인가(NOTICE-DELIVERY 2절)는 보임과 포커스로 본다. jsdom 의 hasFocus 는 늘 거짓이라 시험이 정한다
+        win.document.hasFocus = () => !!win.__focus;
         win.matchMedia = (q) => ({ matches: /max-width:\s*(720|760)px/.test(q) ? !!win.__narrow : false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
         Object.defineProperty(win.document, 'visibilityState', { configurable: true, get: () => win.__vis });
         Object.defineProperty(win.document, 'hidden', { configurable: true, get: () => win.__vis === 'hidden' });
@@ -163,14 +177,14 @@ if (!JSDOM) {
       async vis(v) { w.__vis = v; doc.dispatchEvent(new w.Event('visibilitychange')); await settle(); },
       open: () => W.ev("isOverlayOpen(document.getElementById('noticeModal'))"),
       //  토스트는 6초 뒤 사라지므로(가짜 시계) 뜬 것을 모두 적어 둔다
-      seen: [],
+      seen: [], tags: [],
       toasts: () => W.seen.slice(),
       badge: () => { const g = W.q('#btnBell .nb-badge'); return g && !g.classList.contains('hidden') ? g.textContent : ''; },
       rowIds: () => W.qa('#nsList .nb-row').map((r) => Number(r.dataset.ntid)),
       close: () => { try { w.close(); } catch (_) {} },
     };
     const stack = doc.getElementById('toastStack');
-    if (stack) new w.MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { const t = n.querySelector && n.querySelector('.t-msg'); if (t) W.seen.push(t.textContent); } }).observe(stack, { childList: true });
+    if (stack) new w.MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { const t = n.querySelector && n.querySelector('.t-msg'); if (t) { W.seen.push(t.textContent); W.tags.push((n.querySelector('.t-tag') || {}).textContent || ''); } } }).observe(stack, { childList: true });
     await settle();
     if (full) {
       await W.reply('userSessionGet', { ok: true, user: { loginId: 'k1', name: '김연구' } });
@@ -215,8 +229,12 @@ if (!JSDOM) {
     //  한 건이 새로 오면 그 문장
     await W.tick(60000);
     await W.reply('noticeCount', { ok: true, unread: 4 });
-    await W.reply('noticeList', { ok: true, rows: [ROW(13, 'pe_added', { actor: '이바다' }), ROW(12, 'pe_added'), ROW(11, 'pe_added'), ROW(10, 'pe_changed')], more: false });
-    assert.deepStrictEqual(W.toasts(), ['새 알림 3건', '이바다 님이 나를 참여자로 넣었습니다'], '새 알림 한 건이 그 문장으로 뜨지 않았다(또는 같은 알림을 다시 알렸다)');
+    await W.reply('noticeList', { ok: true, rows: [ROW(13, 'pe_added', { actor: '이바다', title: '가상 착수 회의' }), ROW(12, 'pe_added'), ROW(11, 'pe_added'), ROW(10, 'pe_changed')], more: false });
+    assert.deepStrictEqual(W.toasts(), ['새 알림 3건', '가상 착수 회의'], '새 알림 한 건이 [태그] 일정 제목으로 뜨지 않았다(또는 같은 알림을 다시 알렸다)');
+    //  토스트 문구(NOTICE-DELIVERY 3절): 한 건은 [태그] 일정 제목, 여럿은 태그 없이 건수. 요약 문장은 없다
+    assert.deepStrictEqual(W.tags, ['', '참여자로 추가'], '토스트의 종류 태그가 문서와 다르다(한 건은 [태그], 여럿은 없음)');
+    assert.ok(W.qa('#toastStack .toast .t-tag').pop().style.backgroundColor, '토스트 태그에 종류 색이 없다');
+    assert.strictEqual(W.posts.filter((p) => p.cmd === 'noticeCard').length, 0, '앱 창이 맨 앞인데 카드를 보냈다');
     //  [보기] 는 알림 화면을 연다. 되돌리기 토스트가 없다
     const btn = W.qa('#toastStack .toast').pop().querySelector('.t-undo');
     assert.ok(btn && btn.textContent === '보기', '토스트에 [보기]가 없다');
@@ -230,7 +248,7 @@ if (!JSDOM) {
     assert.strictEqual(W.badge(), '', '0 이면 배지가 없어야 한다');
     assert.strictEqual(W.el('btnBell').getAttribute('aria-label'), '알림');
   }
-  test('(R) 켤 때 바로 센다, 배지와 이름의 건수, 여럿은 "새 알림 n건" 한 건은 그 문장, 같은 알림은 다시 알리지 않는다, [보기]는 화면(되돌림 없음), 9+ 와 0', () => withBoot(startToast));
+  test('(R) 켤 때 바로 센다, 배지와 이름의 건수, 여럿은 "새 알림 n건" 한 건은 [태그] 일정 제목, 같은 알림은 다시 알리지 않는다, [보기]는 화면(되돌림 없음), 9+ 와 0', () => withBoot(startToast));
 
   async function seeded(W) {
     await startup(W, 3, [ROW(12, 'pe_added'), ROW(11, 'pe_added'), ROW(10, 'pe_changed')]);
@@ -241,12 +259,12 @@ if (!JSDOM) {
 
   //  늦게 커밋된 작은 번호: 12 를 알린 뒤 11 이 새로 오면(다른 사람의 저장이 번호를 먼저 받고 나중에 커밋) 11 도 알린다
   async function outOfOrder(W) {
-    await startup(W, 1, [ROW(12, 'pe_added')]);
-    assert.deepStrictEqual(W.toasts(), ['김하늘 님이 나를 참여자로 넣었습니다']);
+    await startup(W, 1, [ROW(12, 'pe_added', { title: '가상 착수 회의' })]);
+    assert.deepStrictEqual(W.toasts(), ['가상 착수 회의']);
     await W.tick(60000);
     await W.reply('noticeCount', { ok: true, unread: 2 });
-    await W.reply('noticeList', { ok: true, rows: [ROW(12, 'pe_added'), ROW(11, 'pe_removed', { actor: '이바다' })], more: false });
-    assert.deepStrictEqual(W.toasts(), ['김하늘 님이 나를 참여자로 넣었습니다', '이바다 님이 나를 참여자에서 뺐습니다'], '늦게 커밋된 작은 번호의 알림을 건너뛰었다(가장 큰 번호 하나로 막았다)');
+    await W.reply('noticeList', { ok: true, rows: [ROW(12, 'pe_added', { title: '가상 착수 회의' }), ROW(11, 'pe_removed', { actor: '이바다', title: '가상 장애 점검' })], more: false });
+    assert.deepStrictEqual(W.toasts(), ['가상 착수 회의', '가상 장애 점검'], '늦게 커밋된 작은 번호의 알림을 건너뛰었다(가장 큰 번호 하나로 막았다)');
     assert.deepStrictEqual(JSON.parse(W.ev("localStorage.getItem('tc_noticeToasted:k1')")), [12, 11]);
     //  집합은 200개까지만 둔다
     W.ev('ntNoteSeen(Array.from({ length: 250 }, (_, i) => ({ id: 1000 + i, readAt: null })))');
@@ -265,8 +283,8 @@ if (!JSDOM) {
     await W.tick(60000);
     await W.reply('noticeCount', { ok: true, unread: 2, top: TOP(12, 0) });
     assert.strictEqual(W.pend('noticeList').length, 1, '수가 그대로인 새 알림(삭제가 변경을 대신함)을 보지 못했다');
-    await W.reply('noticeList', { ok: true, rows: [ROW(12, 'pe_deleted'), ROW(10, 'pe_added')], more: false });
-    assert.deepStrictEqual(W.toasts(), ['새 알림 2건', '김하늘 님이 일정을 지웠습니다'], '대신한 삭제 알림을 토스트로 알리지 않았다');
+    await W.reply('noticeList', { ok: true, rows: [ROW(12, 'pe_deleted', { title: '가상 운영 점검' }), ROW(10, 'pe_added')], more: false });
+    assert.deepStrictEqual(W.toasts(), ['새 알림 2건', '가상 운영 점검'], '대신한 삭제 알림을 토스트로 알리지 않았다');
     //  다른 PC 에서 12 를 읽어 top 이 옛것(10)으로 내려갔다: 새로 온 것이 아니다
     await W.tick(60000);
     const lists = W.count('noticeList');
@@ -301,12 +319,17 @@ if (!JSDOM) {
     assert.deepStrictEqual(W.rowIds(), [20, 19, 18, 17, 16, 15]);
     const tags = W.qa('#nsList .nb-row .nb-tag').map((t) => t.textContent);
     assert.deepStrictEqual(tags, ['관리자 메시지', '일정 변경', '참여자로 추가', '참여자에서 빠짐', '일정 삭제', '알림'], '종류 꼬리표(2.1), 모르는 종류는 "알림"');
+    //  목록 한 줄은 두 줄 고정(NOTICE-DELIVERY 3절): 윗줄 [태그] 제목 받은 때, 아랫줄 과제 화면 이름과 보낸 사람. 요약 문장은 화면에 없고 aria-label 에만
+    assert.ok(W.qa('#nsList .nb-row').every((r) => r.children.length === 2 && r.children[0].className === 'nb-l1' && r.children[1].className === 'nb-l2'), '목록 줄이 두 줄 틀이 아니다');
     const r19 = W.q('#nsList .nb-row[data-ntid="19"]');
-    assert.strictEqual(r19.querySelector('.nb-title').textContent, LONG, '긴 제목이 잘렸다');
-    assert.match(r19.textContent, /김하늘 외 1명, 2번/, '합친 변경 줄에 고친 사람과 횟수가 없다');
-    assert.match(r19.querySelector('.nb-chg').textContent, /시각10:00~11:00 → 14:00~15:00/, '목록 줄에 바뀐 내용이 없다');
+    assert.strictEqual(r19.querySelector('.nb-l1 .nb-title').textContent, LONG, '윗줄에 일정 제목이 없다');
+    assert.ok(r19.querySelector('.nb-l1 .nb-ago').textContent, '윗줄 오른쪽에 받은 때가 없다');
+    assert.deepStrictEqual([r19.querySelector('.nb-l2 .nb-pjn')?.textContent, r19.querySelector('.nb-l2 .nb-who')?.textContent], ['가상 과제 알파', '김하늘 외 1명'], '아랫줄이 과제와 보낸 사람(합친 알림은 외 n명)이 아니다');
+    assert.ok(!/바꿨습니다/.test(r19.textContent) && /김하늘 님 외 1명이 일정을 2번 바꿨습니다/.test(r19.getAttribute('aria-label')), '요약 문장이 화면에 있거나 aria-label 에 없다');
+    assert.ok(!r19.querySelector('.nb-chg, .nb-av'), '목록 줄에 옛 틀(바뀐 내용 상자, 동그라미)이 남았다');
     assert.ok(W.q('#nsList .nb-row[data-ntid="16"]').classList.contains('gone'), '삭제 알림 줄이 흐리지 않다');
-    assert.match(W.q('#nsList .nb-row[data-ntid="20"] .nb-pre').textContent, /12월 6일 저녁에 서버를 점검합니다\. 그 사이에는/, '관리자 메시지 줄에 본문 앞부분이 없다');
+    const r20 = W.q('#nsList .nb-row[data-ntid="20"]');
+    assert.deepStrictEqual([r20.querySelector('.nb-pjn')?.textContent, r20.querySelector('.nb-who')?.textContent], ['모두에게', '관리자 박관리'], '관리자 메시지 줄의 아랫줄이 "모두에게"와 관리자 이름이 아니다');
     //  가장 최근의 안 읽은 알림(19)을 고른다. 맨 위(20)는 읽은 것이다
     const g = await W.reply('noticeGet', getReply(ROWS()[1], LIVE));
     assert.strictEqual(g.id, 19, '가장 최근의 안 읽은 알림을 고르지 않았다');
@@ -314,41 +337,54 @@ if (!JSDOM) {
     assert.ok(!W.q('#nsList .nb-row[data-ntid="19"]').classList.contains('unread'), '고른 알림이 읽음이 되지 않았다');
     assert.strictEqual(W.badge(), '1', '읽었는데 배지가 줄지 않았다');
     assert.strictEqual(W.el('nsCnt').textContent, '안 읽음 1');
-    //  오른쪽: 바뀐 내용 표, 바꾼 기록 둘, [달력에서 보기], 바뀐 칸 강조
+    //  오른쪽(일정 틀): 머리 [태그] 제목 받은 시각, 같은 표(칸 순서 고정), 바뀐 내용(옛값 취소선 → 새값 굵게), 접힌 "바꾼 기록 N건", [달력에서 보기]
     const pane = W.el('nsPane');
-    assert.strictEqual(pane.querySelectorAll('.nd-chg tbody tr').length, 1, '바뀐 내용 표가 없다');
-    assert.strictEqual(pane.querySelector('.nd-chg td.old').textContent, '10:00~11:00');
+    const kv = () => [[...pane.querySelectorAll('.nd-dl dt')].map((x) => x.textContent), [...pane.querySelectorAll('.nd-dl dd')].map((x) => x.textContent)];
+    const EVT = ['과제', '일시', '장소', '참여자', '보낸 사람', '바뀐 내용'];
+    assert.deepStrictEqual(kv()[0], EVT, '일정 알림 표의 칸 순서가 문서와 다르다');
+    assert.ok(pane.querySelector('.nd-hh .at').textContent, '머리에 받은 시각이 없다');
+    assert.ok(!/바꿨습니다/.test(pane.textContent) && !pane.querySelector('.nd-sum'), '자세히에 요약 문장이 남았다');
+    assert.deepStrictEqual(kv()[1].slice(0, 5), ['가상 과제 알파', '12/8(화) 14:00~15:00', '3층 회의실', '김연구김하늘', '김하늘 외 1명']);
+    assert.strictEqual(pane.querySelectorAll('.nd-chg .nd-cl').length, 1, '바뀐 내용 줄이 없다');
+    assert.deepStrictEqual([pane.querySelector('.nd-cl .f').textContent, pane.querySelector('.nd-cl s').textContent, pane.querySelector('.nd-cl b').textContent], ['시각', '10:00~11:00', '14:00~15:00'], '바뀐 내용이 칸 이름 옛값(취소선) → 새값(굵게)이 아니다');
+    const fold = pane.querySelector('details.nd-hist');
+    assert.ok(fold && !fold.open && fold.querySelector('summary').textContent === '바꾼 기록 2건', '여러 번 바뀐 알림에 접힌 "바꾼 기록 N건" 이 없다');
     assert.strictEqual(pane.querySelectorAll('.nd-hist li').length, 2, '두 번 바뀐 기록이 없다');
-    assert.ok(pane.querySelector('#nsGo'), '살아 있는 일정인데 [달력에서 보기]가 없다');
+    assert.ok(pane.querySelector('#nsGo') && !pane.querySelector('#nsGo').disabled, '살아 있는 일정인데 [달력에서 보기]가 눌리지 않는다');
     assert.ok(!pane.querySelector('.nd-gtag'), '살아 있는 일정에 회색 꼬리표가 붙었다');
     assert.ok(pane.querySelector('.nd-dl dd.hot'), '바뀐 칸이 강조되지 않았다');
     assert.deepStrictEqual([...pane.querySelectorAll('.nd-ppl span')].map((s) => s.textContent), ['김연구', '김하늘']);
-    //  일정이 지워진 변경 알림(18 을 지운 일정으로): 알림 때 모습, 회색 "지운 일정", 이동 없음
+    //  일정이 지워진 추가 알림(18 을 지운 일정으로): 알림 때 모습, 회색 "지운 일정", 단추는 회색으로 같은 자리, 값 없는 칸은 "-"
     await W.click('#nsList .nb-row[data-ntid="18"]');
     await W.reply('noticeGet', getReply(ROWS()[2], null, { targetGone: true }));
     assert.strictEqual(pane.querySelector('.nd-gtag')?.textContent, '지운 일정', '지운 일정의 회색 꼬리표가 없다');
-    assert.ok(!pane.querySelector('#nsGo'), '일정이 없는데 [달력에서 보기]가 있다');
+    assert.ok(pane.querySelector('#nsGo') && pane.querySelector('#nsGo').disabled, '일정이 없는데 [달력에서 보기]가 눌린다(또는 자리가 없다)');
+    assert.deepStrictEqual(kv(), [EVT, ['가상 과제 알파', '12/8(화) 10:00~11:00', '3층 회의실', '-', '김하늘', '-']], '값이 없는 칸을 "-" 로 두지 않았다(또는 칸이 빠졌다)');
     assert.strictEqual(W.badge(), '', '둘 다 읽었는데 배지가 남았다');
     assert.ok(W.q('#nsList .nb-row[data-ntid="19"]') && !W.q('#nsList .nb-row[data-ntid="19"]').classList.contains('sel'), '앞서 고른 줄의 고름 표시가 남았다');
-    //  볼 수 없는 일정(지워지지 않았는데 event 가 null)
+    //  볼 수 없는 일정(지워지지 않았는데 event 가 null). 빠짐은 참여자 칩의 내 이름 취소선
     await W.click('#nsList .nb-row[data-ntid="17"]');
     await W.reply('noticeGet', getReply(ROWS()[3], null));
     assert.strictEqual(pane.querySelector('.nd-gtag')?.textContent, '볼 수 없는 일정');
-    assert.ok(pane.querySelector('.nd-ppl .out'), '빠진 알림에 나를 취소선으로 두지 않았다');
-    //  삭제 알림: 늘 알림 때 모습, 전체 흐림, 꼬리표 없음, 이동 없음
+    assert.strictEqual(pane.querySelector('.nd-ppl .out')?.textContent, '김연구', '빠진 알림에 내 이름을 취소선으로 두지 않았다');
+    //  삭제 알림: 늘 알림 때 모습, 제목 취소선, 값 흐림, 꼬리표 없음, 단추는 회색으로 자리만
     await W.click('#nsList .nb-row[data-ntid="16"]');
     await W.reply('noticeGet', getReply(ROWS()[4], null));
     assert.ok(pane.querySelector('.nd-dl.nd-gone'), '삭제 알림의 일정이 흐리지 않다');
-    assert.ok(!pane.querySelector('.nd-gtag') && !pane.querySelector('#nsGo'));
-    //  관리자 메시지: 본문, 이동 없음. 모르는 종류: 제목과 본문
+    assert.ok(pane.querySelector('.nd-hh h3.gone'), '삭제 알림의 제목에 취소선이 없다');
+    assert.ok(!pane.querySelector('.nd-gtag') && pane.querySelector('#nsGo')?.disabled === true, '삭제 알림의 단추가 회색으로 자리를 지키지 않는다');
+    assert.deepStrictEqual(kv()[0], EVT);
+    //  관리자 메시지(메시지 틀): 받는 사람 모두, 보낸 사람 관리자 이름, 본문 상자, 이동 없음. 모르는 종류도 메시지 틀
     await W.click('#nsList .nb-row[data-ntid="20"]');
     await W.reply('noticeGet', getReply(ROWS()[0], null));
+    assert.deepStrictEqual(kv(), [['받는 사람', '보낸 사람'], ['모두', '관리자 박관리']], '관리자 메시지의 메시지 틀이 문서와 다르다');
     assert.match(pane.querySelector('.nm-body').textContent, /12월 6일 저녁에/);
-    assert.match(pane.querySelector('.nd-sum').textContent, /관리자 박관리 님이 모두에게 보냈습니다/);
+    assert.ok(!pane.querySelector('#nsGo') && !/보냈습니다/.test(pane.textContent), '메시지 틀에 단추나 요약 문장이 있다');
     await W.click('#nsList .nb-row[data-ntid="15"]');
     await W.reply('noticeGet', getReply(ROWS()[5], null));
     assert.strictEqual(pane.querySelector('.nd-hh h3').textContent, '새 판의 알림');
-    assert.ok(pane.querySelector('.nm-body') && !pane.querySelector('.nd-sum') && !pane.querySelector('.nd-dl'), '모르는 종류는 제목과 본문만');
+    assert.deepStrictEqual(kv(), [['받는 사람', '보낸 사람'], ['-', '-']], '모르는 종류가 메시지 틀이 아니다');
+    assert.strictEqual(pane.querySelector('.nm-body')?.textContent, '이 판은 모르는 종류');
     //  바꾼 기록은 두 번 이상일 때만(한 번이면 바뀐 내용 표로 충분)
     const one = ROW(30, 'pe_changed', { detail: { snap: SNAP, changes: CHG, n: 1, hist: [{ at: ago(3), actor: '김하늘', changes: CHG }] } });
     assert.ok(!/nd-hist/.test(W.ev(`ntPaneHtml(${JSON.stringify(one)}, ${JSON.stringify(LIVE)}, true)`)), '한 번 바뀐 알림에 바꾼 기록이 나왔다');
@@ -463,7 +499,9 @@ if (!JSDOM) {
     assert.strictEqual(W.pend('noticeList').length, 0);
     assert.strictEqual(W.toasts().length, 1, '같은 알림을 다시 알렸다');
   }
-  test('(R) 트레이: 숨으면 5분마다 세고 알리지 않는다, 다시 보이면 바로 세고 한 번 묶어 알린다', () => withBoot(tray));
+  //  트레이 시험은 상황표의 '앱 안 표시만' 줄이다(카드뷰를 켜면 숨은 동안 카드로 알린다, 아래 상황표 시험)
+  const INAPP_ONLY = { tc_noticeDelivery: '{"inapp":true,"card":false}' };
+  test('(R) 트레이(앱 안 표시만): 숨으면 5분마다 세고 알리지 않는다, 다시 보이면 바로 세고 한 번 묶어 알린다', () => withBoot(tray, { seed: INAPP_ONLY }));
 
   async function gates(W) {
     await startup(W, 0);
@@ -537,7 +575,7 @@ if (!JSDOM) {
   async function goShown(W) {
     await startup(W, 0);
     const row = ROW(19, 'pe_changed', { detail: { snap: SNAP, changes: CHG, n: 1 } });
-    const has = (ev) => /id="nsGo"/.test(W.ev(`ntPaneHtml(${JSON.stringify(row)}, ${JSON.stringify(ev)}, true)`));
+    const has = (ev) => /id="nsGo">/.test(W.ev(`ntPaneHtml(${JSON.stringify(row)}, ${JSON.stringify(ev)}, true)`));
     assert.ok(has(LIVE), '닿을 수 있는 일정인데 [달력에서 보기]가 없다');
     assert.ok(!has(Object.assign({}, LIVE, { inCalendar: false })), '달력 목록에 없는 과제(내 과제도 관심 과제도 아님)에 [달력에서 보기]가 있다');
     W.ev('PCAL.loaded = true; PCAL.projects = []; PCAL.watch = []');
@@ -599,12 +637,20 @@ if (!JSDOM) {
       try {
         assert.ok(!W.el('btnBell') && !W.el('btnBellFold'), `${u}: 종이 있다(메인 창에만)`);
         assert.strictEqual(W.ev('NT.on'), false, `${u}: 알림 조회가 켜져 있다`);
+        assert.ok(!W.el('ntDelivSec'), `${u}: 설정에 "알림 받는 방법" 칸이 있다(알림이 없는 창)`);
+        assert.strictEqual(W.ev('ntCardOk()'), false, `${u}: 카드를 보낼 수 있다`);
         await W.tick(61000);
         assert.strictEqual(W.count('noticeCount'), 0, `${u}: 알림을 셌다`);
       } finally { W.close(); }
     }
+    //  브라우저 단독(호스트 없음): 종과 칸이 없고 카드를 보내지 않는다
+    const W = await boot({ src, full: false, host: false });
+    try {
+      assert.ok(!W.el('btnBell') && !W.el('ntDelivSec'), '브라우저 단독: 종이나 "알림 받는 방법" 칸이 있다');
+      assert.strictEqual(W.ev('ntCardOk()'), false, '브라우저 단독: 카드를 보낼 수 있다');
+    } finally { W.close(); }
   }
-  test('(R) 열람 프레임, 열람 창, 관리 창, 근태 창에는 종이 없고 세지 않는다', () => otherWins());
+  test('(R) 열람 프레임, 열람 창, 관리 창, 근태 창, 브라우저 단독에는 종과 "알림 받는 방법" 칸이 없고 세지 않으며 카드를 보내지 않는다', () => otherWins());
 
   // ── 관리 창: 전체 메시지 ──
   const realSettle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
@@ -717,11 +763,198 @@ if (!JSDOM) {
   }
   test('(R) 전체 메시지 시간 초과: 방금 내가 같은 제목으로 보낸 줄이 있으면 보낸 것, 아니면 실패(두 번 보내지 않게), 60초 기다림', () => broadcastTimeout());
 
+  // ── 알림 받는 방법과 카드뷰(docs/NOTICE-DELIVERY.md 1, 2, 3, 4절) ──
+  const DELIV = (inapp, card) => ({ tc_noticeDelivery: JSON.stringify({ inapp, card }) });
+  const cards = (W) => W.posts.filter((p) => p.cmd === 'noticeCard');
+  const cardCloses = (W) => W.posts.filter((p) => p.cmd === 'noticeCardClose').length;
+  const hm = (iso) => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  //  새 알림이 온다: 다음 조회에 수를 답하고, 목록을 읽으면 rows 를 답한다. 목록을 읽었는지 돌려준다
+  async function arrive(W, unread, rows, ms = 60000) {
+    await W.tick(ms);
+    await W.reply('noticeCount', { ok: true, unread, top: { id: rows[0].id, at: rows[0].createdAt } });
+    if (!W.pend('noticeList').length) return false;
+    await W.reply('noticeList', { ok: true, rows, more: false });
+    return true;
+  }
+
+  //  설정 칸: 월 보기 밀도 다음, 체크 상자 셋(메일은 막힌 "준비 중"), 문서 문구 그대로, 기본 둘 다 켬, 바꾸면 바로 저장과 반영
+  async function settingsSec(W) {
+    await startup(W, 3, [ROW(12, 'pe_added'), ROW(11, 'pe_added'), ROW(10, 'pe_changed')]);
+    const sec = W.el('ntDelivSec');
+    assert.ok(sec, '설정에 "알림 받는 방법" 칸이 없다');
+    assert.ok(sec.previousElementSibling && sec.previousElementSibling.querySelector('input[name="calDensity"]'), '"알림 받는 방법" 이 월 보기 밀도 바로 다음이 아니다');
+    assert.strictEqual(sec.querySelector('.set-lb').textContent.replace(/\s+/g, ' ').trim(), '알림 받는 방법 자동 저장');
+    const opts = [...sec.querySelectorAll('.set-opt')];
+    assert.deepStrictEqual(opts.map((o) => o.querySelector('b').textContent), ['앱 안 표시', '카드뷰', '메일']);
+    assert.deepStrictEqual(opts.map((o) => (o.querySelector('.set-sub') || {}).textContent || ''), ['종의 빨간 숫자와 앱 아래쪽 알림', '화면 오른쪽 아래 카드, 확인할 때까지 떠 있음', ''], '아래 줄 설명이 문서 문구가 아니다');
+    const mail = opts[2].querySelector('input');
+    assert.ok(mail.type === 'checkbox' && mail.disabled && !mail.checked && opts[2].querySelector('.set-badge')?.textContent === '준비 중', '메일이 막힌 "준비 중" 이 아니다');
+    W.ev('openSettings()'); await settle();
+    const ia = opts[0].querySelector('input'), cd = opts[1].querySelector('input');
+    assert.ok(ia.type === 'checkbox' && ia.checked && cd.checked, '기본이 둘 다 켬이 아니다');
+    assert.strictEqual(W.badge(), '3');
+    //  앱 안 표시를 끄면 바로 저장하고 빨간 숫자만 없앤다(종, 화면의 수는 그대로)
+    ia.click(); await settle();
+    assert.deepStrictEqual(JSON.parse(W.ev("localStorage.getItem('tc_noticeDelivery')")), { inapp: false, card: true }, '바꾼 값을 tc_noticeDelivery 에 저장하지 않았다');
+    assert.strictEqual(W.badge(), '', '앱 안 표시를 껐는데 빨간 숫자가 남았다');
+    assert.ok(W.el('btnBell'), '앱 안 표시를 끄자 종이 없어졌다');
+    assert.deepStrictEqual([W.el('btnBell').getAttribute('aria-label'), W.el('btnBellFold').textContent, W.el('nsCnt').textContent], ['알림', '알림', '안 읽음 3'], '앱 안 표시를 껐는데 숫자가 남았거나 화면의 수가 없어졌다');
+    ia.click(); await settle();
+    assert.strictEqual(W.badge(), '3', '앱 안 표시를 다시 켰는데 빨간 숫자가 돌아오지 않았다');
+    cd.click(); await settle();
+    assert.deepStrictEqual(JSON.parse(W.ev("localStorage.getItem('tc_noticeDelivery')")), { inapp: true, card: false });
+    W.ev("localStorage.setItem('tc_noticeDelivery', '{\"inapp\":false,\"card\":true}')");
+    W.ev('openSettings()'); await settle();
+    assert.ok(!ia.checked && cd.checked, '설정을 열 때 저장값으로 칸을 맞추지 않는다');
+  }
+  test('(R) 설정 "알림 받는 방법": 월 보기 밀도 다음, 앱 안 표시와 카드뷰(문서 문구), 메일은 준비 중, 기본 둘 다 켬, 바꾸면 바로 저장, 앱 안 표시를 끄면 빨간 숫자만 없다', () => withBoot(settingsSec));
+
+  async function delivBad(W) {
+    await startup(W, 0);
+    for (const v of ['garbage', '[1,2]', '{"inapp":0,"card":"x"}', 'null', '7']) {
+      W.ev(`localStorage.setItem('tc_noticeDelivery', ${JSON.stringify(v)})`);
+      assert.deepStrictEqual(JSON.parse(W.ev('JSON.stringify(ntDelivery())')), { inapp: true, card: true }, `잘못된 값(${v})이 기본(둘 다 켬)이 아니다`);
+    }
+    W.ev(`localStorage.setItem('tc_noticeDelivery', '{"inapp":false}')`);
+    assert.deepStrictEqual(JSON.parse(W.ev('JSON.stringify(ntDelivery())')), { inapp: false, card: true }, '빠진 칸만 기본이어야 한다');
+  }
+  test('(R) 알림 받는 방법의 잘못된 값은 칸마다 기본(켬)', () => withBoot(delivBad));
+
+  //  상황표 1줄(둘 다 켬): 맨 앞이면 토스트, 뒤에 있으면 카드. 카드로 알린 알림은 알렸음에 적어 돌아와도 토스트가 없다
+  async function rowBoth(W) {
+    await startup(W, 0);
+    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
+    assert.deepStrictEqual([W.toasts(), cards(W).length], [['가상 착수 회의'], 0], '둘 다 켬, 앱 창이 맨 앞: 토스트만이어야 한다');
+    W.w.__focus = false;   // 다른 창에서 일한다(앱 창은 보이지만 포커스 없음)
+    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed', { title: '가상 점검 회의' }), ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
+    assert.deepStrictEqual([W.toasts().length, cards(W).length], [1, 1], '둘 다 켬, 앱이 뒤에 있음: 카드 하나여야 한다(토스트 없음)');
+    assert.ok(JSON.parse(W.ev("localStorage.getItem('tc_noticeToasted:k1')") || '[]').includes(32), '카드로 알린 알림을 알렸음(tc_noticeToasted)에 적지 않았다');
+    assert.strictEqual(cards(W)[0].card.key, '32');
+    assert.strictEqual(W.badge(), '2', '앱 안 표시가 켜져 있으면 숫자는 남는다');
+    //  앱으로 돌아온다: 카드로 알린 것은 토스트로 다시 뜨지 않는다(돌아오면 숫자만)
+    W.w.__focus = true; W.ev('NT.toastPend = true');
+    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed'), ROW(31, 'pe_added')]));
+    assert.strictEqual(W.toasts().length, 1, '카드로 알린 알림이 앱으로 돌아오자 토스트로 다시 떴다');
+  }
+  test('(R) 상황표 앱 안 표시 켬, 카드뷰 켬: 맨 앞이면 토스트, 뒤면 카드, 카드로 알린 것은 돌아와도 토스트 없음', () => withBoot(rowBoth));
+
+  //  상황표 2줄(앱 안 표시만): 지금과 같다. 보이면(뒤에 있어도) 토스트, 숨으면 다시 보일 때(트레이 시험)
+  async function rowInapp(W) {
+    await startup(W, 0);
+    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
+    W.w.__focus = false;
+    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed', { title: '가상 점검 회의' }), ROW(31, 'pe_added')]), '앱 안 표시만: 보이는 창에는 토스트여야 한다(알리려고 목록을 읽지 않았다)');
+    assert.deepStrictEqual([W.toasts(), cards(W).length], [['가상 착수 회의', '가상 점검 회의'], 0], '앱 안 표시만: 보이는 창에는 토스트, 카드는 없어야 한다');
+  }
+  test('(R) 상황표 앱 안 표시 켬, 카드뷰 끔: 보이면 토스트(지금과 같음), 카드 없음', () => withBoot(rowInapp, { seed: DELIV(true, false) }));
+
+  //  상황표 3줄(카드뷰만): 맨 앞이어도 카드. 카드는 한 장, 확인 전에 또 오면 같은 카드의 건수가 는다. 빨간 숫자 없음. 화면을 열면 닫는다
+  async function rowCard(W) {
+    await startup(W, 0);
+    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]), '카드뷰만: 맨 앞이어도 카드여야 한다(알리려고 목록을 읽지 않았다)');
+    assert.deepStrictEqual([W.toasts().length, cards(W).length, W.badge()], [0, 1, ''], '카드뷰만: 맨 앞이어도 카드여야 하고 토스트와 빨간 숫자는 없다');
+    assert.deepStrictEqual([cards(W)[0].card.key, cards(W)[0].card.multi], ['31', false]);
+    const r32 = ROW(32, 'pe_changed', { title: '가상 점검 회의', createdAt: new Date().toISOString() });
+    assert.ok(await arrive(W, 2, [r32, ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
+    const c2 = cards(W)[1];
+    assert.ok(c2, '확인 전에 또 온 알림이 카드를 고치지 않았다');
+    assert.deepStrictEqual(c2.card, { key: 'multi:32', tag: '', tagBg: '', tagFg: '', title: '새 알림 2건', line2: '일정 변경 1, 참여자로 추가 1', line3: '가장 최근 ' + hm(r32.createdAt), at: hm(r32.createdAt), multi: true },
+      '카드 한 장의 건수 갱신(여러 건 모양, key multi:가장 최근 번호)이 문서와 다르다');
+    assert.strictEqual(c2.theme, W.ev('reminderTheme()'), '카드 테마가 미리알림과 같은 이름이 아니다');
+    assert.strictEqual(cardCloses(W), 0);
+    //  알림 화면을 열면 카드는 닫는다(이미 보고 있다)
+    await openScreen(W);
+    assert.strictEqual(cardCloses(W), 1, '알림 화면을 열었는데 카드를 닫지 않았다');
+    W.key('Escape'); await W.tick(500);
+    //  닫힌 뒤 오는 알림은 새 카드 한 장(한 건 모양)
+    assert.ok(await arrive(W, 3, [ROW(33, 'pe_deleted', { title: '가상 운영 점검' })]));
+    assert.deepStrictEqual([cards(W)[2].card.key, cards(W)[2].card.multi], ['33', false], '닫힌 뒤 온 알림이 옛 카드의 건수에 더해졌다');
+  }
+  test('(R) 상황표 앱 안 표시 끔, 카드뷰 켬: 맨 앞이어도 카드, 한 장에 건수 갱신(key multi:), 빨간 숫자 없음, 화면을 열면 카드를 닫는다', () => withBoot(rowCard, { seed: DELIV(false, true) }));
+
+  //  상황표 4줄(둘 다 끔): 알리지 않는다(목록도 읽지 않는다). 숫자 없음
+  async function rowNone(W) {
+    await startup(W, 0);
+    assert.strictEqual(await arrive(W, 1, [ROW(31, 'pe_added')]), false, '둘 다 껐는데 알리려고 목록을 읽었다');
+    W.w.__focus = false;
+    assert.strictEqual(await arrive(W, 2, [ROW(32, 'pe_added'), ROW(31, 'pe_added')]), false);
+    assert.deepStrictEqual([W.toasts().length, cards(W).length, W.badge()], [0, 0, ''], '둘 다 껐는데 토스트, 카드, 숫자 중 하나가 있다');
+    assert.ok(W.el('btnBell'), '둘 다 꺼도 종은 있다');
+  }
+  test('(R) 상황표 둘 다 끔: 토스트도 카드도 숫자도 없다(종은 그대로)', () => withBoot(rowNone, { seed: DELIV(false, false) }));
+
+  //  카드 내용(3절 카드뷰 세 줄): [태그] 제목 / 과제 / 일시와 보낸 사람. 관리자 메시지는 모두에게 / 관리자 이름. 태그 색은 종류의 고정 hex
+  async function cardContent(W) {
+    await startup(W, 0);
+    const of = (rows, n) => JSON.parse(W.ev(`JSON.stringify(ntCardOf(${JSON.stringify(rows)}.map(ntNorm), ${n}))`));
+    const r18 = ROW(18, 'pe_added');
+    assert.deepStrictEqual(of([r18], 1), { key: '18', tag: '참여자로 추가', tagBg: '#eef1fd', tagFg: '#2e44ad', title: '가상 검토 회의', line2: '가상 과제 알파', line3: '12/8(화) 10:00, 김하늘', at: hm(r18.createdAt), multi: false }, '한 건 카드가 문서와 다르다');
+    assert.strictEqual(of([ROW(19, 'pe_changed', { actorExtra: 1 })], 1).line3, '12/8(화) 10:00, 김하늘 외 1명', '합친 알림의 보낸 사람이 "외 n명" 이 아니다');
+    const b = of([ROW(20, 'broadcast', { actor: '박관리', title: '12월 정기 점검 안내', detail: { body: 'x' } })], 1);
+    assert.deepStrictEqual([b.tag, b.tagBg, b.tagFg, b.title, b.line2, b.line3], ['관리자 메시지', '#262c3b', '#ffffff', '12월 정기 점검 안내', '모두에게', '관리자 박관리'], '관리자 메시지 카드가 문서와 다르다');
+    const u = of([ROW(15, 'zz_future', { actor: '', title: '새 판의 알림' })], 1);
+    assert.deepStrictEqual([u.tag, u.line2, u.line3], ['알림', '', ''], '모르는 종류 카드');
+    const t0 = Date.now(), rs = [ROW(7, 'pe_changed', { createdAt: new Date(t0 - 60000).toISOString() }), ROW(5, 'pe_added', { createdAt: new Date(t0).toISOString() }), ROW(6, 'pe_changed', { createdAt: new Date(t0 - 120000).toISOString() })];
+    const m = of(rs, 3);
+    assert.deepStrictEqual([m.key, m.title, m.line2, m.line3, m.multi], ['multi:5', '새 알림 3건', '일정 변경 2, 참여자로 추가 1', '가장 최근 ' + hm(rs[1].createdAt), true], '여러 건 카드(가장 최근 번호, 종류별 수)가 문서와 다르다');
+  }
+  test('(R) 카드 내용: 한 건은 [태그] 제목, 과제, 일시와 보낸 사람(key 알림 번호), 관리자 메시지는 모두에게와 관리자 이름, 여러 건은 새 알림 N건과 종류별 수(key multi:가장 최근)', () => withBoot(cardContent));
+
+  //  카드 단추(4절): 'open' 은 알림 화면을 열고 한 건이면 그 알림을 고른다(좁은 창이어도), 'ack' 은 카드 상태만 지운다
+  async function cardAction(W) {
+    await startup(W, 0);
+    W.w.__focus = false;
+    assert.ok(await arrive(W, 1, [ROW(18, 'pe_added')]));
+    assert.strictEqual(cards(W).length, 1);
+    W.ev("ntCardAction('ack', '18')"); await settle();
+    assert.ok(!W.open() && W.ev('NT.card') === null, '확인이 화면을 열었거나 카드 상태를 지우지 않았다');
+    assert.strictEqual(W.badge(), '1', '확인이 안 읽음을 지웠다');
+    assert.ok(await arrive(W, 2, [ROW(21, 'pe_added'), ROW(18, 'pe_added')]));
+    assert.deepStrictEqual([cards(W).length, cards(W)[1].card.key], [2, '21'], '확인한 뒤 온 알림이 새 카드(한 건)가 아니다');
+    W.w.__focus = true;
+    //  가장 최근의 안 읽은 알림(22)이 아니라 카드의 그 알림(21)을 고른다
+    W.ev("ntCardAction('open', '21')"); await settle();
+    assert.ok(W.open(), "'open' 이 알림 화면을 열지 않았다");
+    await W.reply('noticeList', { ok: true, rows: [ROW(22, 'pe_added'), ROW(21, 'pe_added'), ROW(18, 'pe_added')], more: false });
+    assert.strictEqual(W.pend('noticeGet').pop()?.id, 21, "'open' 이 카드의 그 알림을 고르지 않았다");
+    assert.strictEqual(cardCloses(W), 0, '단추로 닫힌 카드에 닫기를 또 보냈다');
+    //  열려 있으면 그 줄을 고른다
+    W.ev("ntCardAction('open', '18')"); await settle();
+    assert.strictEqual(W.pend('noticeGet').pop()?.id, 18, '열린 화면에서 카드의 그 알림을 고르지 않았다');
+    W.key('Escape'); await W.tick(500);
+    //  좁은 창이어도 한 건이면 그 알림, 여러 건(multi:)이면 목록부터
+    W.w.__narrow = true;
+    W.ev("ntCardAction('open', '21')"); await settle();
+    await W.reply('noticeList', { ok: true, rows: [ROW(22, 'pe_added'), ROW(21, 'pe_added')], more: false });
+    assert.strictEqual(W.pend('noticeGet').pop()?.id, 21, '좁은 창에서 카드의 한 건을 고르지 않았다');
+    W.key('Escape'); await W.tick(500);
+    const g0 = W.pend('noticeGet').length;
+    W.ev("ntCardAction('open', 'multi:22')"); await settle();
+    await W.reply('noticeList', { ok: true, rows: [ROW(22, 'pe_added'), ROW(21, 'pe_added')], more: false });
+    assert.strictEqual(W.pend('noticeGet').length, g0, '좁은 창에서 여러 건 카드가 목록이 아니라 한 줄을 골랐다');
+  }
+  test("(R) 카드 단추: 'ack' 은 카드 상태만 지운다, 'open' 은 화면을 열고 한 건이면 그 알림(좁은 창도), 열려 있으면 그 줄", () => withBoot(cardAction));
+
+  //  계정이 바뀌거나 로그아웃하면 카드를 닫는다
+  async function cardAccount(W) {
+    await startup(W, 0);
+    W.w.__focus = false;
+    assert.ok(await arrive(W, 1, [ROW(18, 'pe_added')]));
+    W.ev("applyUser({ loginId: 'k2', name: '이연구' })"); await settle();
+    assert.deepStrictEqual([cardCloses(W), W.ev('NT.card')], [1, null], '계정이 바뀌었는데 카드를 닫지 않았다');
+    await W.reply('noticeCount', { ok: true, unread: 1, top: { id: 40, at: ago(0) } });
+    await W.reply('noticeList', { ok: true, rows: [ROW(40, 'pe_added')], more: false });
+    assert.strictEqual(cards(W).length, 2);
+    W.ev('applyUser(null)'); await settle();
+    assert.strictEqual(cardCloses(W), 2, '로그아웃했는데 카드를 닫지 않았다');
+  }
+  test('(R) 계정 전환과 로그아웃은 카드를 닫는다', () => withBoot(cardAccount));
+
   // ── (M) 변이 ────────────────────────────────────────────────────────
   const bad = (a, b) => mutate(app, a, b);
   test('(M) 토스트 중복 막기를 빼면(알린 번호를 적지 않음) 한 건 문장 단언이 잡는다', async () => {
     const src = bad("  ntNoteSeen(fresh);\n  const cnt", "  const cnt");
-    await assert.rejects(() => withBoot(startToast, { src }), /새 알림 한 건이 그 문장으로|알린 번호들/);
+    await assert.rejects(() => withBoot(startToast, { src }), /새 알림 한 건이|알린 번호들/);
   });
   test('(M) 옛 번호 바닥이나 번호 집합 거르기를 빼면 미리 적힌 번호 시험이 잡는다', async () => {
     await assert.rejects(() => withBoot(seeded, { seed: { 'tc_noticeToast:k1': '12' }, src: bad('!x.readAt && x.id > floor && !s.has(x.id)', '!x.readAt && !s.has(x.id)') }), /다시 알렸다/);
@@ -737,7 +970,7 @@ if (!JSDOM) {
     await assert.rejects(() => withBoot(screen, { src: bad('const f = rows.find(x => !x.readAt) || rows[0];', 'const f = rows[0];') }), /가장 최근의 안 읽은 알림/);
   });
   test('(M) 숨어 있어도 60초로 세면 트레이 시험이 잡는다', async () => {
-    await assert.rejects(() => withBoot(tray, { src: bad('ntSchedule(ntVisible() ? NT_POLL_VIS : NT_POLL_HID)', 'ntSchedule(NT_POLL_VIS)') }), /5분이 아니다/);
+    await assert.rejects(() => withBoot(tray, { seed: INAPP_ONLY, src: bad('ntSchedule(ntVisible() ? NT_POLL_VIS : NT_POLL_HID)', 'ntSchedule(NT_POLL_VIS)') }), /5분이 아니다/);
   });
   test('(M) 열린 화면에 새 알림을 붙이지 않으면 열린 화면 시험이 잡는다', async () => {
     await assert.rejects(() => withBoot(openNoToast, { src: bad('if(ntOpen()){ if(fresh) ntRefreshOpen(); return; }', 'if(ntOpen()) return;') }), /목록 위에 붙지 않았다/);
@@ -746,8 +979,8 @@ if (!JSDOM) {
     await assert.rejects(() => withBoot(startToast, { src: bad('if(me && (NT.off || !NT.known) && !NT.busy && !ntGated()) ntCheckNow();', 'if(me && NT.off && !NT.busy) ntCheckNow();') }), /켤 때 바로 세지 않는다/);
   });
   test('(M) 바꾼 기록을 한 번에도 보이거나 [달력에서 보기]를 일정 없이도 보이면 화면 시험이 잡는다', async () => {
-    await assert.rejects(() => withBoot(screen, { src: bad('if(h.length >= 2)', 'if(h.length >= 1)') }), /바꾼 기록이 나왔다/);
-    await assert.rejects(() => withBoot(screen, { src: bad("else if(b === 'G' && K.go && ntCanGo(ev))", "else if(b === 'G' && K.go)") }), /일정이 없는데 \[달력에서 보기\]/);
+    await assert.rejects(() => withBoot(screen, { src: bad('h.length >= 2)', 'h.length >= 1)') }), /바꾼 기록이 나왔다/);
+    await assert.rejects(() => withBoot(screen, { src: bad('const can = K.go && ntCanGo(ev);', 'const can = K.go;') }), /일정이 없는데 \[달력에서 보기\]가 눌린다/);
   });
   test('(M) 칩 강조를 그리지 않거나 걷지 않으면 이동 시험이 잡는다', async () => {
     await assert.rejects(() => withBoot(jump, { src: bad("(pcHlIs(e) ? ' pc-hl' : '')", "''") }), /강조되지 않았다/);
@@ -794,5 +1027,69 @@ if (!JSDOM) {
   });
   test('(M) 보낸 뒤 입력을 비우지 않으면 전체 메시지 시험이 잡는다', async () => {
     await assert.rejects(() => broadcast(bad("if(t) t.value = ''; if(b) b.value = '';", '')), /제목이 남았다/);
+  });
+  // ── (M) 알림 받는 방법과 공통 틀 변이(mutate 와 throwsBy 짝) ──
+  const throwsBy = async (fn, re) => {
+    let err = null;
+    try { await fn(); } catch (e) { err = e; }
+    assert.ok(err, '변이를 잡지 못했다(검사가 통과했다)');
+    assert.ok(re.test(String(err && err.message)), '다른 까닭으로 실패했다: ' + String(err && err.message).slice(0, 300));
+  };
+  test('(M) 종류 태그 색을 빼거나 목록 줄 높이 고정을 풀면 정적 검사가 잡는다', async () => {
+    await throwsBy(() => kindColors(bad("bg: '#fff1d9', fg: '#8f5200', ", '')), /종류 태그 색/);
+    await throwsBy(() => kindColors(bad("const NOTICE_UNKNOWN = { tag: '알림', cls: 'k-remove', bg: '#eceef3', fg: '#4c566b',", "const NOTICE_UNKNOWN = { tag: '알림', cls: 'k-remove',")), /종류 태그 색/);
+    await throwsBy(() => rowFrameCss(styleOf(bad('.nb-l1,.nb-l2{display:flex;align-items:center;gap:8px;min-width:0;height:22px}', '.nb-l1,.nb-l2{display:flex;align-items:center;gap:8px;min-width:0}'))), /두 줄 높이/);
+    await throwsBy(() => rowFrameCss(styleOf(bad('.nb-title{flex:1;min-width:0;font-size:var(--fs-emph);font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.nb-title{flex:1;min-width:0;font-size:var(--fs-emph);font-weight:700;color:var(--text)}'))), /말줄임/);
+  });
+  test('(M) 기본값을 바꾸거나 빨간 숫자를 늘 그리거나 저장하지 않으면 설정 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(settingsSec, { src: bad("card: typeof o.card === 'boolean' ? o.card : true };", "card: typeof o.card === 'boolean' ? o.card : false };") }), /기본이 둘 다 켬/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad('const m = ntDelivery().inapp ? n : 0;', 'const m = n;') }), /빨간 숫자가 남았다/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad("  try{ localStorage.setItem(NT_DELIV_KEY, JSON.stringify(d)); }catch(_){}\n", '') }), /저장하지 않았다/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad('  ntPaintBell();               // 앱 안 표시를 끄고 켜면', '  // 앱 안 표시를 끄고 켜면') }), /빨간 숫자가 남았다/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad('  try{ ntSyncDeliveryUi(); }catch(_){}   // 알림 받는 방법', '  // 알림 받는 방법') }), /저장값으로 칸을 맞추지 않는다/);
+  });
+  test('(M) 잘못된 값을 그대로 읽으면 기본값 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(delivBad, { src: bad("inapp: typeof o.inapp === 'boolean' ? o.inapp : true,", 'inapp: o.inapp !== undefined ? !!o.inapp : true,') }), /기본\(둘 다 켬\)/);
+  });
+  test('(M) 상황표를 깨면(포커스 무시, 카드 무시, 둘 다 끔에서 목록 읽기) 상황표 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(rowBoth, { src: bad('try{ return document.hasFocus(); }catch(_){ return true; }', 'return true;') }), /카드 하나여야/);
+    await throwsBy(() => withBoot(rowBoth, { src: bad("  if(d.inapp && (ntFront() || (!d.card && ntVisible()))) return 'toast';", "  if(d.inapp && ntVisible()) return 'toast';") }), /카드 하나여야/);
+    await throwsBy(() => withBoot(rowInapp, { seed: DELIV(true, false), src: bad("  if(d.inapp && (ntFront() || (!d.card && ntVisible()))) return 'toast';", "  if(d.inapp && ntFront()) return 'toast';") }), /보이는 창에는 토스트/);
+    await throwsBy(() => withBoot(rowCard, { seed: DELIV(false, true), src: bad("  if(d.card) return 'card';\n", '') }), /맨 앞이어도 카드/);
+    await throwsBy(() => withBoot(rowNone, { seed: DELIV(false, false), src: bad("  if(!how){ NT.toastPend = false; return; }", '') }), /목록을 읽었다/);
+  });
+  test('(M) 카드로 알린 알림을 적지 않으면 돌아올 때 토스트 단언이 잡는다', async () => {
+    await throwsBy(() => withBoot(rowBoth, { src: bad("  ntNoteSeen(fresh);\n  const cnt", "  const cnt") }), /알렸음|토스트로 다시/);
+  });
+  test('(M) 카드를 한 장으로 묶지 않거나 key 를 바꾸거나 화면을 열 때 닫지 않으면 카드 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(rowCard, { seed: DELIV(false, true), src: bad('  if(NT.card){ const have = new Set(rows.map(x => x.id)), old = NT.card.rows.filter(x => !have.has(x.id)); all = rows.concat(old); n = capped ? Math.max(cnt, all.length) : cnt + old.length; }\n', '') }), /건수 갱신/);
+    await throwsBy(() => withBoot(cardContent, { src: bad("key: 'multi:' + (top ? top.id : 0)", "key: 'multi:' + rows[0].id") }), /가장 최근 번호/);
+    await throwsBy(() => withBoot(rowCard, { seed: DELIV(false, true), src: bad('  ntCardClose();   // 화면을 열면 카드는 닫는다(이미 보고 있다)\n', '') }), /카드를 닫지 않았다/);
+    await throwsBy(() => withBoot(cardContent, { src: bad("line2: ntWhere(n), line3: l3", "line2: ntWhere(n), line3: ntSender(n)") }), /한 건 카드/);
+    await throwsBy(() => withBoot(cardContent, { src: bad("return K.adm ? '모두에게'", "return K.adm ? ''") }), /관리자 메시지 카드/);
+  });
+  test("(M) 'open' 이 그 알림을 고르지 않거나 'ack' 이 화면을 열면 카드 단추 시험이 잡는다", async () => {
+    await throwsBy(() => withBoot(cardAction, { src: bad('const want = NT.pickId ? rows.find(x => x.id === NT.pickId) : null;', 'const want = null;') }), /카드의 그 알림을 고르지 않았다|카드의 한 건/);
+    await throwsBy(() => withBoot(cardAction, { src: bad("  if(act !== 'open') return;\n", '') }), /확인이 화면을 열었/);
+  });
+  test('(M) 계정이 바뀔 때 카드를 닫지 않으면 계정 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(cardAccount, { src: bad('  ntCardClose();   // 계정이 바뀌거나 로그아웃하면 카드를 닫는다\n', '') }), /카드를 닫지 않았다/);
+  });
+  test('(M) 다른 창에서 칸을 지우지 않거나 카드를 허락하면 다른 창 시험이 잡는다', async () => {
+    await throwsBy(() => otherWins(bad('if(dsec) dsec.remove(); return; }', 'return; }')), /알림 받는 방법/);
+    await throwsBy(() => otherWins(bad('const ntCardOk = () => !!(HOST && !PEER && !SUBWIN && NT.on);', 'const ntCardOk = () => true;')), /카드를 보낼 수 있다/);
+  });
+  test('(M) 공통 틀을 깨면(줄 아랫줄, 표 칸, "-", 삭제 표시, 빠짐, 메시지 틀, 토스트 태그) 화면과 토스트 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(screen, { src: bad("  const l2 = '<div class=\"nb-l2\">' + pj + '<span class=\"nb-who\">' + esc(who) + '</span></div>';", "  const l2 = '<div class=\"nb-l2\">' + pj + '</div>';") }), /두 줄 틀|아랫줄/);
+    await throwsBy(() => withBoot(screen, { src: bad("    + '<dt>장소</dt>' + ntDd(esc(o.place || ''), hot.has('place') ? 'hot' : '')\n", '') }), /칸 순서/);
+    await throwsBy(() => withBoot(screen, { src: bad(`'<dd class="none' + (cls ? ' ' + cls : '') + '">-</dd>'`, `'<dd class="none' + (cls ? ' ' + cls : '') + '"></dd>'`) }), /"-"/);
+    await throwsBy(() => withBoot(screen, { src: bad("+ '<h3' + (K.gone ? ' class=\"gone\"' : '') + '>'", "+ '<h3>'") }), /제목에 취소선/);
+    await throwsBy(() => withBoot(screen, { src: bad("(can ? '' : ' disabled')", "''") }), /눌린다/);
+    await throwsBy(() => withBoot(screen, { src: bad('  if(K.meOut){ const me', '  if(false){ const me') }), /취소선으로 두지/);
+    await throwsBy(() => withBoot(screen, { src: bad("ntDd(K.adm ? '모두' : '')", "ntDd('')") }), /메시지 틀/);
+    await throwsBy(() => withBoot(screen, { src: bad("  if(chg && h.length >= 2) chg += '<details class=\"nd-hist\"><summary>바꾼 기록 ' + h.length + '건</summary>", "  if(chg && h.length >= 2) chg += '<details class=\"nd-hist\" open><summary>바꾼 기록 ' + h.length + '건</summary>") }), /접힌/);
+    await throwsBy(() => withBoot(startToast, { src: bad('tag: K ? { text: K.tag, bg: K.bg, fg: K.fg } : null', 'tag: null') }), /종류 태그/);
+    await throwsBy(() => withBoot(startToast, { src: bad("toast(K ? String(fresh[0].title || '') : '새 알림 '", "toast(K ? ntSentence(fresh[0]) : '새 알림 '") }), /\[태그\] 일정 제목/);
   });
 }

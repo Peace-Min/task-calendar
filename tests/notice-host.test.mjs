@@ -12,6 +12,9 @@
 //   ⑨ 알림 표 DELETE 는 늘 notice_id 키 조건이다. 수 100, 목록 30, 90일, 회신의 notified.
 //   ⑪ noticeCount 의 top(가장 최근 안 읽은 받음). ⑫ 목록 값 커서(beforeAt, beforeId), 모두 읽음 upToAt, upToId, 없는 알림 kind gone.
 //   ⑬ event 의 반복 규칙과 inCalendar. ⑭ 보낸 목록의 mine, 보내기 40초.
+//   ⑮ 카드뷰(docs/NOTICE-DELIVERY.md 2, 3, 4, widget/CardWindows.cs): 공용 카드 틀을 미리알림과 알림 카드가 같이 쓴다,
+//      noticeCard, noticeCardClose 는 메인 창 웹만, 단추가 부르는 JS 와 key 인코딩, 보기가 창을 앞으로, 공용 쌓기와 닫힘 뒤 재배치,
+//      색 형식, 종료와 계정 전환에서 닫기.
 //   (M) 변이: 위 계약을 하나씩 깨면 해당 검사가 실패한다.
 // C# 규칙의 실제 동작(합치기 결과 글 등)은 이 파일 밖에서 확인했다(시험 러너는 dotnet 을 부르지 않는다).
 import { test, assert, readText, extractCsMember, stripCsComments } from './harness.mjs';
@@ -23,6 +26,8 @@ const src = {
   pcdb: readText(R('widget/ProjectCalendarDb.cs')),
   main: readText(R('widget/MainWindow.xaml.cs')),
   host: readText(R('widget/NoticeHost.cs')),
+  cards: readText(R('widget/CardWindows.cs')),
+  rem: readText(R('widget/Reminders.cs')),
 };
 const code = (s) => stripCsComments(s);
 const member = (s, sig) => extractCsMember(s, sig);
@@ -292,3 +297,160 @@ test('변이N19: 반복 규칙을 싣지 않거나 inCalendar 를 늘 참으로 
 });
 test('변이N20: 보낸 목록에서 mine 을 빼면 ⑭ 가 실패한다', () => throwsBy(() => checks.broadcastRetry(mutate(src.ndb,
   '                    ["mine"] = Convert.ToInt32(rd["actor_user_id"], CultureInfo.InvariantCulture) == me.UserId,\n', '')), /mine 이 없다/));
+
+/* ══ ⑮ 카드뷰(docs/NOTICE-DELIVERY.md 2, 3, 4) ═══════════════════════════════ */
+const cardChecks = {
+  //  공용 틀: 창 성질, 모양, 깜빡임, 팔레트는 CardWindowBase 한 곳. 미리알림과 알림 카드가 둘 다 그것을 잇는다.
+  frame(cards, rem) {
+    const base = member(cards, 'internal abstract class CardWindowBase : Window');
+    for (const k of ['Topmost = true; ShowInTaskbar = true; ShowActivated = false;', 'CornerRadius = new CornerRadius(12)',
+      'Effect = new DropShadowEffect', 'FlashWindowEx(ref fi);', 'Width = CardWidth;', 'x.MouseLeftButtonUp += (_, _) => OnCloseClick();',
+      'internal static RemTheme Palette(string theme)']) {
+      assert.ok(base.includes(k), `공용 틀(CardWindowBase)에 ${k} 가 없다`);
+    }
+    assert.match(code(cards), /public const double CardWidth = 300;/, '카드 폭이 300 이 아니다');
+    assert.match(code(rem), /internal sealed class ReminderWindow : CardWindowBase\b/, '미리알림 카드가 공용 틀을 잇지 않는다');
+    assert.match(code(cards), /internal sealed class NoticeCardWindow : CardWindowBase\b/, '알림 카드가 공용 틀을 잇지 않는다');
+    //  틀이 둘로 갈라지지 않는다: 다른 곳에 창 성질과 깜빡임 사본이 없다
+    assert.ok(!/DllImport|FlashWindowEx|: Window\b|ShowActivated/.test(code(rem)), 'Reminders.cs 에 카드 틀의 사본(창 성질, FlashWindowEx)이 남아 있다');
+    const nc = member(cards, 'internal sealed class NoticeCardWindow : CardWindowBase');
+    assert.ok(!/FlashWindowEx|ShowActivated|DropShadowEffect/.test(nc), '알림 카드가 틀을 따로 만든다');
+    //  미리알림 동작: 단계 글, 확인(알림 끄기), ✕ 는 치우기(기본 OnCloseClick), 단계 갱신은 머리 색과 다시 깜빡임
+    const rw = member(rem, 'internal sealed class ReminderWindow : CardWindowBase');
+    assert.match(rw, /: base\("일정 알림", urgency, pal\.HeadText, pal\.Panel, mins \+ "분 후 시작", startTime\)/, '미리알림 머리(단계색, N분 후 시작, 시각)가 아니다');
+    assert.match(rw, /MakeButton\("확인\(알림 끄기\)", pal, true, \(\) => _onAck\(\)\)/, '미리알림 확인 단추가 ack 를 부르지 않는다');
+    assert.ok(!/OnCloseClick/.test(rw), '미리알림 ✕ 가 치우기(다음 단계에 다시 뜸)가 아니다');
+    assert.match(member(rem, 'public void UpdateStage('), /HeadLeft\.Text = mins \+ "분 후 시작";\s*SetHeadColor\(urgency\);\s*Raise\(\);/, '단계 갱신이 글, 색, 다시 깜빡임이 아니다');
+  },
+
+  //  알림 카드 모양: 머리 고정색과 흰 글자, "알림"과 받은 시각, 태그 칩(multi 면 없음), 세 줄, 단추 둘
+  noticeLook(cards) {
+    const nc = member(cards, 'internal sealed class NoticeCardWindow : CardWindowBase');
+    assert.match(nc, /public const string HeadColor = "#8a5a2b";/, '머리 띠 색이 #8a5a2b 가 아니다');
+    assert.match(nc, /: base\("알림", HeadColor, "#ffffff", pal\.Panel, "알림", data\.At\)/, '머리가 고정색, 흰 글자, 알림과 받은 시각이 아니다');
+    const fill = member(cards, 'private void Fill(NoticeCardData d, RemTheme pal)');
+    assert.match(fill, /if \(!d\.Multi && d\.Tag\.Length > 0\)/, '여러 건(multi)일 때 태그를 숨기지 않는다');
+    assert.match(fill, /Background = SB\(d\.TagBg\)/, '태그 칩 배경이 tagBg 가 아니다');
+    assert.match(fill, /Foreground = SB\(d\.TagFg\)/, '태그 칩 글자가 tagFg 가 아니다');
+    for (const k of ['Text = d.Title', 'Text = d.Line2', 'Text = d.Line3, Foreground = SB(pal.Muted)']) assert.ok(fill.includes(k), `본문에 ${k} 가 없다`);
+    assert.equal((fill.match(/TextTrimming = TextTrimming\.CharacterEllipsis, TextWrapping = TextWrapping\.NoWrap/g) || []).length, 3, '세 줄이 한 줄 말줄임이 아니다');
+    assert.match(fill, /MakeButton\("보기", pal, true, \(\) => Fire\("open"\)\)/, '보기 단추가 진한 채움 open 이 아니다');
+    assert.match(fill, /MakeButton\("확인", pal, false, \(\) => Fire\("ack"\)\)/, '확인 단추가 테두리 ack 가 아니다');
+    assert.match(nc, /protected override void OnCloseClick\(\) => Fire\("ack"\);/, '알림 카드의 ✕ 가 ack 가 아니다');
+  },
+
+  //  noticeCard, noticeCardClose: 메인 창 웹에서 온 것만. 어느 따로 뜨는 창의 허용 목록에도 없다.
+  cmds(main) {
+    assert.match(main, /case "noticeCard":[^\n]*\n\s*if \(fromWin == null\) NoticeCardShow\(doc\);/, 'noticeCard 가 메인 창 웹만 받지 않는다');
+    assert.match(main, /case "noticeCardClose":[^\n]*\n\s*if \(fromWin == null\) NoticeCardClose\("웹"\);/, 'noticeCardClose 가 메인 창 웹만 받지 않는다');
+    for (const set of ['PeerWinCommands', 'AdminWinCommands', 'AttendWinCommands']) {
+      const l = hostSet(main, set);
+      assert.ok(!l.includes('noticeCard') && !l.includes('noticeCardClose'), `${set} 에 카드뷰 명령이 있다(메인 창 전용)`);
+    }
+  },
+
+  //  띄우기와 갱신: 한 장, 있으면 같은 창을 바꾸고 다시 깜빡임, 글자 자르기, key 없으면 거부
+  show(host, cards) {
+    const sh = member(host, 'private void NoticeCardShow(JsonDocument doc)');
+    assert.match(sh, /if \(_noticeCard != null && _noticeCard\.Alive\)\s*\{\s*_noticeCard\.UpdateCard\(data, pal\);/, '카드가 있을 때 같은 창을 바꾸지 않는다(카드가 여러 장 뜬다)');
+    assert.match(sh, /_noticeCard = new NoticeCardWindow\(data, pal, NoticeCardAction\);\s*_noticeCard\.ShowCard\(\);/, '새 카드를 공용 쌓기로 띄우지 않는다');
+    assert.match(sh, /if \(data\.Key\.Length == 0\)/, 'key 없는 카드를 거르지 않는다');
+    assert.match(member(cards, 'public void UpdateCard('), /Fill\(data, pal\); Raise\(\);/, '갱신이 다시 깜빡이지 않는다');
+    const p = member(host, 'internal static NoticeCardData ParseNoticeCard(JsonElement c)');
+    for (const [k, n] of [['key', 100], ['tag', 20], ['title', 200], ['line2', 200], ['line3', 200], ['at', 20]]) {
+      assert.match(p, new RegExp(`NoticeClip\\(S\\(c, "${k}"\\), ${n}\\)`), `${k} 를 ${n} 자로 자르지 않는다`);
+    }
+    assert.match(p, /Multi = c\.TryGetProperty\("multi", out var m\) && m\.ValueKind == JsonValueKind\.True/, 'multi 가 참(true)일 때만이 아니다');
+  },
+
+  //  색은 '#rrggbb' 만. 정규식을 소스에서 꺼내 실제로 돌려 본다.
+  colors(host) {
+    const m = /NoticeHexColor = new\(@"([^"]+)", RegexOptions\.CultureInvariant\)/.exec(code(host));
+    assert.ok(m, '색 형식 정규식을 찾지 못했다');
+    const re = new RegExp(m[1]);
+    for (const ok of ['#8a5a2b', '#FFFFFF', '#000000']) assert.ok(re.test(ok), `색 형식이 ${ok} 를 받지 않는다`);
+    for (const bad of ['red', '#fff', '#8a5a2bz', '#8a5a2b;x', ' #8a5a2b', 'url(x)', '#8a5a2', '']) assert.ok(!re.test(bad), `색 형식이 '${bad}' 를 받는다`);
+    const p = member(host, 'internal static NoticeCardData ParseNoticeCard(JsonElement c)');
+    assert.match(p, /TagBg = NoticeColor\(S\(c, "tagBg"\), NoticeTagBgDefault\)/, 'tagBg 가 색 형식 검사를 거치지 않는다');
+    assert.match(p, /TagFg = NoticeColor\(S\(c, "tagFg"\), NoticeTagFgDefault\)/, 'tagFg 가 색 형식 검사를 거치지 않는다');
+    assert.match(member(host, 'internal static string NoticeColor('), /NoticeHexColor\.IsMatch\(s\) \? s : fallback/, '형식이 아니면 기본색이 아니다');
+  },
+
+  //  단추: 보기는 창을 보이고 앞으로 한 뒤 닫고 'open', 확인과 ✕ 는 닫고 'ack'. key 는 JsonSerializer 로 인코딩.
+  action(host) {
+    const a = member(host, 'private void NoticeCardAction(string act, string key)');
+    assert.match(a, /if \(open\) \{ ShowFromTray\(\); SummonToFront\(\); \}/, '보기가 메인 창을 보이고 앞으로 가져오지 않는다(트레이 복원 경로)');
+    assert.ok(a.indexOf('ShowFromTray()') < a.indexOf('NoticeCardClose(') && a.indexOf('NoticeCardClose(') < a.indexOf('JsCall('), '순서가 창 앞으로, 카드 닫기, 웹 알림이 아니다');
+    assert.match(a, /JsCall\("window\.ntCardAction && window\.ntCardAction\(" \+ \(open \? "'open'" : "'ack'"\) \+ ", " \+ JsonSerializer\.Serialize\(key\) \+ "\)"\);/, 'ntCardAction 호출이나 key 인코딩(JsonSerializer)이 아니다');
+  },
+
+  //  공용 쌓기: 열린 카드 목록 하나, 닫히면 빠지고 나머지를 다시 놓는다(내려옴). 높이를 아래부터 더한다.
+  stack(cards, rem) {
+    const base = member(cards, 'internal abstract class CardWindowBase : Window');
+    assert.match(base, /Closed \+= \(_, _\) => \{ Alive = false; CardStack\.Remove\(this\); \};/, '닫힌 카드가 쌓기에서 빠지지 않는다');
+    assert.match(base, /SizeChanged \+= \(_, _\) => CardStack\.Relayout\(\);/, '높이가 바뀌어도 쌓기를 다시 맞추지 않는다');
+    assert.match(member(cards, 'public void ShowCard()'), /CardStack\.Add\(this\);\s*CardStack\.Place\(this\);/, '띄울 때 쌓기의 맨 위로 넣지 않는다');
+    const st = member(cards, 'internal static class CardStack');
+    assert.match(st, /private const double Edge = 16, Gap = 8, EstHeight = 160;/, '쌓기 간격이 옛 미리알림(아래 16, 사이 8)과 다르다');
+    assert.match(member(cards, 'public static void Remove(CardWindowBase w)'), /_order\.Remove\(w\);\s*Relayout\(\);/, '카드가 닫힌 뒤 나머지를 다시 놓지 않는다');
+    const rl = member(cards, 'public static void Relayout()');
+    assert.match(rl, /c\.Top = bottom - H\(c\);[\s\S]*bottom -= H\(c\) \+ Gap;/, '다시 놓기가 아래부터 높이를 더하지 않는다');
+    assert.match(rl, /c\.Left = wa\.Right - c\.Width - Edge;/, '오른쪽 끝 자리가 아니다');
+    //  옛 쌓기(열린 수로 자리 정하기)가 남지 않는다
+    assert.ok(!/ShowReminder\(|stackIndex/.test(code(rem)), '미리알림이 옛 쌓기(ShowReminder(stackIndex))를 쓴다');
+    assert.match(member(rem, 'private void ShowOrUpdate('), /o\.Win\.ShowCard\(\);/, '미리알림이 공용 쌓기로 뜨지 않는다');
+  },
+
+  //  종료와 계정 전환에서 알림 카드도 닫는다
+  cleanup(rem, main) {
+    assert.match(member(rem, 'public void CleanupReminders()'), /NoticeCardClose\(/, '앱 종료 정리에서 알림 카드를 닫지 않는다');
+    assert.match(main, /case "userLogout":[^\n]*\n\s*NoticeCardClose\(/, '로그아웃에서 알림 카드를 닫지 않는다');
+    assert.match(main, /case "userLogin":[^\n]*\n\s*NoticeCardClose\(/, '계정 전환(로그인)에서 알림 카드를 닫지 않는다');
+  },
+};
+
+test('카드뷰① 공용 틀: 미리알림과 알림 카드가 CardWindowBase 하나를 같이 쓴다, 미리알림 동작 그대로', () => cardChecks.frame(src.cards, src.rem));
+test('카드뷰② 알림 카드 모양: 고정 머리색, 태그 칩(multi 면 없음), 세 줄 말줄임, 보기와 확인', () => cardChecks.noticeLook(src.cards));
+test('카드뷰③ noticeCard, noticeCardClose 는 메인 창 웹만 받는다', () => cardChecks.cmds(src.main));
+test('카드뷰④ 한 장: 있으면 같은 창을 바꾸고 다시 깜빡임, 글자 자르기, key 없으면 거부', () => cardChecks.show(src.host, src.cards));
+test('카드뷰⑤ 색은 #rrggbb 만, 아니면 기본색', () => cardChecks.colors(src.host));
+test('카드뷰⑥ 단추: 보기는 창을 앞으로 한 뒤 open, 확인과 ✕ 는 ack, key 는 JsonSerializer', () => cardChecks.action(src.host));
+test('카드뷰⑦ 공용 쌓기: 목록 하나, 닫히면 나머지가 내려온다', () => cardChecks.stack(src.cards, src.rem));
+test('카드뷰⑧ 앱 종료와 계정 전환에서 알림 카드를 닫는다', () => cardChecks.cleanup(src.rem, src.main));
+
+test('변이C1: 미리알림이 공용 틀 대신 Window 를 직접 이으면 ① 이 실패한다', () => throwsBy(() => cardChecks.frame(src.cards, mutate(src.rem,
+  'internal sealed class ReminderWindow : CardWindowBase', 'internal sealed class ReminderWindow : Window')), /공용 틀|사본/));
+test('변이C2: 공용 틀이 포커스를 뺏으면 ① 이 실패한다', () => throwsBy(() => cardChecks.frame(mutate(src.cards,
+  'Topmost = true; ShowInTaskbar = true; ShowActivated = false;', 'Topmost = true; ShowInTaskbar = true; ShowActivated = true;'), src.rem), /공용 틀/));
+test('변이C3: 미리알림 ✕ 를 ack 로 바꾸면 ① 이 실패한다', () => throwsBy(() => cardChecks.frame(src.cards, mutate(src.rem,
+  '        public void UpdateStage(int mins, string urgency)', '        protected override void OnCloseClick() => _onAck();\n\n        public void UpdateStage(int mins, string urgency)')), /치우기/));
+test('변이C4: multi 인데 태그를 보이면 ② 가 실패한다', () => throwsBy(() => cardChecks.noticeLook(mutate(src.cards,
+  'if (!d.Multi && d.Tag.Length > 0)', 'if (d.Tag.Length > 0)')), /multi/));
+test('변이C5: 머리 색을 테마 색으로 바꾸면 ② 가 실패한다', () => throwsBy(() => cardChecks.noticeLook(mutate(src.cards,
+  'public const string HeadColor = "#8a5a2b";', 'public const string HeadColor = "#2a2f3a";')), /#8a5a2b/));
+test('변이C6: noticeCard 가 따로 뜨는 창의 것도 받으면 ③ 이 실패한다', () => throwsBy(() => cardChecks.cmds(mutate(src.main,
+  'if (fromWin == null) NoticeCardShow(doc);', 'NoticeCardShow(doc);')), /메인 창 웹만/));
+test('변이C7: 열람 창 허용 목록에 noticeCardClose 를 넣으면 ③ 이 실패한다', () => throwsBy(() => cardChecks.cmds(mutate(src.main,
+  '"peerWinReady", "peerSchedule", "membersGet", "peerMine",', '"peerWinReady", "peerSchedule", "membersGet", "peerMine", "noticeCardClose",')), /PeerWinCommands/));
+test('변이C8: 카드가 있어도 새 창을 띄우면 ④ 가 실패한다', () => throwsBy(() => cardChecks.show(mutate(src.host,
+  'if (_noticeCard != null && _noticeCard.Alive)', 'if (false)'), src.cards), /여러 장/));
+test('변이C9: title 을 자르지 않으면 ④ 가 실패한다', () => throwsBy(() => cardChecks.show(mutate(src.host,
+  'Title = NoticeClip(S(c, "title"), 200),', 'Title = S(c, "title"),'), src.cards), /title/));
+test('변이C10: 색 형식 정규식의 끝 앵커를 빼면 ⑤ 가 실패한다', () => throwsBy(() => cardChecks.colors(mutate(src.host,
+  '@"^#[0-9a-fA-F]{6}$"', '@"^#[0-9a-fA-F]{6}"')), /받는다/));
+test('변이C11: tagBg 를 검사 없이 쓰면 ⑤ 가 실패한다', () => throwsBy(() => cardChecks.colors(mutate(src.host,
+  'TagBg = NoticeColor(S(c, "tagBg"), NoticeTagBgDefault),', 'TagBg = S(c, "tagBg"),')), /tagBg/));
+test('변이C12: key 를 따옴표로 이어 붙이면(주입) ⑥ 이 실패한다', () => throwsBy(() => cardChecks.action(mutate(src.host,
+  '", " + JsonSerializer.Serialize(key) + ")");', '", \'" + key + "\')");')), /JsonSerializer/));
+test('변이C13: 보기가 창을 앞으로 가져오지 않으면 ⑥ 이 실패한다', () => throwsBy(() => cardChecks.action(mutate(src.host,
+  'if (open) { ShowFromTray(); SummonToFront(); }', '')), /앞으로/));
+test('변이C14: 카드가 닫혀도 나머지를 다시 놓지 않으면 ⑦ 이 실패한다', () => throwsBy(() => cardChecks.stack(mutate(src.cards,
+  '            _order.Remove(w);\n            Relayout();', '            _order.Remove(w);'), src.rem), /다시 놓지 않는다/));
+test('변이C15: 닫힌 카드가 쌓기에서 빠지지 않으면 ⑦ 이 실패한다', () => throwsBy(() => cardChecks.stack(mutate(src.cards,
+  'Closed += (_, _) => { Alive = false; CardStack.Remove(this); };', 'Closed += (_, _) => { Alive = false; };'), src.rem), /빠지지 않는다/));
+test('변이C16: 다시 놓기가 높이를 쌓지 않으면(모두 같은 자리) ⑦ 이 실패한다', () => throwsBy(() => cardChecks.stack(mutate(src.cards,
+  '                bottom -= H(c) + Gap;\n            }\n        }', '            }\n        }'), src.rem), /높이를 더하지/));
+test('변이C17: 앱 종료 정리에서 알림 카드를 닫지 않으면 ⑧ 이 실패한다', () => throwsBy(() => cardChecks.cleanup(mutate(src.rem,
+  '            NoticeCardClose("정리");', ''), src.main), /앱 종료/));
+test('변이C18: 로그아웃에서 알림 카드를 닫지 않으면 ⑧ 이 실패한다', () => throwsBy(() => cardChecks.cleanup(src.rem, mutate(src.main,
+  'NoticeCardClose("로그아웃");', '')), /로그아웃/));

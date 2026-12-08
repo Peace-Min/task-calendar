@@ -8,9 +8,9 @@
 //       회사로 나가는 곳(근태 과제 이름 열쇠, 월간 과제명, Excel 열)에는 표시 이름이 없다(근태 과제 목록은 ident 로 따로 싣는다).
 //   (H) 호스트, 검증(30자, 줄바꿈), 목록 읽기와 저장(INSERT 는 '' , UPDATE 는 보내지 않으면 지금 값), 과제 캘린더 DTO 와 알림의 표시 이름.
 //   (Q) 이관 조각 v26 과 정본(칸 자리, 형 VARCHAR(40), 키 WHERE).
-//   (R) jsdom, 관리 화면 공식 과제 창: 같은 통상명칭 체크(관리 화면에서만, 기억 안 함, 0.32.1 에 '같은 이름'에서 바뀜)와 수, 표시 이름 열과 빈 표시,
+//   (R) jsdom, 관리 화면 공식 과제 창: 같은 통상명칭 체크(관리 화면에서만, 기억 안 함, 0.32.0 에 '같은 이름'에서 바뀜)와 수, 표시 이름 열과 빈 표시,
 //       표시 이름 검색, 편집 창 칸(30자, 안내 글).
-//   (S)⑥ 0.32.1: 과제 탭 과제 추가 창(caColsCommon) 첫 열 제목은 '과제'(칸이 표시 이름), 관리 화면 공식 과제 목록과 편집 창은 '통상명칭' 그대로.
+//   (S)⑥ 0.32.0: 과제 탭 과제 추가 창(caColsCommon) 첫 열 제목은 '과제'(칸이 표시 이름), 관리 화면 공식 과제 목록과 편집 창은 '통상명칭' 그대로.
 //   (M) 변이, 위 계약이 각각 한 줄 변이로 깨진다.
 // 생략 규약: jsdom 이 없으면 (R)과 그 변이는 skip(판정 없음)으로 계수된다(러너 exit 2).
 import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
@@ -56,7 +56,7 @@ const P = (id, name, ident, extra) => Object.assign({ id: 'db-' + id, source: 'd
 const CAT_NM = 'cell: c => { const nm = esc(catLabel(c)); return `<div class="cat-name"><span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span></div>`';
 const CA_NM = 'cell: r => { const c = g(r), nm = esc(catLabel(c));';
 const statics = {
-  //  열 제목(0.32.1): 과제 추가 창의 이름 칸은 표시 이름이라 '과제', 관리 화면 목록(offCols)과 편집 창의 칸은 진짜 통상명칭이라 그대로
+  //  열 제목(0.32.0): 과제 추가 창의 이름 칸은 표시 이름이라 '과제', 관리 화면 목록(offCols)과 편집 창의 칸은 진짜 통상명칭이라 그대로
   colHead(src) {
     assert.ok(/nm: \(fr\) => \(\{ key: 'nm', label: '과제', headHtml: '<span class="ca-h-narrow">/.test(extractFunction(src, 'caColsCommon')), "과제 추가 창 첫 열 제목이 '과제'가 아니다");
     assert.ok(/\{ key: 'nm', label: '통상명칭', headHtml: '<span class="off-h-narrow">/.test(src), "관리 화면 공식 과제 목록 첫 열 제목이 '통상명칭'이 아니다");
@@ -133,7 +133,7 @@ const statics = {
     assert.ok(cols && !/ident/i.test(cols[0]), 'Excel 추출 열에 표시 이름이 들어갔다(회사로 나가는 글)');
   },
 };
-test('표시 이름(S)⑥: 과제 추가 창 첫 열 제목은 과제, 관리 화면 목록과 편집 창은 통상명칭 그대로(0.32.1)', () => statics.colHead(app));
+test('표시 이름(S)⑥: 과제 추가 창 첫 열 제목은 과제, 관리 화면 목록과 편집 창은 통상명칭 그대로(0.32.0)', () => statics.colHead(app));
 test('변이(S)⑥: 과제 추가 창 첫 열 제목이 통상명칭으로 돌아가면 (S)⑥ 이 잡는다', () => {
   assert.throws(() => statics.colHead(mutate(app, "nm: (fr) => ({ key: 'nm', label: '과제',", "nm: (fr) => ({ key: 'nm', label: '통상명칭',")), /과제 추가 창 첫 열 제목/);
 });
@@ -357,7 +357,7 @@ if (!JSDOM) {
         assert.ok($(B, '#officialModal').classList.contains('docked'), '전제: 공식 과제가 관리 화면에 도킹되지 않았다');
         assert.ok(!$(B, '#offDupWrap').classList.contains('hidden'), '관리 화면에 같은 이름 체크가 없다');
         assert.strictEqual($(B, '#offDupN').textContent, '2', '같은 이름 수(화면 이름이 겹치는 것)가 틀렸다');
-        //  체크 이름과 수 풍선(0.32.1): '같은 이름'이 아니라 '같은 통상명칭'(표시 이름과 헷갈리지 않게)
+        //  체크 이름과 수 풍선(0.32.0): '같은 이름'이 아니라 '같은 통상명칭'(표시 이름과 헷갈리지 않게)
         assert.strictEqual($(B, '#offDupWrap').textContent.replace(/\s+/g, ' ').trim(), '같은 통상명칭 2', "관리 화면 체크 이름이 '같은 통상명칭'이 아니다");
         assert.strictEqual($(B, '#offDupN').title, '화면 이름이 겹치는 같은 통상명칭 과제 2건', "같은 통상명칭 수 풍선이 다르다");
         assert.ok(/표시 이름/.test($(B, '#offList .off-hrow').textContent) && !/식별명/.test($(B, '#offList .off-hrow').textContent), '표시 이름 열 머리가 없다');

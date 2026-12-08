@@ -129,7 +129,7 @@ test('MS8 (§14, 2026-10-23): 없앤 기능(초안, 변경이력 행, 실적 다
 //  취합 화면의 새 구조(docs/ATTEND-SUMMARY.md): 보고서 창과 보고 유형 탭이 없고, 월간 보고는 [취합] 의 결과 형태 하나다.
 S.sumStructure = function (src) {
   assert.ok(!/id="reportModal"|id="rptMonthlyPane"|data-rmode=|id="btnRptSend"|id="rptmSub"|class="rptm-grid"/.test(src), '없앤 보고서 창, 월간 탭, 보내기 단추, 두 칸 격자 마크업이 남아 있다');
-  assert.ok(!/function setReportMode|function openReport/.test(src), '없앤 보고서 창 함수(setReportMode, openReport)가 남아 있다');
+  assert.ok(!/function setReportMode\b|function openReport\b/.test(src), '없앤 보고서 창 함수(setReportMode, openReport)가 남아 있다');
   const seg = (id) => { const a = src.indexOf('id="' + id + '"'); const b = src.indexOf('</div>', a); return [...src.slice(a, b).matchAll(/data-(?:rsrc|aso)="(\w+)"/g)].map((m) => m[1]); };
   assert.deepStrictEqual(seg('rptSrcSeg'), ['cal', 'week'], '내용 출처가 캘린더 기록, 인트라넷 주간 둘이 아니다');
   //  v6 결정 22: 결과 형태 탭(예전 기대: 과제별 글, 월간 보고 문서 둘)과 그 전환(atSumOutSet)은 없다. 문서 머리 줄과 왼쪽 상자는 늘 보인다
