@@ -8,7 +8,9 @@
 //       회사로 나가는 곳(근태 과제 이름 열쇠, 월간 과제명, Excel 열)에는 표시 이름이 없다(근태 과제 목록은 ident 로 따로 싣는다).
 //   (H) 호스트, 검증(30자, 줄바꿈), 목록 읽기와 저장(INSERT 는 '' , UPDATE 는 보내지 않으면 지금 값), 과제 캘린더 DTO 와 알림의 표시 이름.
 //   (Q) 이관 조각 v26 과 정본(칸 자리, 형 VARCHAR(40), 키 WHERE).
-//   (R) jsdom, 관리 화면 공식 과제 창: 같은 이름 체크(관리 화면에서만, 기억 안 함)와 수, 표시 이름 열과 빈 표시, 표시 이름 검색, 편집 창 칸(30자, 안내 글).
+//   (R) jsdom, 관리 화면 공식 과제 창: 같은 통상명칭 체크(관리 화면에서만, 기억 안 함, 0.32.1 에 '같은 이름'에서 바뀜)와 수, 표시 이름 열과 빈 표시,
+//       표시 이름 검색, 편집 창 칸(30자, 안내 글).
+//   (S)⑥ 0.32.1: 과제 탭 과제 추가 창(caColsCommon) 첫 열 제목은 '과제'(칸이 표시 이름), 관리 화면 공식 과제 목록과 편집 창은 '통상명칭' 그대로.
 //   (M) 변이, 위 계약이 각각 한 줄 변이로 깨진다.
 // 생략 규약: jsdom 이 없으면 (R)과 그 변이는 skip(판정 없음)으로 계수된다(러너 exit 2).
 import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
@@ -54,6 +56,12 @@ const P = (id, name, ident, extra) => Object.assign({ id: 'db-' + id, source: 'd
 const CAT_NM = 'cell: c => { const nm = esc(catLabel(c)); return `<div class="cat-name"><span class="cat-nm" data-full="${nm}" title="${nm}">${nm}</span></div>`';
 const CA_NM = 'cell: r => { const c = g(r), nm = esc(catLabel(c));';
 const statics = {
+  //  열 제목(0.32.1): 과제 추가 창의 이름 칸은 표시 이름이라 '과제', 관리 화면 목록(offCols)과 편집 창의 칸은 진짜 통상명칭이라 그대로
+  colHead(src) {
+    assert.ok(/nm: \(fr\) => \(\{ key: 'nm', label: '과제', headHtml: '<span class="ca-h-narrow">/.test(extractFunction(src, 'caColsCommon')), "과제 추가 창 첫 열 제목이 '과제'가 아니다");
+    assert.ok(/\{ key: 'nm', label: '통상명칭', headHtml: '<span class="off-h-narrow">/.test(src), "관리 화면 공식 과제 목록 첫 열 제목이 '통상명칭'이 아니다");
+    assert.ok(src.includes('<label for="offEdCommon">통상명칭</label>'), "편집 창 통상명칭 칸 이름이 '통상명칭'이 아니다");
+  },
   display(src) {
     const X = pure(src);
     const N = '가상 통합 시스템', L30 = '가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허고노';
@@ -125,6 +133,16 @@ const statics = {
     assert.ok(cols && !/ident/i.test(cols[0]), 'Excel 추출 열에 표시 이름이 들어갔다(회사로 나가는 글)');
   },
 };
+test('표시 이름(S)⑥: 과제 추가 창 첫 열 제목은 과제, 관리 화면 목록과 편집 창은 통상명칭 그대로(0.32.1)', () => statics.colHead(app));
+test('변이(S)⑥: 과제 추가 창 첫 열 제목이 통상명칭으로 돌아가면 (S)⑥ 이 잡는다', () => {
+  assert.throws(() => statics.colHead(mutate(app, "nm: (fr) => ({ key: 'nm', label: '과제',", "nm: (fr) => ({ key: 'nm', label: '통상명칭',")), /과제 추가 창 첫 열 제목/);
+});
+test('변이(S)⑥b: 관리 화면 목록 첫 열 제목까지 과제로 바꾸면 (S)⑥ 이 잡는다', () => {
+  assert.throws(() => statics.colHead(mutate(app, "{ key: 'nm', label: '통상명칭', headHtml: '<span class=\"off-h-narrow\">", "{ key: 'nm', label: '과제', headHtml: '<span class=\"off-h-narrow\">")), /관리 화면 공식 과제 목록/);
+});
+test('변이(S)⑥c: 편집 창 통상명칭 칸 이름을 바꾸면 (S)⑥ 이 잡는다', () => {
+  assert.throws(() => statics.colHead(mutate(app, '<label for="offEdCommon">통상명칭</label>', '<label for="offEdCommon">과제</label>')), /편집 창 통상명칭/);
+});
 test('표시 이름(S)①: 표시 함수 글자 판, 고르기 글자, HTML 판(없으면 통상명칭, 있으면 대신, 30자, 줄바꿈, 꼬리표 없음, 이름 칸)', () => statics.display(app));
 test('표시 이름(S)②: 정렬은 통상명칭 그대로, 같은 이름끼리만 표시 이름(웹과 호스트)', () => statics.sortTie(app));
 test('표시 이름(S)③: 검색은 표시 이름으로도(공식 과제 거르기, 개인 검색)', () => statics.search(app));
@@ -339,6 +357,9 @@ if (!JSDOM) {
         assert.ok($(B, '#officialModal').classList.contains('docked'), '전제: 공식 과제가 관리 화면에 도킹되지 않았다');
         assert.ok(!$(B, '#offDupWrap').classList.contains('hidden'), '관리 화면에 같은 이름 체크가 없다');
         assert.strictEqual($(B, '#offDupN').textContent, '2', '같은 이름 수(화면 이름이 겹치는 것)가 틀렸다');
+        //  체크 이름과 수 풍선(0.32.1): '같은 이름'이 아니라 '같은 통상명칭'(표시 이름과 헷갈리지 않게)
+        assert.strictEqual($(B, '#offDupWrap').textContent.replace(/\s+/g, ' ').trim(), '같은 통상명칭 2', "관리 화면 체크 이름이 '같은 통상명칭'이 아니다");
+        assert.strictEqual($(B, '#offDupN').title, '화면 이름이 겹치는 같은 통상명칭 과제 2건', "같은 통상명칭 수 풍선이 다르다");
         assert.ok(/표시 이름/.test($(B, '#offList .off-hrow').textContent) && !/식별명/.test($(B, '#offList .off-hrow').textContent), '표시 이름 열 머리가 없다');
         const cell = (uid) => $(B, `#offList .off-row[data-id="db-${uid}"] .off-idn`);
         assert.ok(cell('a').textContent === '북부' && !cell('a').querySelector('b'), '표시 이름 칸이 표시 이름 글자가 아니다(굵게 꼬리표가 남았다)');
@@ -370,7 +391,7 @@ if (!JSDOM) {
         const inp = $(B, '#offEdIdent');
         assert.ok(inp && inp.getAttribute('maxlength') === '30', '편집 창에 표시 이름 칸(maxlength 30)이 없다');
         assert.strictEqual($(B, 'label[for="offEdIdent"]').textContent, '표시 이름', '편집 창 칸 이름이 표시 이름이 아니다');
-        assert.strictEqual(($(B, '#offEdIdentHint') || {}).textContent, '비워 두면 통상명칭이 보입니다. 근태 보고에는 통상명칭으로 나갑니다.', '편집 창 표시 이름 안내 글이 없거나 다르다');
+        assert.strictEqual(($(B, '#offEdIdentHint') || {}).textContent, '비우면 통상명칭이 보입니다. 회사로 나가는 보고는 통상명칭입니다.', '편집 창 표시 이름 안내 글이 없거나 다르다');
         B.ev("offEditOpen('db-a')"); await settle(30);
         assert.strictEqual($(B, '#offEdIdent').value, '북부', '편집 창이 지금 표시 이름을 채우지 않는다');
         $(B, '#offEdIdent').value = ' 남부 ';
@@ -383,13 +404,19 @@ if (!JSDOM) {
       });
     },
   };
-  test('표시 이름(R)①: 관리 화면 같은 이름 체크와 수, 표시 이름 열과 빈 표시, 기억 안 함, 표시 이름 찾기', () => dom.adminDup(app));
+  test('표시 이름(R)①: 관리 화면 같은 통상명칭 체크(이름과 수 풍선)와 수, 표시 이름 열과 빈 표시, 기억 안 함, 표시 이름 찾기', () => dom.adminDup(app));
   test('표시 이름(R)②: 단독 찾아보기에는 같은 이름 체크가 없다', () => dom.viewOnly(app));
   test('표시 이름(R)③: 편집 창 표시 이름 칸(30자, 안내 글)과 저장 payload', () => dom.editField(app));
   test('변이(R)①: 수를 같은 이름 전체로 세면 (R)① 이 잡는다', () => assert.rejects(() => dom.adminDup(
     mutate(app, 'function offDupClashCount(list){ return offDupClashIds(list).size; }', 'function offDupClashCount(list){ const n = offDupNames(list); return (list || []).filter(c => n.has(catNameKey(c))).length; }')), /같은 이름 수/));
   test('변이(R)③b: 편집 창 칸 폭이 옛 6 이면 (R)③ 이 잡는다', () => assert.rejects(() => dom.editField(
     mutate(app, '<input type="text" id="offEdIdent" maxlength="30"', '<input type="text" id="offEdIdent" maxlength="6"')), /maxlength 30/));
+  test('변이(R)①b: 체크 이름이 같은 이름으로 돌아가면 (R)① 이 잡는다', () => assert.rejects(() => dom.adminDup(
+    mutate(app, '<input type="checkbox" id="offDup"> 같은 통상명칭 <span', '<input type="checkbox" id="offDup"> 같은 이름 <span')), /같은 통상명칭'이 아니다/));
+  test('변이(R)①c: 수 풍선이 같은 이름으로 돌아가면 (R)① 이 잡는다', () => assert.rejects(() => dom.adminDup(
+    mutate(app, '`화면 이름이 겹치는 같은 통상명칭 과제 ${n}건`', '`화면 이름이 겹치는 같은 이름 과제 ${n}건`')), /수 풍선/));
+  test('변이(R)③c: 편집 창 안내 글이 옛 문구로 돌아가면 (R)③ 이 잡는다', () => assert.rejects(() => dom.editField(
+    mutate(app, '비우면 통상명칭이 보입니다. 회사로 나가는 보고는 통상명칭입니다.', '비워 두면 통상명칭이 보입니다. 근태 보고에는 통상명칭으로 나갑니다.')), /안내 글/));
   test('변이(R)②: 체크를 늘 세우면 (R)② 가 잡는다', () => assert.rejects(() => dom.viewOnly(
     mutate(app, "  wrap.classList.toggle('hidden', !on);", "  wrap.classList.toggle('hidden', false);")), /단독 찾아보기/));
   test('변이(R)③: 저장 payload 에서 표시 이름을 빼면 (R)③ 이 잡는다', () => assert.rejects(() => dom.editField(

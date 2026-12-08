@@ -387,7 +387,7 @@ if (!JSDOM) {
     assert.strictEqual(W.cmds('pcWatchCatalog').length, 1, '목록용 읽기(pcWatchCatalog)를 하나 보내지 않았다');
     await W.reply('pcWatchCatalog', { ok: true, data: { projects: CAT } });
     const head = W.q('#caList .ca-h');
-    assert.deepStrictEqual([...head.querySelectorAll('[role="columnheader"]')].map((x) => x.textContent.replace(/\s*\/\s*발주처$/, '')).filter(Boolean), ['No', '통상명칭', '발주처', '상태', '참여자', '최근 활동'], '열이 No, 통상명칭, 발주처, 상태, 참여자, 최근 활동, 동작이 아니다');
+    assert.deepStrictEqual([...head.querySelectorAll('[role="columnheader"]')].map((x) => x.textContent.replace(/\s*\/\s*발주처$/, '')).filter(Boolean), ['No', '과제', '발주처', '상태', '참여자', '최근 활동'], '열이 No, 과제(0.32.1 에 통상명칭에서 바뀜, 칸이 표시 이름), 발주처, 상태, 참여자, 최근 활동, 동작이 아니다');
     assert.ok(!W.q('#caList [data-caadd]'), '보기 모드에 과제 추가 모드의 [추가] 단추가 있다');
     assert.ok(W.q('#caList .ca-g'), '기본 순서(과제 추가 창과 같은 DB 순서)인데 구분 묶음이 없다(§7.3)');
     //  기본: 일정 없는 과제 숨김 켬, 종료 상태는 끔(진행, 선진행만), DB 순서(구분, No, 그다음 이름)
@@ -655,7 +655,7 @@ if (!JSDOM) {
     assert.notStrictEqual(W.w.getComputedStyle(W.el('caTabs')).display, 'none', '과제 추가 모드에서 위 탭이 숨겨졌다');
     for (const e of W.q('#catAddModal').querySelectorAll('.ca-wo')) assert.strictEqual(W.w.getComputedStyle(e).display, 'none', '과제 추가 모드에 보기 모드 전용 칸이 보인다: ' + e.className + ' ' + e.textContent.trim());   // 첫 칸만 보다가 .check(display:flex !important)에 진 '일정 없는 과제 숨김'을 놓쳤다(2026-11-05)
     const heads = [...W.q('#caList .ca-h').querySelectorAll('[role="columnheader"]')].map((x) => x.textContent.replace(/\s*\/\s*발주처$/, ''));
-    assert.deepStrictEqual(heads.filter(Boolean), ['통상명칭', '계약명', '발주처', '상태', '계약기간'], '과제 추가 모드의 열이 바뀌었다');
+    assert.deepStrictEqual(heads.filter(Boolean), ['과제', '계약명', '발주처', '상태', '계약기간'], '과제 추가 모드의 열이 바뀌었다(첫 열 제목은 0.32.1 부터 과제)');
     assert.ok(W.q('#caList .ca-g'), '과제 추가 모드에 구분 묶음이 없다');
     assert.ok(W.qa('#caList [data-caadd]').length >= 1 && !W.q('#caList [data-cawatch], #caList .ca-mbc'), '과제 추가 모드의 동작 칸이 [추가]가 아니다');
     assert.strictEqual(rowNames(W).length, 5, '과제 추가 모드는 일정 유무와 상관없이 활성 과제를 보인다(상태 체크는 공용 기억대로 모두 켬)');
