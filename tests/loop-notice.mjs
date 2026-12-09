@@ -5,19 +5,23 @@
  *  디버그 위젯(TC_DEBUG_PORT=9222)에 붙어 알림을 실제 DB 로 돌린다. 쓰기는 앱의 호스트 명령으로, 확인과 정리는 root mysql 로 한다.
  *  ★ 로그인은 netcus 를 거치므로 시험 계정으로 갈아탈 수 없다. 그래서 위젯에 로그인한 사람(W)이 고치는 사람(A) 노릇을 하고,
  *    같은 과제의 다른 구성원(T)을 받는 사람(B)으로 삼는다. T 의 받음은 SQL 로 본다.
- *    화면 쪽(종, 알림 화면, 바꾼 기록, [달력에서 보기])은 T 가 받은 합친 변경 알림 하나를 W 에게도 이어 붙여(cal_notice_recv 한 줄 INSERT) W 의 위젯으로 본다.
- *  전제: DB 구조 25(cal_notice, cal_notice_recv), W 가 쓸 수 있는(숨기지 않은) 과제 하나와 그 과제의 다른 구성원 하나.
+ *    화면 쪽(종, 알림 화면, 바꾼 기록, [이 일정 달력에서 찾기])은 T 가 받은 합친 변경 알림 하나를 W 에게도 이어 붙여(cal_notice_recv 한 줄 INSERT) W 의 위젯으로 본다.
+ *  전제: DB 구조 25 이상(cal_notice, cal_notice_recv), W 가 쓸 수 있는(숨기지 않은) 과제 하나와 그 과제의 다른 구성원 하나.
  *  만드는 것: 제목이 zzNT-<seed> 로 시작하는 과제 일정 하나(다음 주), 그 일정의 알림 몇 줄, W 가 관리자면 전체 메시지 하나.
  *  보는 것:
  *    N1 일정을 T 를 참여자로 넣어 만들면 T 에게 pe_added 한 줄(안 읽음)
  *    N2 같은 일정을 두 번 고치면 T 의 변경 알림은 한 줄로 합쳐진다(n 2, 바꾼 기록 둘, 안 읽음)
  *    N3 그 알림을 W 에게 이어 붙이면 W 의 종 배지가 오르고, 화면을 열면 그 줄이 맨 위에서 골라지고(가장 최근의 안 읽음), 읽음이 DB 에 적힌다.
- *       오른쪽에 바뀐 내용 표, 바꾼 기록 둘, [달력에서 보기]. 누르면 과제 탭의 그 날짜로 옮기고 그 칩이 강조된다
+ *       오른쪽에 바뀐 내용 표, 바꾼 기록 둘, [이 일정 달력에서 찾기]. 누르면 과제 탭의 그 날짜로 옮기고 그 칩이 강조된다
  *    N4 W 가 관리자면 전체 메시지: 보내면 T 의 받음이 하나 늘고 W 자신은 받지 않는다(보낸 사람 빼고). 관리자가 아니면 판정 없음
  *    N5 T 가 안 읽은 변경 알림을 가진 채 일정을 지우면(참여자 그대로) T 의 안 읽은 변경 줄은 없어지고 삭제 줄 하나가 생긴다.
  *       안 읽은 수는 그대로이고 가장 최근 안 읽은 받음(noticeCount 의 top 과 같은 SQL)은 새 삭제 줄로 바뀐다(웹이 수만 보면 놓친다)
  *    N6 W 의 호스트 명령 모양: noticeCount 회신의 top, noticeList 의 값 커서(beforeAt, beforeId), noticeReadAll 의 upToAt, upToId
  *       (아주 옛 시각까지라 아무것도 읽음이 되지 않는다. W 의 실제 알림을 건드리지 않는다)
+ *    N7 지우기(내 목록에서만, 2026-12-09): 이 일정을 대상으로 한 시험 사건 넷을 SQL 로 만들어 W 에게만(하나는 T 에게도) 붙인다.
+ *       화면의 ✕ 로 하나를 지우면 W 의 받음 줄만 없어지고 T 의 줄과 사건 행은 남는다. 다시 지워도 n 0(같은 결과).
+ *       noticeDeleteAll(모두 지우기)은 2000-01-01 의 값 커서까지 W 의 줄을 안 읽은 것까지 지운다(같은 시각의 커서 뒤 줄, T 의 줄, 사건 행은 남는다).
+ *       시험 줄만 2000-01-01 에 붙이고 커서도 그 시각이라 W 의 진짜 알림은 덮지 않는다(덮는 줄이 있으면 판정 없음, 앞뒤 수 비교). 커서 없는 요청은 invalid
  *  정리(finally): 일정이 남아 있으면 참여자를 비우고(pe_removed 가 T 에게 생긴다) 일정을 지운다(호스트 명령, 소프트 삭제라 일정 행과 변경 이력은 남는다. 설계대로).
  *    그다음 이 루프가 만든 알림 사건을 SQL 로 지운다(시작 때의 최대 번호보다 크고 이 일정 또는 이 전체 메시지인 것만, 받음 줄은 CASCADE).
  *  실행: TC_TEST_DB_ADMIN_PW=… node tests/loop-notice.mjs [--port=9222] [--seed=N]
@@ -152,14 +156,14 @@ async function main() {
       await waitFor(`!!document.querySelector('#nsPane .nd-hh')`, 15000);
       const pane = await J(`({ chg: document.querySelectorAll('#nsPane .nd-chg .nd-cl').length, hist: document.querySelectorAll('#nsPane .nd-hist li').length,
         go: !!(document.getElementById('nsGo') && !document.getElementById('nsGo').disabled), gtag: (document.querySelector('#nsPane .nd-gtag') || {}).textContent || '', row: document.querySelector('#nsList .nb-row[data-ntid="${nid}"]').className })`);
-      ok('N3 오른쪽: 바뀐 내용 줄, 바꾼 기록 둘, [달력에서 보기] 눌림, 회색 꼬리표 없음', pane.chg >= 1 && pane.hist === 2 && pane.go && !pane.gtag, S(pane));
+      ok('N3 오른쪽: 바뀐 내용 줄, 바꾼 기록 둘, [이 일정 달력에서 찾기] 눌림, 회색 꼬리표 없음', pane.chg >= 1 && pane.hist === 2 && pane.go && !pane.gtag, S(pane));
       ok('N3 고른 줄은 읽음 표시', !/\bunread\b/.test(pane.row), pane.row);
       ok('N3 읽음이 DB 에 적혔다(W 의 받음 줄)', num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${W} AND notice_id=${nid} AND read_at IS NOT NULL`) === 1);
       ok('N3 T 의 받음은 그대로 안 읽음', num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${T} AND notice_id=${nid} AND read_at IS NULL`) === 1);
       if (pane.go) {
         await ev(`(document.getElementById('nsGo').click(), true)`);
         const moved = await waitFor(`!ntOpen() && pcOn() && PCAL.anchor === ${S(DAY)} && !PCAL.loading && !!document.querySelector('#pcView .pc-ev.pc-hl[data-ev="${evUid}"]')`, 20000);
-        ok('N3 [달력에서 보기]: 화면 닫힘, 과제 탭, 그 날짜, 그 칩 강조', moved, S(await J(`({ open: ntOpen(), pc: pcOn(), anchor: PCAL.anchor, hl: PCAL.hl })`)));
+        ok('N3 [이 일정 달력에서 찾기]: 화면 닫힘, 과제 탭, 그 날짜, 그 칩 강조', moved, S(await J(`({ open: ntOpen(), pc: pcOn(), anchor: PCAL.anchor, hl: PCAL.hl })`)));
         const gone = await waitFor(`!document.querySelector('#pcView .pc-ev.pc-hl')`, 10000);
         ok('N3 강조는 몇 초 뒤 걷힌다', gone);
       }
@@ -228,6 +232,52 @@ async function main() {
     const u0 = num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${W} AND read_at IS NULL`);
     const ra = await J(`hostRequest('noticeReadAll', { upToAt: '2000-01-01T00:00:00.000Z', upToId: 1 }, 20000)`);
     ok('N6 noticeReadAll upTo: 그 시각 뒤의 알림은 그대로 안 읽음', ra && ra.ok && Number(ra.n) === 0 && num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${W} AND read_at IS NULL`) === u0, S({ ra, u0 }));
+
+    // N7 지우기(내 목록에서만). 시험 사건은 이 일정(eid)을 대상으로 만들어 정리(finally)가 같이 지운다
+    const mk = (t) => Number(one(`INSERT INTO cal_notice (kind, actor_user_id, target_type, target_id, project_id, title_snap, detail, actor_extra, created_at, updated_at)
+      VALUES ('pe_added', ${T}, 'pevent', ${eid}, NULL, ${qs(TAG + ' ' + t)}, '{"v":1}', 0, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)); SELECT LAST_INSERT_ID();`, 'N7 시험 사건'));
+    const OLD = '2000-01-01 00:00:00.000';   // 시험 줄만 이 시각에 붙인다. 모두 지우기의 커서도 이 시각(W 의 진짜 알림은 덮지 않는다)
+    const ka = mk('지우기 하나'), kb = mk('읽은 옛 줄'), kc = mk('안 읽은 옛 줄'), kd = mk('커서 뒤 안 읽은 줄');
+    if (!(ka > START && kb > ka && kc > kb && kd > kc)) undecide('N7 지우기', '시험 사건을 만들지 못했다');
+    else {
+      sql(`INSERT INTO cal_notice_recv (user_id, notice_id, read_at, created_at) VALUES
+        (${W}, ${ka}, NULL, UTC_TIMESTAMP(3)), (${T}, ${ka}, NULL, UTC_TIMESTAMP(3)),
+        (${W}, ${kb}, '${OLD}', '${OLD}'), (${T}, ${kb}, '${OLD}', '${OLD}'),
+        (${W}, ${kc}, NULL, '${OLD}'), (${W}, ${kd}, NULL, '${OLD}')`, 'N7 받음 붙이기');
+      const mine = (id) => num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${W} AND notice_id=${id}`);
+      const theirs = (id) => num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${T} AND notice_id=${id}`);
+      const events = () => num(`SELECT COUNT(*) FROM cal_notice WHERE notice_id IN (${ka}, ${kb}, ${kc}, ${kd})`);
+      const realAll = () => num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${W} AND notice_id NOT IN (${ka}, ${kb}, ${kc}, ${kd})`);
+      const real0 = realAll();
+      //  화면의 ✕ 로 첫 시험 줄을 지운다(✕ 는 줄을 고르지 않는다. 열 때 그 줄이 골라졌으면 자세히가 빈다)
+      await ev(`(async () => { if(ntOpen()) closeModal('#noticeModal'); NT.lastAt = 0; await ntCheckNow(); return true; })()`);
+      await ev(`(document.getElementById('btnBell').click(), true)`);
+      const shown = await waitFor(`NT.loaded && !NT.loading && !!document.querySelector('#nsList .nb-row[data-ntid="${ka}"] .nb-del')`, 15000);
+      ok('N7 화면에 시험 줄과 ✕', shown);
+      if (shown) {
+        const sel0 = await ev('NT.sel');
+        await ev(`(document.querySelector('#nsList .nb-row[data-ntid="${ka}"] .nb-del').click(), true)`);
+        const goneRow = await waitFor(`!document.querySelector('#nsList .nb-row[data-ntid="${ka}"]')`, 15000);
+        const sel1 = await ev('NT.sel');
+        ok('N7 ✕: 줄이 빠지고, 고른 줄은 그대로(지운 줄을 골랐었으면 비움)', goneRow && sel1 === (sel0 === ka ? null : sel0), S({ goneRow, sel0, sel1 }));
+      }
+      ok('N7 ✕: W 의 받음 줄만 지웠다(T 의 줄, 사건 행은 남는다)', mine(ka) === 0 && theirs(ka) === 1 && events() === 4, S({ w: mine(ka), t: theirs(ka), ev: events() }));
+      const again = await J(`hostRequest('noticeDelete', { id: ${ka} }, 20000)`);
+      ok('N7 다시 지워도 성공, n 0', again && again.ok === true && Number(again.n) === 0, S(again));
+      const half = await J(`hostRequest('noticeDeleteAll', {}, 20000)`);
+      ok('N7 커서 없는 모두 지우기는 거절(invalid)', half && half.ok === false && half.error && half.error.kind === 'invalid', S(half));
+      //  커서 (2000-01-01, kc) 는 kb(읽음), kc(안 읽음)만 덮는다. 같은 시각이라도 번호가 큰 kd 는 커서 뒤다. W 의 진짜 줄이 하나라도 덮이면 돌리지 않는다
+      const covered = num(`SELECT COUNT(*) FROM cal_notice_recv WHERE user_id=${W} AND notice_id NOT IN (${ka}, ${kb}, ${kc}, ${kd}) AND (created_at < '${OLD}' OR (created_at = '${OLD}' AND notice_id <= ${kc}))`);
+      if (covered !== 0) undecide('N7 모두 지우기', `W 의 진짜 알림 ${covered}건이 2000-01-01 커서 안에 있다(지우지 않으려고 건너뜀)`);
+      else {
+        const dr = await J(`hostRequest('noticeDeleteAll', { upToAt: '2000-01-01T00:00:00.000Z', upToId: ${kc} }, 20000)`);
+        ok('N7 모두 지우기: 커서까지 W 의 읽은 줄과 안 읽은 줄 둘', dr && dr.ok && Number(dr.n) === 2 && mine(kb) === 0 && mine(kc) === 0, S({ dr, b: mine(kb), c: mine(kc) }));
+        ok('N7 같은 시각이라도 커서 뒤의 안 읽은 줄은 남는다', mine(kd) === 1, S({ d: mine(kd) }));
+        ok('N7 T 의 줄과 사건 행은 그대로', theirs(kb) === 1 && events() === 4, S({ t: theirs(kb), ev: events() }));
+        ok('N7 W 의 진짜 알림(읽음, 안 읽음)은 그대로', realAll() === real0, `${real0} → ${realAll()}`);
+      }
+      try { await ev(`(() => { if(ntOpen()) closeModal('#noticeModal'); return true; })()`); } catch (_) {}
+    }
   } finally {
     //  정리: 화면 닫기, 참여자 비우기, 일정 지우기(호스트 명령), 이 루프의 알림 사건 지우기(SQL, 키 조건)
     try { await ev(`(() => { if(ntOpen()) closeModal('#noticeModal'); pcHlSet(null); return true; })()`); } catch (_) {}

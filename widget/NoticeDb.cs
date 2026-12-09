@@ -204,7 +204,7 @@ namespace TaskCalendarWidget
         }
 
         // ================================================================================
-        //  명령 일곱(6절): noticeCount, noticeList, noticeGet, noticeRead, noticeReadAll, broadcastSend, broadcastList
+        //  명령 아홉(6절): noticeCount, noticeList, noticeGet, noticeRead, noticeReadAll, noticeDelete, noticeDeleteAll, broadcastSend, broadcastList
         // ================================================================================
         public async Task<Dictionary<string, object?>> HandleNoticeAsync(string cmd, string rawJson)
         {
@@ -223,6 +223,8 @@ namespace TaskCalendarWidget
                     "noticeGet" => await NoticeGetAsync(q, ct),
                     "noticeRead" => await NoticeReadAsync(q, ct),
                     "noticeReadAll" => await NoticeReadAllAsync(q, ct),
+                    "noticeDelete" => await NoticeDeleteAsync(q, ct),
+                    "noticeDeleteAll" => await NoticeDeleteAllAsync(q, ct),
                     "broadcastSend" => await BroadcastSendAsync(q, ct),
                     "broadcastList" => await BroadcastListAsync(ct),
                     _ => throw new PcFail(Kind.Invalid, "알 수 없는 요청입니다."),
@@ -389,7 +391,25 @@ namespace TaskCalendarWidget
             }
             bool more = rows.Count > NoticeLimits.ListPage;
             if (more) rows.RemoveAt(rows.Count - 1);
-            return new Dictionary<string, object?> { ["rows"] = rows, ["more"] = more };
+            //  첫 쪽에는 newest = 거르기와 상관없이 내 받음 가운데 가장 최근 { id, at }(같은 읽기 스냅샷). [모두 지우기]의 커서다:
+            //  "목록을 읽을 때까지 온 내 알림 전부"(안 읽음 거르기여도 읽은 것까지, 2026-12-09 사용자 결정). 없으면 null
+            if (before != null) return new Dictionary<string, object?> { ["rows"] = rows, ["more"] = more };
+            object? newest = null;
+            const string newestSql = "SELECT r.notice_id, r.created_at FROM cal_notice_recv r WHERE r.user_id=@me AND r.created_at >= @since " +
+                "ORDER BY r.created_at DESC, r.notice_id DESC LIMIT 1";
+            await using (var nc = new MySqlCommand(newestSql, conn))
+            {
+                nc.Parameters.AddWithValue("@me", me.UserId);
+                nc.Parameters.AddWithValue("@since", NoticeSince());
+                await using var rd = await nc.ExecuteReaderAsync(ct);
+                if (await rd.ReadAsync(ct))
+                    newest = new Dictionary<string, object?>
+                    {
+                        ["id"] = Convert.ToInt64(rd["notice_id"], CultureInfo.InvariantCulture),
+                        ["at"] = Iso((DateTime)rd["created_at"]),
+                    };
+            }
+            return new Dictionary<string, object?> { ["rows"] = rows, ["more"] = more, ["newest"] = newest };
         }
 
         //  noticeGet: { id } → { notice, event }. 읽음도 같이 적는다. event 는 지금 DB 의 일정이고,
@@ -512,6 +532,42 @@ namespace TaskCalendarWidget
                     "AND (created_at < @ua OR (created_at = @ua AND notice_id <= @ui))", ct,
                     P("@now", now), P("@me", me.UserId), P("@ua", upTo.Value.At), P("@ui", upTo.Value.Id)), ct);
             return new Dictionary<string, object?> { ["n"] = n };
+        }
+
+        //  noticeDelete: { id } → { n }. 내 목록에서만 지운다: 이 사람의 받음 줄 하나(cal_notice_recv). 사건 행(cal_notice)은 지우지 않는다.
+        //  다른 받는 사람의 줄과 전체 메시지 원본은 그대로다. 이미 없거나 내 것이 아니면 n 0(그래도 ok, 두 번 눌러도 같다).
+        private async Task<Dictionary<string, object?>> NoticeDeleteAsync(JsonElement q, CancellationToken ct)
+        {
+            long id = OptNoticeId(q, "id") ?? throw new PcFail(Kind.Invalid, "알림 번호가 없습니다.");
+            int n = await NoticeWriteAsync(async (conn, tx, me, now) =>
+                await Exec(conn, tx, "DELETE FROM cal_notice_recv WHERE user_id=@me AND notice_id=@n", ct,
+                    P("@me", me.UserId), P("@n", id)), ct);
+            return new Dictionary<string, object?> { ["n"] = n };
+        }
+
+        //  noticeDeleteAll: { upToAt, upToId } → { n }. 내 받음 줄을 안 읽은 것까지 웹이 화면에 읽어 둔 가장 최근 받음(받은 시각, id)까지만 지운다.
+        //  그 뒤에 온 줄은 그대로다. 커서는 꼭 있어야 한다(모두 읽음과 달리 인자 없는 "전부"는 없다). 사건 행은 지우지 않는다.
+        //  ids = 지운 알림 번호. 웹은 이 번호의 줄만 목록에서 뺀다: 웹이 들고 있는 받은 시각은 낡을 수 있다(합치기가 받은 시각을 커서 뒤로 올린 줄은 서버에 남는다).
+        //  같은 조건을 먼저 잠그는 읽기로 읽어 번호를 모은다. 잠근 범위라 그 사이 합치기나 새 받음이 끼지 못해 읽은 번호와 지운 줄이 같다.
+        private async Task<Dictionary<string, object?>> NoticeDeleteAllAsync(JsonElement q, CancellationToken ct)
+        {
+            var upTo = OptCursor(q, "upToAt", "upToId") ?? throw new PcFail(Kind.Invalid, "지울 범위가 없습니다.");
+            var ids = new List<long>();
+            int n = await NoticeWriteAsync(async (conn, tx, me, now) =>
+            {
+                await using (var sel = new MySqlCommand("SELECT notice_id FROM cal_notice_recv WHERE user_id=@me AND (created_at < @ua OR (created_at = @ua AND notice_id <= @ui)) FOR UPDATE", conn, tx))
+                {
+                    sel.Parameters.AddWithValue("@me", me.UserId);
+                    sel.Parameters.AddWithValue("@ua", upTo.At);
+                    sel.Parameters.AddWithValue("@ui", upTo.Id);
+                    await using var rd = await sel.ExecuteReaderAsync(ct);
+                    while (await rd.ReadAsync(ct)) ids.Add(Convert.ToInt64(rd["notice_id"], CultureInfo.InvariantCulture));
+                }
+                return await Exec(conn, tx, "DELETE FROM cal_notice_recv WHERE user_id=@me " +
+                    "AND (created_at < @ua OR (created_at = @ua AND notice_id <= @ui))", ct,
+                    P("@me", me.UserId), P("@ua", upTo.At), P("@ui", upTo.Id));
+            }, ct);
+            return new Dictionary<string, object?> { ["n"] = n, ["ids"] = ids };
         }
 
         //  읽음 쓰기 한 번: 신원, 쓰기, 관문 커밋

@@ -8,8 +8,9 @@
 //   ⑤ 비활성 사용자 제외, 삭제가 안 읽은 변경을 대신한다(일정 전체 삭제만), 반복 회차(occ_date).
 //   ⑥ 트랜잭션: 알림은 저장, 칸 고치기, 삭제의 커밋 바로 앞에서 같은 트랜잭션으로 쓴다(실패하면 저장도 되돌아간다).
 //   ⑦ 전체 메시지: 관리자(edit_role admin, 활성)만, 요청마다 다시 판정. 받는 사람은 활성 사용자.
-//   ⑧ 창: 알림 다섯은 메인 창 전용, 관리 창은 전체 메시지 둘만, 열람 창과 근태 창은 일곱 모두 없음.
-//   ⑨ 알림 표 DELETE 는 늘 notice_id 키 조건이다. 수 100, 목록 30, 90일, 회신의 notified.
+//   ⑧ 창: 알림 일곱(읽기, 읽음, 지우기)은 메인 창 전용, 관리 창은 전체 메시지 둘만, 열람 창과 근태 창은 아홉 모두 없음.
+//   ⑨ 알림 사건 표 DELETE 는 늘 notice_id 키 조건, 받음 표 DELETE 는 늘 세션 사람(user_id=@me) 조건이다. 수 100, 목록 30, 90일, 회신의 notified.
+//   ⑯ 지우기(2026-12-09): noticeDelete 는 내 받음 줄 하나, noticeDeleteAll 은 내 받음 줄을 안 읽은 것까지 값 커서까지(커서 필수). 사건 행(cal_notice)은 지우지 않는다.
 //   ⑪ noticeCount 의 top(가장 최근 안 읽은 받음). ⑫ 목록 값 커서(beforeAt, beforeId), 모두 읽음 upToAt, upToId, 없는 알림 kind gone.
 //   ⑬ event 의 반복 규칙과 inCalendar. ⑭ 보낸 목록의 mine, 보내기 40초.
 //   ⑮ 카드뷰(docs/NOTICE-DELIVERY.md 2, 3, 4, widget/CardWindows.cs): 공용 카드 틀을 미리알림과 알림 카드가 같이 쓴다,
@@ -36,7 +37,7 @@ function mutate(text, find, repl) {
   assert.equal(n, 1, `변이 앵커가 ${n}번 나온다: ${find.slice(0, 80)}`);
   return text.replace(find, repl);
 }
-const NOTICE_CMDS = ['noticeCount', 'noticeList', 'noticeGet', 'noticeRead', 'noticeReadAll', 'broadcastSend', 'broadcastList'];
+const NOTICE_CMDS = ['noticeCount', 'noticeList', 'noticeGet', 'noticeRead', 'noticeReadAll', 'noticeDelete', 'noticeDeleteAll', 'broadcastSend', 'broadcastList'];
 function hostSet(cs, name) {
   const m = new RegExp(`internal static readonly HashSet<string> ${name} = new\\(StringComparer\\.Ordinal\\)\\s*\\{([^}]*)\\}`).exec(code(cs));
   assert.ok(m, `${name} 목록을 찾지 못했다`);
@@ -162,7 +163,7 @@ const checks = {
     const c = code(main);
     const m = /((?:\s*case "(?:notice\w+|broadcast\w+)":)+)\s*_ = RunNoticeAsync\(cmd, GetStr\(doc, "reqId"\), raw\);/.exec(c);
     assert.ok(m, '메인 창 스위치가 알림 명령을 RunNoticeAsync 로 보내지 않는다');
-    assert.deepStrictEqual([...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1]).sort(), [...NOTICE_CMDS].sort(), '스위치의 알림 명령이 일곱이 아니다');
+    assert.deepStrictEqual([...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1]).sort(), [...NOTICE_CMDS].sort(), '스위치의 알림 명령이 아홉이 아니다');
   },
 
   //  ⑨ 키 조건 DELETE, 상한
@@ -171,6 +172,8 @@ const checks = {
     const dels = [...c.matchAll(/DELETE FROM (\w+)([^"]*)"/g)];
     assert.ok(dels.length >= 2, 'DELETE 문을 찾지 못했다');
     for (const d of dels) {
+      //  받음 표는 내 목록 지우기뿐이고 늘 세션 사람 조건이다(⑯)
+      if (d[1] === 'cal_notice_recv') { assert.match(d[2], /^ WHERE user_id=@me (AND |$)/, `받음 줄 DELETE 에 세션 사람 조건이 없다: ${d[0]}`); continue; }
       assert.strictEqual(d[1], 'cal_notice', `알림 표 밖을 지운다: ${d[1]}`);
       assert.match(d[2], /WHERE notice_id/, `DELETE 에 notice_id 키 조건이 없다: ${d[0]}`);
     }
@@ -212,7 +215,7 @@ const checks = {
     assert.match(code(ndb), /internal const string KindNoticeGone = "gone";/);
   },
 
-  //  ⑬ [달력에서 보기]: 반복 규칙을 싣고(웹이 오늘 이후 첫 회차를 고른다), 달력 목록에 있는 과제인지(inCalendar)
+  //  ⑬ [이 일정 달력에서 찾기]: 반복 규칙을 싣고(웹이 오늘 이후 첫 회차를 고른다), 달력 목록에 있는 과제인지(inCalendar)
   goEvent(ndb) {
     const d = member(ndb, 'private static Dictionary<string, object?> NoticeEventDto(');
     for (const k of ['"recurFreq"] = e.F.RecurFreq', '"recurExcept"] = e.Except', '"seriesStart"] = e.F.StartDate', '"seriesEnd"] = e.F.EndDate', '"inCalendar"] = inCalendar']) {
@@ -222,6 +225,37 @@ const checks = {
     assert.match(get, /bool inCal = p\.Mine;\s*if \(!inCal && p\.Active\)/, 'inCalendar 가 "내 과제, 또는 숨기지 않은 관심 과제" 가 아니다');
     assert.match(get, /SELECT COUNT\(\*\) FROM cal_project_watch WHERE user_id=@me AND project_id=@p/, 'inCalendar 가 관심 과제 목록을 보지 않는다');
     assert.match(get, /NoticeEventDto\(e, p, occ\.Length > 0 \? occ : null, me\.UserId, inCal\)/);
+  },
+
+  //  ⑯ 지우기: 내 목록에서만(세션 사람의 받음 줄). 사건 행과 다른 받는 사람의 줄은 그대로, 두 번 눌러도 같다
+  del(ndb) {
+    const c = code(ndb);
+    assert.match(c, /"noticeDelete" => await NoticeDeleteAsync\(q, ct\),/, 'noticeDelete 가 배선되지 않았다');
+    assert.match(c, /"noticeDeleteAll" => await NoticeDeleteAllAsync\(q, ct\),/, 'noticeDeleteAll 이 배선되지 않았다');
+    const w = member(ndb, 'private async Task<int> NoticeWriteAsync(');
+    assert.match(w, /string login = SessionLoginId\(\);[\s\S]*var me = await IdentityAsync\(conn, tx, login, ct\);[\s\S]*await CommitWithGateAsync\(conn, tx, ct\);/, '쓰기가 세션 사람 신원과 관문 커밋을 거치지 않는다');
+    const d = member(ndb, 'private async Task<Dictionary<string, object?>> NoticeDeleteAsync(');
+    assert.match(d, /long id = OptNoticeId\(q, "id"\) \?\? throw new PcFail\(Kind\.Invalid,/, '알림 번호 없이 지운다');
+    assert.match(d, /await NoticeWriteAsync\(async \(conn, tx, me, now\) =>\s*await Exec\(conn, tx, "DELETE FROM cal_notice_recv WHERE user_id=@me AND notice_id=@n", ct,\s*P\("@me", me\.UserId\), P\("@n", id\)\), ct\);/,
+      '지우기가 세션 사람의 그 받음 줄 하나가 아니다');
+    const r = member(ndb, 'private async Task<Dictionary<string, object?>> NoticeDeleteAllAsync(');
+    assert.match(r, /var upTo = OptCursor\(q, "upToAt", "upToId"\) \?\? throw new PcFail\(Kind\.Invalid,/, '모두 지우기가 커서 없이도 지운다(화면을 읽은 뒤에 온 줄까지)');
+    assert.match(r, /"DELETE FROM cal_notice_recv WHERE user_id=@me " \+\s*"AND \(created_at < @ua OR \(created_at = @ua AND notice_id <= @ui\)\)", ct,\s*P\("@me", me\.UserId\), P\("@ua", upTo\.At\), P\("@ui", upTo\.Id\)\)/,
+      '모두 지우기가 세션 사람의 줄을 안 읽은 것까지 커서까지만 지우지 않는다');
+    assert.ok(!/read_at/.test(code(r)), '모두 지우기가 읽음 여부로 거른다(안 읽은 알림이 남는다)');
+    for (const [name, b] of [['noticeDelete', d], ['noticeDeleteAll', r]]) {
+      assert.ok(!/cal_notice(?!_recv)\b/.test(code(b)), `${name} 가 사건 행(cal_notice)을 건드린다(다른 받는 사람과 전체 메시지 원본이 사라진다)`);
+      assert.match(b, /return new Dictionary<string, object\?> \{ \["n"\] = n(, \["ids"\] = ids)? \};/, `${name} 회신에 지운 수(n)가 없다`);
+    }
+    //  모두 지우기는 지운 번호(ids)를 돌려준다. 같은 조건을 지우기 전에 잠그는 읽기로 모은다(웹은 그 번호의 줄만 뺀다. 웹의 받은 시각은 낡을 수 있다)
+    const rc = code(r), sel = rc.indexOf('"SELECT notice_id FROM cal_notice_recv WHERE user_id=@me AND (created_at < @ua OR (created_at = @ua AND notice_id <= @ui)) FOR UPDATE"');
+    assert.ok(sel >= 0 && sel < rc.indexOf('DELETE FROM cal_notice_recv'), '모두 지우기가 지울 번호를 같은 조건의 잠그는 읽기로 먼저 모으지 않는다');
+    assert.match(r, /return new Dictionary<string, object\?> \{ \["n"\] = n, \["ids"\] = ids \};/, '모두 지우기 회신에 지운 번호(ids)가 없다');
+    //  목록 첫 쪽은 거르기와 상관없는 가장 최근 받음(newest)을 싣는다([모두 지우기]의 커서)
+    const l = member(ndb, 'private async Task<Dictionary<string, object?>> NoticeListAsync(');
+    assert.match(l, /const string newestSql = "SELECT r\.notice_id, r\.created_at FROM cal_notice_recv r WHERE r\.user_id=@me AND r\.created_at >= @since " \+\s*"ORDER BY r\.created_at DESC, r\.notice_id DESC LIMIT 1";/,
+      '목록의 newest 가 거르기 없이 고른 가장 최근 받음(받은 시각, 같으면 번호)이 아니다');
+    assert.match(l, /\["newest"\] = newest \};/, '목록 첫 쪽 회신에 newest 가 없다');
   },
 
   //  ⑭ 전체 메시지: 보낸 목록에 mine(이 관리자가 보낸 것), 보내기는 더 긴 시간
@@ -240,11 +274,12 @@ test('알림④ 합치기: 처음 값 유지, 되돌아오면 지움, 외 n명, 
 test('알림⑤ 비활성 제외, 삭제가 안 읽은 변경을 대신함, 회차 날짜', () => checks.apply(src.ndb));
 test('알림⑥ 저장, 칸 고치기, 삭제의 커밋 바로 앞에서 같은 트랜잭션으로 쓴다, 회신 notified', () => checks.tx(src.pcdb));
 test('알림⑦ 전체 메시지는 관리자만, 받는 사람은 활성 사용자', () => checks.broadcast(src.ndb));
-test('알림⑧ 창: 메인 창 일곱, 관리 창 둘, 열람 창과 근태 창 없음', () => checks.windows(src.main));
-test('알림⑨ 알림 표 DELETE 는 notice_id 키 조건, 30, 100, 90일, noticeGet 판정', () => checks.sql(src.ndb));
+test('알림⑧ 창: 메인 창 아홉, 관리 창 둘, 열람 창과 근태 창 없음', () => checks.windows(src.main));
+test('알림⑨ 사건 표 DELETE 는 notice_id 키 조건, 받음 표 DELETE 는 세션 사람 조건, 30, 100, 90일, noticeGet 판정', () => checks.sql(src.ndb));
+test('알림⑯ 지우기: noticeDelete 는 내 받음 줄 하나, noticeDeleteAll 은 내 줄을 안 읽은 것까지 값 커서까지(필수), 사건 행은 그대로, 회신 n', () => checks.del(src.ndb));
 test('알림⑪ noticeCount 의 top: 가장 최근 안 읽은 받음 { id, at }(수가 그대로인 대신하기를 웹이 안다)', () => checks.countTop(src.ndb));
 test('알림⑫ 목록 커서는 값(beforeAt, beforeId), 모두 읽음은 upToAt, upToId 까지, 없는 알림은 kind gone', () => checks.cursor(src.ndb));
-test('알림⑬ [달력에서 보기]: event 에 반복 규칙과 inCalendar(내 과제, 숨기지 않은 관심 과제)', () => checks.goEvent(src.ndb));
+test('알림⑬ [이 일정 달력에서 찾기]: event 에 반복 규칙과 inCalendar(내 과제, 숨기지 않은 관심 과제)', () => checks.goEvent(src.ndb));
 test('알림⑭ 전체 메시지: 보낸 목록의 mine, 보내기는 40초', () => checks.broadcastRetry(src.ndb));
 test('알림⑩ 배선: NoticeHost 는 HandleNoticeAsync 결과를 그대로 회신한다', () => {
   const r = member(src.host, 'private async Task RunNoticeAsync(');
@@ -288,12 +323,38 @@ test('변이N15: top 을 가장 큰 번호로 고르면(받은 시각 순서가 
 test('변이N16: 값 커서가 있어도 커서 줄을 id 로 다시 찾으면 ⑫ 가 실패한다', () => throwsBy(() => checks.cursor(mutate(src.ndb,
   'if (before != null && cur == null)', 'if (before != null)')), /다시 찾는다/));
 test('변이N17: 모두 읽음이 upTo 를 무시하면 ⑫ 가 실패한다', () => throwsBy(() => checks.cursor(mutate(src.ndb,
-  '"AND (created_at < @ua OR (created_at = @ua AND notice_id <= @ui))"', '""')), /아직 못 본 것/));
+  '"UPDATE cal_notice_recv SET read_at=@now WHERE user_id=@me AND read_at IS NULL " +\n                    "AND (created_at < @ua OR (created_at = @ua AND notice_id <= @ui))"', '"UPDATE cal_notice_recv SET read_at=@now WHERE user_id=@me AND read_at IS NULL " +\n                    ""')), /아직 못 본 것/));
 test('변이N18: 없는 알림을 invalid 로 돌려주면 ⑫ 가 실패한다', () => throwsBy(() => checks.cursor(mutate(src.ndb,
   'throw new PcFail(KindNoticeGone, MsgNoticeGone);', 'throw new PcFail(Kind.Invalid, MsgNoticeGone);')), /kind gone/));
 test('변이N19: 반복 규칙을 싣지 않거나 inCalendar 를 늘 참으로 두면 ⑬ 이 실패한다', () => {
   throwsBy(() => checks.goEvent(mutate(src.ndb, '                ["seriesStart"] = e.F.StartDate,\n', '')), /seriesStart/);
   throwsBy(() => checks.goEvent(mutate(src.ndb, 'bool inCal = p.Mine;', 'bool inCal = true;')), /내 과제, 또는 숨기지 않은 관심 과제/);
+});
+test('변이N21: 지우기에서 세션 사람 조건을 빼면 ⑯ 과 ⑨ 가 실패한다', () => {
+  const bad = mutate(src.ndb, '"DELETE FROM cal_notice_recv WHERE user_id=@me AND notice_id=@n"', '"DELETE FROM cal_notice_recv WHERE notice_id=@n"');
+  throwsBy(() => checks.del(bad), /세션 사람의 그 받음 줄/);
+  throwsBy(() => checks.sql(bad), /세션 사람 조건/);
+});
+test('변이N22: 지우기가 사건 행을 지우면 ⑯ 이 실패한다', () => throwsBy(() => checks.del(mutate(src.ndb,
+  '"DELETE FROM cal_notice_recv WHERE user_id=@me AND notice_id=@n"', '"DELETE FROM cal_notice WHERE notice_id=@n"')), /받음 줄 하나|사건 행/));
+test('변이N23: 모두 지우기가 읽은 줄만 지우거나 세션 사람 조건을 빼면 ⑯ 이 실패한다', () => {
+  throwsBy(() => checks.del(mutate(src.ndb, '"DELETE FROM cal_notice_recv WHERE user_id=@me " +', '"DELETE FROM cal_notice_recv WHERE user_id=@me AND read_at IS NOT NULL " +')), /안 읽은 것까지 커서까지/);
+  throwsBy(() => checks.del(mutate(src.ndb, '"DELETE FROM cal_notice_recv WHERE user_id=@me " +', '"DELETE FROM cal_notice_recv WHERE 1=1 " +')), /안 읽은 것까지 커서까지/);
+});
+test('변이N24: 모두 지우기의 커서를 빼거나 없어도 지우면 ⑯ 이 실패한다', () => {
+  throwsBy(() => checks.del(mutate(src.ndb, 'WHERE user_id=@me " +\n                    "AND (created_at < @ua OR (created_at = @ua AND notice_id <= @ui))", ct,', 'WHERE user_id=@me " +\n                    "", ct,')), /커서까지/);
+  throwsBy(() => checks.del(mutate(src.ndb, 'var upTo = OptCursor(q, "upToAt", "upToId") ?? throw new PcFail(Kind.Invalid, "지울 범위가 없습니다.");',
+    'var upTo = OptCursor(q, "upToAt", "upToId") ?? ("9999-12-31 00:00:00.000", long.MaxValue);')), /커서 없이/);
+});
+test('변이N26: 모두 지우기가 지운 번호를 돌려주지 않거나 newest 가 거르기를 따르면 ⑯ 이 실패한다', () => {
+  throwsBy(() => checks.del(mutate(src.ndb, 'return new Dictionary<string, object?> { ["n"] = n, ["ids"] = ids };', 'return new Dictionary<string, object?> { ["n"] = n };')), /ids/);
+  throwsBy(() => checks.del(mutate(src.ndb, 'AND notice_id <= @ui)) FOR UPDATE"', 'AND notice_id <= @ui))"')), /잠그는 읽기/);
+  throwsBy(() => checks.del(mutate(src.ndb, 'WHERE r.user_id=@me AND r.created_at >= @since " +\n                "ORDER BY r.created_at DESC, r.notice_id DESC LIMIT 1";', 'WHERE r.user_id=@me AND r.read_at IS NULL AND r.created_at >= @since " +\n                "ORDER BY r.created_at DESC, r.notice_id DESC LIMIT 1";')), /newest/);
+});
+test('변이N25: 지우기 명령을 열람 창이나 관리 창에 넣거나 메인 창 스위치에서 빼면 ⑧ 이 실패한다', () => {
+  throwsBy(() => checks.windows(mutate(src.main, '"peerWinReady", "peerSchedule", "membersGet", "peerMine",', '"peerWinReady", "peerSchedule", "membersGet", "peerMine", "noticeDelete",')), /PeerWinCommands/);
+  throwsBy(() => checks.windows(mutate(src.main, '"broadcastSend", "broadcastList",   ', '"broadcastSend", "broadcastList", "noticeDeleteAll",   ')), /관리 창 허용/);
+  throwsBy(() => checks.windows(mutate(src.main, '                    case "noticeDeleteAll":\r\r\n', '')), /아홉이 아니다/);
 });
 test('변이N20: 보낸 목록에서 mine 을 빼면 ⑭ 가 실패한다', () => throwsBy(() => checks.broadcastRetry(mutate(src.ndb,
   '                    ["mine"] = Convert.ToInt32(rd["actor_user_id"], CultureInfo.InvariantCulture) == me.UserId,\n', '')), /mine 이 없다/));

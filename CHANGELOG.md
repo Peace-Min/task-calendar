@@ -7,6 +7,17 @@
 
 ---
 
+## 🆕 2026-12-09, v0.33.0: 휴가 계산기, 알림 목록 정리와 지우기
+
+DB 구조 26 → 27(이관 조각 `db/deploy/migrations/v27-leave.sql`). 기획은 [docs/LEAVE-CALC.md](docs/LEAVE-CALC.md), 알림은 [docs/NOTIFY-BELL.md](docs/NOTIFY-BELL.md).
+
+- DB: 새 표 `cal_leave_year`(사람별 해마다 전체 일수, 행이 없으면 기본 12) 와 `cal_leave_adjust`(직접 보정 줄). 쓴 일수는 저장하지 않고 `cal_report_daily.status` 휴가 '6'(1일), 반차 '12'(0.5일)로 읽을 때 센다. 조각에 DELETE, GRANT 는 없고 UPDATE 는 구조 번호 한 줄. 표마다 권한을 주는 서버는 두 표 권한이 먼저 필요하다(DB-RELEASE-OPS 4.2).
+- 호스트: `widget/LeaveDb.cs`, `widget/LeaveHost.cs`(leaveGet, leaveSetTotal, leaveAdjAdd, leaveAdjDel, 메인 창만). 알림 지우기 `noticeDelete`, `noticeDeleteAll`(값 커서까지, 안 읽은 것도) 은 내 받음 줄(`cal_notice_recv`)만 지우고 `cal_notice` 는 그대로 둔다.
+- 웹: 상단바 "휴가 사용/전체" 단추와 계산기 팝오버. 알림 목록 줄은 제목과 시각만(관리자 메시지는 "관리자" 표시), 자세히 제목 아래 "누가 무엇을 했는지" 한 줄, 단추 이름 [이 일정 달력에서 찾기], 줄마다 ✕ 와 [모두 지우기].
+- 리허설: `tools/db-rehearsal/rehearse-upgrade-24-27.mjs`(26 에서 27, 24 에서 27). 실DB 루프 `tests/loop-leave.mjs` 를 run-loops 목록에.
+
+---
+
 ## 🆕 2026-12-04, v0.32.0: 과제 표시 이름(1단계, 2단계 근태, 12/07 식별명 꼬리표에서 표시 이름으로)
 
 DB 구조 25 → 26(이관 조각 `db/deploy/migrations/v26-project-ident.sql`). 기획과 결정은 [docs/SAME-NAME-IDENT.md](docs/SAME-NAME-IDENT.md). 1단계는 3, 4, 5, 7절, 2단계는 근태(6절)다.

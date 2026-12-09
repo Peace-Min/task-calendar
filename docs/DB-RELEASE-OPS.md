@@ -108,6 +108,7 @@
 1. Setup 파일과 `latest.json` 을 공유 폴더에 올린다. 옛 Setup 파일은 지우지 않는다. 이 시점에는 0.23.0 이상 사용자 누구도 새 버전을 안내받지 않는다(`-CopyTo` 를 쓰면 exe 복사, 해시 대조, `latest.json` 순서로 올린다).
    - **0.26.0(구조 22)부터**: 올리기 전에 `db/deploy/checks/v22-precheck.sql` 을 Workbench 에서 돌린다(읽기만). 구조 번호 20 또는 21, 열림, 지울 표 행 수, 주간 줄 채우기 미리 보기, 앱 계정 권한(`SHOW GRANTS`)을 본다. 앱 계정이 `taskcalendar.*` 전체 권한이 아니라 표마다 권한이면 v21 의 CREATE TABLE 에서 1142 로 멈추므로, 그때는 DDL 권한이 있는 계정으로 3번을 돌린다.
    - **구조 25(알림)부터**: 올리기 전에 Workbench 에서 `SHOW GRANTS FOR 'taskmgr_app'@'%';` 를 본다. 실제 스키마 전체(`taskcalendar.*`) 권한이면 할 것이 없다. 표마다 권한이면 3번을 DDL 권한 계정으로 돌리고, 이어서 root 로 `grants-calendar.sql` 의 `cal_notice`, `cal_notice_recv` 두 줄을 준다(`taskmgr` 자리는 실제 스키마 이름으로). 안 주면 **참여자가 있는 과제 일정 저장이 1142 로 실패한다**(알림 쓰기가 일정 저장과 같은 트랜잭션).
+   - **구조 27(휴가 계산기, 0.33.0)부터**: 위와 같이 `SHOW GRANTS` 를 본다. 표마다 권한이면 3번을 DDL 권한 계정으로 돌리고, 이어서 root 로 `grants-calendar.sql` 의 `cal_leave_year`(SELECT, INSERT, UPDATE), `cal_leave_adjust`(SELECT, INSERT, DELETE) 두 줄을 준다. 안 주면 휴가 계산기 읽기와 저장이 1142 로 실패한다(다른 기능은 그대로). 전체 권한이면 할 것이 없다.
 2. Workbench **Data Export** 로 `taskcalendar` 를 백업한다(Dump Structure and Data, Self-Contained File, Single Transaction, Include Create Schema). 파일 끝에 `-- Dump completed` 가 있는지 본다. 구조 18(`v18-remove-git.sql`)이 든 배포는 커밋 기록을 지우고 표와 칸을 없애므로 되돌릴 길이 이 백업뿐이다. 구조 20(`v20-weekly-meeting.sql`)이 든 배포도 옛 주간보고 기록(`cal_report_weekly`)을 모두 지운다(일간은 그대로). 구조 22(`v22-report-hours.sql`)가 든 배포는 옛 일간 과제별 줄(`cal_report_hours`, 보낸 글 `content` 는 그대로)과 표 셋(`cal_task_hours`, `cal_migration_log`, `cal_user_pref`)을 지운다. 백업 없이 돌리지 않는다.
 3. `release-v<버전>.sql` 을 Workbench 에서 열고 `taskcalendar` 를 기본 스키마로 둔 채 **전체 실행(Ctrl+Shift+Enter)** 을 **한 번** 한다. 오류가 나면 멈추는 기본 설정을 그대로 둔다.
 4. 마지막 결과 표에서 `db_structure_version`(앱 구조 번호), `db_updating = 0`, `app_latest_version`(새 버전)을 본다.
@@ -211,7 +212,7 @@
 
 - 개발과 검증은 외부망 개발 PC 의 MySQL 에서 한다(위 "환경 구분"). `release-v<버전>.sql` 은 개발 DB 복사본과 서버와 같은 권한의 시험 계정으로 리허설한다. 실데이터 사본 리허설이 필요하면 폐쇄망 안에서 한다.
   - 구조 번호가 그대로인 판(이관 조각 없음, 0.31.0 처럼): `node tools/db-rehearsal/rehearse-same-structure.mjs --version <판> --prev <직전 판> --structure <번호> [--sha256 <Setup 해시>]`. 개발 DB 를 일회용 `zz_relsame` 에 복사하고 조립한 SQL 을 안전 갱신 모드로 두 번 돌려 meta 와 표, 칸, 색인이 그대로인지 본 뒤 지운다. 비밀번호는 환경 변수 `TC_DB_PW` 로만.
-  - 구조가 바뀌는 판은 그 판의 이관 리허설 스크립트(예: `rehearse-upgrade-22-24.mjs`, 0.31.0 의 구조 24 에서 25 로는 `rehearse-upgrade-24-25.mjs`, 0.32.0(구조 26)은 24 와 25 에서 26 으로 가는 `rehearse-upgrade-24-26.mjs`. 폐쇄망 서버가 구조 24 라 release SQL 하나가 v25 와 v26 을 연달아 돈다).
+  - 구조가 바뀌는 판은 그 판의 이관 리허설 스크립트(예: `rehearse-upgrade-22-24.mjs`, 0.31.0 의 구조 24 에서 25 로는 `rehearse-upgrade-24-25.mjs`, 0.32.0(구조 26)은 24 와 25 에서 26 으로 가는 `rehearse-upgrade-24-26.mjs`. 폐쇄망 서버가 구조 24 라 release SQL 하나가 v25 와 v26 을 연달아 돈다. 0.33.0(구조 27)은 26 과 24 에서 27 로 가는 `rehearse-upgrade-24-27.mjs`. 폐쇄망 서버는 0.32.0 의 구조 26 이라 v27 하나만 돈다).
 - 개발 중인 앱(구조 번호가 더 높음)이 실수로 서버에 붙어도 관문에서 막힌다. 운영 DB 가 개발 빌드로부터 보호된다.
 
 ## 8. 첫 사내 배포판에 넣을 것

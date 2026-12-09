@@ -147,8 +147,9 @@ $NULL_TO_EMPTY = [ordered]@{ project = @('contract_name','common_name') }
 #  2026-11-04 과제 탭 다른 과제 보기(구조 21, docs/PC-WATCH.md): schema-calendar.sql 의 cal_project_watch +1 로 28.
 #  2026-11-06 일간보고 과제별 줄(구조 22, docs/DB-V22-REPORT-HOURS.md): cal_task_hours, cal_migration_log, cal_user_pref -3 으로 25.
 #  2026-11-19 과제 일정 결과와 참여자(구조 23, docs/PC-EVENT-INLINE.md): schema-calendar.sql 의 cal_project_event_member +1 로 26.
-#  2026-12-04 알림 종(구조 25, docs/NOTIFY-BELL.md): schema-calendar.sql 의 cal_notice, cal_notice_recv +2 로 28.)
-$EXPECTED_TABLE_COUNT = 28
+#  2026-12-04 알림 종(구조 25, docs/NOTIFY-BELL.md): schema-calendar.sql 의 cal_notice, cal_notice_recv +2 로 28.
+#  2026-12-09 휴가 계산기(구조 27, docs/LEAVE-CALC.md): schema-calendar.sql 의 cal_leave_year, cal_leave_adjust +2 로 30.)
+$EXPECTED_TABLE_COUNT = 30
 
 # 정체성 컬럼. 원본에 이 컬럼이 없으면 교집합 복사가 조용히 새 번호를 매긴다 — 그러면 cal_* 가
 # 가리킬 과제의 번호가 옛 DB 와 달라진다. 그래서 사전 점검에서 원본에 있는지부터 본다.

@@ -863,6 +863,8 @@ PREPARE _g FROM @g; EXECUTE _g; DEALLOCATE PREPARE _g;
 --   **앞**에 있어야 한다. 아래는 이미 그 순서다(cal_task_hours 가 위쪽). 순서를 정리한답시고
 --   알파벳순으로 바꾸면 재적용이 ERROR 3730 으로 죽는다.
 DROP TABLE IF EXISTS cal_audit_trash;   -- 폐지(§7.5). 옛 배포분 정리용. 재생성하지 않는다
+DROP TABLE IF EXISTS cal_leave_adjust;     -- 휴가 직접 보정(구조 27). app_user 를 참조(이 파일이 지우지 않는다)
+DROP TABLE IF EXISTS cal_leave_year;       -- 해마다 전체 휴가(구조 27). app_user 를 참조(이 파일이 지우지 않는다)
 DROP TABLE IF EXISTS cal_notice_recv;      -- 알림 받음(구조 25). cal_notice, app_user 를 참조, 자식 먼저
 DROP TABLE IF EXISTS cal_notice;           -- 알림 사건(구조 25). app_user 를 참조(이 파일이 지우지 않는다)
 DROP TABLE IF EXISTS cal_project_watch;    -- 과제 탭 보기만 목록(구조 21). app_user, project 를 참조(둘 다 이 파일이 지우지 않는다)
@@ -1689,9 +1691,12 @@ CREATE TABLE cal_schema_meta (
 --   - 26 (2026-12-04): 과제 표시 이름(이관 조각 db/deploy/migrations/v26-project-ident.sql, docs/SAME-NAME-IDENT.md 3절).
 --       과제 트랙 표 project 에 ident_name(VARCHAR(40) NOT NULL DEFAULT '', common_name 뒤)을 더한다. 정의는 schema-structure.sql.
 --       있던 과제는 빈 값이다. 표 수는 그대로다. 앱 상수는 DbGate.AppStructureVersion(26).
+--   - 27 (2026-12-09): 휴가 계산기(이관 조각 db/deploy/migrations/v27-leave.sql, docs/LEAVE-CALC.md).
+--       해마다 전체 휴가 표 cal_leave_year 와 직접 보정 표 cal_leave_adjust(아래 18)를 더한다. 옮길 데이터는 없다.
+--       표 수가 둘 는다. 앱 상수는 DbGate.AppStructureVersion(27).
 --   ★ app_ 세 키는 빈 값으로 시딩한다(새 버전 없음). 배포 때 release-v<버전>.sql 이 채운다(DB-RELEASE-OPS §4).
 --   ★ 첫 줄(db_structure_version)의 모양을 바꾸지 말 것. setup-taskcalendar.ps1 과 시험이 이 줄에서 기대값을 읽는다.
-INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '26', UTC_TIMESTAMP(3)),
+INSERT INTO cal_schema_meta (k, v, updated_at) VALUES ('db_structure_version', '27', UTC_TIMESTAMP(3)),
   ('db_updating', '0', UTC_TIMESTAMP(3)),
   ('app_latest_version', '', UTC_TIMESTAMP(3)),
   ('app_installer_file', '', UTC_TIMESTAMP(3)),
@@ -1958,7 +1963,8 @@ CREATE TABLE project_schedule_image (
 -- ★ 고치는 길은 둘뿐이다(호스트 NoticeDb). 읽음(read_at), 그리고 안 읽은 변경 알림 합치기(detail, actor_user_id, actor_extra,
 --   updated_at 과 받음의 created_at). 합친 값이 모두 원래대로 돌아오면 그 사건 행을 지운다(키 칸 WHERE, 받음은 CASCADE).
 --   지움(pe_deleted)이 오면 그 일정의 안 읽은 변경 알림 행을 같은 방법으로 지운다.
--- ★ 보관: 지우지 않는다. 화면은 받은 지 90일 안만 읽는다(정리는 나중에 관리 화면 작업).
+-- ★ 보관: 저절로 지우지 않는다. 화면은 받은 지 90일 안만 읽는다(정리는 나중에 관리 화면 작업).
+--   사용자는 내 목록에서 자기 받음 줄을 지울 수 있다(호스트 noticeDelete, noticeDeleteAll, user_id 조건). 사건 행은 남는다(2026-12-09).
 -- ★ 이 두 정의는 이관 조각 db/deploy/migrations/v25-notice.sql 의 CREATE TABLE IF NOT EXISTS 와 **글자까지 같다**
 --   (작은따옴표만 두 겹). 그래서 정의 안에 -- 주석을 두지 않고 설명은 COMMENT 로 적는다.
 -- ★ 앱 계정 권한(grants-calendar.sql): 두 표 모두 SELECT, INSERT, UPDATE, DELETE.
@@ -2007,3 +2013,50 @@ CREATE TABLE cal_notice_recv (
   CONSTRAINT fk_cal_notice_recv_user   FOREIGN KEY (user_id)   REFERENCES app_user (user_id)     ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
   COMMENT='사람별 받음과 읽음. PK=(user_id,notice_id). 알림 사건이 지워지면 함께 지워진다(CASCADE)';
+
+-- =====================================================================
+--  18. 휴가 계산기: 구조 번호 27 (2026-12-09, docs/LEAVE-CALC.md)
+-- =====================================================================
+-- 사람마다 해(1월부터 12월)의 휴가를 센다. 표는 둘이다.
+--   cal_leave_year    그해 전체 휴가 일수(본인이 적는다). 행이 없는 해는 앱 기본값 12일(호스트 LeaveRules.DefaultTotal, 웹 LEAVE_DEFAULT_DAYS).
+--   cal_leave_adjust  직접 보정 줄(경조사 같은 예외). 근태에서 센 일수에 더한다(빼면 음수). 이월은 보정 줄이 아니라 전체 일수를 고친다.
+-- ★ 쓴 일수는 저장하지 않는다. 읽을 때 그 사람이 보낸 일간 보고(cal_report_daily.status)에서 센다. 휴가('6')는 1일, 반차('12')는 0.5일.
+-- ★ 사람 FK 는 둘 다 RESTRICT(기존 통일 규칙)다. 두 표 모두 그 사람의 기록으로 센다(ProjectDb.UserRecordTables). 휴가 기록이 있는 계정은 퇴사(숨김)로 둔다.
+-- ★ 고치는 길은 셋뿐이다(호스트 LeaveDb). 전체 일수 넣기와 바꾸기(INSERT ... ON DUPLICATE KEY UPDATE, 키 칸), 보정 줄 넣기,
+--   보정 줄 지우기(DELETE ... WHERE adj_no AND user_id, 키 칸). 전체 일수 행은 지우지 않는다(기본값으로 되돌리려면 12 를 적는다).
+-- ★ 이 두 정의는 이관 조각 db/deploy/migrations/v27-leave.sql 의 CREATE TABLE IF NOT EXISTS 와 **글자까지 같다**
+--   (작은따옴표만 두 겹). 그래서 정의 안에 -- 주석을 두지 않고 설명은 COMMENT 로 적는다.
+-- ★ 앱 계정 권한(grants-calendar.sql): cal_leave_year SELECT, INSERT, UPDATE. cal_leave_adjust SELECT, INSERT, DELETE.
+
+-- ---------------------------------------------------------------------
+--  18-1. cal_leave_year: 해마다 전체 휴가 일수
+-- ---------------------------------------------------------------------
+CREATE TABLE cal_leave_year (
+  user_id     SMALLINT UNSIGNED NOT NULL COMMENT '사람(app_user.user_id)',
+  leave_year  SMALLINT UNSIGNED NOT NULL COMMENT '해(1월부터 12월)',
+  total_days  DECIMAL(4,1)      NOT NULL COMMENT '그해 전체 휴가 일수. 본인이 적는다. 0 이상 99.5 이하, 0.5 단위',
+  updated_at  DATETIME(3)       NOT NULL COMMENT '고친 시각(UTC)',
+  PRIMARY KEY (user_id, leave_year),
+  CONSTRAINT fk_cal_leave_year_user FOREIGN KEY (user_id) REFERENCES app_user (user_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT chk_cal_leave_year_total CHECK (total_days >= 0 AND total_days <= 99.5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  COMMENT='사람별 해마다 전체 휴가 일수(docs/LEAVE-CALC.md). 행이 없는 해는 앱 기본값 12일';
+
+-- ---------------------------------------------------------------------
+--  18-2. cal_leave_adjust: 직접 보정 줄
+-- ---------------------------------------------------------------------
+-- 목록은 ix_cal_leave_adjust_user(사람, 해)로 읽는다. 사람 FK 의 색인도 이것이 맡는다.
+CREATE TABLE cal_leave_adjust (
+  adj_no      INT UNSIGNED      NOT NULL AUTO_INCREMENT COMMENT '보정 줄 번호',
+  user_id     SMALLINT UNSIGNED NOT NULL COMMENT '사람(app_user.user_id)',
+  leave_year  SMALLINT UNSIGNED NOT NULL COMMENT '해. adj_date 의 해와 같다',
+  adj_date    DATE              NOT NULL COMMENT '보정 날짜',
+  days        DECIMAL(4,1)      NOT NULL COMMENT '사용에 더하는 일수(빼면 음수). -30 이상 30 이하, 0 아님, 0.5 단위',
+  memo        VARCHAR(60)       NOT NULL DEFAULT '' COMMENT '내용(앱 상한 40자, 빈 값 가능)',
+  created_at  DATETIME(3)       NOT NULL COMMENT '넣은 시각(UTC)',
+  PRIMARY KEY (adj_no),
+  KEY ix_cal_leave_adjust_user (user_id, leave_year),
+  CONSTRAINT fk_cal_leave_adjust_user FOREIGN KEY (user_id) REFERENCES app_user (user_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT chk_cal_leave_adjust_days CHECK (days >= -30 AND days <= 30 AND days <> 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+  COMMENT='휴가 직접 보정 줄(docs/LEAVE-CALC.md). 근태에서 센 일수에 더한다. 주인만 넣고 지운다';

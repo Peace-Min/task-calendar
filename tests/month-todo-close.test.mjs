@@ -44,7 +44,7 @@ test('(S) §2: 비모달 팝업(role=dialog, aria-modal 없음)은 정해진 것
   ids.add('peerPicker');   // pkEnsure 는 id 와 role 사이에 줄이 더 있다
   //  waPop = 문단 모양 창(docs/WRITING-ASSIST.md). 머리줄 × 는 waPopHtml 의 popHeadHtml('문단 모양')
   assert.ok(app.slice(app.indexOf('function waPopHtml('), app.indexOf('function waInit(')).includes("popHeadHtml('문단 모양')"),'문단 모양 창에 공용 머리줄 × 가 없다');
-  assert.deepStrictEqual([...ids].sort(), ['atAddMenu', 'atsPinPop', 'awAddMenu', 'awImCal', 'awWCal', 'caWhoPop', 'fbPop', 'pcDrawer', 'pcPop', 'peerPicker', 'waPop'].sort(),'비모달 팝업 목록이 바뀌었다(새 팝업이면 닫기 × 를 붙이고 이 목록에 더한다)');
+  assert.deepStrictEqual([...ids].sort(), ['atAddMenu', 'atsPinPop', 'awAddMenu', 'awImCal', 'awWCal', 'caWhoPop', 'fbPop', 'leavePop', 'pcDrawer', 'pcPop', 'peerPicker', 'waPop'].sort(),'비모달 팝업 목록이 바뀌었다(새 팝업이면 닫기 × 를 붙이고 이 목록에 더한다)');
   //  이미 [닫기] 가 있는 두 과제 추가 메뉴는 그대로
   assert.ok(app.includes('<button type="button" class="btn sm" id="atAddDone">닫기</button>') && app.includes('<button type="button" class="btn sm" id="awAddDone">닫기</button>'), '과제 추가 메뉴의 [닫기] 가 바뀌었다');
   //  나머지는 공용 머리줄 × 를 쓴다
@@ -54,6 +54,7 @@ test('(S) §2: 비모달 팝업(role=dialog, aria-modal 없음)은 정해진 것
   //  근태 주간 목록 보기 팝업(F14, #awFbPop)은 F23(월별 주간보고)에서 걷었다
   assert.ok(extractFunction(app, 'caWhoOpen').includes("popHeadHtml('참여자', '', 'vp-head')"), '참여자 팝업에 제목 "참여자" 머리줄이 없다');
   assert.ok(extractFunction(app, 'pkEnsure').includes("popHeadEl('사람 고르기')"), '사람 고르기 팝업에 머리줄이 없다');
+  assert.ok(extractFunction(app, 'lvEnsure').includes("popHeadEl('휴가 계산기')"), '휴가 계산기 팝업에 머리줄 × 가 없다');   // 0.33.0 #leavePop(docs/LEAVE-CALC.md 2.2)
   assert.ok(extractFunction(app, 'awWpRender').includes("popHeadHtml('주 고르기', '')"), '주 고르기 달력(맨 위와 가져오기 공용, awWpRender)에 머리줄이 없다');
   assert.ok(extractFunction(app, 'pcOpenDayList').includes('popXHtml()'), '과제 탭 날짜 팝업 머리에 × 가 없다');
   assert.ok(extractFunction(app, 'pcSideInner').includes("(inDrawer ? popXHtml() : '')"), '과제 목록 서랍 머리에 × 가 없다');   // 병합 뒤 안쪽 함수(SCROLL-STABILITY)

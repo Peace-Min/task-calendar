@@ -2300,6 +2300,7 @@ namespace TaskCalendarWidget
             "project_schedule_image.user_id",
             "cal_project_event_member.user_id",
             "cal_notice.actor_user_id",   // 알림 종(구조 25, docs/NOTIFY-BELL.md): 일으킨 알림(다른 사람이 받았다)
+            "cal_leave_year", "cal_leave_adjust",   // 휴가 계산기(구조 27, docs/LEAVE-CALC.md): 그 사람이 적은 휴가 기록
         };
 
         //  '표' 또는 '표.열' 을 (표, 사람 열)로. 값은 위 배열(코드 상수)에서만 온다.

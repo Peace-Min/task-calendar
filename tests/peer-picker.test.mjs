@@ -61,9 +61,9 @@ test('(정적) K1: 툴바 👥 버튼 — .actions 안 · has-label · aria-labe
   assert.ok(/set\('btnPeerPick', label\(ICON\.users, '다른 사람 일정'\)\)/.test(app), 'applyIcons 가 라벨을 달지 않는다');
 });
 
-test('(정적) K1: 좁은 폭 — ≤1279px 라벨 접기(알림 종 뒤 1199 에서 올림) · ≤549px ⋯ 로 접기(.mm-fold-pk) · 보조 4종 ≤440px 규칙은 그대로', () => {
+test('(정적) K1: 좁은 폭 — ≤1399px 라벨 접기(알림 종 뒤 1279, 휴가 단추 뒤 1399 로 올림) · ≤549px ⋯ 로 접기(.mm-fold-pk) · 보조 4종 ≤440px 규칙은 그대로', () => {
   const css = styleOf(app);
-  assert.match(css, /@media \(max-width:1279px\)\{\s*#btnPeerPick \.btn-label\{display:none\}/, '라벨 접기 경계(1279px)가 없다');
+  assert.match(css, /@media \(max-width:1399px\)\{\s*#btnPeerPick \.btn-label\{display:none\}/, '라벨 접기 경계(1399px)가 없다');
   assert.match(css, /\.mm-fold-pk\{display:none\}\s*@media \(max-width:549px\)\{\s*#btnPeerPick\{display:none\}\s*\.mm-fold-pk\{display:block\}\s*\}/,
     '≤549px 에서 버튼을 감추고 ⋯ 접기 항목을 보이는 규칙이 없다 — 숨긴 폭에서 입구가 사라진다');
   assert.match(css, /#btnSearch,#btnCatsTop,#btnFeedback,#btnUser\{display:none\}/, '기존 ≤440px 접기 줄이 바뀌었다');

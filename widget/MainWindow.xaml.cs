@@ -1087,16 +1087,25 @@ namespace TaskCalendarWidget
                         _ = RunProjectCalendarAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
                         break;
 
-                    // ----- 알림 종(docs/NOTIFY-BELL.md 6절, 구조 25): 알림 다섯은 메인 창 전용, 전체 메시지 둘은 관리 창도(관리자 판정은 호스트). 본문은 NoticeHost.cs -----
+                    // ----- 알림 종(docs/NOTIFY-BELL.md 6절, 구조 25): 알림 일곱(읽기, 읽음, 지우기)은 메인 창 전용, 전체 메시지 둘은 관리 창도(관리자 판정은 호스트). 본문은 NoticeHost.cs -----
                     //  회신은 ReplyOnUi(reqId)로 { ok, ... } 또는 { ok: false, error: { kind, message } }. 열람 창과 근태 창 허용 목록에 넣지 않는다.
                     case "noticeCount":
                     case "noticeList":
                     case "noticeGet":
                     case "noticeRead":
                     case "noticeReadAll":
+                    case "noticeDelete":
+                    case "noticeDeleteAll":
                     case "broadcastSend":
                     case "broadcastList":
                         _ = RunNoticeAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
+                        break;
+                    // ----- 휴가 계산기(docs/LEAVE-CALC.md 4절, 구조 27): 메인 창 전용. 열람 창, 관리 창, 근태 창 허용 목록에 넣지 않는다. 본문은 LeaveHost.cs -----
+                    case "leaveGet":
+                    case "leaveSetTotal":
+                    case "leaveAdjAdd":
+                    case "leaveAdjDel":
+                        _ = RunLeaveAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
                         break;
                     // ----- 카드뷰(docs/NOTICE-DELIVERY.md 4): 메인 창 웹 전용. 어느 창의 허용 목록에도 넣지 않는다. 본문은 NoticeHost.cs -----
                     case "noticeCard":       // 알림 카드를 띄우거나(없으면) 같은 창의 내용을 바꾼다(있으면). 회신 없음

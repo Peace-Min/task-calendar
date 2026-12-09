@@ -423,7 +423,7 @@ if (!JSDOM) {
     ['DAY_CELLS 에서 :not(.wr-c) 를 뺀다', "'.cal-c.cell:not(.wr-c)[data-date], ", "'.cal-c.cell[data-date], ", ['fresh', 'bodies']],
     ['DAY_CELLS 의 과제 머리를 .pc-wday[data-date] 로 바꾼다', '.cal-c.pc-whday[data-hdate]', '.cal-c.pc-wday[data-date]', ['fresh', 'bodies']],
     ['이름을 calAria(ds, t) 로 통째로 덮어쓴다', "if(a && a.startsWith(from)) el.setAttribute('aria-label', to + a.slice(from.length));", "if(a) el.setAttribute('aria-label', calAria(ds, t));", ['labels']],
-    ['dayTick 의 순서를 바꾸고 try/catch 를 뺀다', 'function dayTick(){ dayArm(); daySync(); dayRemCheck(); }', 'function dayTick(){ dayMark(); dayArm(); dayRemCheck(); }', ['failSafe']],
+    ['dayTick 의 순서를 바꾸고 try/catch 를 뺀다', 'function dayTick(){ dayArm(); daySync(); dayRemCheck(); try{ lvDayCheck(); }catch(_){} }', 'function dayTick(){ dayMark(); dayArm(); dayRemCheck(); try{ lvDayCheck(); }catch(_){} }', ['failSafe']],
     ['Math.max(1000, ...) 과 + 1000 을 뺀다', 'Math.max(1000, next - n + 1000)', 'next - n', ['length']],
     ['clearTimeout 을 뺀다', '  clearTimeout(dayTimer);\n  const n = new Date(), next', '  const n = new Date(), next', ['oneTimer']],
     ['if(SUBWIN) return; 을 뺀다', '  if(SUBWIN) return;                                              // 메인 창', '  // 메인 창', ['noInstall']],

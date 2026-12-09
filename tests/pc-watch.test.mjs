@@ -170,9 +170,9 @@ test('보기만D②: init-calendar 명부와 개수 주석, 데모 지우기, �
   assert.ok(/^DROP TABLE IF EXISTS cal_project_watch;/m.test(canon), '정본 DROP 목록에 cal_project_watch 가 없다');
   assert.ok(/cal_project_event, cal_project_change, cal_project_watch 가 project\(id\) 를 가리킨다/.test(canon), '정본 머리말의 project 를 가리키는 cal_ 표 목록에 cal_project_watch 가 없다');
   //  28 은 이 표가 늘었을 때의 수다. 2026-11-06 구조 22 가 안 쓰는 표 셋을 지워 25, 2026-11-19 구조 23 이 일정 참여자 표를 더해 26,
-  //  2026-12-04 구조 25 가 알림 표 둘을 더해 다시 28 이다(그 주석에 28 이 남는다).
+  //  2026-12-04 구조 25 가 알림 표 둘을 더해 다시 28, 2026-12-09 구조 27 이 휴가 표 둘을 더해 30 이다(그 주석에 28 이 남는다).
   const setupPs = readText(R('db/deploy/setup-taskcalendar.ps1'));
-  assert.ok(/cal_project_watch \+1 로 28/.test(setupPs) && /\$EXPECTED_TABLE_COUNT = 28\b/.test(setupPs), 'setup-taskcalendar.ps1 의 표 수가 28(보기만 목록 +1 로 28, 구조 22 의 -3, 구조 23 의 +1, 구조 25 의 +2)이 아니다');
+  assert.ok(/cal_project_watch \+1 로 28/.test(setupPs) && /\$EXPECTED_TABLE_COUNT = 30\b/.test(setupPs), 'setup-taskcalendar.ps1 의 표 수가 30(보기만 목록 +1 로 28, 구조 22 의 -3, 구조 23 의 +1, 구조 25 의 +2, 구조 27 의 +2)이 아니다');
 });
 test('보기만D③: 정본 정의(복합 숫자 PK, 과제 FK CASCADE, 사람 FK RESTRICT)와 조각(GRANT 없음, DELETE 없음, 키 칸 WHERE)', () => {
   const def = /CREATE TABLE cal_project_watch \(([\s\S]*?)\) ENGINE=/.exec(canon);
