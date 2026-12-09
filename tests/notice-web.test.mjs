@@ -147,7 +147,7 @@ if (!JSDOM) {
         win.HTMLElement.prototype.scrollIntoView = function () {};
         win.setTimeout = clock.setTimeout; win.clearTimeout = clock.clearTimeout;
         win.__narrow = false; win.__vis = 'visible'; win.__focus = true;
-        //  앱 창이 맨 앞인가(NOTICE-DELIVERY 2절)는 보임과 포커스로 본다. jsdom 의 hasFocus 는 늘 거짓이라 시험이 정한다
+        //  상황표(NOTICE-DELIVERY 2절)는 포커스를 보지 않는다(12/09). 앱 알림의 "뒤에 있어도 토스트" 시험과 변이가 포커스를 바꿔 보도록 hasFocus 를 시험이 정한다
         win.document.hasFocus = () => !!win.__focus;
         win.matchMedia = (q) => ({ matches: /max-width:\s*(720|760)px/.test(q) ? !!win.__narrow : false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
         Object.defineProperty(win.document, 'visibilityState', { configurable: true, get: () => win.__vis });
@@ -499,9 +499,9 @@ if (!JSDOM) {
     assert.strictEqual(W.pend('noticeList').length, 0);
     assert.strictEqual(W.toasts().length, 1, '같은 알림을 다시 알렸다');
   }
-  //  트레이 시험은 상황표의 '앱 안 표시만' 줄이다(카드뷰를 켜면 숨은 동안 카드로 알린다, 아래 상황표 시험)
-  const INAPP_ONLY = { tc_noticeDelivery: '{"inapp":true,"card":false}' };
-  test('(R) 트레이(앱 안 표시만): 숨으면 5분마다 세고 알리지 않는다, 다시 보이면 바로 세고 한 번 묶어 알린다', () => withBoot(tray, { seed: INAPP_ONLY }));
+  //  트레이 시험은 상황표의 앱 알림 줄이다(카드뷰는 숨은 동안에도 카드로 알린다, 아래 상황표 시험)
+  const APP_MODE = { tc_noticeDelivery: '{"mode":"app","mail":false}' };
+  test('(R) 트레이(앱 알림): 숨으면 5분마다 세고 알리지 않는다, 다시 보이면 바로 세고 한 번 묶어 알린다', () => withBoot(tray, { seed: APP_MODE }));
 
   async function gates(W) {
     await startup(W, 0);
@@ -764,10 +764,12 @@ if (!JSDOM) {
   test('(R) 전체 메시지 시간 초과: 방금 내가 같은 제목으로 보낸 줄이 있으면 보낸 것, 아니면 실패(두 번 보내지 않게), 60초 기다림', () => broadcastTimeout());
 
   // ── 알림 받는 방법과 카드뷰(docs/NOTICE-DELIVERY.md 1, 2, 3, 4절) ──
-  const DELIV = (inapp, card) => ({ tc_noticeDelivery: JSON.stringify({ inapp, card }) });
+  const DELIV = (mode) => ({ tc_noticeDelivery: JSON.stringify({ mode, mail: false }) });
+  const CARD = DELIV('card');
   const cards = (W) => W.posts.filter((p) => p.cmd === 'noticeCard');
   const cardCloses = (W) => W.posts.filter((p) => p.cmd === 'noticeCardClose').length;
   const hm = (iso) => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const stored = (W) => JSON.parse(W.ev("localStorage.getItem('tc_noticeDelivery')"));
   //  새 알림이 온다: 다음 조회에 수를 답하고, 목록을 읽으면 rows 를 답한다. 목록을 읽었는지 돌려준다
   async function arrive(W, unread, rows, ms = 60000) {
     await W.tick(ms);
@@ -777,7 +779,7 @@ if (!JSDOM) {
     return true;
   }
 
-  //  설정 칸: 월 보기 밀도 다음, 체크 상자 셋(메일은 막힌 "준비 중"), 문서 문구 그대로, 기본 둘 다 켬, 바꾸면 바로 저장과 반영
+  //  설정 칸: 월 보기 밀도 다음, 라디오 둘(앱 알림, 카드뷰 중 하나)과 막힌 "메일로도 받기"(준비 중). 설명 줄 없음. 기본 앱 알림, 바꾸면 바로 저장과 반영
   async function settingsSec(W) {
     await startup(W, 3, [ROW(12, 'pe_added'), ROW(11, 'pe_added'), ROW(10, 'pe_changed')]);
     const sec = W.el('ntDelivSec');
@@ -785,74 +787,58 @@ if (!JSDOM) {
     assert.ok(sec.previousElementSibling && sec.previousElementSibling.querySelector('input[name="calDensity"]'), '"알림 받는 방법" 이 월 보기 밀도 바로 다음이 아니다');
     assert.strictEqual(sec.querySelector('.set-lb').textContent.replace(/\s+/g, ' ').trim(), '알림 받는 방법 자동 저장');
     const opts = [...sec.querySelectorAll('.set-opt')];
-    assert.deepStrictEqual(opts.map((o) => o.querySelector('b').textContent), ['앱 안 표시', '카드뷰', '메일']);
-    assert.deepStrictEqual(opts.map((o) => (o.querySelector('.set-sub') || {}).textContent || ''), ['종의 빨간 숫자와 앱 아래쪽 알림', '화면 오른쪽 아래 카드, 확인할 때까지 떠 있음', ''], '아래 줄 설명이 문서 문구가 아니다');
-    const mail = opts[2].querySelector('input');
-    assert.ok(mail.type === 'checkbox' && mail.disabled && !mail.checked && opts[2].querySelector('.set-badge')?.textContent === '준비 중', '메일이 막힌 "준비 중" 이 아니다');
+    assert.deepStrictEqual(opts.map((o) => o.querySelector('b').textContent), ['앱 알림', '카드뷰', '메일로도 받기']);
+    assert.deepStrictEqual([sec.querySelectorAll('.set-sub').length, opts.map((o) => o.textContent.replace(/\s+/g, ' ').trim())], [0, ['앱 알림', '카드뷰', '메일로도 받기 준비 중']], '항목 아래에 설명 줄이 있다');
+    const ap = opts[0].querySelector('input'), cd = opts[1].querySelector('input'), mail = opts[2].querySelector('input');
+    assert.ok(ap.type === 'radio' && cd.type === 'radio' && ap.name && ap.name === cd.name, '앱 알림과 카드뷰가 같은 이름의 라디오(둘 중 하나)가 아니다');
+    assert.ok(mail.type === 'checkbox' && mail.disabled && !mail.checked && opts[2].querySelector('.set-badge')?.textContent === '준비 중', '메일로도 받기가 막힌 "준비 중" 체크 상자가 아니다');
     W.ev('openSettings()'); await settle();
-    const ia = opts[0].querySelector('input'), cd = opts[1].querySelector('input');
-    assert.ok(ia.type === 'checkbox' && ia.checked && cd.checked, '기본이 둘 다 켬이 아니다');
+    assert.ok(ap.checked && !cd.checked, '기본이 앱 알림이 아니다');
     assert.strictEqual(W.badge(), '3');
-    //  앱 안 표시를 끄면 바로 저장하고 빨간 숫자만 없앤다(종, 화면의 수는 그대로)
-    ia.click(); await settle();
-    assert.deepStrictEqual(JSON.parse(W.ev("localStorage.getItem('tc_noticeDelivery')")), { inapp: false, card: true }, '바꾼 값을 tc_noticeDelivery 에 저장하지 않았다');
-    assert.strictEqual(W.badge(), '', '앱 안 표시를 껐는데 빨간 숫자가 남았다');
-    assert.ok(W.el('btnBell'), '앱 안 표시를 끄자 종이 없어졌다');
-    assert.deepStrictEqual([W.el('btnBell').getAttribute('aria-label'), W.el('btnBellFold').textContent, W.el('nsCnt').textContent], ['알림', '알림', '안 읽음 3'], '앱 안 표시를 껐는데 숫자가 남았거나 화면의 수가 없어졌다');
-    ia.click(); await settle();
-    assert.strictEqual(W.badge(), '3', '앱 안 표시를 다시 켰는데 빨간 숫자가 돌아오지 않았다');
+    //  카드뷰를 고르면 바로 저장하고 빨간 숫자만 없앤다(종, 화면의 수는 그대로)
     cd.click(); await settle();
-    assert.deepStrictEqual(JSON.parse(W.ev("localStorage.getItem('tc_noticeDelivery')")), { inapp: true, card: false });
-    W.ev("localStorage.setItem('tc_noticeDelivery', '{\"inapp\":false,\"card\":true}')");
+    assert.deepStrictEqual(stored(W), { mode: 'card', mail: false }, '바꾼 값을 tc_noticeDelivery 에 저장하지 않았다');
+    assert.ok(cd.checked && !ap.checked, '앱 알림과 카드뷰가 함께 골라졌다');
+    assert.strictEqual(W.badge(), '', '카드뷰인데 빨간 숫자가 남았다');
+    assert.ok(W.el('btnBell'), '카드뷰를 고르자 종이 없어졌다');
+    assert.deepStrictEqual([W.el('btnBell').getAttribute('aria-label'), W.el('btnBellFold').textContent, W.el('nsCnt').textContent], ['알림', '알림', '안 읽음 3'], '카드뷰인데 숫자가 남았거나 화면의 수가 없어졌다');
+    ap.click(); await settle();
+    assert.deepStrictEqual(stored(W), { mode: 'app', mail: false }, '앱 알림으로 바꾼 값을 저장하지 않았다');
+    assert.strictEqual(W.badge(), '3', '앱 알림으로 돌아왔는데 빨간 숫자가 돌아오지 않았다');
+    W.ev("localStorage.setItem('tc_noticeDelivery', '{\"mode\":\"card\",\"mail\":false}')");
     W.ev('openSettings()'); await settle();
-    assert.ok(!ia.checked && cd.checked, '설정을 열 때 저장값으로 칸을 맞추지 않는다');
+    assert.ok(!ap.checked && cd.checked, '설정을 열 때 저장값으로 칸을 맞추지 않는다');
   }
-  test('(R) 설정 "알림 받는 방법": 월 보기 밀도 다음, 앱 안 표시와 카드뷰(문서 문구), 메일은 준비 중, 기본 둘 다 켬, 바꾸면 바로 저장, 앱 안 표시를 끄면 빨간 숫자만 없다', () => withBoot(settingsSec));
+  test('(R) 설정 "알림 받는 방법": 월 보기 밀도 다음, 앱 알림과 카드뷰 라디오, 메일로도 받기는 준비 중, 설명 줄 없음, 기본 앱 알림, 바꾸면 바로 저장, 카드뷰면 빨간 숫자만 없다', () => withBoot(settingsSec));
 
+  //  읽기: 잘못된 값은 기본(앱 알림). 옛 모양 { inapp, card } 는 앱 안 표시 끔과 카드뷰 켬일 때만 카드뷰. 메일은 늘 false
   async function delivBad(W) {
     await startup(W, 0);
-    for (const v of ['garbage', '[1,2]', '{"inapp":0,"card":"x"}', 'null', '7']) {
-      W.ev(`localStorage.setItem('tc_noticeDelivery', ${JSON.stringify(v)})`);
-      assert.deepStrictEqual(JSON.parse(W.ev('JSON.stringify(ntDelivery())')), { inapp: true, card: true }, `잘못된 값(${v})이 기본(둘 다 켬)이 아니다`);
+    const read = (v) => { W.ev(`localStorage.setItem('tc_noticeDelivery', ${JSON.stringify(v)})`); return JSON.parse(W.ev('JSON.stringify(ntDelivery())')); };
+    for (const v of ['garbage', '[1,2]', 'null', '7', '{"mode":"tray"}', '{"inapp":0,"card":"x"}', '{"inapp":true,"card":true}', '{"inapp":true,"card":false}', '{"inapp":false,"card":false}', '{"card":true}']) {
+      assert.deepStrictEqual(read(v), { mode: 'app', mail: false }, `${v} 가 기본(앱 알림)이 아니다`);
     }
-    W.ev(`localStorage.setItem('tc_noticeDelivery', '{"inapp":false}')`);
-    assert.deepStrictEqual(JSON.parse(W.ev('JSON.stringify(ntDelivery())')), { inapp: false, card: true }, '빠진 칸만 기본이어야 한다');
+    assert.deepStrictEqual(read('{"inapp":false,"card":true}'), { mode: 'card', mail: false }, '옛 카드뷰만 값이 카드뷰가 아니다');
+    assert.deepStrictEqual(read('{"mode":"card","mail":true}'), { mode: 'card', mail: false }, '준비 중인 메일이 켜졌다');
   }
-  test('(R) 알림 받는 방법의 잘못된 값은 칸마다 기본(켬)', () => withBoot(delivBad));
+  test('(R) 알림 받는 방법 읽기: 잘못된 값은 앱 알림, 옛 값은 카드뷰만 켠 것만 카드뷰, 메일은 늘 꺼짐', () => withBoot(delivBad));
 
-  //  상황표 1줄(둘 다 켬): 맨 앞이면 토스트, 뒤에 있으면 카드. 카드로 알린 알림은 알렸음에 적어 돌아와도 토스트가 없다
-  async function rowBoth(W) {
+  //  상황표 앱 알림: 맨 앞이어도, 뒤에 있어도(보이면) 토스트. 카드 없음, 빨간 숫자 있음. 숨으면 다시 보일 때(트레이 시험)
+  async function rowApp(W) {
     await startup(W, 0);
-    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
-    assert.deepStrictEqual([W.toasts(), cards(W).length], [['가상 착수 회의'], 0], '둘 다 켬, 앱 창이 맨 앞: 토스트만이어야 한다');
+    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]), '앱 알림, 맨 앞: 알리려고 목록을 읽지 않았다');
     W.w.__focus = false;   // 다른 창에서 일한다(앱 창은 보이지만 포커스 없음)
-    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed', { title: '가상 점검 회의' }), ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
-    assert.deepStrictEqual([W.toasts().length, cards(W).length], [1, 1], '둘 다 켬, 앱이 뒤에 있음: 카드 하나여야 한다(토스트 없음)');
-    assert.ok(JSON.parse(W.ev("localStorage.getItem('tc_noticeToasted:k1')") || '[]').includes(32), '카드로 알린 알림을 알렸음(tc_noticeToasted)에 적지 않았다');
-    assert.strictEqual(cards(W)[0].card.key, '32');
-    assert.strictEqual(W.badge(), '2', '앱 안 표시가 켜져 있으면 숫자는 남는다');
-    //  앱으로 돌아온다: 카드로 알린 것은 토스트로 다시 뜨지 않는다(돌아오면 숫자만)
-    W.w.__focus = true; W.ev('NT.toastPend = true');
-    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed'), ROW(31, 'pe_added')]));
-    assert.strictEqual(W.toasts().length, 1, '카드로 알린 알림이 앱으로 돌아오자 토스트로 다시 떴다');
+    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed', { title: '가상 점검 회의' }), ROW(31, 'pe_added')]), '앱 알림: 보이는 창에는 토스트여야 한다(알리려고 목록을 읽지 않았다)');
+    assert.deepStrictEqual([W.toasts(), cards(W).length], [['가상 착수 회의', '가상 점검 회의'], 0], '앱 알림: 보이는 창에는 토스트, 카드는 없어야 한다');
+    assert.strictEqual(W.badge(), '2', '앱 알림이면 빨간 숫자가 있다');
   }
-  test('(R) 상황표 앱 안 표시 켬, 카드뷰 켬: 맨 앞이면 토스트, 뒤면 카드, 카드로 알린 것은 돌아와도 토스트 없음', () => withBoot(rowBoth));
+  test('(R) 상황표 앱 알림: 맨 앞이든 뒤든 보이면 토스트, 카드 없음, 빨간 숫자 있음', () => withBoot(rowApp));
 
-  //  상황표 2줄(앱 안 표시만): 지금과 같다. 보이면(뒤에 있어도) 토스트, 숨으면 다시 보일 때(트레이 시험)
-  async function rowInapp(W) {
-    await startup(W, 0);
-    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
-    W.w.__focus = false;
-    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed', { title: '가상 점검 회의' }), ROW(31, 'pe_added')]), '앱 안 표시만: 보이는 창에는 토스트여야 한다(알리려고 목록을 읽지 않았다)');
-    assert.deepStrictEqual([W.toasts(), cards(W).length], [['가상 착수 회의', '가상 점검 회의'], 0], '앱 안 표시만: 보이는 창에는 토스트, 카드는 없어야 한다');
-  }
-  test('(R) 상황표 앱 안 표시 켬, 카드뷰 끔: 보이면 토스트(지금과 같음), 카드 없음', () => withBoot(rowInapp, { seed: DELIV(true, false) }));
-
-  //  상황표 3줄(카드뷰만): 맨 앞이어도 카드. 카드는 한 장, 확인 전에 또 오면 같은 카드의 건수가 는다. 빨간 숫자 없음. 화면을 열면 닫는다
+  //  상황표 카드뷰(맨 앞): 맨 앞이어도 카드. 카드는 한 장, 확인 전에 또 오면 같은 카드의 건수가 는다. 빨간 숫자 없음. 화면을 열면 닫는다
   async function rowCard(W) {
     await startup(W, 0);
-    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]), '카드뷰만: 맨 앞이어도 카드여야 한다(알리려고 목록을 읽지 않았다)');
-    assert.deepStrictEqual([W.toasts().length, cards(W).length, W.badge()], [0, 1, ''], '카드뷰만: 맨 앞이어도 카드여야 하고 토스트와 빨간 숫자는 없다');
+    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]), '카드뷰: 맨 앞이어도 카드여야 한다(알리려고 목록을 읽지 않았다)');
+    assert.deepStrictEqual([W.toasts().length, cards(W).length, W.badge()], [0, 1, ''], '카드뷰: 맨 앞이어도 카드여야 하고 토스트와 빨간 숫자는 없다');
     assert.deepStrictEqual([cards(W)[0].card.key, cards(W)[0].card.multi], ['31', false]);
     const r32 = ROW(32, 'pe_changed', { title: '가상 점검 회의', createdAt: new Date().toISOString() });
     assert.ok(await arrive(W, 2, [r32, ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
@@ -870,18 +856,34 @@ if (!JSDOM) {
     assert.ok(await arrive(W, 3, [ROW(33, 'pe_deleted', { title: '가상 운영 점검' })]));
     assert.deepStrictEqual([cards(W)[2].card.key, cards(W)[2].card.multi], ['33', false], '닫힌 뒤 온 알림이 옛 카드의 건수에 더해졌다');
   }
-  test('(R) 상황표 앱 안 표시 끔, 카드뷰 켬: 맨 앞이어도 카드, 한 장에 건수 갱신(key multi:), 빨간 숫자 없음, 화면을 열면 카드를 닫는다', () => withBoot(rowCard, { seed: DELIV(false, true) }));
+  test('(R) 상황표 카드뷰, 맨 앞: 카드, 한 장에 건수 갱신(key multi:), 빨간 숫자 없음, 화면을 열면 카드를 닫는다', () => withBoot(rowCard, { seed: CARD }));
 
-  //  상황표 4줄(둘 다 끔): 알리지 않는다(목록도 읽지 않는다). 숫자 없음
-  async function rowNone(W) {
+  //  상황표 카드뷰(뒤, 트레이): 뒤에 있어도 숨어 있어도 카드. 토스트도 나중 토스트도 없다
+  async function rowCardBehind(W) {
     await startup(W, 0);
-    assert.strictEqual(await arrive(W, 1, [ROW(31, 'pe_added')]), false, '둘 다 껐는데 알리려고 목록을 읽었다');
     W.w.__focus = false;
-    assert.strictEqual(await arrive(W, 2, [ROW(32, 'pe_added'), ROW(31, 'pe_added')]), false);
-    assert.deepStrictEqual([W.toasts().length, cards(W).length, W.badge()], [0, 0, ''], '둘 다 껐는데 토스트, 카드, 숫자 중 하나가 있다');
-    assert.ok(W.el('btnBell'), '둘 다 꺼도 종은 있다');
+    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]), '카드뷰, 뒤: 카드여야 한다(알리려고 목록을 읽지 않았다)');
+    W.ev("ntCardAction('ack', '31')"); await settle();
+    await W.vis('hidden');
+    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed', { title: '가상 점검 회의' }), ROW(31, 'pe_added')], 300000), '카드뷰: 숨어 있어도 카드여야 한다(알리려고 목록을 읽지 않았다)');
+    assert.deepStrictEqual([W.toasts().length, cards(W).map((c) => c.card.key), W.badge()], [0, ['31', '32'], ''], '카드뷰: 뒤와 트레이에서 카드 한 장씩, 토스트와 빨간 숫자는 없다');
+    assert.strictEqual(W.ev('NT.toastPend'), false, '카드뷰인데 다시 보일 때의 토스트를 남겼다');
   }
-  test('(R) 상황표 둘 다 끔: 토스트도 카드도 숫자도 없다(종은 그대로)', () => withBoot(rowNone, { seed: DELIV(false, false) }));
+  test('(R) 상황표 카드뷰, 뒤와 트레이: 늘 카드, 토스트와 나중 토스트 없음', () => withBoot(rowCardBehind, { seed: CARD }));
+
+  //  카드뷰에서 앱 알림으로 바꾸면 떠 있는 카드를 닫고, 카드로 알린 것은 토스트로 다시 뜨지 않는다
+  async function delivSwitch(W) {
+    await startup(W, 0);
+    assert.ok(await arrive(W, 1, [ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
+    assert.strictEqual(cards(W).length, 1);
+    assert.ok(JSON.parse(W.ev("localStorage.getItem('tc_noticeToasted:k1')") || '[]').includes(31), '카드로 알린 알림을 알렸음(tc_noticeToasted)에 적지 않았다');
+    W.ev("ntSetDelivery('app')"); await settle();
+    assert.deepStrictEqual([cardCloses(W), W.ev('NT.card'), W.badge()], [1, null, '1'], '앱 알림으로 바꿨는데 카드를 닫지 않았다(또는 빨간 숫자가 없다)');
+    W.ev('NT.toastPend = true');
+    assert.ok(await arrive(W, 2, [ROW(32, 'pe_changed', { title: '가상 점검 회의' }), ROW(31, 'pe_added', { title: '가상 착수 회의' })]));
+    assert.deepStrictEqual([W.toasts(), cards(W).length], [['가상 점검 회의'], 1], '카드로 알린 알림이 앱 알림에서 토스트로 다시 떴다');
+  }
+  test('(R) 카드뷰에서 앱 알림으로 바꾸면 카드를 닫고, 카드로 알린 것은 토스트로 다시 알리지 않는다', () => withBoot(delivSwitch, { seed: CARD }));
 
   //  카드 내용(3절 카드뷰 세 줄): [태그] 제목 / 과제 / 일시와 보낸 사람. 관리자 메시지는 모두에게 / 관리자 이름. 태그 색은 종류의 고정 hex
   async function cardContent(W) {
@@ -908,7 +910,7 @@ if (!JSDOM) {
     assert.strictEqual(cards(W).length, 1);
     W.ev("ntCardAction('ack', '18')"); await settle();
     assert.ok(!W.open() && W.ev('NT.card') === null, '확인이 화면을 열었거나 카드 상태를 지우지 않았다');
-    assert.strictEqual(W.badge(), '1', '확인이 안 읽음을 지웠다');
+    assert.strictEqual(W.ev('NT.unread'), 1, '확인이 안 읽음을 지웠다');
     assert.ok(await arrive(W, 2, [ROW(21, 'pe_added'), ROW(18, 'pe_added')]));
     assert.deepStrictEqual([cards(W).length, cards(W)[1].card.key], [2, '21'], '확인한 뒤 온 알림이 새 카드(한 건)가 아니다');
     W.w.__focus = true;
@@ -933,7 +935,7 @@ if (!JSDOM) {
     await W.reply('noticeList', { ok: true, rows: [ROW(22, 'pe_added'), ROW(21, 'pe_added')], more: false });
     assert.strictEqual(W.pend('noticeGet').length, g0, '좁은 창에서 여러 건 카드가 목록이 아니라 한 줄을 골랐다');
   }
-  test("(R) 카드 단추: 'ack' 은 카드 상태만 지운다, 'open' 은 화면을 열고 한 건이면 그 알림(좁은 창도), 열려 있으면 그 줄", () => withBoot(cardAction));
+  test("(R) 카드 단추: 'ack' 은 카드 상태만 지운다, 'open' 은 화면을 열고 한 건이면 그 알림(좁은 창도), 열려 있으면 그 줄", () => withBoot(cardAction, { seed: CARD }));
 
   //  계정이 바뀌거나 로그아웃하면 카드를 닫는다
   async function cardAccount(W) {
@@ -948,7 +950,7 @@ if (!JSDOM) {
     W.ev('applyUser(null)'); await settle();
     assert.strictEqual(cardCloses(W), 2, '로그아웃했는데 카드를 닫지 않았다');
   }
-  test('(R) 계정 전환과 로그아웃은 카드를 닫는다', () => withBoot(cardAccount));
+  test('(R) 계정 전환과 로그아웃은 카드를 닫는다', () => withBoot(cardAccount, { seed: CARD }));
 
   // ── (M) 변이 ────────────────────────────────────────────────────────
   const bad = (a, b) => mutate(app, a, b);
@@ -970,7 +972,7 @@ if (!JSDOM) {
     await assert.rejects(() => withBoot(screen, { src: bad('const f = rows.find(x => !x.readAt) || rows[0];', 'const f = rows[0];') }), /가장 최근의 안 읽은 알림/);
   });
   test('(M) 숨어 있어도 60초로 세면 트레이 시험이 잡는다', async () => {
-    await assert.rejects(() => withBoot(tray, { seed: INAPP_ONLY, src: bad('ntSchedule(ntVisible() ? NT_POLL_VIS : NT_POLL_HID)', 'ntSchedule(NT_POLL_VIS)') }), /5분이 아니다/);
+    await assert.rejects(() => withBoot(tray, { seed: APP_MODE, src: bad('ntSchedule(ntVisible() ? NT_POLL_VIS : NT_POLL_HID)', 'ntSchedule(NT_POLL_VIS)') }), /5분이 아니다/);
   });
   test('(M) 열린 화면에 새 알림을 붙이지 않으면 열린 화면 시험이 잡는다', async () => {
     await assert.rejects(() => withBoot(openNoToast, { src: bad('if(ntOpen()){ if(fresh) ntRefreshOpen(); return; }', 'if(ntOpen()) return;') }), /목록 위에 붙지 않았다/);
@@ -1043,38 +1045,48 @@ if (!JSDOM) {
       '.nb-title{flex:1;min-width:0;font-size:var(--fs-emph);font-weight:700;color:var(--text)}'))), /말줄임/);
   });
   test('(M) 기본값을 바꾸거나 빨간 숫자를 늘 그리거나 저장하지 않으면 설정 시험이 잡는다', async () => {
-    await throwsBy(() => withBoot(settingsSec, { src: bad("card: typeof o.card === 'boolean' ? o.card : true };", "card: typeof o.card === 'boolean' ? o.card : false };") }), /기본이 둘 다 켬/);
-    await throwsBy(() => withBoot(settingsSec, { src: bad('const m = ntDelivery().inapp ? n : 0;', 'const m = n;') }), /빨간 숫자가 남았다/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad(": (o.inapp === false && o.card === true) ? 'card' : 'app';", ": (o.inapp === false && o.card === true) ? 'card' : 'card';") }), /기본이 앱 알림이 아니다/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad("const m = ntDelivery().mode === 'app' ? n : 0;", 'const m = n;') }), /빨간 숫자가 남았다/);
     await throwsBy(() => withBoot(settingsSec, { src: bad("  try{ localStorage.setItem(NT_DELIV_KEY, JSON.stringify(d)); }catch(_){}\n", '') }), /저장하지 않았다/);
-    await throwsBy(() => withBoot(settingsSec, { src: bad('  ntPaintBell();               // 앱 안 표시를 끄고 켜면', '  // 앱 안 표시를 끄고 켜면') }), /빨간 숫자가 남았다/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad('  ntPaintBell();                       // 빨간 숫자는', '  // 빨간 숫자는') }), /빨간 숫자가 남았다/);
     await throwsBy(() => withBoot(settingsSec, { src: bad('  try{ ntSyncDeliveryUi(); }catch(_){}   // 알림 받는 방법', '  // 알림 받는 방법') }), /저장값으로 칸을 맞추지 않는다/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad("if(i && i.checked) ntSetDelivery(i.value);", "if(i && i.checked) ntSetDelivery('app');") }), /저장하지 않았다/);
   });
-  test('(M) 잘못된 값을 그대로 읽으면 기본값 시험이 잡는다', async () => {
-    await throwsBy(() => withBoot(delivBad, { src: bad("inapp: typeof o.inapp === 'boolean' ? o.inapp : true,", 'inapp: o.inapp !== undefined ? !!o.inapp : true,') }), /기본\(둘 다 켬\)/);
+  test('(M) 라디오를 체크 상자로 바꾸거나 설명 줄을 넣거나 메일을 열면 설정 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(settingsSec, { src: bad('<input type="radio" name="ntDelivMode" value="card">', '<input type="checkbox" name="ntDelivMode" value="card">') }), /둘 중 하나/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad('<span><b>앱 알림</b></span>', '<span><b>앱 알림</b><span class="set-sub">종의 빨간 숫자와 앱 아래쪽 알림</span></span>') }), /설명 줄/);
+    await throwsBy(() => withBoot(settingsSec, { src: bad('data-nd="mail" disabled', 'data-nd="mail"') }), /메일로도 받기가 막힌/);
   });
-  test('(M) 상황표를 깨면(포커스 무시, 카드 무시, 둘 다 끔에서 목록 읽기) 상황표 시험이 잡는다', async () => {
-    await throwsBy(() => withBoot(rowBoth, { src: bad('try{ return document.hasFocus(); }catch(_){ return true; }', 'return true;') }), /카드 하나여야/);
-    await throwsBy(() => withBoot(rowBoth, { src: bad("  if(d.inapp && (ntFront() || (!d.card && ntVisible()))) return 'toast';", "  if(d.inapp && ntVisible()) return 'toast';") }), /카드 하나여야/);
-    await throwsBy(() => withBoot(rowInapp, { seed: DELIV(true, false), src: bad("  if(d.inapp && (ntFront() || (!d.card && ntVisible()))) return 'toast';", "  if(d.inapp && ntFront()) return 'toast';") }), /보이는 창에는 토스트/);
-    await throwsBy(() => withBoot(rowCard, { seed: DELIV(false, true), src: bad("  if(d.card) return 'card';\n", '') }), /맨 앞이어도 카드/);
-    await throwsBy(() => withBoot(rowNone, { seed: DELIV(false, false), src: bad("  if(!how){ NT.toastPend = false; return; }", '') }), /목록을 읽었다/);
+  test('(M) 잘못된 값이나 옛 값을 다르게 읽으면 읽기 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(delivBad, { src: bad("(o.inapp === false && o.card === true) ? 'card'", "(o.card === true) ? 'card'") }), /기본\(앱 알림\)/);
+    await throwsBy(() => withBoot(delivBad, { src: bad("(o.mode === 'app' || o.mode === 'card') ? o.mode", "o.mode ? o.mode") }), /기본\(앱 알림\)/);
+    await throwsBy(() => withBoot(delivBad, { src: bad("(o.inapp === false && o.card === true) ? 'card' : 'app'", "'app'") }), /옛 카드뷰만/);
+    await throwsBy(() => withBoot(delivBad, { src: bad('return { mode, mail: false };', 'return { mode, mail: o.mail === true };') }), /메일이 켜졌다/);
   });
-  test('(M) 카드로 알린 알림을 적지 않으면 돌아올 때 토스트 단언이 잡는다', async () => {
-    await throwsBy(() => withBoot(rowBoth, { src: bad("  ntNoteSeen(fresh);\n  const cnt", "  const cnt") }), /알렸음|토스트로 다시/);
+  test('(M) 상황표를 깨면(앱 알림에서 포커스를 보거나 카드, 숨을 때 토스트, 카드뷰 무시, 카드뷰에서 숨을 때 미룸) 상황표 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(rowApp, { src: bad("  return ntVisible() ? 'toast' : 'pend';", "  return document.hasFocus() ? 'toast' : 'pend';") }), /보이는 창에는 토스트/);
+    await throwsBy(() => withBoot(rowApp, { src: bad("  if(ntDelivery().mode === 'card') return 'card';\n", "  if(!document.hasFocus()) return 'card';\n") }), /카드는 없어야/);
+    await throwsBy(() => withBoot(tray, { seed: APP_MODE, src: bad("  return ntVisible() ? 'toast' : 'pend';", "  return 'toast';") }), /숨은 동안 토스트용 목록을 읽었다/);
+    await throwsBy(() => withBoot(rowCard, { seed: CARD, src: bad("  if(ntDelivery().mode === 'card') return 'card';\n", '') }), /맨 앞이어도 카드/);
+    await throwsBy(() => withBoot(rowCardBehind, { seed: CARD, src: bad("  if(ntDelivery().mode === 'card') return 'card';", "  if(ntDelivery().mode === 'card' && ntVisible()) return 'card';") }), /숨어 있어도 카드/);
+  });
+  test('(M) 카드로 알린 알림을 적지 않거나 앱 알림으로 바꿀 때 카드를 닫지 않으면 바꾸기 시험이 잡는다', async () => {
+    await throwsBy(() => withBoot(delivSwitch, { seed: CARD, src: bad("  ntNoteSeen(fresh);\n  const cnt", "  const cnt") }), /알렸음|토스트로 다시/);
+    await throwsBy(() => withBoot(delivSwitch, { seed: CARD, src: bad("  if(mode !== 'card') ntCardClose();", '') }), /카드를 닫지 않았다/);
   });
   test('(M) 카드를 한 장으로 묶지 않거나 key 를 바꾸거나 화면을 열 때 닫지 않으면 카드 시험이 잡는다', async () => {
-    await throwsBy(() => withBoot(rowCard, { seed: DELIV(false, true), src: bad('  if(NT.card){ const have = new Set(rows.map(x => x.id)), old = NT.card.rows.filter(x => !have.has(x.id)); all = rows.concat(old); n = capped ? Math.max(cnt, all.length) : cnt + old.length; }\n', '') }), /건수 갱신/);
+    await throwsBy(() => withBoot(rowCard, { seed: CARD, src: bad('  if(NT.card){ const have = new Set(rows.map(x => x.id)), old = NT.card.rows.filter(x => !have.has(x.id)); all = rows.concat(old); n = capped ? Math.max(cnt, all.length) : cnt + old.length; }\n', '') }), /건수 갱신/);
     await throwsBy(() => withBoot(cardContent, { src: bad("key: 'multi:' + (top ? top.id : 0)", "key: 'multi:' + rows[0].id") }), /가장 최근 번호/);
-    await throwsBy(() => withBoot(rowCard, { seed: DELIV(false, true), src: bad('  ntCardClose();   // 화면을 열면 카드는 닫는다(이미 보고 있다)\n', '') }), /카드를 닫지 않았다/);
+    await throwsBy(() => withBoot(rowCard, { seed: CARD, src: bad('  ntCardClose();   // 화면을 열면 카드는 닫는다(이미 보고 있다)\n', '') }), /카드를 닫지 않았다/);
     await throwsBy(() => withBoot(cardContent, { src: bad("line2: ntWhere(n), line3: l3", "line2: ntWhere(n), line3: ntSender(n)") }), /한 건 카드/);
     await throwsBy(() => withBoot(cardContent, { src: bad("return K.adm ? '모두에게'", "return K.adm ? ''") }), /관리자 메시지 카드/);
   });
   test("(M) 'open' 이 그 알림을 고르지 않거나 'ack' 이 화면을 열면 카드 단추 시험이 잡는다", async () => {
-    await throwsBy(() => withBoot(cardAction, { src: bad('const want = NT.pickId ? rows.find(x => x.id === NT.pickId) : null;', 'const want = null;') }), /카드의 그 알림을 고르지 않았다|카드의 한 건/);
-    await throwsBy(() => withBoot(cardAction, { src: bad("  if(act !== 'open') return;\n", '') }), /확인이 화면을 열었/);
+    await throwsBy(() => withBoot(cardAction, { seed: CARD, src: bad('const want = NT.pickId ? rows.find(x => x.id === NT.pickId) : null;', 'const want = null;') }), /카드의 그 알림을 고르지 않았다|카드의 한 건/);
+    await throwsBy(() => withBoot(cardAction, { seed: CARD, src: bad("  if(act !== 'open') return;\n", '') }), /확인이 화면을 열었/);
   });
   test('(M) 계정이 바뀔 때 카드를 닫지 않으면 계정 시험이 잡는다', async () => {
-    await throwsBy(() => withBoot(cardAccount, { src: bad('  ntCardClose();   // 계정이 바뀌거나 로그아웃하면 카드를 닫는다\n', '') }), /카드를 닫지 않았다/);
+    await throwsBy(() => withBoot(cardAccount, { seed: CARD, src: bad('  ntCardClose();   // 계정이 바뀌거나 로그아웃하면 카드를 닫는다\n', '') }), /카드를 닫지 않았다/);
   });
   test('(M) 다른 창에서 칸을 지우지 않거나 카드를 허락하면 다른 창 시험이 잡는다', async () => {
     await throwsBy(() => otherWins(bad('if(dsec) dsec.remove(); return; }', 'return; }')), /알림 받는 방법/);

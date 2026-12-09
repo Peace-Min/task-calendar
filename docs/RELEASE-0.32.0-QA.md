@@ -82,6 +82,8 @@ P0 없음. 웹 검토 P1 하나는 고쳤다(아래). P2 는 하나(운용 안�
 - 알림 받는 방법(설정): 앱 안 표시, 카드뷰, 메일(준비 중, 고를 수 없음). 기본은 앱 안 표시와 카드뷰 둘 다. 종은 늘 남는다(docs/NOTICE-DELIVERY.md).
 - 카드뷰는 미리 알림 카드와 같은 틀(widget/CardWindows.cs 의 CardWindowBase, CardStack)을 쓰고 확인을 누를 때까지 남는다. 알림 카드는 한 장만, 여러 건이면 건수 카드로 묶는다.
 - 알림 공통 틀: 목록 줄, 오른쪽 상세, 카드, 토스트가 종류와 상관없이 같은 칸 순서(종류 태그, 제목, 어디, 누가 언제)를 쓴다.
+- 12/09 사용자 결정으로 알림 받는 방법을 둘 중 하나로 바꿈: 앱 알림(기본) 또는 카드뷰 라디오, 메일로도 받기는 따로 된 막힌 체크 상자(준비 중), 항목 아래 설명 줄 없앰. 저장값 `{"mode":"app"|"card","mail":false}`, 옛 값은 카드뷰만 켠 것만 카드뷰. 앱 알림은 보이면 토스트, 숨으면 다시 보일 때. 카드뷰는 늘 카드이고 빨간 숫자 없음. 포커스를 보지 않으므로 아래 리뷰의 '별도 창에서 일하면 카드' 기록은 없어졌다.
+- 설정 창의 선택 칸이 글자에 붙던 옛 결함 고침(.modal label 이 .set-opt 의 flex 를 이김, CSS 한 줄).
 
 ### 리뷰
 - UI/UX 리뷰와 코드 리뷰: P0 없음.
@@ -97,12 +99,12 @@ P0 없음. 웹 검토 P1 하나는 고쳤다(아래). P2 는 하나(운용 안�
 ### 확인
 - 관련 시험(notice-web, notice-host, same-name-attend, same-name-ident, pc-watch, scroll-stability, global-toggles-removal) 322/0, boot-snap-order 9/0, monthly-report 39/0.
 - 실위젯(Debug, 9222): 설정의 알림 받는 방법, 알림 화면 다섯 종류, 카드 한 건, 카드 여러 건, 카드 닫기.
-- 실DB 루프: 38/38(dist/rehearsal/loops-20261208-194543.txt, 결함 고친 뒤 Debug 위젯으로).
+- 실DB 루프: 38/38(dist/rehearsal/loops-20261209-104417.txt, 12/09 변경까지 넣은 Debug 위젯).
 - 리허설: 실제 해시로 `rehearse-upgrade-24-26.mjs --version 0.32.0 --sha256 <아래 해시>` 32/0.
-- strict: `TC_TEST_STRICT=1 node tests/run-tests.mjs` 4365 pass / 0 fail / 0 skip, exit 0.
+- strict: `TC_TEST_STRICT=1 node tests/run-tests.mjs` 4366 pass / 0 fail / 0 skip, exit 0.
 
-### 버전 갱신 관문(2026-12-08 다시 빌드)
+### 버전 갱신 관문(2026-12-09 다시 빌드, 12/08 빌드 0865d420 도 쓰지 않음)
 - 빌드 한 번(`installer\publish-update.ps1 -Build`) 성공. 산출물 뒤 다시 돌리지 않았다.
-- `TaskCalendarWidget-Setup-v0.32.0.exe` sha256 `0865d420cc1b938bedd0e1aa6bb4165bf276750735f5c81eb5743497944c074c` = latest.json sha256 = release-v0.32.0.sql 안 해시.
-- `release-v0.32.0.sql` sha256 `bd54918333ea8b0fc11586def6942954cab165f2668a42adbdcdac545ea6f0b7`.
+- `TaskCalendarWidget-Setup-v0.32.0.exe` sha256 `986258c7259b2c449aee8f66cd9324c0bdbf4ec874e67fe6b988675111bcea31` = latest.json sha256 = release-v0.32.0.sql 안 해시.
+- `release-v0.32.0.sql` sha256 `a493516beda7091fc54af09c24d4d71117df2b0dd480273bd20e1da23ddd87e3`.
 - 위 '버전 갱신 관문(2026-12-07)'의 해시는 옛 빌드라 쓰지 않는다. 폐쇄망 확인 목록은 그대로다.
