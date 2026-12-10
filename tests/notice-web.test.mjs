@@ -79,20 +79,19 @@ test('(S) 배지는 종 안의 절대 위치(종 폭 고정), 목록 줄 높이 
   assert.match(extractFunction(app, 'pcEvHtml'), /pcHlIs\(e\) \? ' pc-hl' : ''/, '칩 강조를 그리는 자리가 없다');
 });
 
-// 종(40px + 간격 8px)과 휴가 단추(110px + 간격 8px, 2026-12-09)가 늘린 폭을 상단바 라벨 접기 경계로 갚는다(실위젯 실측, 세 탭 모두 1030px 이상 한 줄).
-//  👥 라벨 1399 이하, 검색과 문의 라벨 1030-1299, 내 과제 라벨 1030-1219. 숫자의 근거는 본문 CSS 주석(휴가 단추의 폭 예산은 leave-web 이 지킨다)
+// 종(40px + 간격 8px)이 늘린 폭을 상단바 라벨 접기 경계로 갚는다(2026-12-04 실위젯 실측, 세 탭 모두 1030px 이상 한 줄).
+//  👥 라벨 1279 이하, 검색과 문의 라벨 1030-1179, 내 과제 라벨 1030-1099. 숫자의 근거는 본문 CSS 주석
 function bellWidthBudget(css) {
-  assert.match(css, /@media \(max-width:1399px\)\{\s*#btnPeerPick \.btn-label\{display:none\}/, '👥 라벨 접기 경계가 1399px 가 아니다(근태 탭 1280-1375px 에서 두 줄)');
-  assert.match(css, /@media \(min-width:1030px\) and \(max-width:1299px\)\{\s*#btnSearch \.btn-label,#btnFeedback \.btn-label\{display:none\}/, '검색, 문의 라벨 접기 띠가 1030-1299px 가 아니다');
-  assert.match(css, /@media \(min-width:1030px\) and \(max-width:1219px\)\{\s*#btnCatsTop \.btn-label\{display:none\}/, '내 과제 라벨 접기 띠가 1030-1219px 가 아니다');
-  assert.ok(!/max-width:(1199|1279)px\)\{\s*#btnPeerPick/.test(css), '옛 1199px, 1279px 경계가 남았다');
+  assert.match(css, /@media \(max-width:1279px\)\{\s*#btnPeerPick \.btn-label\{display:none\}/, '👥 라벨 접기 경계가 1279px 가 아니다(근태 탭 1200-1255px 에서 두 줄)');
+  assert.match(css, /@media \(min-width:1030px\) and \(max-width:1179px\)\{\s*#btnSearch \.btn-label,#btnFeedback \.btn-label\{display:none\}/, '검색, 문의 라벨 접기 띠가 1030-1179px 가 아니다');
+  assert.match(css, /@media \(min-width:1030px\) and \(max-width:1099px\)\{\s*#btnCatsTop \.btn-label\{display:none\}/, '내 과제 라벨 접기 띠가 1030-1099px 가 아니다');
+  assert.ok(!/max-width:1199px\)\{\s*#btnPeerPick/.test(css), '옛 1199px 경계가 남았다');
 }
-test('(S) 종과 휴가 단추가 늘린 폭: 상단바 라벨 접기 경계가 폭 예산(1399, 1299, 1219)이다', () => bellWidthBudget(styleOf(app)));
-test('(M) 경계를 옛 값(1279, 1179, 1099)으로 되돌리거나 내 과제 띠를 빼면 폭 예산 단언이 잡는다', () => {
-  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (max-width:1399px){', '@media (max-width:1279px){'))), /1399px/);
-  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (min-width:1030px) and (max-width:1299px){', '@media (min-width:1030px) and (max-width:1179px){'))), /1030-1299px/);
-  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (min-width:1030px) and (max-width:1219px){', '@media (min-width:1030px) and (max-width:1099px){'))), /1030-1219px/);
-  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '  #btnCatsTop .btn-label{display:none}\n', ''))), /1030-1219px/);
+test('(S) 종이 늘린 폭: 상단바 라벨 접기 경계가 종을 넣은 폭 예산(1279, 1179, 1099)이다', () => bellWidthBudget(styleOf(app)));
+test('(M) 경계를 옛 값(1199, 1079)으로 되돌리거나 내 과제 띠를 빼면 폭 예산 단언이 잡는다', () => {
+  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (max-width:1279px){', '@media (max-width:1199px){'))), /1279px/);
+  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (min-width:1030px) and (max-width:1179px){', '@media (min-width:1030px) and (max-width:1079px){'))), /1030-1179px/);
+  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '  #btnCatsTop .btn-label{display:none}\n', ''))), /1030-1099px/);
 });
 //  오른쪽 칸 줄 높이 고정(2026-12-10): 값이 사람 알약이든 "-" 든 줄 높이가 같다. 칸 줄 높이(px)와 알약 높이(줄 높이 + 위아래 여백 + 테두리 2px)가 같아야 한다
 function detailRowFixed(css) {

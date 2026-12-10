@@ -10,7 +10,7 @@
  *  전제: DB 구조 27(cal_leave_kind 에 1 연차 8시간, 2 반차 4시간, cal_leave_year, cal_leave_day), W 의 2099 년 휴가 기록과 2099-05-01~03 일간 보고가 없다.
  *  만드는 것: 2099 년 전체 일수 한 줄, 2099 휴가 줄 몇 개, 2099-05-01~03 일간 보고(시간줄 포함), 올해 휴가 한 줄(메모 zzLV-<seed>, 화면에서 넣고 지운다).
  *  보는 것:
- *    L1 단추 글자 "휴가 남은 일수"가 SQL 로 센 올해 값과 같다(전체는 행이 없으면 12, 쓴 일수는 줄의 종류 일수 합)
+ *    L1 사용자 정보 창 휴가 구획의 "n일 남음" 이 SQL 로 센 올해 값과 같다(전체는 행이 없으면 12, 쓴 일수는 줄의 종류 일수 합). 상단바에는 휴가 단추가 없다
  *    L2 2099 읽기: 행이 없으면 전체 12(totalSet 거짓), 사용 0, 줄 없음, 종류 목록에 연차와 반차
  *    L3 전체 저장: 15.5 를 넣고 16 으로 바꾸면 DB 에 한 줄 16, 회신의 전체와 totalSet
  *    L4 넣기: 날짜 둘(연차, 메모) → DB 두 줄(출처 직접 2), 사용 2. 틀린 값(쓰지 않는 종류, 빈 날짜, 32일, 두 해, 41자 메모, 전체 100, 해 1999, 글자 숫자)은 invalid, DB 그대로
@@ -19,9 +19,10 @@
  *       05-01 을 계산기에서 반차와 메모로 고치면 출처 직접, 다시 [휴가] 8시간으로 보내면 연차와 출처 근태로 돌아오고 메모는 그대로.
  *       05-01 을 [휴가] 없이 다시 보내도 그 줄은 남는다(지우지 않는다). 05-03 [휴가] 4시간 → 반차 줄.
  *    L7 지우기: 키 칸(user_id, leave_date)으로 지워지고 두 번 지워도 ok
- *    L8 화면(올해): 게이지의 전체, 사용, 남음이 L1 과 같다. 시트로 하루를 넣으면 DB 와 단추가 바뀌고, 그 줄을 눌러 [지우기] 하면 되돌아간다.
- *       세 보기를 돌아도 팝오버 높이가 같다. 전체 칸을 바꾸면 DB 에 적히고 단추가 바뀐다(끝나면 원래 값 또는 행 없음으로 되돌린다)
- *    L9 따로 뜬 창(열람 창, 관리 창, 근태 창)이 열려 있으면 그 창에는 휴가 단추가 없다(열린 창이 없으면 건너뜀)
+ *    L8 화면(올해): 사용자 정보 창의 [휴가 계산기] 로 연다. 게이지의 전체, 사용, 남음이 L1 과 같다. 시트로 하루를 넣으면 DB 와 구획이 바뀌고,
+ *       그 줄을 눌러 [지우기] 하면 되돌아간다. 그해 줄이 다 보이고 팝오버 높이는 470px 이다. 전체 칸을 바꾸면 DB 에 적히고 구획이 바뀐다
+ *       (끝나면 원래 값 또는 행 없음으로 되돌린다). Esc 는 팝오버만 닫고 사용자 정보 창은 남는다
+ *    L9 따로 뜬 창(열람 창, 관리 창, 근태 창)이 열려 있으면 그 창에는 휴가 구획이 없다(열린 창이 없으면 건너뜀)
  *  정리(finally): 2099 휴가 줄과 전체 일수 줄, 2099-05-01~03 일간 보고와 시간줄, 올해의 이 루프 줄(메모 zzLV-<seed>)을 키 조건 DELETE 로 지우고 올해 전체 일수를 되돌린다.
  *  실행: TC_TEST_DB_ADMIN_PW=… node tests/loop-leave.mjs [--port=9222] [--seed=N]
  *  종료코드: 0 통과, 1 실패, 2 판정 없음(전제 불충족, 초록 아님)
@@ -92,6 +93,7 @@ async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 <
 
 //  웹의 lvFmt 와 같은 숫자 글자
 const fmt = (n) => String(Math.round(Number(n) * 100) / 100);
+const LEFT_JS = "(document.getElementById('usLeaveLeft')||{}).textContent";   // 사용자 정보 창 휴가 구획의 "n일 남음"
 //  SQL 로 센 그해 상태(호스트와 따로 센다)
 function dbState(W, y) {
   const t = one(`SELECT total_days FROM cal_leave_year WHERE user_id=${W} AND leave_year=${y}`);
@@ -126,12 +128,13 @@ async function main() {
   const host = (cmd, p) => J(`hostRequest(${S(cmd)}, ${S(p)}, 20000)`);
   const report = (date, lines) => { farDaily = true; return host('__reportSaveDebug', { date, hours: lines }); };
   try {
-    // L1 단추 글자
-    await ev('(async () => { await lvRefreshCount(); return true; })()');
+    // L1 사용자 정보 창의 휴가 구획(창을 열면 올해를 다시 읽는다)
+    ok('L1 상단바와 ⋯ 에 휴가 단추가 없다', await ev("!document.getElementById('btnLeave') && !document.getElementById('btnLeaveFold')"));
+    await ev("(openUserInfo(), true)");
     const s1 = dbState(W, Y);
-    const want1 = `휴가 ${fmt(s1.left)}`;
-    const ok1 = await waitFor(`document.getElementById('btnLeave') && document.getElementById('btnLeave').textContent === ${S(want1)}`, 10000);
-    ok('L1 단추 글자가 SQL 로 센 올해 남은 일수와 같다', ok1, `${await ev("(document.getElementById('btnLeave')||{}).textContent")} / ${want1}`);
+    const want1 = `${fmt(s1.left)}일 남음`;
+    const ok1 = await waitFor(`!document.getElementById('usLeaveSec').classList.contains('hidden') && ${LEFT_JS} === ${S(want1)}`, 10000);
+    ok('L1 휴가 구획의 남은 일수가 SQL 로 센 올해 값과 같다', ok1, `${await ev(LEFT_JS)} / ${want1}`);
 
     // L2 먼 해 읽기(행 없음)
     const g = await host('leaveGet', { year: FAR });
@@ -205,14 +208,13 @@ async function main() {
     ok('L7 지우기: DB 에서 없어지고 두 번 지워도 ok', d1 && d1.ok && d2 && d2.ok && dayRow(W, D1) === null && dayRow(W, D2) === null && d1.used === dbState(W, FAR).used, S({ d1: d1 && d1.used, d2: d2 && d2.ok }));
 
     // L8 화면(올해): 넣을 날은 W 의 줄이 없는 올해 평일(12월 말부터 거꾸로)
-    await ev(`(async () => { if(LV.open) lvClose(false); localStorage.removeItem('tc_lvView:' + lvMe()); LV.view = 'gauge'; document.getElementById('btnLeave').click(); return true; })()`);
+    await ev(`(async () => { if(LV.open) lvClose(false); if(document.getElementById('userModal').classList.contains('hidden')) openUserInfo(); document.getElementById('usLeaveCalc').click(); return true; })()`);
     const opened = await waitFor(`LV.open && !!LV.st && LV.st.year === ${Y} && document.getElementById('lvUsed').textContent !== ''`, 15000);
     const s8 = dbState(W, Y);
     const box = await J(`({ total: document.getElementById('lvTotal').value, used: document.getElementById('lvUsed').textContent, left: document.getElementById('lvLeft').textContent, num: document.getElementById('lvDnNum').textContent, year: document.getElementById('lvYear').textContent, h: document.getElementById('leavePop').style.height })`);
     ok('L8 게이지: 해, 전체, 사용, 남음, 도넛이 SQL 과 같다', opened && box.year === String(Y) && box.total === fmt(s8.total) && box.used === fmt(s8.used) && box.left === fmt(s8.left) && box.num === fmt(s8.left), S({ box, s8 }));
-    const hs = [];
-    for (const v of ['list', 'month', 'gauge']) { await ev(`(document.querySelector('[data-lvview="${v}"]').click(), true)`); hs.push(await ev("document.getElementById('leavePop').style.height")); }
-    ok('L8 세 보기를 돌아도 팝오버 높이가 같다', hs.every((h) => h === box.h), S({ first: box.h, hs }));
+    const nrow = await J(`({ rows: document.querySelectorAll('#lvRecent .lv-row').length, groups: (LV.groups || []).length, sw: document.querySelectorAll('#leavePop [data-lvview]').length })`);
+    ok('L8 게이지 하나: 그해 묶음이 모두 줄로 보이고 보기 고르기가 없다, 팝오버 높이 470px', nrow.rows === nrow.groups && nrow.sw === 0 && box.h === '470px', S({ nrow, h: box.h }));
     const taken = new Set(sql(`SELECT DATE_FORMAT(leave_date, '%Y-%m-%d') FROM cal_leave_day WHERE user_id=${W} AND YEAR(leave_date)=${Y}`).map((r) => r[0]));
     let pick = null;
     for (let i = 0; i < 120 && !pick; i++) { const d = new Date(Y, 11, 31 - i); const s = `${Y}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (d.getFullYear() === Y && d.getDay() !== 0 && d.getDay() !== 6 && !taken.has(s) && !(await ev(`!!holidayOn(${S(s)})`))) pick = s; }
@@ -220,27 +222,28 @@ async function main() {
     else {
       const memo8 = `${TAG} 화면`;
       await ev(`(() => { document.getElementById('lvAddOpen').click(); document.getElementById('lvFrom').value = ${S(pick)}; document.getElementById('lvTo').value = ${S(pick)}; document.getElementById('lvMemo').value = ${S(memo8)}; document.getElementById('lvSheetOk').click(); return true; })()`);
-      const want8 = `휴가 ${fmt(s8.left - 1)}`;
-      const added8 = await waitFor(`document.getElementById('btnLeave').textContent === ${S(want8)} && !LV.sheet`, 15000);
+      const want8 = `${fmt(s8.left - 1)}일 남음`;
+      const added8 = await waitFor(`${LEFT_JS} === ${S(want8)} && !LV.sheet`, 15000);
       const r8 = dayRow(W, pick);
-      ok('L8 시트로 하루 넣기: DB 한 줄(연차, 출처 직접, 메모), 단추가 1 줄었다', added8 && r8 && r8.kind === 1 && r8.src === SRC_MANUAL && r8.memo === memo8, S({ btn: await ev("document.getElementById('btnLeave').textContent"), want8, r8 }));
+      ok('L8 시트로 하루 넣기: DB 한 줄(연차, 출처 직접, 메모), 구획이 1 줄었다', added8 && r8 && r8.kind === 1 && r8.src === SRC_MANUAL && r8.memo === memo8, S({ btn: await ev(LEFT_JS), want8, r8 }));
       const clicked = await ev(`(() => { const i = (LV.groups || []).findIndex(g => g.dates.includes(${S(pick)})); const r = i >= 0 && document.querySelector('#lvRecent [data-lvg="' + i + '"]'); if(!r) return false; r.click(); return !!LV.sheet && LV.sheet.mode === 'edit'; })()`);
       ok('L8 넣은 줄을 누르면 고치기 시트', clicked);
       if (clicked) {
         await ev(`(document.getElementById('lvSheetDel').click(), true)`);
-        const want8b = `휴가 ${fmt(s8.left)}`;
-        const gone8 = await waitFor(`document.getElementById('btnLeave').textContent === ${S(want8b)} && !LV.sheet`, 15000);
-        ok('L8 [지우기]: DB 에서 없어지고 단추가 되돌아갔다(확인 창 없음)', gone8 && dayRow(W, pick) === null, await ev("document.getElementById('btnLeave').textContent"));
+        const want8b = `${fmt(s8.left)}일 남음`;
+        const gone8 = await waitFor(`${LEFT_JS} === ${S(want8b)} && !LV.sheet`, 15000);
+        ok('L8 [지우기]: DB 에서 없어지고 구획이 되돌아갔다(확인 창 없음)', gone8 && dayRow(W, pick) === null, await ev(LEFT_JS));
       }
     }
     //  화면으로 전체 바꾸기(끝나면 되돌린다)
     const newTotal = s8.total >= 99 ? s8.total - 0.5 : s8.total + 0.5;
     await ev(`(() => { const i = document.getElementById('lvTotal'); i.focus(); i.value = ${S(fmt(newTotal))}; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return true; })()`);
-    const want8c = `휴가 ${fmt(newTotal - s8.used)}`;
-    const tot8 = await waitFor(`document.getElementById('btnLeave').textContent === ${S(want8c)}`, 15000);
-    ok('L8 전체 칸 Enter: DB 에 적히고 단추가 바뀐다', tot8 && Number(one(`SELECT total_days FROM cal_leave_year WHERE user_id=${W} AND leave_year=${Y}`)) === newTotal, await ev("document.getElementById('btnLeave').textContent"));
+    const want8c = `${fmt(newTotal - s8.used)}일 남음`;
+    const tot8 = await waitFor(`${LEFT_JS} === ${S(want8c)}`, 15000);
+    ok('L8 전체 칸 Enter: DB 에 적히고 구획이 바뀐다', tot8 && Number(one(`SELECT total_days FROM cal_leave_year WHERE user_id=${W} AND leave_year=${Y}`)) === newTotal, await ev(LEFT_JS));
     await ev(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return true; })()`);
-    ok('L8 Esc 로 닫힌다', await waitFor('!LV.open', 5000));
+    ok('L8 Esc 로 팝오버만 닫히고 사용자 정보 창은 남는다', await waitFor("!LV.open && !document.getElementById('userModal').classList.contains('hidden')", 5000));
+    await ev("(closeModal('#userModal'), true)");
 
     // L9 따로 뜬 창
     const subs = (pages || []).filter((x) => x.type === 'page' && x.webSocketDebuggerUrl && /tcapp\.local/i.test(x.url || '') && /peer(win)?=1|[?&]win=(admin|attend)/.test(x.url || ''));
@@ -249,14 +252,14 @@ async function main() {
       let s = null;
       try {
         s = await openWs(p.webSocketDebuggerUrl);
-        const v = await evOn(s, `JSON.stringify({ btn: !!document.getElementById('btnLeave'), fold: !!document.getElementById('btnLeaveFold'), on: typeof LV !== 'undefined' && LV.on })`);
+        const v = await evOn(s, `JSON.stringify({ btn: !!document.getElementById('btnLeave'), sec: !!document.getElementById('usLeaveSec'), on: typeof LV !== 'undefined' && LV.on })`);
         const o = JSON.parse(v);
-        ok(`L9 따로 뜬 창(${(p.url || '').replace(/^.*\?/, '?')})에는 휴가 단추가 없다`, !o.btn && !o.fold && !o.on, v);
+        ok(`L9 따로 뜬 창(${(p.url || '').replace(/^.*\?/, '?')})에는 휴가 구획이 없다`, !o.btn && !o.sec && !o.on, v);
       } catch (e) { ok('L9 따로 뜬 창 확인', false, e.message); } finally { try { s && s.close(); } catch (_) {} }
     }
   } finally {
     //  정리: 키 조건 DELETE 와 되돌리기
-    try { await ev(`(() => { if(LV.open) lvClose(false); return true; })()`); } catch (_) {}
+    try { await ev(`(() => { if(LV.open) lvClose(false); closeModal('#userModal'); return true; })()`); } catch (_) {}
     try {
       sql(`DELETE FROM cal_leave_day WHERE user_id=${W} AND (YEAR(leave_date)=${FAR} OR memo LIKE ${qs(TAG + '%')})`, '휴가 줄 정리');
       sql(`DELETE FROM cal_leave_year WHERE user_id=${W} AND leave_year=${FAR}`, '먼 해 전체 정리');

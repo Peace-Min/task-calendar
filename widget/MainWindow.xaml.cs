@@ -1112,7 +1112,7 @@ namespace TaskCalendarWidget
                         break;
                     // ----- 내 기록 잔디(docs/USAGE-GRASS.md, 읽기 전용): 메인 창 전용. 열람 창, 관리 창, 근태 창 허용 목록에 넣지 않는다. 본문은 UsageGrassHost.cs -----
                     case "usageGrassGet":
-                        _ = RunUsageGrassAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
+                        if (fromWin == null) _ = RunUsageGrassAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
                         break;
                     // ----- 카드뷰(docs/NOTICE-DELIVERY.md 4): 메인 창 웹 전용. 어느 창의 허용 목록에도 넣지 않는다. 본문은 NoticeHost.cs -----
                     case "noticeCard":       // 알림 카드를 띄우거나(없으면) 같은 창의 내용을 바꾼다(있으면). 회신 없음

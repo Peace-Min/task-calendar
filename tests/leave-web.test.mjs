@@ -1,21 +1,23 @@
 // 휴가 계산기 웹(docs/LEAVE-CALC.md 2절, 5절, 2026-12-10 다시 짬)
 //
 // 이 파일이 지키는 것:
-//   (S) 정적: 단추는 내 과제 바로 뒤, ⋯ 의 "휴가"(549px 이하), 접기 배선, 폭 예산(110px 고정, 35px, 접는 띠 둘),
+//   (S) 정적: 상단바와 ⋯ 에는 휴가가 없다(0.32.0 상단바 그대로, 12/10 사용자 결정). 입구는 사용자 정보 창의 휴가 구획(권한과 내 기록 사이),
+//       구획은 한 줄 높이 32px 고정에 글자 칸 폭 고정, 팝오버는 그 창 위(z 55),
 //       기본 전체 일수 LEAVE_DEFAULT_DAYS = 12 와 숫자 범위(전체 99.5, 메모 40, 날짜 31, 해 2000~2100)가 호스트 LeaveRules 와 같다,
-//       틀은 기존 팝오버(.pk-pop), 머리줄(popHeadEl), 보기 고르기와 종류는 기존 .seg, 팝오버는 폭 360px 높이 470px 고정, 줄 칸 폭 고정.
+//       틀은 기존 팝오버(.pk-pop), 머리줄(popHeadEl), 종류는 기존 .seg, 팝오버는 폭 360px 높이 470px 고정, 줄 칸 폭 고정.
+//       보기는 게이지 하나다(12/10 사용자 결정): 보기 고르기, 내역, 달별, 보기 기억(localStorage)이 없다.
 //   (R) jsdom(메인 창, 가짜 시계):
-//       켤 때 올해를 읽고 단추는 "휴가 남은 일수". 그해 전체가 없으면 기본 12.
-//       게이지 보기: 해, 도넛의 남은 일수, 전체(바로 고침), 사용, 남음, 최근 줄(최근이 위, 두 자리 날짜, 종류 꼬리표, 근태 줄에만 근태 꼬리표,
-//       종류와 메모와 출처가 같고 주말만 사이에 둔 날은 한 줄 "04/10(금)~04/13(월)").
-//       내역 보기: 줄마다 그 뒤 남은 일수, 맨 아래 "올해 전체 +15". 달별 보기: 열두 달 막대, 막대를 누르면 그 달 줄. 보기는 사람마다 기억한다.
-//       팝오버 높이는 보기 셋, 아래 시트, 빈 해 모두 같다.
+//       켤 때 올해를 읽고 구획은 "n일 남음", "전체 a, 사용 b", 남은 몫 막대. 그해 전체가 없으면 기본 12. 창을 열 때 다시 읽는다.
+//       [휴가 계산기]가 팝오버를 열고(창 안, 단추에 붙어 화면 안), Esc 는 팝오버만 닫고, 창을 닫으면 팝오버도 닫힌다. 로그인 전에는 구획이 숨는다.
+//       게이지: 해, 도넛의 남은 일수, 전체(바로 고침), 사용, 남음, 그해 줄 전부(최근이 위, 두 자리 날짜, 종류 꼬리표, 근태 줄에만 근태 꼬리표,
+//       종류와 메모와 출처가 같고 주말만 사이에 둔 날은 한 줄 "04/10(금)~04/13(월)", 줄이 많으면 목록만 스크롤).
+//       팝오버 높이는 줄 수, 아래 시트, 빈 해 모두 같다.
 //       아래 시트 넣기: 종류 단추는 회신의 종류(쓰지 않는 종류는 빠진다), 기간은 하루면 그날, 길면 주말과 공휴일 빼고, 평일 수와 쓸 일수,
 //       틀린 기간과 메모는 알리고 안 보냄, Enter 와 [넣기], [넣기] 두 번은 한 번. 고치기: 줄을 누르면 그 묶음, 빠진 날을 먼저 지우고 남은 날을 넣는다,
 //       바뀐 것이 없으면 안 보냄, [지우기]는 확인 창 없이, Esc 는 시트만 닫는다.
-//       편집 잠금이면 쓰기를 보내지 않는다. 일간 보고를 보낸 뒤 다시 읽기, 계정이 바뀌면 비우고 다시 읽기, 늦게 온 읽기, 겹친 쓰기, 해 바뀜, 접힌 단추.
+//       편집 잠금이면 쓰기를 보내지 않는다. 일간 보고를 보낸 뒤 다시 읽기, 계정이 바뀌면 비우고 다시 읽기, 늦게 온 읽기, 겹친 쓰기, 해 바뀜, 팝오버 자리.
 //       근태 창: 보고의 [휴가] 시간이 종류와 맞지 않으면 그 시간을 알리고, 넣기 실패도 알리고, 맞아서 넣었으면 알리지 않는다.
-//       열람 프레임, 열람 창, 관리 창, 근태 창, 브라우저 단독에는 단추가 없고 읽지 않는다.
+//       열람 프레임, 열람 창, 관리 창, 근태 창, 브라우저 단독에는 휴가 구획이 없고 읽지 않는다.
 //   (M) 변이: 위 단언마다 앱을 하나씩 깨면 같은 검사가 실패한다(검사 함수를 깬 앱으로 다시 돌려 실패를 확인).
 // 사람과 과제 이름은 지어낸 것이다.
 // 생략 규약: jsdom 이 없으면 (R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
@@ -33,28 +35,28 @@ function styleOf(src) { return [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>
 
 // ── (S) 정적 ─────────────────────────────────────────────────────────
 const S = {
+  //  상단바와 ⋯ 에는 휴가가 없다. 구획은 사용자 정보 창의 권한과 내 기록 사이, 기존 구획 틀(.set-sec .set-sec-top), 처음엔 숨김
   markup(src) {
-    const acts = src.slice(src.indexOf('<div class="actions">'), src.indexOf('</header>'));
-    assert.match(acts, /aria-label="내 과제">🏷️<\/button>\s*<!--[\s\S]*?-->\s*<button class="btn" id="btnLeave" title="휴가 계산기" aria-label="휴가 계산기" aria-haspopup="dialog" aria-expanded="false">휴가<\/button>/,
-      '휴가 단추가 내 과제 바로 뒤가 아니다');
-    assert.match(src, /<button id="btnPeerPickFold">다른 사람 일정<\/button>\s*<button id="btnLeaveFold">휴가<\/button>/, '⋯ 의 접기 자리에 "휴가" 가 없다');
-    assert.ok(src.includes("btnBellFold:'#btnBell', btnLeaveFold:'#btnLeave' };"), '⋯ 의 "휴가" 가 단추의 클릭으로 이어지지 않는다');
-    assert.match(styleOf(src), /@media \(max-width:599px\)\{ #btnLeave\{display:none\} \}/, '599px 이하에서 단추를 접는 규칙이 없다');
+    assert.ok(!/btnLeave/.test(src), '상단바나 ⋯ 에 휴가 단추(btnLeave)가 남았다(0.32.0 상단바 그대로여야 한다)');
+    const md = src.slice(src.indexOf('<div class="overlay hidden" id="userModal">'), src.indexOf('<div class="modal-foot">', src.indexOf('id="userModal"')));
+    const perm = md.indexOf('id="usPermSec"'), leave = md.indexOf('id="usLeaveSec"'), grass = md.indexOf('id="usGrassSec"');
+    assert.ok(perm > 0 && leave > perm && grass > leave, '휴가 구획이 사용자 정보 창의 권한과 내 기록 사이에 없다');
+    assert.match(md, /<div class="set-sec set-sec-top hidden" id="usLeaveSec">\s*<div class="set-lb">휴가<\/div>/, '휴가 구획이 기존 구획 틀과 머리("휴가")가 아니거나 처음부터 보인다');
+    assert.match(md, /<b class="lv-us-n" id="usLeaveLeft">-<\/b>\s*<span class="lv-us-m" id="usLeaveMeta"><\/span>\s*<span class="lv-us-bar" aria-hidden="true"><i id="usLeaveBar"><\/i><\/span>\s*<button type="button" class="btn sm" id="usLeaveCalc" aria-haspopup="dialog" aria-expanded="false">휴가 계산기<\/button>/,
+      '구획 한 줄(남은 일수, 전체와 사용, 막대, 오른쪽 [휴가 계산기])이 아니다');
   },
-  //  폭 예산(본문 CSS "휴가 단추의 폭 예산", 2026-12-09 실위젯 실측): 폭 110px 고정(수가 바뀌어도 출렁이지 않는다), 높이 35px(줄 높이 17px), 접는 띠 둘
+  //  출렁이지 않는 구획: 한 줄 높이 32px, 글자 칸 폭 고정에 tabular-nums. 팝오버는 사용자 정보 창(.overlay z 50) 위
   budget(src) {
     const css = styleOf(src);
-    const b = /#btnLeave\{font-variant-numeric:tabular-nums;([^}]*)\}/.exec(css);
-    assert.ok(b && /(^|;)width:110px(;|$)/.test(b[1]), '단추 폭이 110px 고정이 아니다(수에 따라 폭이 바뀌어 이웃이 밀린다)');
-    assert.ok(/padding-left:0;padding-right:0;justify-content:center/.test(b[1]), '고정 폭 안에서 글자를 가운데 두지 않는다');
-    assert.ok(/line-height:17px/.test(b[1]), '단추 높이가 아이콘 단추(35px)와 같지 않다(라벨이 접힌 줄이 2px 늘어난다)');
-    assert.match(css, /@media \(min-width:550px\) and \(max-width:599px\)\{ \.mm-fold-pk\{display:block\} #btnPeerPickFold,#btnBellFold\{display:none\} \}/, '550-599px 에서 ⋯ 에 "휴가" 만 보이는 규칙이 없다');
-    assert.match(css, /@media \(min-width:1030px\) and \(max-width:1164px\)\{ #btnLeave\{display:none\} \.mm-fold-pk\{display:block\} #btnPeerPickFold,#btnBellFold\{display:none\} \}/, '1030-1164px 에서 단추를 ⋯ 로 접는 규칙이 없다(근태 탭 머리가 한 줄 늘어난다)');
+    const row = /\.lv-us\{([^}]*)\}/.exec(css);
+    assert.ok(row && /(^|;)height:32px(;|$)/.test(row[1]) && /font-variant-numeric:tabular-nums/.test(row[1]) && /white-space:nowrap/.test(row[1]), '구획 줄 높이(32px)나 숫자 폭 고정이 없다');
+    assert.match(css, /\.lv-us-n\{width:\d+px;flex:none/, '남은 일수 칸 폭이 고정이 아니다(수가 바뀌면 막대가 밀린다)');
+    assert.match(css, /\.lv-us-m\{width:\d+px;flex:none/, '전체와 사용 칸 폭이 고정이 아니다');
+    assert.match(css, /\.lv-pop\{[^}]*z-index:55\}/, '팝오버가 사용자 정보 창(z 50) 위에 뜨지 않는다');
   },
   reuse(src) {
     assert.ok(src.includes("pop.id = 'leavePop'; pop.className = 'pk-pop lv-pop hidden';"), '팝오버가 기존 틀(.pk-pop)을 쓰지 않는다');
     assert.ok(src.includes("const head = popHeadEl('휴가');"), '머리줄이 기존 popHeadEl 이 아니다');
-    assert.ok(src.includes(`'<span class="seg seg-auto lv-seg">' + LV_VIEWS.map(v => '<button type="button" class="seg-b" data-lvview="'`), '보기 고르기가 기존 .seg 가 아니다');
     assert.ok(src.includes(`<span class="seg seg-auto lv-kinds" id="lvKinds"></span>`), '종류 고르기가 기존 .seg 가 아니다');
   },
   //  출렁이지 않는 틀: 팝오버 폭과 높이 고정(CSS 와 lvPlace 가 같은 수), 줄 칸 폭 고정과 tabular-nums
@@ -64,11 +66,19 @@ const S = {
     assert.ok(c && j, '팝오버 폭과 높이가 고정이 아니다');
     assert.deepStrictEqual([c[1], c[2]], ['360', '470'], '팝오버 크기가 360x470 이 아니다');
     assert.deepStrictEqual([j[1], j[2]], [c[1], c[2]], 'CSS 와 lvPlace 의 팝오버 크기가 다르다');
-    assert.ok(src.includes("pop.style.height = (vh > 0 ? Math.min(LV_POP_H, Math.max(320, vh - top - 8)) : LV_POP_H) + 'px';"), 'lvPlace 가 팝오버 높이를 정하지 않는다');
+    assert.ok(src.includes("const h = vh > 0 ? Math.max(0, Math.min(LV_POP_H, vh - 16)) : LV_POP_H;") && src.includes("  pop.style.height = h + 'px';"), 'lvPlace 가 팝오버 높이를 정하지 않는다');
     const row = /\.lv-row\{([^}]*)\}/.exec(css);
     assert.ok(row && /height:30px/.test(row[1]) && /font-variant-numeric:tabular-nums/.test(row[1]), '줄 높이 고정이나 숫자 폭 고정(tabular-nums)이 없다');
-    for (const k of ['lv-d', 'lv-k', 'lv-n', 'lv-b', 'lv-s']) assert.match(css, new RegExp(`\\.${k}\\{width:\\d+px;flex:none`), `줄 칸 .${k} 의 폭이 고정이 아니다`);
+    for (const k of ['lv-d', 'lv-k', 'lv-n', 'lv-s']) assert.match(css, new RegExp(`\\.${k}\\{width:\\d+px;flex:none`), `줄 칸 .${k} 의 폭이 고정이 아니다`);
     assert.match(css, /\.lv-sheet\{position:absolute;[^}]*height:\d+px/, '아래 시트가 팝오버 위에 겹치는 고정 높이가 아니다(열면 팝오버가 늘어난다)');
+  },
+  //  게이지 하나: 보기 고르기, 내역, 달별, 보기 기억이 없다. 줄 목록은 하나(#lvRecent)이고 스크롤 틀(.lv-list)이다
+  gaugeOnly(src) {
+    for (const k of ['LV_VIEWS', 'data-lvview', 'lvSetView', 'tc_lvView', 'LV_RECENT', 'lvLedger', 'lvMonRows', 'data-lvm', 'data-lvv']) assert.ok(!src.includes(k), `보기 고르기나 내역, 달별 보기가 남았다(${k})`);
+    const css = styleOf(src);
+    for (const k of ['.lv-led', '.lv-bal', '.lv-bars', '.lv-mb', '.lv-seg']) assert.ok(!css.includes(k + '{') && !css.includes(k + ' '), `쓰지 않는 CSS(${k})가 남았다`);
+    assert.ok(src.includes(`+ '<div class="lv-list" id="lvRecent"></div>'`), '줄 목록이 스크롤 틀(.lv-list) 하나가 아니다');
+    assert.match(css, /\.lv-list\{flex:1 1 auto;min-height:0;overflow-y:auto;/, '줄 목록이 넘칠 때 목록만 스크롤하지 않는다');
   },
   //  기본 전체 일수와 숫자 범위는 웹과 호스트가 같은 숫자다
   consts(src, cs) {
@@ -84,33 +94,36 @@ const S = {
     assert.deepStrictEqual(/public const int YearMin = (\d+), YearMax = (\d+);/.exec(cs).slice(1), [w[4], w[5]], '해 범위가 호스트와 다르다');
   },
 };
-test('(S) 단추는 내 과제 바로 뒤, ⋯ 의 "휴가"와 접기 배선, 599px 이하 접기', () => S.markup(app));
-test('(S) 팝오버 틀(.pk-pop), 머리줄(popHeadEl), 보기와 종류 고르기(.seg)는 기존 것을 쓴다', () => S.reuse(app));
-test('(S) 폭 예산: 단추 폭 110px 고정, 높이 35px, 550-599px 과 1030-1164px 은 ⋯ 의 "휴가"', () => S.budget(app));
+test('(S) 상단바와 ⋯ 에 휴가 없음, 구획은 사용자 정보 창의 권한과 내 기록 사이(구획 틀, 한 줄, [휴가 계산기])', () => S.markup(app));
+test('(S) 팝오버 틀(.pk-pop), 머리줄(popHeadEl), 종류 고르기(.seg)는 기존 것을 쓴다', () => S.reuse(app));
+test('(S) 게이지 하나: 보기 고르기, 내역, 달별, 보기 기억과 그 CSS 가 없고 줄 목록은 스크롤 틀 하나', () => S.gaugeOnly(app));
+test('(M) 보기 고르기나 쓰지 않는 CSS 를 되살리거나 목록 스크롤을 빼면 게이지 하나 검사가 잡는다', () => {
+  assert.throws(() => S.gaugeOnly(mutate(app, "const LV_POP_W = 360,", "const LV_VIEWS = [['gauge', '게이지']];\nconst LV_POP_W = 360,")), /LV_VIEWS/);
+  assert.throws(() => S.gaugeOnly(mutate(app, '.lv-none{', '.lv-led{height:46px}\n.lv-none{')), /\.lv-led/);
+  assert.throws(() => S.gaugeOnly(mutate(app, '.lv-list{flex:1 1 auto;min-height:0;overflow-y:auto;', '.lv-list{flex:1 1 auto;min-height:0;')), /스크롤/);
+});
+test('(S) 구획 한 줄 32px 고정, 글자 칸 폭 고정, 팝오버는 창 위(z 55)', () => S.budget(app));
 test('(S) 팝오버 360x470 고정(CSS 와 lvPlace 가 같은 수), 줄 높이와 칸 폭 고정, 아래 시트는 겹치는 고정 높이', () => S.fixed(app));
 test('(S) 기본 전체 일수 12 와 숫자 범위가 웹과 호스트에서 같다', () => S.consts(app, leaveCs));
-test('(M) 폭 고정, 높이, 접는 띠를 빼면 (S) 폭 예산 검사가 잡는다', () => {
-  assert.throws(() => S.budget(mutate(app, 'white-space:nowrap;width:110px;padding-left:0', 'white-space:nowrap;padding-left:0')), /110px/);
-  assert.throws(() => S.budget(mutate(app, 'justify-content:center;line-height:17px;overflow:hidden}', 'justify-content:center;overflow:hidden}')), /35px/);
-  assert.throws(() => S.budget(mutate(app, '@media (min-width:1030px) and (max-width:1164px){ #btnLeave{display:none} ', '@media (min-width:1030px) and (max-width:1164px){ ')), /1030-1164px/);
-  assert.throws(() => S.budget(mutate(app, '@media (min-width:550px) and (max-width:599px){ .mm-fold-pk{display:block} #btnPeerPickFold,#btnBellFold{display:none} }', '')), /550-599px/);
+test('(M) 줄 높이, 칸 폭, 팝오버 z 를 풀면 (S) 구획 검사가 잡는다', () => {
+  assert.throws(() => S.budget(mutate(app, '.lv-us{display:flex;align-items:center;gap:8px;height:32px;', '.lv-us{display:flex;align-items:center;gap:8px;')), /32px/);
+  assert.throws(() => S.budget(mutate(app, '.lv-us-n{width:88px;flex:none;', '.lv-us-n{flex:none;')), /남은 일수 칸/);
+  assert.throws(() => S.budget(mutate(app, 'overflow:hidden;position:fixed;z-index:55}', 'overflow:hidden;position:fixed}')), /z 50/);
 });
-test('(M) 단추를 다른 자리로 옮기거나 접기 항목, 배선, 접기 규칙을 빼면 (S) 단추 검사가 잡는다', () => {
-  assert.throws(() => S.markup(mutate(app, '<button class="btn" id="btnLeave" title="휴가 계산기" aria-label="휴가 계산기" aria-haspopup="dialog" aria-expanded="false">휴가</button>\n', '')), /내 과제 바로 뒤/);
-  assert.throws(() => S.markup(mutate(app, '<button id="btnLeaveFold">휴가</button>\n', '')), /접기 자리/);
-  assert.throws(() => S.markup(mutate(app, ", btnLeaveFold:'#btnLeave' };", ' };')), /이어지지 않는다/);
-  assert.throws(() => S.markup(mutate(app, '@media (max-width:599px){ #btnLeave{display:none} }', '')), /599px/);
+test('(M) 휴가 단추를 상단바에 되살리거나 구획을 옮기거나 처음부터 보이면 (S) 자리 검사가 잡는다', () => {
+  assert.throws(() => S.markup(mutate(app, '    <button class="btn icon has-label" id="btnFeedback"', '    <button class="btn" id="btnLeave">휴가</button>\n    <button class="btn icon has-label" id="btnFeedback"')), /btnLeave/);
+  assert.throws(() => S.markup(mutate(app, '<div class="set-sec set-sec-top hidden" id="usLeaveSec">', '<div class="set-sec set-sec-top" id="usLeaveSec">')), /처음부터 보인다/);
+  assert.throws(() => S.markup(mutate(app, '>휴가 계산기</button>\n', '>계산기</button>\n')), /구획 한 줄/);
 });
 test('(M) 기존 틀, 머리줄, .seg 를 새로 그리면 (S) 재사용 검사가 잡는다', () => {
   assert.throws(() => S.reuse(mutate(app, "pop.className = 'pk-pop lv-pop hidden';", "pop.className = 'lv-pop hidden';")), /\.pk-pop/);
   assert.throws(() => S.reuse(mutate(app, "const head = popHeadEl('휴가');", "const head = document.createElement('div');")), /popHeadEl/);
-  assert.throws(() => S.reuse(mutate(app, `'<span class="seg seg-auto lv-seg">'`, `'<span class="lv-seg">'`)), /보기 고르기/);
   assert.throws(() => S.reuse(mutate(app, `<span class="seg seg-auto lv-kinds" id="lvKinds"></span>`, `<span class="lv-kinds" id="lvKinds"></span>`)), /종류 고르기/);
 });
 test('(M) 팝오버 높이, 줄 칸 폭, 시트 겹침을 풀면 (S) 고정 틀 검사가 잡는다', () => {
   assert.throws(() => S.fixed(mutate(app, '.lv-pop{width:360px;height:470px;', '.lv-pop{width:360px;')), /고정이 아니다/);
   assert.throws(() => S.fixed(mutate(app, 'const LV_POP_W = 360, LV_POP_H = 470;', 'const LV_POP_W = 360, LV_POP_H = 520;')), /크기가 다르다/);
-  assert.throws(() => S.fixed(mutate(app, "  pop.style.height = (vh > 0 ? Math.min(LV_POP_H, Math.max(320, vh - top - 8)) : LV_POP_H) + 'px';\n", '')), /높이를 정하지/);
+  assert.throws(() => S.fixed(mutate(app, "  pop.style.height = h + 'px';\n", '')), /높이를 정하지/);
   assert.throws(() => S.fixed(mutate(app, '.lv-d{width:128px;flex:none;', '.lv-d{flex:1 1 auto;')), /\.lv-d/);
   assert.throws(() => S.fixed(mutate(app, '.lv-sheet{position:absolute;', '.lv-sheet{position:relative;')), /아래 시트/);
 });
@@ -204,7 +217,14 @@ if (!JSDOM) {
       async enter(el) { await W.key(el, 'Enter'); },
       async change(el, v) { el.value = v; el.dispatchEvent(new w.Event('change', { bubbles: true })); await settle(); },
       seen: [],
-      btn: () => (W.el('btnLeave') || {}).textContent,
+      btn: () => (W.el('usLeaveLeft') || {}).textContent,
+      meta: () => (W.el('usLeaveMeta') || {}).textContent,
+      uiOpen: () => { const m = W.el('userModal'); return !!m && !m.classList.contains('hidden') && !m.classList.contains('closing'); },
+      //  사용자 정보 창을 열고(닫혀 있으면. 열 때 올해를 다시 읽으니 st 로 답한다) [휴가 계산기] 를 누른다
+      async calc(st) {
+        if (!W.uiOpen()) { w.eval('openUserInfo()'); await settle(); if (W.pend('leaveGet').length) await W.reply('leaveGet', st || ST()); }
+        await W.click('#usLeaveCalc');
+      },
       popOpen: () => { const p = W.el('leavePop'); return !!p && !p.classList.contains('hidden'); },
       sheetOpen: () => { const s = W.el('lvSheet'); return !!s && !s.classList.contains('hidden'); },
       rows: (id) => W.qa('#' + id + ' .lv-row').map((r) => [...r.children].map((c) => c.textContent)),
@@ -238,41 +258,82 @@ if (!JSDOM) {
     await W.reply('leaveGet', st);
   }
   async function openPop(W, st = ST()) {
-    await W.click('#btnLeave');
-    assert.ok(W.popOpen(), '단추를 눌러도 계산기가 열리지 않았다');
+    await W.calc(st);
+    assert.ok(W.popOpen(), '[휴가 계산기] 를 눌러도 계산기가 열리지 않았다');
     const p = await W.reply('leaveGet', st);
     assert.strictEqual(p.year, Y, '열 때 올해를 읽지 않았다');
   }
   const GROUP_FM = [`${fmtD(F)}~${fmtD(M)}`, '연차', '2'];
 
-  // ── 단추 글자 ──
+  // ── 사용자 정보 창의 휴가 구획 ──
   async function label(W) {
-    assert.strictEqual(W.btn(), '휴가', '읽기 전 단추 글자가 "휴가" 가 아니다');
+    assert.strictEqual(W.btn(), '-', '읽기 전 구획 글자가 "-" 가 아니다');
     await bootCount(W);
-    assert.strictEqual(W.btn(), '휴가 11.5', '단추가 "휴가 남은 일수" 가 아니다');
-    assert.strictEqual(W.el('btnLeaveFold').textContent, '휴가 11.5', '⋯ 의 "휴가" 에 수가 없다');
+    assert.strictEqual(W.btn(), '11.5일 남음', '구획이 "남은 일수일 남음" 이 아니다');
+    assert.strictEqual(W.meta(), '전체 15, 사용 3.5', '구획에 "전체 a, 사용 b" 가 없다');
+    assert.strictEqual(W.el('usLeaveBar').style.width, '76.7%', '막대가 남은 몫(11.5/15)이 아니다');
   }
   async function labelDefault(W) {
     await bootCount(W, ST({ total: null, totalSet: false, used: 3 }));
-    assert.strictEqual(W.btn(), '휴가 9', '전체가 오지 않은 해(행 없음)를 기본 12 로 세지 않는다');
+    assert.strictEqual(W.btn(), '9일 남음', '전체가 오지 않은 해(행 없음)를 기본 12 로 세지 않는다');
+    assert.strictEqual(W.meta(), '전체 12, 사용 3', '전체가 오지 않은 해의 구획 전체가 기본 12 가 아니다');
   }
-  test('(R) 켤 때 올해를 읽고 단추는 "휴가 남은 일수"', () => run(label));
-  test('(R) 그해 전체가 없으면 기본 12 에서 뺀다("휴가 9")', () => run(labelDefault));
-  test('(M) 단추를 쓴 일수로 바꾸거나 켤 때 읽지 않으면 단추 검사가 잡는다', async () => {
-    await fails(label, mutate(app, "function lvLabel(st){ return st ? '휴가 ' + lvFmt(st.total - st.used) : '휴가'; }", "function lvLabel(st){ return st ? '휴가 ' + lvFmt(st.used) : '휴가'; }"), /남은 일수/);
+  test('(R) 켤 때 올해를 읽고 구획은 "n일 남음", "전체 a, 사용 b", 남은 몫 막대', () => run(label));
+  test('(R) 그해 전체가 없으면 기본 12 에서 뺀다("9일 남음")', () => run(labelDefault));
+  test('(M) 구획을 쓴 일수로 바꾸거나 막대를 쓴 몫으로 바꾸거나 켤 때 읽지 않으면 구획 검사가 잡는다', async () => {
+    await fails(label, mutate(app, "if(n) n.textContent = st ? lvFmt(left) + '일 남음' : '-';", "if(n) n.textContent = st ? lvFmt(st.used) + '일 남음' : '-';"), /남은 일수/);
+    await fails(label, mutate(app, "Math.max(0, Math.min(1, left / st.total)) * 100 : 0).toFixed(1)", "Math.max(0, Math.min(1, st.used / st.total)) * 100 : 0).toFixed(1)"), /남은 몫/);
     await fails(label, mutate(app, '    if(!PEER) lvOnBootApplied();\n', ''), /켤 때/);
+  });
+
+  //  창: 열 때 다시 읽기, [휴가 계산기] 로 열고(창 안, aria-expanded), Esc 는 팝오버만, 창을 닫으면 팝오버도 닫힌다, 로그인 전에는 숨는다
+  async function userWin(W) {
+    await bootCount(W);
+    assert.ok(!W.el('usLeaveSec').classList.contains('hidden'), '로그인했는데 구획이 숨어 있다');
+    const n0 = W.count('leaveGet');
+    W.ev('openUserInfo()'); await settle();
+    assert.strictEqual(W.count('leaveGet'), n0 + 1, '사용자 정보 창을 열 때 올해를 다시 읽지 않았다');
+    await W.reply('leaveGet', ST({ used: 4 }));
+    assert.strictEqual(W.btn(), '11일 남음', '창을 열 때 읽은 수가 구획에 없다');
+    await W.click('#usLeaveCalc');
+    assert.ok(W.popOpen(), '[휴가 계산기] 가 계산기를 열지 않았다');
+    await W.reply('leaveGet', ST({ used: 4 }));
+    assert.strictEqual(W.el('leavePop').parentElement, W.el('userModal'), '팝오버가 사용자 정보 창 안에 있지 않다(창이 열린 동안 inert 에 걸린다)');
+    assert.strictEqual(W.el('usLeaveCalc').getAttribute('aria-expanded'), 'true', '[휴가 계산기] 의 aria-expanded 가 true 가 아니다');
+    //  Esc 는 팝오버만 닫는다. 창은 그대로, 초점은 [휴가 계산기]
+    await W.key(W.el('lvTotal'), 'Escape');
+    assert.ok(!W.popOpen(), 'Esc 가 팝오버를 닫지 않았다');
+    assert.ok(W.uiOpen(), 'Esc 가 팝오버와 함께 사용자 정보 창까지 닫았다');
+    assert.strictEqual(W.doc.activeElement, W.el('usLeaveCalc'), '닫은 뒤 초점이 [휴가 계산기] 로 돌아가지 않았다');
+    assert.strictEqual(W.el('usLeaveCalc').getAttribute('aria-expanded'), 'false');
+    //  창을 닫으면 팝오버도 닫힌다
+    await W.click('#usLeaveCalc'); await W.reply('leaveGet', ST());
+    assert.ok(W.popOpen());
+    W.ev("closeModal('#userModal')"); await W.tick(300);
+    assert.ok(!W.popOpen(), '사용자 정보 창을 닫았는데 팝오버가 남았다');
+    //  로그인 전(계정 없음)에는 구획이 숨는다
+    W.ev('applyUser(null)'); await settle();
+    assert.ok(W.el('usLeaveSec').classList.contains('hidden'), '로그인 전인데 구획이 보인다');
+  }
+  test('(R) 창: 열 때 다시 읽고, [휴가 계산기] 로 연 팝오버는 창 안, Esc 는 팝오버만, 창을 닫으면 팝오버도 닫힘, 로그인 전 숨김', () => run(userWin));
+  test('(M) 창 열 때 읽기, 창 안에 두기, Esc 멈춤, 창 닫기 연결, 숨김을 깨면 창 검사가 잡는다', async () => {
+    await fails(userWin, mutate(app, '  if(currentUser) lvRefreshCount();\n}', '}'), /다시 읽지 않았다/);
+    await fails(userWin, mutate(app, "  (document.getElementById('userModal') || document.body).appendChild(pop);", '  document.body.appendChild(pop);'), /창 안에/);
+    await fails(userWin, mutate(app, "    if(ev.key !== 'Escape' || !LV.open || !lvTopIsUser()) return;\n    ev.preventDefault(); ev.stopImmediatePropagation();", "    if(ev.key !== 'Escape' || !LV.open || !lvTopIsUser()) return;\n    ev.preventDefault();"), /창까지 닫았다/);
+    await fails(userWin, mutate(app, "  if(ov.id === 'userModal'){ try{ if(LV.open) lvClose(false); }catch(_){} }", ''), /팝오버가 남았다/);
+    await fails(userWin, mutate(app, "  sec.classList.toggle('hidden', !currentUser);\n  const st = LV.cur", '  const st = LV.cur'), /로그인/);
   });
   test('(M) 기본값 상수를 바꾸거나 기본값을 쓰지 않으면 기본 12 검사가 잡는다', async () => {
     await fails(labelDefault, mutate(app, 'const LEAVE_DEFAULT_DAYS = 12;', 'const LEAVE_DEFAULT_DAYS = 15;'), /기본 12/);
     await fails(labelDefault, mutate(app, ': LEAVE_DEFAULT_DAYS;\n', ': 0;\n'), /기본 12/);
   });
 
-  // ── 게이지 보기 ──
+  // ── 게이지 ──
   async function gauge(W) {
     await bootCount(W);
     await openPop(W);
     assert.strictEqual(W.el('lvYear').textContent, String(Y));
-    assert.ok(W.q('[data-lvview="gauge"]').classList.contains('active'), '처음 보기가 게이지가 아니다');
+    assert.strictEqual(W.qa('#leavePop [data-lvview], #leavePop .seg-b').length, 0, '팝오버에 보기 고르기 단추가 있다');
     assert.strictEqual(W.el('lvTotal').value, '15', '전체 칸이 15 가 아니다');
     assert.strictEqual(W.el('lvUsed').textContent, '3.5');
     assert.strictEqual(W.el('lvLeft').textContent, '11.5', '남음이 전체 빼기 사용이 아니다');
@@ -283,17 +344,17 @@ if (!JSDOM) {
       '최근 줄(최근이 위, 주말만 사이에 둔 같은 종류와 메모는 한 줄, 종류 이름, 일수)이 다르다');
     assert.deepStrictEqual(r.map((x) => x[x.length - 1]), ['', '근태', '근태'], '근태 꼬리표가 근태에서 온 줄에만 있지 않다');
     assert.strictEqual(r[0][3], '가족 여행', '메모가 줄에 없다');
-    assert.strictEqual(W.el('btnLeave').getAttribute('aria-expanded'), 'true');
-    //  기본값 해: 전체 칸에 12, 다른 해의 회신은 단추(올해)를 바꾸지 않는다
+    assert.strictEqual(W.el('usLeaveCalc').getAttribute('aria-expanded'), 'true');
+    //  기본값 해: 전체 칸에 12, 다른 해의 회신은 구획(올해)을 바꾸지 않는다
     await W.click('[data-lv="prev"]');
     await W.reply('leaveGet', ST({ year: Y - 1, total: null, totalSet: false, used: 1, rows: [{ date: `${Y - 1}-05-04`, kind: 1, memo: '', src: 'att' }] }));
     assert.strictEqual(W.el('lvTotal').value, '12', '전체가 없는 해의 칸이 기본 12 가 아니다');
     assert.strictEqual(W.el('lvLeft').textContent, '11', '기본값 해에 남음이 없다');
-    assert.strictEqual(W.btn(), '휴가 11.5', '다른 해의 회신이 단추(올해)를 바꿨다');
+    assert.strictEqual(W.btn(), '11.5일 남음', '다른 해의 회신이 구획(올해)을 바꿨다');
     //  ✕ 머리와 Esc 로 닫는다
     await W.click('#leavePop [data-popx]');
     assert.ok(!W.popOpen(), '닫기 ✕ 가 닫지 않는다');
-    await W.click('#btnLeave'); await W.reply('leaveGet', ST());
+    await W.calc(); await W.reply('leaveGet', ST());
     await W.key(W.el('lvTotal'), 'Escape');
     assert.ok(!W.popOpen(), 'Esc 가 닫지 않는다');
   }
@@ -303,34 +364,21 @@ if (!JSDOM) {
     await fails(gauge, mutate(app, "  return m[2] + '/' + m[3] + '(' + CAL_DOW[d.getDay()] + ')';", "  return Number(m[2]) + '/' + Number(m[3]) + '(' + CAL_DOW[d.getDay()] + ')';"), /두 자리/);
     await fails(gauge, mutate(app, 'lvNextWork(g.dates[g.dates.length - 1]) === x.date', 'lvAddDay(g.dates[g.dates.length - 1], 1) === x.date'), /한 줄/);
     await fails(gauge, mutate(app, `(g.src === 'att' ? '<span class="lv-src">근태</span>' : '')`, `'<span class="lv-src">근태</span>'`), /근태 꼬리표/);
-    await fails(gauge, mutate(app, '  if(st.year === lvThisYear() && !lvOlder(st, LV.cur)) LV.cur = st;\n  if(LV.open', '  if(!lvOlder(st, LV.cur)) LV.cur = st;\n  if(LV.open'), /단추\(올해\)/);
+    await fails(gauge, mutate(app, '  if(st.year === lvThisYear() && !lvOlder(st, LV.cur)) LV.cur = st;\n  if(LV.open', '  if(!lvOlder(st, LV.cur)) LV.cur = st;\n  if(LV.open'), /구획\(올해\)/);
   });
 
-  // ── 내역, 달별, 보기 기억, 높이 고정 ──
-  async function views(W) {
-    await bootCount(W); await openPop(W);
+  // ── 그해 줄 전부, 높이 고정 ──
+  //  줄이 많아도(여섯 묶음) 다 보이고 최근이 위. 팝오버 높이는 줄 수, 시트, 빈 해에서 같다. 다른 계정으로 바뀌어도 보기는 하나
+  async function allRows(W) {
+    const many = [5, 4, 3, 2, 1].map((m) => ({ date: `${Y}-0${m}-1${m}`, kind: 2, memo: '메모' + m, src: 'me' }));
+    const st = ST({ rows: [...many, ...ROWS().slice(3)], used: 3.5 });
+    const days = st.rows.map((r) => r.date).sort().reverse();
+    await bootCount(W); await openPop(W, st);
     const H = W.el('leavePop').style.height;
     assert.strictEqual(H, '470px', '팝오버 높이가 470px 이 아니다');
-    await W.click('[data-lvview="list"]');
-    assert.ok(!W.q('[data-lvv="list"]').classList.contains('hidden') && W.q('[data-lvv="gauge"]').classList.contains('hidden'), '내역 보기로 바뀌지 않았다');
-    assert.strictEqual(W.w.localStorage.getItem('tc_lvView:k1'), 'list', '고른 보기를 사람별로 기억하지 않았다');
-    //  통장 내역: 위 줄 종류와 일수, 아래 줄 날짜(와 메모), 오른쪽 빠진 일수와 그 뒤 남은 일수, 맨 아래 올해 전체
-    const L = W.qa('#lvLedger .lv-led').map((r) => ['.lv-ls', '.lv-la', '.lv-lb', '.lv-lt'].map((c) => r.querySelector(c).textContent));
-    assert.deepStrictEqual(L.map((x) => [x[0].split(' ')[0], x[1], x[2]]), [[GROUP_FM[0], '-2', '11.5'], [fmtD(`${Y}-03-05`), '-0.5', '13.5'], [fmtD(`${Y}-01-14`), '-1', '14'], ['01/01', '+15', '15']],
-      '내역의 줄마다 남은 일수(전체 빼기 그 줄까지 쓴 일수)나 맨 아래 올해 전체 줄이 다르다');
-    assert.strictEqual(L[3][3], '올해 전체');
-    assert.strictEqual(W.el('lvBal').textContent, '남은 휴가11.5일15일 중 3.5일 사용', '내역 머리(남은 휴가, 전체 중 사용)가 다르다');
-    assert.strictEqual(W.el('leavePop').style.height, H, '내역 보기에서 팝오버 높이가 바뀌었다');
-    //  달별: 열두 달 막대, 기본은 이번 달, 4월을 누르면 4월 줄
-    await W.click('[data-lvview="month"]');
-    assert.strictEqual(W.qa('#lvBars [data-lvm]').length, 12, '막대가 열두 달이 아니다');
-    assert.strictEqual(W.q('#lvBars .lv-mb.on').dataset.lvm, String(new Date().getMonth() + 1), '처음 고른 달이 이번 달이 아니다');
-    await W.click('#lvBars [data-lvm="4"]');
-    assert.strictEqual(W.el('lvMonHead').textContent, '4월2일 사용', '고른 달 머리 줄(달, 쓴 일수)이 다르다');
-    assert.deepStrictEqual(W.rows('lvMonRows').map((x) => x.slice(0, 3)), [GROUP_FM], '4월 줄이 다르다');
-    await W.click('#lvBars [data-lvm="1"]');
-    assert.deepStrictEqual(W.rows('lvMonRows').map((x) => x[0]), [fmtD(`${Y}-01-14`)], '1월 줄이 다르다');
-    assert.strictEqual(W.el('leavePop').style.height, H, '달별 보기에서 팝오버 높이가 바뀌었다');
+    const r = W.rows('lvRecent');
+    assert.strictEqual(r.length, 6, '그해 줄이 다 보이지 않는다(최근 몇 줄만 보인다)');
+    assert.deepStrictEqual(r.map((x) => x[0]), days.map(fmtD), '그해 줄이 최근이 위가 아니다');
     //  시트를 열어도, 빈 해도 높이는 같다
     await W.click('#lvAddOpen');
     assert.ok(W.sheetOpen(), '시트가 열리지 않았다');
@@ -339,23 +387,19 @@ if (!JSDOM) {
     await W.click('[data-lv="next"]');
     await W.reply('leaveGet', ST({ year: Y + 1, rows: [], used: 0 }));
     assert.strictEqual(W.el('leavePop').style.height, H, '빈 해에서 팝오버 높이가 바뀌었다');
-    //  보기는 사람마다: 다른 계정은 게이지, 돌아오면 그 사람의 마지막 보기
+    assert.strictEqual(W.el('lvRecent').textContent, '기록 없음', '빈 해에 기록 없음 한 줄이 없다');
+    //  다른 계정도 같은 한 보기
     W.ev("applyUser({ loginId: 'k2', name: '이바다' })"); await settle();
     await W.reply('leaveGet', ST());
-    await W.click('#btnLeave'); await W.reply('leaveGet', ST());
-    assert.ok(W.q('[data-lvview="gauge"]').classList.contains('active'), '다른 사람에게 앞 사람의 보기가 남았다');
-    await W.click('#leavePop [data-popx]');
-    W.ev("applyUser({ loginId: 'k1', name: '김연구' })"); await settle();
-    await W.reply('leaveGet', ST());
-    await W.click('#btnLeave'); await W.reply('leaveGet', ST());
-    assert.ok(W.q('[data-lvview="month"]').classList.contains('active'), '돌아온 사람의 마지막 보기(달별)를 열지 않았다');
+    await W.calc(); await W.reply('leaveGet', ST());
+    assert.strictEqual(W.rows('lvRecent').length, 3, '다른 계정의 그해 줄이 다 보이지 않는다');
+    assert.strictEqual(W.w.localStorage.getItem('tc_lvView:k1'), null, '보기를 기억한다(보기는 하나다)');
   }
-  test('(R) 내역(남은 일수, 올해 전체 줄), 달별(열두 달, 고른 달 줄), 보기는 사람마다 기억, 팝오버 높이는 보기와 시트와 빈 해에서 같다', () => run(views));
-  test('(M) 남은 일수 계산, 달 거르기, 보기 기억, 높이 고정을 깨면 보기 검사가 잡는다', async () => {
-    await fails(views, mutate(app, '    const bals = groups.map(g => (run -= g.days));', '    const bals = groups.map(g => run);'), /남은 일수/);
-    await fails(views, mutate(app, 'lvGroups(st.rows.filter(x => x.date.slice(5, 7) === mm))', 'lvGroups(st.rows)'), /4월 줄/);
-    await fails(views, mutate(app, '  LV.view = v; lvViewSave(LV.user, v);', '  LV.view = v;'), /기억하지/);
-    await fails(views, mutate(app, "  pop.style.height = (vh > 0 ? Math.min(LV_POP_H, Math.max(320, vh - top - 8)) : LV_POP_H) + 'px';\n", ''), /470px/);
+  test('(R) 그해 줄 전부(최근이 위), 팝오버 높이는 줄 수와 시트와 빈 해에서 같다, 계정이 바뀌어도 보기는 하나', () => run(allRows));
+  test('(M) 줄 수를 자르거나 순서를 뒤집거나 높이 고정을 풀면 그해 줄 검사가 잡는다', async () => {
+    await fails(allRows, mutate(app, '  const rows = groups.map((g, i) => [g, i]).reverse();', '  const rows = groups.map((g, i) => [g, i]).reverse().slice(0, 4);'), /다 보이지/);
+    await fails(allRows, mutate(app, '  const rows = groups.map((g, i) => [g, i]).reverse();', '  const rows = groups.map((g, i) => [g, i]);'), /최근이 위/);
+    await fails(allRows, mutate(app, "  pop.style.height = h + 'px';\n", ''), /470px/);
   });
 
   // ── 전체 고치기 ──
@@ -375,10 +419,10 @@ if (!JSDOM) {
     assert.ok(p, 'Enter 로 보내지 않았다');
     assert.deepStrictEqual([p.year, p.total], [Y, 16.5], '보낸 해와 전체가 다르다');
     await W.reply('leaveSetTotal', ST({ total: 16.5 }));
-    assert.strictEqual(W.btn(), '휴가 13', '저장 뒤 단추가 바뀌지 않았다');
+    assert.strictEqual(W.btn(), '13일 남음', '저장 뒤 구획가 바뀌지 않았다');
     assert.strictEqual(W.el('lvLeft').textContent, '13', '저장 뒤 남음이 바뀌지 않았다');
   }
-  test('(R) 전체 고치기: 같으면 안 보냄, 범위 밖과 0.5 단위 아님은 알리고 되돌림, Enter 로 보내고 단추와 남음이 바뀜', () => run(total));
+  test('(R) 전체 고치기: 같으면 안 보냄, 범위 밖과 0.5 단위 아님은 알리고 되돌림, Enter 로 보내고 구획와 남음이 바뀜', () => run(total));
   test('(M) 범위 확인을 빼거나 같은 값 거르기를 빼면 전체 고치기 검사가 잡는다', async () => {
     await fails(total, mutate(app, "|| !lvHalf(v) || v < 0 || v > LV_TOTAL_MAX){", '|| !lvHalf(v) || v < 0){'), /범위 밖/);
     await fails(total, mutate(app, '  if(v === now) return;\n', ''), /같은 값/);
@@ -422,7 +466,7 @@ if (!JSDOM) {
     await W.reply('leaveSave', ST({ used: 3, rows }));
     assert.ok(!W.sheetOpen(), '넣은 뒤 시트가 닫히지 않았다');
     assert.deepStrictEqual(W.rows('lvRecent')[0].slice(0, 3), [`${fmtD(F)}~${fmtD(T)}`, '반차', '1.5'], '넣은 줄이 한 줄로 보이지 않는다');
-    assert.strictEqual(W.btn(), '휴가 12', '넣은 뒤 단추가 바뀌지 않았다');
+    assert.strictEqual(W.btn(), '12일 남음', '넣은 뒤 구획가 바뀌지 않았다');
     //  하루(시작 = 끝)는 주말이어도 그날 하나
     await W.click('#lvAddOpen');
     await setRange(SAT, SAT);
@@ -544,33 +588,6 @@ if (!JSDOM) {
     await fails(weekendGroup, mutate(noWkJoin, 'g && from === g.dates[0] && to === g.dates[g.dates.length - 1] ? g.dates.slice() : lvRangeDates(from, to)', 'lvRangeDates(from, to)'), /보냈다|묶음의 날짜/);
   });
 
-  // ── 달별 보기: 두 달에 걸친 묶음은 그 달의 날만 ──
-  async function monthSplit(W) {
-    let A = `${Y}-06-30`; while (!W.ev(`lvWorkday('${A}')`)) A = addDays(A, -1);
-    const B = W.ev(`lvNextWork('${A}')`);
-    assert.strictEqual(B.slice(5, 7), '07', '(시험 준비) 6월 마지막 일하는 날 다음이 7월이 아니다');
-    const rows = [{ date: B, kind: 1, memo: '여름', src: 'me' }, { date: A, kind: 1, memo: '여름', src: 'me' }];
-    await bootCount(W); await openPop(W, ST({ rows, used: 2 }));
-    assert.deepStrictEqual(W.rows('lvRecent').map((x) => x.slice(0, 3)), [[`${fmtD(A)}~${fmtD(B)}`, '연차', '2']], '(시험 준비) 게이지에서 두 달에 걸친 묶음이 한 줄이 아니다');
-    await W.click('[data-lvview="month"]');
-    await W.click('#lvBars [data-lvm="6"]');
-    assert.deepStrictEqual(W.rows('lvMonRows').map((x) => x.slice(0, 3)), [[fmtD(A), '연차', '1']], '6월 줄에 7월 날까지 든 묶음 전체가 보인다');
-    await W.click('#lvBars [data-lvm="7"]');
-    assert.deepStrictEqual(W.rows('lvMonRows').map((x) => x.slice(0, 3)), [[fmtD(B), '연차', '1']], '7월 줄에 6월 날까지 든 묶음 전체가 보인다');
-    //  그 달 줄을 고치면 그 달의 날만 다룬다
-    await W.click(W.qa('#lvMonRows .lv-row')[0]);
-    assert.deepStrictEqual([W.el('lvFrom').value, W.el('lvTo').value], [B, B], '7월 줄을 눌렀는데 고치기 기간이 그 달의 날이 아니다');
-    W.el('lvMemo').value = '휴가';
-    await W.click('#lvSheetOk');
-    const p = W.pend('leaveSave')[0];
-    assert.ok(p && JSON.stringify([p.dates, p.remove]) === JSON.stringify([[B], undefined]), '달별 줄 고치기가 그 달의 날만 보내지 않았다');
-    await W.reply('leaveSave', ST({ rows, used: 2 }));
-  }
-  test('(R) 달별: 두 달에 걸친 묶음은 그 달의 날만으로 다시 묶어 보이고, 고치기도 그 달의 날만', () => run(monthSplit));
-  test('(M) 달별을 전체 묶음으로 거르면 달별 검사가 잡는다', async () => {
-    await fails(monthSplit, mutate(app, 'const mg = st ? lvGroups(st.rows.filter(x => x.date.slice(5, 7) === mm)) : [];', 'const mg = st ? groups.filter(g => g.dates.some(d => d.slice(5, 7) === mm)) : [];'), /묶음 전체/);
-  });
-
   // ── 편집 잠금 ──
   async function locked(W) {
     await bootCount(W); await openPop(W);
@@ -602,13 +619,13 @@ if (!JSDOM) {
     const p = W.pend('leaveGet');
     assert.strictEqual(p.length, 1, '일간 보고를 보낸 뒤 휴가를 다시 읽지 않았다');
     await W.reply('leaveGet', ST({ used: 4.5 }));
-    assert.strictEqual(W.btn(), '휴가 10.5', '다시 읽은 수가 단추에 없다');
+    assert.strictEqual(W.btn(), '10.5일 남음', '다시 읽은 수가 구획에 없다');
     assert.ok(!W.seen.some((m) => /휴가/.test(m)), '메인 창에 휴가 알림이 떴다(보낸 근태 창에만 뜬다)');
     //  계정이 바뀌면 비우고 새 계정으로 다시 읽는다
     W.ev("applyUser({ loginId: 'k2', name: '이바다' })"); await settle();
-    assert.strictEqual(W.btn(), '휴가', '계정이 바뀌었는데 앞 사람의 수가 남았다');
+    assert.strictEqual(W.btn(), '-', '계정이 바뀌었는데 앞 사람의 수가 남았다');
     await W.reply('leaveGet', ST({ used: 0, total: 20 }));
-    assert.strictEqual(W.btn(), '휴가 20');
+    assert.strictEqual(W.btn(), '20일 남음');
   }
   test('(R) 일간 보고를 보낸 뒤 다시 읽고, 계정이 바뀌면 비우고 다시 읽는다', () => run(refresh));
   //  계정이 바뀌면 쓰기 줄의 기억(want, pend)도 새로 한다. 앞 사람의 가는 중인 전체 16.5 가 새 사람의 같은 16.5 를 거르지 않는다
@@ -618,13 +635,13 @@ if (!JSDOM) {
     assert.strictEqual(W.count('leaveSetTotal'), 1, '(시험 준비) 앞 사람의 전체 쓰기가 나가지 않았다');
     W.ev("applyUser({ loginId: 'k2', name: '이바다' })"); await settle();
     await W.reply('leaveGet', ST());
-    await W.click('#btnLeave'); await W.reply('leaveGet', ST());
+    await W.calc(); await W.reply('leaveGet', ST());
     W.el('lvTotal').value = '16.5'; await W.enter(W.el('lvTotal'));
     await W.reply('leaveSetTotal', ST({ total: 16.5 }));   // 앞 사람의 쓰기 회신(버린다)
     const p = W.pend('leaveSetTotal');
     assert.ok(p.length === 1 && p[0].total === 16.5, '계정이 바뀐 뒤 새 사람의 같은 전체 값(16.5)을 보내지 않았다');
     await W.reply('leaveSetTotal', ST({ total: 16.5 }));
-    assert.strictEqual(W.btn(), '휴가 13', '새 사람의 전체 저장이 단추에 없다');
+    assert.strictEqual(W.btn(), '13일 남음', '새 사람의 전체 저장이 구획에 없다');
   }
   test('(R) 계정이 바뀌면 쓰기 줄 기억을 비워 새 사람의 같은 쓰기를 거르지 않는다', () => run(switchWrite));
   test('(M) 계정 바뀜에서 쓰기 줄 기억을 비우지 않으면 계정 바뀜 쓰기 검사가 잡는다', async () => {
@@ -656,24 +673,24 @@ if (!JSDOM) {
     await assert.rejects(() => hookToast(mutate(app, "  if(h > 0 && !leave.applied) toast(", "  if(h > 0) toast(")), /넣었거나/);
   });
 
-  // ── 늦게 온 읽기, 겹친 쓰기, 해 바뀜, 접힌 단추 ──
+  // ── 늦게 온 읽기, 겹친 쓰기, 해 바뀜, 팝오버 자리 ──
   //  쓰기 전에 보낸 읽기가 쓰기 회신보다 늦게 와도 옛 수로 돌아가지 않는다(호스트는 요청을 나란히 처리한다)
   async function stale(W) {
     await bootCount(W); await openPop(W);
-    W.ev(`__reportDailySaved({ date: '${Y}-04-01', status: '', overtime: 0 })`); await settle();   // 단추 다시 읽기(쓰기 전에 나감)
+    W.ev(`__reportDailySaved({ date: '${Y}-04-01', status: '', overtime: 0 })`); await settle();   // 구획 다시 읽기(쓰기 전에 나감)
     W.ev('lvLoad()'); await settle();                                                               // 팝오버 다시 읽기(쓰기 전에 나감)
     const reads = W.pend('leaveGet');
     assert.strictEqual(reads.length, 2, '쓰기 전 읽기 둘이 나가지 않았다');
     W.el('lvTotal').value = '16.5'; await W.enter(W.el('lvTotal'));
     await W.reply('leaveSetTotal', ST({ total: 16.5 }));
-    assert.strictEqual(W.btn(), '휴가 13');
+    assert.strictEqual(W.btn(), '13일 남음');
     for (const p of reads) { p.__done = true; W.w.eval('__hostReply(' + JSON.stringify(p.reqId) + ',' + JSON.stringify(ST()) + ')'); }
     await settle();
-    assert.strictEqual(W.btn(), '휴가 13', '쓰기 전에 보낸 읽기가 늦게 와 단추를 옛 수로 덮었다');
+    assert.strictEqual(W.btn(), '13일 남음', '쓰기 전에 보낸 읽기가 늦게 와 구획를 옛 수로 덮었다');
     assert.strictEqual(W.el('lvTotal').value, '16.5', '쓰기 전에 보낸 읽기가 늦게 와 팝오버를 옛 수로 덮었다');
     W.ev('lvLoad()'); await settle();
     await W.reply('leaveGet', ST({ total: 17 }));
-    assert.strictEqual(W.btn(), '휴가 13.5', '쓰기 뒤에 보낸 읽기를 그리지 않았다');
+    assert.strictEqual(W.btn(), '13.5일 남음', '쓰기 뒤에 보낸 읽기를 그리지 않았다');
   }
   test('(R) 쓰기 전에 보낸 읽기가 늦게 와도 쓰기 회신의 값을 덮지 않는다', () => run(stale));
   test('(M) 차례 번호 비교를 빼면 늦은 읽기 검사가 잡는다', async () => {
@@ -696,7 +713,7 @@ if (!JSDOM) {
     assert.ok(p2.length === 1 && p2[0].total === 18, '줄에 선 두 번째 값(18)을 보내지 않았다');
     assert.strictEqual(inp.value, '18', '앞 쓰기 회신이 줄에 선 값을 칸에서 지웠다');
     await W.reply('leaveSetTotal', ST({ total: 18 }));
-    assert.strictEqual(W.btn(), '휴가 14.5');
+    assert.strictEqual(W.btn(), '14.5일 남음');
   }
   test('(R) 겹친 쓰기: Enter 와 change 는 한 번, 가는 중에 적은 값은 줄을 서서 간다', () => run(overlap));
   test('(M) 줄에 선 값 비교나 쓰기 줄을 빼면 겹친 쓰기 검사가 잡는다', async () => {
@@ -704,18 +721,18 @@ if (!JSDOM) {
     await fails(overlap, mutate(app, '    try{ await prev; }catch(_){}\n', ''), /줄을 서지 않았다|끝나기 전에/);
   });
 
-  //  해 바뀜: 켜 둔 채 1월 1일을 넘기면 창 복귀(또는 자정 타이머)에서 단추를 비우고 올해를 읽는다. 새로고침(주입)도 해가 바뀌었으면 다시 읽는다
+  //  해 바뀜: 켜 둔 채 1월 1일을 넘기면 창 복귀(또는 자정 타이머)에서 구획을 비우고 올해를 읽는다. 새로고침(주입)도 해가 바뀌었으면 다시 읽는다
   const shiftYear = '(function(){ const R = Date, off = ' + (new Date(Y + 1, 0, 2).getTime() - Date.now()) + '; window.Date = class extends R { constructor(...a){ if(a.length) super(...a); else super(R.now() + off); } static now(){ return R.now() + off; } }; })()';
   async function rollover(W) {
     await bootCount(W);
-    assert.strictEqual(W.btn(), '휴가 11.5');
+    assert.strictEqual(W.btn(), '11.5일 남음');
     W.ev(shiftYear);
     W.w.dispatchEvent(new W.w.Event('focus')); await settle();
     const p = W.pend('leaveGet');
     assert.ok(p.length === 1 && p[0].year === Y + 1, '해가 바뀐 뒤 창으로 돌아와도 올해를 다시 읽지 않았다');
-    assert.strictEqual(W.btn(), '휴가', '해가 바뀌었는데 단추가 지난해 수를 보인다');
+    assert.strictEqual(W.btn(), '-', '해가 바뀌었는데 구획이 지난해 수를 보인다');
     await W.reply('leaveGet', ST({ year: Y + 1, used: 0, total: 15, rows: [] }));
-    assert.strictEqual(W.btn(), '휴가 15');
+    assert.strictEqual(W.btn(), '15일 남음');
   }
   async function rolloverRefresh(W) {
     await bootCount(W);
@@ -724,33 +741,106 @@ if (!JSDOM) {
     const p = W.pend('leaveGet');
     assert.ok(p.length === 1 && p[0].year === Y + 1, '해가 바뀐 뒤 새로고침이 올해를 다시 읽지 않았다');
   }
-  test('(R) 해 바뀜: 창 복귀에서 단추를 비우고 올해를 읽는다', () => run(rollover));
+  test('(R) 해 바뀜: 창 복귀에서 구획을 비우고 올해를 읽는다', () => run(rollover));
   test('(R) 해 바뀜: 새로고침(같은 계정)도 올해를 다시 읽는다', () => run(rolloverRefresh));
   test('(M) 창 복귀 배선이나 새로고침의 해 비교를 빼면 해 바뀜 검사가 잡는다', async () => {
     await fails(rollover, mutate(app, "dayRemCheck(); try{ lvDayCheck(); }catch(_){} } };", 'dayRemCheck(); } };'), /다시 읽지 않았다/);
     await fails(rolloverRefresh, mutate(app, '  if(me && (!LV.cur || LV.cur.year !== lvThisYear())) lvRefreshCount();', '  if(me && !LV.cur) lvRefreshCount();'), /새로고침/);
   });
 
-  //  549px 이하: 단추가 숨으면 ⋯ 의 휴가로 연 팝오버는 ⋯ 단추 아래에 선다(숨은 단추의 자리 0 은 상단바 왼쪽 위)
+  //  자리: [휴가 계산기] 아래(오른쪽 끝 맞춤). 아래가 모자라면 단추 위, 둘 다 모자라면 화면 안 아래쪽에 붙인다
   async function anchor(W) {
     await bootCount(W);
-    const box = (o) => () => Object.assign({ left: 0, top: 0, x: 0, y: 0, toJSON() {} }, o);
-    W.el('btnLeave').getBoundingClientRect = box({ right: 600, bottom: 40, width: 96, height: 32 });
-    W.el('btnMore').getBoundingClientRect = box({ right: 360, bottom: 70, width: 40, height: 40 });
-    await W.click('#btnLeave'); await W.reply('leaveGet', ST());
-    assert.strictEqual(W.el('leavePop').style.top, '46px', '보이는 단추 아래에 서지 않았다');
-    await W.click('#leavePop [data-popx]');
-    W.el('btnLeave').style.display = 'none';
-    W.el('btnLeave').getBoundingClientRect = box({ right: 0, bottom: 0, width: 0, height: 0 });
-    await W.click('#btnLeaveFold'); await W.reply('leaveGet', ST());
-    assert.ok(W.popOpen(), '⋯ 의 휴가가 계산기를 열지 않았다');
-    assert.strictEqual(W.el('leavePop').style.top, '76px', '단추가 숨었는데 팝오버가 ⋯ 단추 아래가 아니다');
-    await W.key(W.el('lvTotal'), 'Escape');
-    assert.strictEqual(W.doc.activeElement, W.el('btnMore'), '닫은 뒤 초점이 숨은 단추로 갔다(⋯ 로 돌아가야 한다)');
+    Object.defineProperty(W.w, 'innerWidth', { value: 1024, configurable: true });
+    Object.defineProperty(W.w, 'innerHeight', { value: 768, configurable: true });
+    const box = (o) => () => Object.assign({ left: 0, x: 0, y: 0, toJSON() {} }, o);
+    W.ev('openUserInfo()'); await settle(); await W.reply('leaveGet', ST());
+    const place = async (r) => { W.el('usLeaveCalc').getBoundingClientRect = box(r); await W.click('#usLeaveCalc'); await W.reply('leaveGet', ST()); const p = W.el('leavePop').style; const out = [p.top, p.left]; await W.click('#usLeaveCalc'); return out; };
+    assert.deepStrictEqual(await place({ top: 120, right: 600, bottom: 150, width: 80, height: 30 }), ['156px', '240px'], '넉넉할 때 단추 아래, 오른쪽 끝 맞춤이 아니다');
+    assert.deepStrictEqual(await place({ top: 700, right: 600, bottom: 730, width: 80, height: 30 }), ['224px', '240px'], '아래가 모자라는데 단추 위에 서지 않았다');
+    assert.deepStrictEqual(await place({ top: 300, right: 200, bottom: 330, width: 80, height: 30 }), ['290px', '8px'], '위아래 다 모자라거나 왼쪽이 모자라는데 화면 안에 붙지 않았다');
+    assert.ok(!W.popOpen(), '[휴가 계산기] 를 다시 눌러도 닫히지 않는다');
   }
-  test('(R) 단추가 접혀 숨으면 팝오버는 ⋯ 단추 아래에 서고 닫으면 ⋯ 로 돌아간다', () => run(anchor));
-  test('(M) 숨은 단추 판정을 빼면 자리 검사가 잡는다', async () => {
-    await fails(anchor, mutate(app, '    if(r && (r.width > 0 || r.height > 0)) return { el: b, r };', '    return { el: b, r: b.getBoundingClientRect() };'), /⋯ 단추 아래/);
+  test('(R) 팝오버는 [휴가 계산기] 아래, 모자라면 위, 그래도 모자라면 화면 안', () => run(anchor));
+  test('(M) 위로 올리기나 화면 안 붙이기를 빼면 자리 검사가 잡는다', async () => {
+    await fails(anchor, mutate(app, '    top = up >= 8 ? up : Math.max(8, vh - h - 8);', '    top = Math.max(8, vh - h - 8);'), /단추 위/);
+    await fails(anchor, mutate(app, '    top = up >= 8 ? up : Math.max(8, vh - h - 8);', '    top = up;'), /화면 안/);
+  });
+
+  //  아주 작은 창: 폭과 높이를 화면 - 16 까지 줄여 넘치지 않는다(예전 하한 240x320 이 넘쳤다)
+  async function tinyView(W) {
+    await bootCount(W);
+    Object.defineProperty(W.w, 'innerWidth', { value: 200, configurable: true });
+    Object.defineProperty(W.w, 'innerHeight', { value: 300, configurable: true });
+    W.el('usLeaveCalc').getBoundingClientRect = () => ({ top: 40, right: 190, bottom: 70, left: 110, width: 80, height: 30, x: 110, y: 40, toJSON() {} });
+    await W.calc(); await W.reply('leaveGet', ST());
+    const p = W.el('leavePop').style;
+    assert.deepStrictEqual([p.width, p.height, p.left, p.top], ['184px', '284px', '8px', '8px'], '작은 창에서 팝오버가 화면 - 16 으로 줄지 않는다(넘친다)');
+  }
+  test('(R) 아주 작은 창에서 팝오버는 화면 폭 - 16, 높이 - 16 으로 줄어 넘치지 않는다', () => run(tinyView));
+  test('(M) 폭이나 높이 하한(240, 320)을 되살리면 작은 창 검사가 잡는다', async () => {
+    await fails(tinyView, mutate(app, 'Math.max(0, Math.min(LV_POP_W, vw - 16))', 'Math.min(LV_POP_W, Math.max(240, vw - 16))'), /넘친다/);
+    await fails(tinyView, mutate(app, 'Math.max(0, Math.min(LV_POP_H, vh - 16))', 'Math.min(LV_POP_H, Math.max(320, vh - 16))'), /넘친다/);
+  });
+
+  //  초점: 열면 전체 칸으로 들어오고, Tab 과 Shift+Tab 은 팝오버 안에서만 돈다. 위에 다른 창이 뜨면 Esc 는 그 창 몫이다
+  async function focusTrap(W) {
+    await bootCount(W);
+    await W.calc(); await W.reply('leaveGet', ST());
+    assert.strictEqual(W.doc.activeElement, W.el('lvTotal'), '열었는데 초점이 팝오버(전체 칸) 안으로 오지 않았다');
+    const pop = W.el('leavePop');
+    const f = W.ev('lvFocusables(document.getElementById("leavePop"))');
+    assert.ok(f.length >= 4 && f.every((n) => pop.contains(n)), 'Tab 자리가 팝오버 안의 것이 아니다');
+    assert.ok(!f.some((n) => n.closest('#lvSheet')), '숨은 시트의 칸이 Tab 자리에 들어 있다');
+    const tab = (shift) => W.doc.activeElement.dispatchEvent(new W.w.KeyboardEvent('keydown', { key: 'Tab', shiftKey: shift, bubbles: true, cancelable: true }));
+    f[f.length - 1].focus(); tab(false); await settle();
+    assert.strictEqual(W.doc.activeElement, f[0], '마지막 칸에서 Tab 이 팝오버 첫 칸으로 돌지 않는다(팝오버 밖으로 나간다)');
+    tab(true); await settle();
+    assert.strictEqual(W.doc.activeElement, f[f.length - 1], '첫 칸에서 Shift+Tab 이 팝오버 마지막 칸으로 돌지 않는다');
+    W.el('usLeaveCalc').focus(); tab(false); await settle();
+    assert.ok(pop.contains(W.doc.activeElement), '팝오버 밖에 초점이 있을 때 Tab 이 팝오버로 돌아오지 않는다');
+    //  사용자 정보 창 위에 다른 창(패치 노트)이 뜨면 Esc 는 팝오버를 닫지 않는다
+    W.ev("openModal('#patchModal')"); await W.tick(50);
+    W.doc.activeElement.dispatchEvent(new W.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await settle();
+    assert.ok(W.popOpen(), '위에 다른 창이 떠 있는데 Esc 가 팝오버를 닫았다');
+  }
+  test('(R) 초점: 열면 전체 칸, Tab 과 Shift+Tab 은 팝오버 안에서 돌고, 위에 다른 창이 있으면 Esc 는 팝오버 몫이 아니다', () => run(focusTrap));
+  test('(M) 열 때 초점 옮기기, Tab 가두기, 맨 위 창 판정을 빼면 초점 검사가 잡는다', async () => {
+    await fails(focusTrap, mutate(app, "  const f = pop.querySelector('#lvTotal') || lvFocusables(pop)[0];", '  const f = null;'), /전체 칸/);
+    await fails(focusTrap, mutate(app, "    if(ev.key !== 'Tab' || !LV.open || !lvTopIsUser()) return;", "    if(true) return;"), /첫 칸으로/);
+    await fails(focusTrap, mutate(app, "    if(ev.key !== 'Escape' || !LV.open || !lvTopIsUser()) return;", "    if(ev.key !== 'Escape' || !LV.open) return;"), /Esc 가 팝오버를 닫았다/);
+  });
+
+  //  사용자 정보 창 본문을 굴리면 팝오버가 단추를 따라가고, 단추가 본문 밖으로 다 나가면 닫힌다
+  async function follow(W) {
+    await bootCount(W);
+    Object.defineProperty(W.w, 'innerWidth', { value: 1024, configurable: true });
+    Object.defineProperty(W.w, 'innerHeight', { value: 768, configurable: true });
+    const box = (o) => () => Object.assign({ left: 0, x: 0, y: 0, width: 80, height: 30, toJSON() {} }, o);
+    const btn = W.el('usLeaveCalc'), body = btn.closest('.modal-body');
+    assert.ok(body, '[휴가 계산기] 가 사용자 정보 창 본문 안에 없다');
+    body.getBoundingClientRect = box({ top: 60, bottom: 700, right: 800, height: 640 });
+    btn.getBoundingClientRect = box({ top: 120, right: 600, bottom: 150 });
+    await W.calc(); await W.reply('leaveGet', ST());
+    assert.strictEqual(W.el('leavePop').style.top, '156px');
+    const scroll = async (el) => { el.dispatchEvent(new W.w.Event('scroll')); await settle(); };
+    btn.getBoundingClientRect = box({ top: 80, right: 600, bottom: 110 });
+    await scroll(body);
+    assert.strictEqual(W.el('leavePop').style.top, '116px', '본문을 굴렸는데 팝오버가 단추를 따라가지 않는다');
+    //  팝오버 안 목록을 굴리는 것은 본문 스크롤이 아니다
+    btn.getBoundingClientRect = box({ top: 90, right: 600, bottom: 120 });
+    await scroll(W.el('lvRecent'));
+    assert.strictEqual(W.el('leavePop').style.top, '116px', '팝오버 안 목록 스크롤에도 자리를 다시 잡는다');
+    //  단추가 본문 위로 다 나갔다
+    btn.getBoundingClientRect = box({ top: 20, right: 600, bottom: 50 });
+    await scroll(body);
+    assert.ok(!W.popOpen(), '단추가 본문 밖으로 다 나갔는데 팝오버가 남았다');
+  }
+  test('(R) 본문을 굴리면 팝오버가 단추를 따라가고(팝오버 안 목록 스크롤은 빼고), 단추가 본문 밖으로 나가면 닫힌다', () => run(follow));
+  test('(M) 본문 스크롤 연결, 팝오버 안 거르기, 닫기를 빼면 따라가기 검사가 잡는다', async () => {
+    await fails(follow, mutate(app, "  if(um) um.addEventListener('scroll', ev => { if(LV.open && !pop.contains(ev.target)) lvFollow(); }, true);", ''), /따라가지 않는다/);
+    await fails(follow, mutate(app, "if(LV.open && !pop.contains(ev.target)) lvFollow();", "if(LV.open) lvFollow();"), /목록 스크롤/);
+    await fails(follow, mutate(app, "{ lvClose(false); return; }\n  }\n  lvPlace();", "{ return; }\n  }\n  lvPlace();"), /팝오버가 남았다/);
   });
 
   // ── 다른 창 ──
@@ -758,17 +848,17 @@ if (!JSDOM) {
     for (const u of ['?peer=1', '?peerwin=1', '?win=admin', '?win=attend']) {
       const W = await boot({ url: 'https://tcapp.local/' + u, src, full: false });
       try {
-        assert.ok(!W.el('btnLeave') && !W.el('btnLeaveFold'), `${u}: 휴가 단추가 있다(메인 창에만)`);
+        assert.ok(!W.el('usLeaveSec') && !W.el('usLeaveCalc'), `${u}: 휴가 구획이 있다(메인 창에만)`);
         assert.strictEqual(W.ev('LV.on'), false, `${u}: 휴가 계산기가 켜져 있다`);
         W.ev('lvOnBootApplied(); lvRefreshCount()'); await settle();
         assert.strictEqual(W.count('leaveGet'), 0, `${u}: 휴가를 읽었다`);
       } finally { W.close(); }
     }
     const W = await boot({ src, full: false, host: false });
-    try { assert.ok(!W.el('btnLeave') && !W.el('btnLeaveFold'), '브라우저 단독: 휴가 단추가 있다'); } finally { W.close(); }
+    try { assert.ok(!W.el('usLeaveSec') && !W.el('usLeaveCalc'), '브라우저 단독: 휴가 구획이 있다'); } finally { W.close(); }
   }
-  test('(R) 열람 프레임, 열람 창, 관리 창, 근태 창, 브라우저 단독에는 휴가 단추가 없고 읽지 않는다', () => otherWins());
+  test('(R) 열람 프레임, 열람 창, 관리 창, 근태 창, 브라우저 단독에는 휴가 구획이 없고 읽지 않는다', () => otherWins());
   test('(M) 창 판정을 늘 켜면 다른 창 검사가 잡는다', async () => {
-    await assert.rejects(() => otherWins(mutate(app, 'LV.on = !!(HOST && !PEER && !SUBWIN);', 'LV.on = true;')), /휴가 단추가 있다|켜져 있다/);
+    await assert.rejects(() => otherWins(mutate(app, 'LV.on = !!(HOST && !PEER && !SUBWIN);', 'LV.on = true;')), /휴가 구획이 있다|켜져 있다/);
   });
 }

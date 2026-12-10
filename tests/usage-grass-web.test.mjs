@@ -1,13 +1,17 @@
 // 내 기록 잔디 웹(docs/USAGE-GRASS.md, 2026-12-10)
 //
 // 이 파일이 지키는 것:
-//   (S) 정적: 구획은 사용자 정보 창의 권한 구획 바로 아래, 전환 단추는 기존 .seg/.seg-b, 높이를 정하는 CSS(잔디 자리, 고정 줄, 막대 세 줄),
-//       잔디 색 다섯 단계가 밝은 계열과 어두운 계열(html.dark)에 다 있고 서로 다르다, 휴가 단추는 그대로 상단바에 있다.
+//   (S) 정적: 구획은 사용자 정보 창의 권한, 휴가 구획 아래, 전환 단추는 기존 .seg/.seg-b, 잔디 오른쪽 연도 목록(처음은 최근 1년 하나), 범례 적음 많음,
+//       높이와 폭을 정하는 CSS(잔디 자리 54열 폭과 높이, 연도 목록 폭과 줄 높이, 고정 줄, 막대 세 줄), 칸 10px 간격 3px(웹 UG_STEP 13 과 같다),
+//       사용자 정보 창만 넓다(잔디와 연도 목록이 가로 스크롤 없이 들어가는 폭, 좁으면 잔디 자리만 스크롤), 다른 창 폭은 그대로,
+//       잔디 색 다섯 단계가 밝은 계열과 어두운 계열(html.dark)에 다 있고 서로 다르다, 휴가 구획(LEAVE-CALC)은 권한과 내 기록 사이이고 상단바에는 휴가 단추가 없다.
 //   (R) jsdom(메인 창, 가짜 호스트 회신):
-//       열 때마다 usageGrassGet 을 읽는다(요청에 칸 없음, 읽는 중에 다시 열어도 한 번). 칸 26주(182칸), 첫 칸은 from, 오늘 뒤의 칸은 숨김.
+//       열 때마다 최근 1년을 읽는다(요청은 { range: 'recent' } 하나, 읽는 중에 다시 열어도 한 번). 칸 53주(371칸), 첫 칸은 from, 오늘 뒤의 칸은 숨김.
+//       연도 목록(회신 years, 최근 해가 위, 첫 줄 최근 1년), 해를 고르면 { year } 로 읽고 1월 1일부터 12월 31일(해 밖 칸은 숨김, 54주에 걸치는 해도),
+//       해를 바꾸는 사이 늦게 온 앞 회신은 버린다, 다시 열면 최근 1년으로 돌아간다.
 //       진하기(전체 합 1~2, 3~5, 6~8, 9 이상, 개인과 과제 1, 2~3, 4~5, 6 이상, 근태는 세 번째 단계 하나), 분류 전환(aria-pressed),
-//       고정 줄(처음은 오늘, 칸에 올리면 그 날, 건수 없으면 기록 없음), 막대(분류를 쓴 날 수와 비율), 요약 aria-label,
-//       실패하면 잔디 자리에 한 줄, 회신 날짜가 틀리면 실패, 칸 크기는 안쪽 폭에 맞춘다.
+//       고정 줄(처음은 범위의 마지막 날, 칸에 올리면 그 날, 건수 없으면 기록 없음), 막대(고른 범위에서 분류를 쓴 날 수와 비율), 요약 aria-label,
+//       실패하면 잔디 자리에 한 줄, 회신 날짜가 틀리면 실패, 칸 크기는 늘 10px(창 폭에 맞춰 줄이지 않는다).
 //       로그인 전에는 숨고 읽지 않는다. 열람 프레임, 열람 창, 관리 창, 근태 창, 브라우저 단독에는 구획이 없고 읽지 않는다.
 //   (M) 변이: 위 단언마다 앱을 하나씩 깨면 같은 검사가 실패한다.
 // 사람 이름은 지어낸 것이다.
@@ -33,18 +37,46 @@ const S = {
     assert.match(md, /<div class="seg seg-auto seg-micro" id="ugSeg" role="group"/, '전환 단추가 기존 .seg 가 아니다');
     const btns = [...md.matchAll(/<button type="button" class="seg-b(?: active)?" data-ug="(\w+)" aria-pressed="(true|false)">([^<]+)<\/button>/g)].map((m) => [m[1], m[2], m[3]]);
     assert.deepStrictEqual(btns, [['all', 'true', '전체'], ['att', 'false', '근태'], ['per', 'false', '개인'], ['prj', 'false', '과제']], '전환 단추 넷(전체, 근태, 개인, 과제)이 아니다');
-    //  휴가 단추는 상단바 그대로(이 기능이 옮기지 않는다)
-    assert.ok(src.includes('<button class="btn" id="btnLeave" title="휴가 계산기"'), '휴가 단추가 상단바에 없다');
-    assert.ok(!/btnLeave|leavePop/.test(md), '사용자 정보 창에 휴가 단추나 계산기가 들어왔다');
+    //  잔디 자리(가로 스크롤 틀) 오른쪽에 연도 목록. 처음은 최근 1년 하나가 골라져 있다
+    const scroll = md.indexOf('<div class="ug-scroll">'), years = md.indexOf('<div class="ug-years" id="ugYears" role="group"');
+    assert.ok(scroll > 0 && years > md.indexOf('id="ugGrid"') && md.indexOf('id="ugGrid"') > scroll, '연도 목록이 잔디 오른쪽에 없다');
+    assert.match(md, /id="ugYears" role="group" aria-label="내 기록 기간"><button type="button" class="ug-y on" data-ugy="recent" aria-pressed="true">최근 1년<\/button><\/div>/, '연도 목록 첫 줄이 골라진 최근 1년이 아니다');
+    assert.match(md, /<span class="ug-lg" aria-hidden="true"><span>적음<\/span>(<i class="ug-c(?: l\d)?"><\/i>){5}<span>많음<\/span><\/span>/, '범례가 적음, 다섯 칸, 많음이 아니다');
+    //  휴가는 상단바가 아니라 이 창의 휴가 구획(권한과 내 기록 사이, 12/10 옮김. 지키는 시험은 leave-web)
+    const leave = md.indexOf('id="usLeaveSec"');
+    assert.ok(leave > perm && leave < grass, '휴가 구획이 권한과 내 기록 사이에 없다');
+    assert.ok(!src.includes('id="btnLeave"'), '상단바에 휴가 단추가 남았다');
   },
   //  높이 고정: 잔디 자리는 칸 크기로만 정해지고, 고정 줄과 막대 세 줄은 정해진 높이다
   height(src) {
     const css = styleOf(src);
     assert.match(css, /\.ug-main\{[^}]*height:calc\(17px \+ 7 \* var\(--ug-c\) \+ 6 \* var\(--ug-g\)\)/, '잔디 자리 높이가 칸 크기로 고정되지 않는다(상태마다 출렁인다)');
+    assert.match(css, /\.ug-main\{[^}]*width:calc\(54 \* \(var\(--ug-c\) \+ var\(--ug-g\)\) - var\(--ug-g\)\)/, '잔디 자리 폭이 54열로 고정되지 않는다(최근 1년과 54주 해를 오가면 연도 목록이 움직인다)');
+    assert.match(css, /\.ug-years\{[^}]*width:64px;flex:none;[^}]*height:calc\(17px \+ 7 \* var\(--ug-c\) \+ 6 \* var\(--ug-g\)\);overflow-y:auto/, '연도 목록의 폭과 높이가 고정이 아니다');
+    assert.match(css, /\.ug-y\{flex:none;height:22px;width:100%;/, '연도 줄 높이와 폭이 고정이 아니다');
     assert.match(css, /\.ug-foot\{[^}]*height:18px/, '고정 줄 높이가 정해지지 않았다');
     assert.match(css, /\.ug-bars\{[^}]*grid-template-rows:repeat\(3,18px\)/, '막대 세 줄 높이가 정해지지 않았다');
     assert.match(css, /\.ug-c\.none\{visibility:hidden\}/, '미래 칸이 자리를 지키며 숨지 않는다');
     assert.match(css, /\.ug-info\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/, '고정 줄이 넘치면 줄이 늘어난다');
+  },
+  //  칸 크기와 창 폭: 칸 10px 간격 3px(웹 UG_STEP 과 같다), 사용자 정보 창 폭은 잔디와 연도 목록이 들어가는 폭, 좁으면 잔디 자리만 가로 스크롤
+  width(src) {
+    const css = styleOf(src);
+    const v = /#usGrassSec\{--ug-c:(\d+)px;--ug-g:(\d+)px\}/.exec(css), step = /const UG_WEEKS = 53, UG_MS = 86400000, UG_STEP = (\d+),/.exec(src);
+    assert.ok(v && step, '칸 크기나 UG_STEP 이 없다');
+    assert.deepStrictEqual([v[1], v[2]], ['10', '3'], '칸이 10px, 간격 3px 이 아니다(GitHub 잔디)');
+    assert.strictEqual(Number(step[1]), Number(v[1]) + Number(v[2]), 'UG_STEP 이 칸과 간격의 합이 아니다(달 이름이 열에서 어긋난다)');
+    assert.ok(!/ugFit|setProperty\('--ug-c'/.test(src), '칸 크기를 창 폭에 맞춰 바꾼다(고정이어야 한다)');
+    assert.ok(!/#userModal > \.modal\{/.test(css), '사용자 정보 창이 잔디 구획 없이도 넓다(.ug-wide 일 때만 넓힌다)');
+    const w = /#userModal > \.modal\.ug-wide\{width:min\((\d+)px,100%\)\}/.exec(css);
+    assert.ok(w, '사용자 정보 창 폭이 정해지지 않았다');
+    const need = 14 + 6 + (54 * 13 - 3) + 12 + 64 + 40 + 17;   // 요일 글자, 간격, 잔디 54열, 연도 목록 여백과 폭, 본문 좌우, 세로 스크롤 막대
+    assert.ok(Number(w[1]) >= need && Number(w[1]) <= need + 24, `사용자 정보 창 폭(${w[1]})이 잔디와 연도 목록이 들어가는 폭(${need})에 맞지 않는다`);
+    assert.match(css, /\.ug-scroll\{flex:1 1 auto;min-width:0;overflow-x:auto;/, '좁은 창에서 잔디 자리만 가로 스크롤하지 않는다');
+    assert.match(css, /\n\.modal\{\n\s*background:var\(--panel\);[^}]*width:min\(540px,100%\)/, '다른 창의 기본 폭(540px)이 바뀌었다');
+    assert.strictEqual((css.match(/#userModal > \.modal[.{]/g) || []).length, 1, '사용자 정보 창 폭 규칙이 둘 이상이다');
+    //  키보드 초점 표시: 잔디에 초점이 있으면 고른 칸 테두리가 굵어진다
+    assert.match(css, /\.ug-grid:focus-visible \.ug-c\.sel\{outline:2px solid var\(--text\)/, '잔디에 키보드 초점이 있을 때 보이는 표시가 없다');
   },
   //  색: 다섯 단계가 밝은 계열(:root)과 어두운 계열(html.dark)에 다 있고, 계열 안에서 서로 다르다
   colors(src) {
@@ -59,16 +91,29 @@ const S = {
     for (const t of ['forest', 'sepia', 'contrast']) assert.match(css, new RegExp(`:root\\[data-theme="${t}"\\]\\{ --ug0:`), `${t} 테마의 빈칸 색이 없다`);
   },
 };
-test('(S) 구획은 권한 아래, 기존 구획 틀과 .seg 단추 넷, 휴가 단추는 상단바 그대로', () => S.markup(app));
-test('(S) 높이 고정: 잔디 자리, 고정 줄, 막대 세 줄, 미래 칸은 자리만', () => S.height(app));
+test('(S) 구획은 권한, 휴가 아래, 기존 구획 틀과 .seg 단추 넷, 상단바에 휴가 단추 없음', () => S.markup(app));
+test('(S) 연도 목록은 잔디 오른쪽(처음은 최근 1년), 범례 적음 많음', () => S.markup(app));
+test('(S) 높이와 폭 고정: 잔디 자리(54열), 연도 목록, 고정 줄, 막대 세 줄, 미래 칸은 자리만', () => S.height(app));
+test('(S) 칸 10px 간격 3px(UG_STEP 13), 사용자 정보 창만 넓고(잔디와 연도 목록이 들어가는 폭), 좁으면 잔디 자리만 스크롤', () => S.width(app));
 test('(S) 잔디 색 다섯 단계가 밝은 계열과 어두운 계열에 있고 서로 다르다', () => S.colors(app));
 test('(M) 구획 자리, 단추, 높이, 색을 깨면 (S) 검사가 잡는다', () => {
   const sec = app.slice(app.indexOf('      <!-- 내 기록 잔디(docs/USAGE-GRASS.md'), app.indexOf('<div class="ug-bars" id="ugBars">'));
   assert.throws(() => S.markup(mutate(app, '<div class="set-sec set-sec-top hidden" id="usGrassSec">', '<div class="set-sec set-sec-top" id="usGrassSec">')), /처음부터 보인다/);
   assert.throws(() => S.markup(mutate(app, 'data-ug="prj" aria-pressed="false">과제</button>', 'data-ug="prj" aria-pressed="false">과제 일정</button>')), /단추 넷/);
   assert.ok(sec.length > 0);
-  assert.throws(() => S.height(mutate(app, 'height:calc(17px + 7 * var(--ug-c) + 6 * var(--ug-g))', 'min-height:40px')), /출렁인다/);
+  assert.throws(() => S.height(mutate(app, 'height:calc(17px + 7 * var(--ug-c) + 6 * var(--ug-g))}', 'min-height:40px}')), /출렁인다/);
   assert.throws(() => S.height(mutate(app, '.ug-c.none{visibility:hidden}', '.ug-c.none{display:none}')), /미래 칸/);
+  assert.throws(() => S.height(mutate(app, 'width:calc(54 * (var(--ug-c) + var(--ug-g)) - var(--ug-g));', '')), /54열/);
+  assert.throws(() => S.height(mutate(app, '.ug-years{display:flex;flex-direction:column;gap:2px;width:64px;flex:none;', '.ug-years{display:flex;flex-direction:column;gap:2px;')), /연도 목록의 폭/);
+  assert.throws(() => S.markup(mutate(app, '<button type="button" class="ug-y on" data-ugy="recent" aria-pressed="true">최근 1년</button>', '')), /최근 1년/);
+  assert.throws(() => S.markup(mutate(app, '<span>많음</span></span>', '</span>')), /범례/);
+  assert.throws(() => S.width(mutate(app, '#usGrassSec{--ug-c:10px;--ug-g:3px}', '#usGrassSec{--ug-c:11px;--ug-g:3px}')), /10px/);
+  assert.throws(() => S.width(mutate(app, 'UG_STEP = 13,', 'UG_STEP = 14,')), /UG_STEP/);
+  assert.throws(() => S.width(mutate(app, '#userModal > .modal.ug-wide{width:min(856px,100%)}', '#userModal > .modal.ug-wide{width:min(720px,100%)}')), /들어가는 폭/);
+  assert.throws(() => S.width(mutate(app, '#userModal > .modal.ug-wide{width:min(856px,100%)}', '#userModal > .modal{width:min(856px,100%)}')), /구획 없이도/);
+  assert.throws(() => S.width(mutate(app, '.ug-grid:focus-visible .ug-c.sel{outline:2px solid var(--text);', '.ug-grid:focus-visible .ug-c.sel{')), /키보드 초점/);
+  assert.throws(() => S.width(mutate(app, '.ug-scroll{flex:1 1 auto;min-width:0;overflow-x:auto;', '.ug-scroll{flex:1 1 auto;min-width:0;')), /가로 스크롤/);
+  assert.throws(() => S.width(mutate(app, '  width:min(540px,100%);max-height:92vh;', '  width:min(856px,100%);max-height:92vh;')), /540px/);
   assert.throws(() => S.colors(mutate(app, 'html.dark{ --ug0:#222b3e; --ug1:#1d4433;', 'html.dark{ --ug0:#222b3e; --ug1:#222b3e;')), /같은 색/);
 });
 
@@ -99,8 +144,8 @@ if (!JSDOM) {
   }
   const META = { schemaVersion: '27', expectedSchema: '27', schemaMismatch: false, gate: 'ok', rev: 1, canWrite: true, userId: 7 };
   const DATA = { categories: [{ id: 'c-1', name: '가상 과제', color: '#9aa2b3' }], entries: [], todos: [], rooms: [] };
-  //  호스트 회신. 오늘은 2026-12-10(목), 첫 칸은 25주 전 주의 일요일 2026-06-14. 웹 시계와 상관없다
-  const FROM = '2026-06-14', TODAY = '2026-12-10';
+  //  호스트 회신. 오늘은 2026-12-10(목). 최근 1년의 첫 칸은 52주 전 주의 일요일 2025-12-07. 웹 시계와 상관없다
+  const FROM = '2025-12-07', TODAY = '2026-12-10', YEARS = [2026, 2025, 2000];
   const DAYS = [
     { d: '2026-06-14', att: 0, per: 1, prj: 0 },   // 전체 1 → l1, 개인 1 → l1
     { d: '2026-07-01', att: 1, per: 2, prj: 0 },   // 전체 3 → l2, 개인 2 → l2
@@ -109,8 +154,11 @@ if (!JSDOM) {
     { d: '2026-12-01', att: 0, per: 0, prj: 5 },   // 과제 5 → l3, 근태 없음
     { d: TODAY, att: 1, per: 2, prj: 3 },          // 전체 6 → l3
   ];
-  const OK = (o = {}) => Object.assign({ ok: true, from: FROM, today: TODAY, days: DAYS }, o);
-  const ix = (d) => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(FROM + 'T00:00:00Z')) / 86400000);
+  const OK = (o = {}) => Object.assign({ ok: true, range: 'recent', year: null, from: FROM, to: TODAY, today: TODAY, years: YEARS, days: DAYS }, o);
+  //  해 회신: 2025 는 수요일 시작(첫 칸 2024-12-29), 2000 은 토요일 시작인 윤년이라 54주
+  const YR = (y, days = [], o = {}) => Object.assign({ ok: true, range: 'year', year: y, from: y + '-01-01', to: y + '-12-31', today: TODAY, years: YEARS, days }, o);
+  const ixFrom = (g0) => (d) => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(g0 + 'T00:00:00Z')) / 86400000);
+  const ix = ixFrom(FROM);
 
   async function boot({ url = 'https://tcapp.local/', src = app, full = true, host = true } = {}) {
     const clock = fakeClock(), posts = [];
@@ -141,6 +189,8 @@ if (!JSDOM) {
         return p;
       },
       async open() { w.eval('openUserInfo()'); await settle(); },
+      years: () => [...doc.querySelectorAll('#ugYears .ug-y')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
+      hidden: () => W.cells().map((c, i) => c.classList.contains('none') ? i : -1).filter((i) => i >= 0),
       async click(e) { assert.ok(e, '누를 것이 없다'); e.click(); await settle(); },
       cells: () => [...doc.getElementById('ugGrid').children],
       lv: (i) => { const c = W.cells()[i]; const m = /\bl(\d)\b/.exec(c.className); return c.classList.contains('none') ? 'none' : m ? Number(m[1]) : 0; },
@@ -171,7 +221,7 @@ if (!JSDOM) {
     assert.ok(!W.el('usGrassSec').classList.contains('hidden'), '로그인한 메인 창에서 구획이 숨어 있다');
     const p = W.pend('usageGrassGet');
     assert.strictEqual(p.length, 1, '열 때 내 기록을 읽지 않았다');
-    assert.deepStrictEqual(Object.keys(p[0]).filter((k) => k !== 'cmd' && k !== 'reqId'), [], '요청에 칸을 실었다(사람은 호스트 세션 신원이다)');
+    assert.deepStrictEqual(Object.fromEntries(Object.entries(p[0]).filter(([k]) => k !== 'cmd' && k !== 'reqId')), { range: 'recent' }, '열 때 요청이 최근 1년({ range: \'recent\' }) 하나가 아니다(사람은 호스트 세션 신원이다)');
     await W.reply('usageGrassGet', res);
   }
 
@@ -179,22 +229,101 @@ if (!JSDOM) {
   async function grid(W) {
     await openOk(W);
     const cs = W.cells();
-    assert.strictEqual(cs.length, 26 * 7, '칸이 26주(182칸)가 아니다');
+    assert.strictEqual(cs.length, 53 * 7, '칸이 53주(371칸)가 아니다');
     const t = ix(TODAY);
-    assert.strictEqual(t, 179, '오늘 칸 자리가 다르다');
-    assert.deepStrictEqual(cs.map((_, i) => W.lv(i) === 'none').map((x, i) => x ? i : -1).filter((i) => i >= 0), [180, 181], '오늘 뒤의 칸(금, 토)만 숨지 않는다');
+    assert.strictEqual(t, 368, '오늘 칸 자리가 다르다');
+    assert.deepStrictEqual(W.hidden(), [369, 370], '오늘 뒤의 칸(금, 토)만 숨지 않는다');
     assert.deepStrictEqual(DAYS.map((x) => W.lv(ix(x.d))), [1, 2, 3, 4, 2, 3], '전체 진하기(합 1~2, 3~5, 6~8, 9 이상)가 다르다');
     assert.strictEqual(W.lv(1), 0, '건수 없는 날이 빈칸이 아니다');
     assert.ok(W.cells()[t].classList.contains('sel'), '처음 고른 칸이 오늘이 아니다');
     assert.ok(W.qa('#ugMonths span').length >= 5, '달 이름이 없다');
     assert.ok(W.qa('#ugMonths span').every((s) => /^\d{1,2}월$/.test(s.textContent)), '달 이름 모양이 다르다');
+    assert.ok(W.qa('#ugMonths span').every((s) => parseInt(s.style.left, 10) % 13 === 0 && parseInt(s.style.left, 10) <= 51 * 13), '달 이름 자리가 열 폭(13px)에 맞지 않거나 끝 열에 붙는다');
+    assert.strictEqual(W.el('usGrassSec').style.getPropertyValue('--ug-c'), '', '칸 크기를 창 폭에 맞춰 바꿨다(10px 고정)');
+    assert.deepStrictEqual(W.years(), [['최근 1년', 'true'], ['2026', 'false'], ['2025', 'false'], ['2000', 'false']], '연도 목록이 최근 1년과 회신의 해(최근 해가 위)가 아니다');
     assert.strictEqual(W.el('ugMsg').classList.contains('hidden'), true, '성공인데 실패 줄이 보인다');
   }
-  test('(R) 열 때 읽고, 칸 26주, 오늘 뒤는 숨김, 전체 진하기 네 단계, 처음 고른 칸은 오늘', () => run(grid));
-  test('(M) 미래 칸, 단계 경계, 칸 수를 깨면 칸 검사가 잡는다', async () => {
-    await fails(grid, mutate(app, "    if(t > UG.today){ el.className = 'ug-c none'; continue; }\n", ''), /오늘 뒤/);
+  test('(R) 열 때 최근 1년을 읽고, 칸 53주, 오늘 뒤는 숨김, 전체 진하기 네 단계, 처음 고른 칸은 오늘, 연도 목록', () => run(grid));
+  test('(M) 미래 칸, 단계 경계, 주 수, 요청 범위, 연도 순서를 깨면 칸 검사가 잡는다', async () => {
+    await fails(grid, mutate(app, "    if(t < UG.lo || t > UG.hi){ el.className = 'ug-c none'; continue; }\n", ''), /오늘 뒤/);
     await fails(grid, mutate(app, "if(k === 'all') return v <= 2 ? 1 : v <= 5 ? 2 : v <= 8 ? 3 : 4;", "if(k === 'all') return v <= 3 ? 1 : v <= 5 ? 2 : v <= 8 ? 3 : 4;"), /전체 진하기/);
-    await fails(grid, mutate(app, 'for(let i = 0; i < UG_WEEKS * 7; i++){', 'for(let i = 0; i < (UG_WEEKS - 4) * 7; i++){'), /26주/);
+    await fails(grid, mutate(app, 'const UG_WEEKS = 53,', 'const UG_WEEKS = 26,'), /53주/);
+    await fails(grid, mutate(app, "want === 'recent' ? { range: 'recent' } : { year: want }", '{}'), /range: 'recent'/);
+    await fails(grid, mutate(app, '  return [...set].sort((a, b) => b - a);', '  return [...set].sort((a, b) => a - b);'), /최근 해가 위/);
+  });
+
+  // ── 연도 고르기 ──
+  async function years(W) {
+    await openOk(W);
+    const pick = (v) => W.click(W.doc.querySelector(`#ugYears [data-ugy="${v}"]`));
+    await pick('2025');
+    const p = W.pend('usageGrassGet');
+    assert.strictEqual(p.length, 1, '해를 눌러도 읽지 않았다');
+    assert.deepStrictEqual(Object.fromEntries(Object.entries(p[0]).filter(([k]) => k !== 'cmd' && k !== 'reqId')), { year: 2025 }, '해 요청이 { year } 하나가 아니다');
+    assert.deepStrictEqual(W.years().map((x) => x[1]), ['false', 'false', 'true', 'false'], '누른 해가 바로 골라지지 않는다');
+    const d25 = [{ d: '2025-01-01', att: 1, per: 0, prj: 0 }, { d: '2025-06-10', att: 1, per: 3, prj: 0 }, { d: '2025-12-31', att: 0, per: 1, prj: 0 }];
+    await W.reply('usageGrassGet', YR(2025, d25));
+    //  2025-01-01 은 수요일: 첫 칸은 2024-12-29(일), 끝 칸은 2026-01-03(토). 해 밖 칸(앞 셋, 뒤 셋)은 숨김
+    const i25 = ixFrom('2024-12-29');
+    assert.strictEqual(W.cells().length, 53 * 7, '2025 칸이 53주가 아니다');
+    assert.deepStrictEqual(W.hidden(), [0, 1, 2, 368, 369, 370], '해 밖의 칸(2024-12-29~31, 2026-01-01~03)만 숨지 않는다');
+    assert.deepStrictEqual([W.lv(i25('2025-01-01')), W.lv(i25('2025-06-10')), W.lv(i25('2025-12-31'))], [1, 2, 1], '그해 칸의 진하기가 다르다');
+    assert.strictEqual(W.info(), '2025년 12월 31일 (수) 근태 0건, 개인 1건, 과제 0건', '해를 고르면 처음 고정 줄이 그해 마지막 날이 아니다');
+    assert.strictEqual(W.qa('#ugMonths span')[0].textContent, '1월', '해의 첫 달 이름이 1월이 아니다');
+    assert.strictEqual(W.qa('#ugMonths span')[0].style.left, '0px');
+    assert.deepStrictEqual(W.bars(), ['2일 50%', '2일 50%', '0일 0%'], '막대가 고른 해를 따르지 않는다');
+    assert.match(W.el('ugGrid').getAttribute('aria-label'), /^내 기록, 2025년, 기록한 날 3일/, '요약 aria-label 이 고른 해가 아니다');
+    //  해 밖 칸에 올려도 고정 줄은 그대로
+    W.cells()[1].dispatchEvent(new W.w.MouseEvent('mouseover', { bubbles: true })); await settle();
+    assert.strictEqual(W.info(), '2025년 12월 31일 (수) 근태 0건, 개인 1건, 과제 0건', '해 밖 칸에 올리자 고정 줄이 바뀌었다');
+    //  54주에 걸치는 해(2000, 토요일 시작 윤년)
+    await pick('2000');
+    await W.reply('usageGrassGet', YR(2000));
+    assert.strictEqual(W.cells().length, 54 * 7, '토요일 시작 윤년이 54주가 아니다');
+    assert.deepStrictEqual(W.hidden(), [0, 1, 2, 3, 4, 5, 372, 373, 374, 375, 376, 377], '2000 의 해 밖 칸(앞 여섯, 뒤 여섯)만 숨지 않는다');
+    //  올해: 1월 1일부터, 오늘 뒤는 숨김
+    await pick('2026');
+    await W.reply('usageGrassGet', YR(2026, DAYS));
+    const i26 = ixFrom('2025-12-28');
+    assert.deepStrictEqual(W.hidden().filter((i) => i > 4), Array.from({ length: 371 - 1 - i26(TODAY) }, (_, k) => i26(TODAY) + 1 + k), '올해의 오늘 뒤 칸이 숨지 않는다');
+    assert.deepStrictEqual(W.hidden().filter((i) => i <= 4), [0, 1, 2, 3], '올해의 1월 1일 앞 칸이 숨지 않는다');
+    assert.strictEqual(W.info(), '2026년 12월 10일 (목) 근태 1건, 개인 2건, 과제 3건', '올해를 고르면 처음 고정 줄이 오늘이 아니다');
+    //  다시 최근 1년
+    await pick('recent');
+    assert.deepStrictEqual(Object.fromEntries(Object.entries(W.pend('usageGrassGet')[0]).filter(([k]) => k !== 'cmd' && k !== 'reqId')), { range: 'recent' });
+    await W.reply('usageGrassGet', OK());
+    assert.strictEqual(W.cells().length, 371);
+    assert.deepStrictEqual(W.years().map((x) => x[1]), ['true', 'false', 'false', 'false']);
+  }
+  test('(R) 연도 고르기: { year } 로 읽고 1월 1일~12월 31일(해 밖 칸 숨김, 54주 해, 올해는 오늘까지), 고정 줄과 막대와 요약이 그 해를 따른다', () => run(years));
+  //  해를 빨리 바꾸면 늦게 온 앞 회신은 버린다. 다시 열면 최근 1년으로 돌아간다. 회신 범위가 틀리면 실패
+  async function yearsRace(W) {
+    await openOk(W);
+    const pick = (v) => W.click(W.doc.querySelector(`#ugYears [data-ugy="${v}"]`));
+    await pick('2025'); await pick('2000');
+    const [a, b] = W.pend('usageGrassGet');
+    assert.ok(a && b && a.year === 2025 && b.year === 2000, '해를 바꾸자 새 해를 읽지 않았다');
+    b.__done = true; W.w.eval('__hostReply(' + JSON.stringify(b.reqId) + ',' + JSON.stringify(YR(2000)) + ')'); await settle();
+    a.__done = true; W.w.eval('__hostReply(' + JSON.stringify(a.reqId) + ',' + JSON.stringify(YR(2025)) + ')'); await settle();
+    assert.strictEqual(W.cells().length, 54 * 7, '늦게 온 앞 해(2025)의 회신이 고른 해(2000)를 덮었다');
+    assert.deepStrictEqual(W.years().map((x) => x[1]), ['false', 'false', 'false', 'true']);
+    //  다시 열면 최근 1년
+    await W.open();
+    assert.deepStrictEqual(W.years().map((x) => x[1]), ['true', 'false', 'false', 'false'], '다시 열어도 최근 1년으로 돌아가지 않는다');
+    await W.reply('usageGrassGet', OK());
+    assert.strictEqual(W.cells().length, 371);
+    //  해 회신의 범위가 그해가 아니면 실패
+    await pick('2025');
+    await W.reply('usageGrassGet', YR(2025, [], { from: '2025-01-02' }));
+    assert.ok(!W.el('ugMsg').classList.contains('hidden'), '해 회신의 첫날이 1월 1일이 아닌데 그렸다');
+  }
+  test('(R) 해를 빨리 바꾸면 늦게 온 앞 회신은 버리고, 다시 열면 최근 1년, 해 회신의 범위가 틀리면 실패', () => run(yearsRace));
+  test('(M) 해 첫 칸, 해 밖 숨김, 늦은 회신 거르기, 다시 열 때 최근 1년, 해 범위 확인을 깨면 연도 검사가 잡는다', async () => {
+    await fails(years, mutate(app, '    g0 = f - dow * UG_MS;', '    g0 = f;'), /해 밖의 칸|진하기/);
+    await fails(years, mutate(app, "  UG.range = want; ugYearsPaint();", "  UG.range = want;"), /바로 골라지지/);
+    await fails(years, mutate(app, ' / 7) * 7;\n  }', ' / 7 - 0.5) * 7;\n  }'), /54주/);
+    await fails(yearsRace, mutate(app, '  if(g !== UG.gen) return;', '  if(false) return;'), /덮었다/);
+    await fails(yearsRace, mutate(app, "}else if(r.from === want + '-01-01' && r.to === want + '-12-31' && t >= f){", "}else if(t >= f){"), /1월 1일이 아닌데/);
   });
 
   // ── 분류 전환 ──
@@ -209,10 +338,10 @@ if (!JSDOM) {
     assert.deepStrictEqual(DAYS.map((x) => W.lv(ix(x.d))), [1, 2, 3, 4, 0, 2], '개인 진하기(1, 2~3, 4~5, 6 이상)가 다르다');
     await W.click(seg('prj'));
     assert.deepStrictEqual(DAYS.map((x) => W.lv(ix(x.d))), [0, 0, 1, 2, 3, 2], '과제 진하기가 다르다');
-    assert.deepStrictEqual([W.lv(180), W.lv(181)], ['none', 'none'], '분류를 바꾸면 미래 칸이 보인다');
+    assert.deepStrictEqual([W.lv(369), W.lv(370)], ['none', 'none'], '분류를 바꾸면 미래 칸이 보인다');
     await W.click(seg('all'));
     assert.deepStrictEqual(DAYS.map((x) => W.lv(ix(x.d))), [1, 2, 3, 4, 2, 3], '전체로 돌아와도 진하기가 같지 않다');
-    assert.strictEqual(W.cells().length, 182, '분류를 바꾸면 칸 수가 바뀐다');
+    assert.strictEqual(W.cells().length, 371, '분류를 바꾸면 칸 수가 바뀐다');
   }
   test('(R) 분류 전환: aria-pressed, 근태는 세 번째 단계 하나, 개인과 과제 네 단계', () => run(kinds));
   test('(M) 근태 단계나 전환 표시를 깨면 분류 검사가 잡는다', async () => {
@@ -223,19 +352,19 @@ if (!JSDOM) {
   // ── 고정 줄과 막대 ──
   async function infoBars(W) {
     await openOk(W);
-    assert.strictEqual(W.info(), '12월 10일 (목) 근태 1건, 개인 2건, 과제 3건', '처음 고정 줄이 오늘이 아니다');
+    assert.strictEqual(W.info(), '2026년 12월 10일 (목) 근태 1건, 개인 2건, 과제 3건', '처음 고정 줄이 오늘이 아니다');
     const over = (i) => { W.cells()[i].dispatchEvent(new W.w.MouseEvent('mouseover', { bubbles: true })); };
     over(1); await settle();
-    assert.strictEqual(W.info(), '6월 15일 (월) 기록 없음', '건수 없는 날의 고정 줄이 "기록 없음" 이 아니다');
-    assert.ok(W.cells()[1].classList.contains('sel') && !W.cells()[179].classList.contains('sel'), '올린 칸만 골라지지 않는다');
+    assert.strictEqual(W.info(), '2025년 12월 8일 (월) 기록 없음', '건수 없는 날의 고정 줄이 "기록 없음" 이 아니다');
+    assert.ok(W.cells()[1].classList.contains('sel') && !W.cells()[368].classList.contains('sel'), '올린 칸만 골라지지 않는다');
     over(ix('2026-12-01')); await settle();
-    assert.strictEqual(W.info(), '12월 1일 (화) 근태 0건, 개인 0건, 과제 5건');
-    over(181); await settle();
-    assert.strictEqual(W.info(), '12월 1일 (화) 근태 0건, 개인 0건, 과제 5건', '미래 칸에 올려도 고정 줄이 바뀐다');
+    assert.strictEqual(W.info(), '2026년 12월 1일 (화) 근태 0건, 개인 0건, 과제 5건');
+    over(370); await settle();
+    assert.strictEqual(W.info(), '2026년 12월 1일 (화) 근태 0건, 개인 0건, 과제 5건', '미래 칸에 올려도 고정 줄이 바뀐다');
     //  막대: 쓴 날 수(근태 4일, 개인 5일, 과제 4일)와 비율
     assert.deepStrictEqual(W.bars(), ['4일 31%', '5일 38%', '4일 31%'], '막대 값이 분류를 쓴 날 수와 비율이 아니다');
     assert.deepStrictEqual(W.widths(), ['80%', '100%', '80%']);
-    assert.match(W.el('ugGrid').getAttribute('aria-label'), /최근 26주, 기록한 날 6일, 근태 4일, 개인 5일, 과제 4일$/, '잔디의 요약 aria-label 이 없다');
+    assert.match(W.el('ugGrid').getAttribute('aria-label'), /^내 기록, 최근 1년, 기록한 날 6일, 근태 4일, 개인 5일, 과제 4일$/, '잔디의 요약 aria-label 이 없다');
   }
   test('(R) 고정 줄(처음은 오늘, 올린 칸, 기록 없음, 미래 칸은 그대로), 막대(쓴 날 수와 비율), 요약 aria-label', () => run(infoBars));
   async function barsUneven(W) {
@@ -265,39 +394,129 @@ if (!JSDOM) {
     assert.strictEqual(W.pend('usageGrassGet').length, 1, '다시 열어도 새로 읽지 않는다');
     await W.reply('usageGrassGet', OK());
     assert.ok(W.el('ugMsg').classList.contains('hidden'), '성공했는데 실패 줄이 남았다');
-    assert.strictEqual(W.cells().length, 182);
-    //  회신 날짜가 틀리면(일요일 아님, 26주 밖) 실패다
-    await W.open(); await W.reply('usageGrassGet', OK({ from: '2026-06-15' }));
+    assert.strictEqual(W.cells().length, 371);
+    //  회신 날짜가 틀리면(일요일 아님, 53주 밖, 끝이 오늘 아님) 실패다
+    await W.open(); await W.reply('usageGrassGet', OK({ from: '2025-12-08' }));
     assert.ok(!W.el('ugMsg').classList.contains('hidden'), 'from 이 일요일이 아닌데 그렸다');
-    await W.open(); await W.reply('usageGrassGet', OK({ from: '2026-05-31' }));
-    assert.ok(!W.el('ugMsg').classList.contains('hidden'), '26주보다 긴 범위를 그렸다');
+    await W.open(); await W.reply('usageGrassGet', OK({ from: '2025-11-30' }));
+    assert.ok(!W.el('ugMsg').classList.contains('hidden'), '53주보다 긴 범위를 그렸다');
+    await W.open(); await W.reply('usageGrassGet', OK({ to: '2026-12-31' }));
+    assert.ok(!W.el('ugMsg').classList.contains('hidden'), '최근 1년의 끝이 오늘이 아닌데 그렸다');
     //  읽는 중에 다시 열어도 한 번만 읽는다
     await W.open(); await W.open();
     assert.strictEqual(W.pend('usageGrassGet').length, 1, '읽는 중에 다시 열면 두 번 읽는다(재진입 가드)');
     await W.reply('usageGrassGet', OK());
-    assert.strictEqual(W.cells().length, 182);
+    assert.strictEqual(W.cells().length, 371);
   }
   test('(R) 실패하면 잔디 자리에 한 줄, 다시 열면 새로 읽음, 회신 날짜가 틀리면 실패, 읽는 중 재진입 가드', () => run(failLine));
   test('(M) 실패 줄, 날짜 확인, 재진입 가드를 깨면 실패 검사가 잡는다', async () => {
     await fails(failLine, mutate(app, "  msg.textContent = fail ? '기록을 불러오지 못했습니다' : '';", "  msg.textContent = '';"), /기록을 불러오지/);
-    await fails(failLine, mutate(app, ' || new Date(f).getUTCDay() !== 0 ||', ' ||'), /일요일/);
-    await fails(failLine, mutate(app, '  if(!currentUser || UG.busy) return;\n  UG.busy = true;', '  if(!currentUser) return;\n  UG.busy = true;'), /재진입/);
+    await fails(failLine, mutate(app, ' && new Date(f).getUTCDay() === 0){ g0 = f;', '){ g0 = f;'), /일요일/);
+    await fails(failLine, mutate(app, '  if(UG.busy && UG.want === want && UG.who === who) return;\n', ''), /재진입/);
+    await fails(failLine, mutate(app, "    if(e === t && span >=", "    if(span >="), /끝이 오늘/);
   });
 
-  // ── 칸 크기 ──
-  async function fit(W) {
-    const wrap = W.el('ugWrap'), sec = W.el('usGrassSec');
-    const at = async (px) => { Object.defineProperty(wrap, 'clientWidth', { configurable: true, get: () => px }); await W.open(); await W.reply('usageGrassGet', OK()); return [sec.style.getPropertyValue('--ug-c'), sec.style.getPropertyValue('--ug-g')]; };
-    assert.deepStrictEqual(await at(500), ['11px', '3px'], '넓을 때 칸이 11px, 간격 3px 이 아니다');
-    assert.deepStrictEqual(await at(300), ['8px', '2px'], '창 폭 400px(안쪽 300px)에서 26주가 들어가게 줄지 않는다');
-    const step = W.ev('UG.step');
-    assert.ok(20 + 26 * step <= 300, '좁을 때 26열이 안쪽 폭을 넘는다(가로 스크롤)');
-    const left = W.qa('#ugMonths span').map((s) => parseInt(s.style.left, 10));
-    assert.ok(left.every((x) => x % step === 0 && x <= 24 * step), '달 이름 자리가 열 폭에 맞지 않거나 끝 열에 붙는다');
+  // ── 창 폭(잔디가 있을 때만 넓다) ──
+  async function wide(W) {
+    assert.ok(W.doc.querySelector('#userModal > .modal').classList.contains('ug-wide'), '메인 창의 사용자 정보 창에 .ug-wide 가 없다(잔디가 들어가지 않는다)');
   }
-  test('(R) 칸 크기는 안쪽 폭에 맞춘다(넓으면 11px, 좁으면 줄여 26주가 들어간다)', () => run(fit));
-  test('(M) 폭 맞춤을 빼면 칸 크기 검사가 잡는다', async () => {
-    await fails(fit, mutate(app, 'w > 0 ? Math.floor((w - 20) / UG_WEEKS) : 14', '14'), /26주가 들어가게/);
+  test('(R) 메인 창은 사용자 정보 창에 .ug-wide 를 단다', () => run(wide));
+  test('(M) .ug-wide 를 달지 않으면 창 폭 검사가 잡는다', async () => {
+    await fails(wide, mutate(app, "if(md) md.classList.add('ug-wide');", ''), /ug-wide/);
+  });
+
+  // ── 해 회신에는 years 가 없다. 가진 목록을 그대로 쓴다 ──
+  async function yearsKeep(W) {
+    await openOk(W);
+    await W.click(W.doc.querySelector('#ugYears [data-ugy="2025"]'));
+    const res = YR(2025); delete res.years;
+    await W.reply('usageGrassGet', res);
+    assert.strictEqual(W.cells().length, 371, '해 회신을 그리지 않았다');
+    assert.deepStrictEqual(W.years(), [['최근 1년', 'false'], ['2026', 'false'], ['2025', 'true'], ['2000', 'false']], 'years 가 없는 해 회신에 연도 목록이 바뀌었다');
+  }
+  test('(R) 해 회신에는 years 가 없고 연도 목록은 그대로다', () => run(yearsKeep));
+  test('(M) 해 회신에도 연도 목록을 덮으면 검사가 잡는다', async () => {
+    await fails(yearsKeep, mutate(app, "  if(want === 'recent') UG.years = ugYearList(r.years, t);", '  UG.years = ugYearList(r.years, t);'), /연도 목록이 바뀌었다/);
+  });
+
+  // ── 읽는 중에 계정이 바뀌면 ──
+  async function acctSwitch(W) {
+    await openOk(W);
+    assert.strictEqual(W.years().length, 4);
+    //  다시 열어 읽는 중에 계정이 바뀌고 또 연다: 새 계정으로 따로 읽는다. 앞 사람의 연도 목록은 바로 지운다
+    await W.open();
+    W.ev("applyUser({ loginId: 'k2', name: '박연구' })"); await settle();
+    await W.open();
+    assert.strictEqual(W.pend('usageGrassGet').length, 2, '계정이 바뀌었는데 읽는 중이라고 새 계정으로 읽지 않았다');
+    assert.deepStrictEqual(W.years(), [['최근 1년', 'true']], '계정이 바뀌었는데 앞 사람의 연도 목록이 남았다');
+    await W.reply('usageGrassGet', OK({ years: [2026, 2024] }));
+    assert.deepStrictEqual(W.years().map((x) => x[0]), ['최근 1년', '2026', '2024']);
+    assert.strictEqual(W.cells().length, 371);
+    //  읽는 중에 계정만 바뀌고 다시 열지 않았다: 앞 회신은 버리고 지금 계정으로 다시 읽는다
+    const n0 = W.count('usageGrassGet');
+    await W.open();
+    W.ev("applyUser({ loginId: 'k3', name: '이연구' })"); await settle();
+    await W.reply('usageGrassGet', OK());
+    assert.strictEqual(W.count('usageGrassGet'), n0 + 2, '버린 회신 뒤에 지금 계정으로 다시 읽지 않았다');
+    assert.strictEqual(W.cells().length, 0, '앞 계정의 회신을 그렸다');
+    await W.reply('usageGrassGet', OK({ years: [2026] }));
+    assert.deepStrictEqual(W.years().map((x) => x[0]), ['최근 1년', '2026'], '다시 읽은 회신이 연도 목록을 채우지 않았다');
+    assert.strictEqual(W.cells().length, 371, '다시 읽은 회신으로 잔디를 그리지 않았다(빈 채로 남았다)');
+  }
+  test('(R) 읽는 중 계정이 바뀌면 새 계정으로 다시 읽고 앞 사람의 연도 목록을 지운다', () => run(acctSwitch));
+  test('(M) 재진입 가드에 계정을 빼거나 버릴 때 다시 읽지 않거나 연도 목록을 지우지 않으면 검사가 잡는다', async () => {
+    await fails(acctSwitch, mutate(app, '  if(UG.busy && UG.want === want && UG.who === who) return;', '  if(UG.busy && UG.want === want) return;'), /새 계정으로 읽지/);
+    await fails(acctSwitch, mutate(app, "  if(!currentUser || currentUser.loginId !== who){ ugLoad(); return; }", '  if(!currentUser || currentUser.loginId !== who) return;'), /다시 읽지 않았다/);
+    await fails(acctSwitch, mutate(app, '  if(UG.who !== who) UG.years = [];', ''), /앞 사람의 연도 목록/);
+  });
+
+  // ── 키보드 ──
+  async function keys(W) {
+    await openOk(W);
+    const g = W.el('ugGrid');
+    assert.strictEqual(g.getAttribute('tabindex'), '0', '잔디에 Tab 으로 초점이 오지 않는다');
+    assert.strictEqual(W.el('ugInfo').getAttribute('aria-live'), 'polite', '고정 줄이 aria-live 가 아니다');
+    const key = async (k) => { const e = new W.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); g.dispatchEvent(e); await settle(); return e.defaultPrevented; };
+    const sel = () => W.cells().findIndex((c) => c.classList.contains('sel'));
+    assert.strictEqual(await key('ArrowLeft'), true, '화살표를 잡지 않는다(창이 굴러간다)');
+    assert.strictEqual(sel(), 361, '왼쪽 화살표가 한 주 앞으로 가지 않는다');
+    assert.strictEqual(W.info(), '2026년 12월 3일 (목) 기록 없음', '화살표로 옮긴 날이 고정 줄에 없다');
+    await key('ArrowUp');
+    assert.strictEqual(sel(), 360, '위 화살표가 하루 앞으로 가지 않는다');
+    await key('ArrowDown'); await key('ArrowRight');
+    assert.strictEqual(sel(), 368);
+    await key('ArrowDown');
+    assert.strictEqual(sel(), 368, '오늘 뒤(숨은 칸)로 옮겼다');
+    await key('ArrowRight');
+    assert.strictEqual(sel(), 368, '잔디 밖으로 옮겼다');
+    assert.strictEqual(W.info(), '2026년 12월 10일 (목) 근태 1건, 개인 2건, 과제 3건');
+    //  해: 1월 1일 앞(숨은 칸)으로 가지 않는다
+    await W.click(W.doc.querySelector('#ugYears [data-ugy="2025"]'));
+    await W.reply('usageGrassGet', YR(2025));
+    W.ev('ugSelect(3)'); await settle();
+    await key('ArrowUp');
+    assert.strictEqual(sel(), 3, '해 밖(앞해 12월 31일)으로 옮겼다');
+  }
+  test('(R) 키보드: 잔디는 Tab 자리, 화살표로 하루와 한 주를 옮기고 숨은 칸과 잔디 밖으로는 가지 않는다, 고정 줄 aria-live', () => run(keys));
+  test('(M) 화살표 처리, 숨은 칸 건너뛰기, tabindex 를 깨면 키보드 검사가 잡는다', async () => {
+    await fails(keys, mutate(app, "    const d = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[ev.key];", '    const d = 0;'), /화살표를 잡지/);
+    await fails(keys, mutate(app, '{ const t = UG.g0 + j * UG_MS; if(t >= UG.lo && t <= UG.hi) return j; }', '{ return j; }'), /숨은 칸|잔디 밖|해 밖/);
+    await fails(keys, mutate(app, 'role="img" aria-label="내 기록" tabindex="0">', 'role="img" aria-label="내 기록">'), /Tab/);
+  });
+
+  // ── 최근 1년은 오른쪽 끝(오늘)으로 민다 ──
+  async function scrollEnd(W) {
+    await W.open();
+    const sc = W.doc.querySelector('.ug-scroll');
+    let left = 0;
+    Object.defineProperty(sc, 'scrollWidth', { get: () => 720, configurable: true });
+    Object.defineProperty(sc, 'scrollLeft', { get: () => left, set: (v) => { left = v; }, configurable: true });
+    await W.reply('usageGrassGet', OK());
+    assert.strictEqual(left, 720, '최근 1년을 그린 뒤 잔디 자리를 오른쪽 끝(오늘)으로 밀지 않았다');
+  }
+  test('(R) 최근 1년을 그리면 잔디 자리를 오른쪽 끝으로 민다', () => run(scrollEnd));
+  test('(M) 오른쪽 끝으로 밀기를 빼면 검사가 잡는다', async () => {
+    await fails(scrollEnd, mutate(app, "  if(sc && UG.shown === 'recent') sc.scrollLeft = sc.scrollWidth;", ''), /오른쪽 끝/);
   });
 
   // ── 로그인 전, 다른 창 ──
@@ -312,6 +531,7 @@ if (!JSDOM) {
       const W = await boot({ url: 'https://tcapp.local/' + u, src, full: false });
       try {
         assert.ok(!W.el('usGrassSec'), `${u}: 내 기록 구획이 있다(메인 창에만)`);
+        assert.ok(!W.doc.querySelector('#userModal > .modal.ug-wide'), `${u}: 잔디가 없는데 사용자 정보 창이 넓다`);
         assert.strictEqual(W.ev('UG.on'), false, `${u}: 잔디가 켜져 있다`);
         W.ev('ugLoad()'); await settle();
         assert.strictEqual(W.count('usageGrassGet'), 0, `${u}: 내 기록을 읽었다`);
@@ -323,6 +543,6 @@ if (!JSDOM) {
   test('(R) 열람 프레임, 열람 창, 관리 창, 근태 창, 브라우저 단독에는 구획이 없고 읽지 않는다', () => otherWins());
   test('(M) 창 판정을 늘 켜거나 로그인 판정을 빼면 검사가 잡는다', async () => {
     await assert.rejects(() => otherWins(mutate(app, 'UG.on = !!(HOST && !PEER && !SUBWIN);', 'UG.on = true;')), /구획이 있다|켜져 있다/);
-    await fails(loggedOut, mutate(app, "  sec.classList.toggle('hidden', !currentUser);\n  if(!currentUser || UG.busy) return;", "  sec.classList.toggle('hidden', false);\n  if(!currentUser || UG.busy) return;"), /로그인 전/);
+    await fails(loggedOut, mutate(app, "  sec.classList.toggle('hidden', !currentUser);\n  if(!currentUser) return;\n  const want", "  sec.classList.toggle('hidden', false);\n  if(!currentUser) return;\n  const want"), /로그인 전/);
   });
 }
