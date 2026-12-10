@@ -2380,6 +2380,35 @@ html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
    --sun 재맵: 크림색 패널·배경에서 #c43a3f는 요일머리 4.37:1·주말 숫자 4.27:1로 AA 미달 → 같은 색상각을 유지한 채 한 단계만 어둡게(5.04:1·4.91:1). --sat(#4b62a0)는 4.87~4.95:1로 충족해 그대로 둔다.
    --wknd-*-bg: 세피아 패널(#fbf6ec) 기준으로 미리 합성한 값 */
 :root[data-theme="contrast"]{ --bg:#ffffff; --panel:#ffffff; --line:#444; --line-2:#111; --text:#000; --muted:#2a2a2a; --faint:#555; --faint-text:#1f1f1f; --accent:#0b3d91; --accent-2:#06296b; --accent-soft:#e6edf9; --danger-text:#a3000a; --danger-line:#a3000a; --ctl-border:#111; --dim-bg:#ededed; --star:#8a5a00; --mark-ink:#000; --mine-bar:#26304a; --mine-bg:#e9ecf2; --mine-text:#000; --mine-sep:#444; --ovl-bg:#fff0c2; --ovl-ink:#4d3300; --ovl-dot:#8a5a00; /* 고대비 — 골드도 흰 배경 5.93:1까지 낮춰 별표가 텍스트급 대비. --dim-bg 는 흰 패널과 확실히 갈리는 회색(읽기전용 칸이 흰칸으로 보이면 안 된다) */ }
+/* 내 기록 잔디(docs/USAGE-GRASS.md): 빈칸과 네 단계 색. 밝은 계열(라이트, 포레스트, 세피아, 고대비)과 어두운 계열(html.dark)을 따로 둔다 */
+:root{ --ug0:#eceff5; --ug1:#cdebd5; --ug2:#8fd4a3; --ug3:#45ad6c; --ug4:#1f7a4d; }
+html.dark{ --ug0:#222b3e; --ug1:#1d4433; --ug2:#277048; --ug3:#3fa46a; --ug4:#6fd49a; }
+:root[data-theme="forest"]{ --ug0:#e3ebe5; }
+:root[data-theme="sepia"]{ --ug0:#ebe1cd; --ug1:#d2e2c2; --ug2:#9cc68a; --ug3:#5a9754; --ug4:#2f6a32; }
+:root[data-theme="contrast"]{ --ug0:#e0e0e0; --ug1:#9fd3ae; --ug2:#4cab6b; --ug3:#1d7542; --ug4:#0a3a1f; }
+/* 칸 크기(--ug-c)와 간격(--ug-g)은 ugFit 이 창 안쪽 폭에 맞춰 바꾼다. 높이는 상태(불러오는 중, 성공, 실패, 분류)와 상관없이 같다 */
+#usGrassSec{--ug-c:11px;--ug-g:3px}
+.ug-head{display:flex;align-items:center;gap:8px}
+.ug-head .ug-sp{flex:1}
+.ug-wrap{display:flex;gap:6px;min-width:0;margin-top:6px}
+.ug-days{display:grid;grid-template-rows:repeat(7,var(--ug-c));gap:var(--ug-g);margin-top:17px;width:14px;flex:none;font-size:var(--fs-micro);color:var(--muted);line-height:var(--ug-c);overflow:visible}
+.ug-main{position:relative;flex:1 1 auto;min-width:0;height:calc(17px + 7 * var(--ug-c) + 6 * var(--ug-g))}
+.ug-months{position:relative;height:14px;margin-bottom:3px;font-size:var(--fs-micro);color:var(--muted);line-height:14px;overflow:hidden}
+.ug-months span{position:absolute;top:0;white-space:nowrap}
+.ug-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,var(--ug-c));grid-auto-columns:var(--ug-c);gap:var(--ug-g)}
+.ug-c{display:block;width:var(--ug-c);height:var(--ug-c);border-radius:2px;background:var(--ug0)}
+.ug-c.l1{background:var(--ug1)} .ug-c.l2{background:var(--ug2)} .ug-c.l3{background:var(--ug3)} .ug-c.l4{background:var(--ug4)}
+.ug-c.none{visibility:hidden}
+.ug-c.sel{outline:2px solid var(--accent);outline-offset:1px}
+.ug-msg{position:absolute;left:0;right:0;top:17px;font-size:var(--fs-meta);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ug-foot{display:flex;align-items:center;gap:10px;margin-top:8px;height:18px}
+.ug-info{flex:1 1 auto;min-width:0;font-size:var(--fs-meta);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ug-lg{display:inline-flex;align-items:center;gap:2px;flex:none}
+.ug-lg .ug-c{width:8px;height:8px}
+.ug-bars{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:repeat(3,18px);gap:2px 8px;align-items:center;margin-top:6px;font-size:var(--fs-meta);color:var(--text)}
+.ug-bar{display:block;height:6px;border-radius:3px;background:var(--ug0);overflow:hidden}
+.ug-bar i{display:block;height:100%;width:0;background:var(--ug3);border-radius:3px}
+.ug-v{min-width:6.5em;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* 테마 선택 메뉴 */
 .thm-sw{display:inline-block;width:13px;height:13px;border-radius:4px;border:1px solid var(--line-2);flex:none;margin-right:7px}
 #themeMenu button{display:flex;align-items:center}
@@ -4760,6 +4789,35 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
         <div class="set-form-foot">
           <button type="button" class="btn sm" id="usPermReload">지금 새로고침</button>
           <span id="usPermMsg" class="git-opt"></span>
+        </div>
+      </div>
+      <!-- 내 기록 잔디(docs/USAGE-GRASS.md, 2026-12-10). 최근 26주, DB 에 기록한 날을 칸으로 칠한다(호스트 usageGrassGet, 열 때마다 새로 읽는다).
+           메인 창(위젯)에만 있다. 열람 창, 관리 창, 근태 창, 브라우저 단독에서는 ugInit 이 DOM 에서 지운다. 로그인 전에는 숨는다. -->
+      <div class="set-sec set-sec-top hidden" id="usGrassSec">
+        <div class="set-lb ug-head">내 기록 <span class="ug-sp"></span>
+          <div class="seg seg-auto seg-micro" id="ugSeg" role="group" aria-label="내 기록 분류">
+            <button type="button" class="seg-b active" data-ug="all" aria-pressed="true">전체</button>
+            <button type="button" class="seg-b" data-ug="att" aria-pressed="false">근태</button>
+            <button type="button" class="seg-b" data-ug="per" aria-pressed="false">개인</button>
+            <button type="button" class="seg-b" data-ug="prj" aria-pressed="false">과제</button>
+          </div>
+        </div>
+        <div class="ug-wrap" id="ugWrap">
+          <div class="ug-days" aria-hidden="true"><span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span></div>
+          <div class="ug-main">
+            <div class="ug-months" id="ugMonths" aria-hidden="true"></div>
+            <div class="ug-grid" id="ugGrid" role="img" aria-label="내 기록"></div>
+            <div class="ug-msg hidden" id="ugMsg"></div>
+          </div>
+        </div>
+        <div class="ug-foot">
+          <span class="ug-info" id="ugInfo"></span>
+          <span class="ug-lg" aria-hidden="true"><i class="ug-c"></i><i class="ug-c l1"></i><i class="ug-c l2"></i><i class="ug-c l3"></i><i class="ug-c l4"></i></span>
+        </div>
+        <div class="ug-bars" id="ugBars">
+          <span>근태</span><span class="ug-bar"><i data-ugbar="att"></i></span><span class="ug-v" data-ugv="att"></span>
+          <span>개인</span><span class="ug-bar"><i data-ugbar="per"></i></span><span class="ug-v" data-ugv="per"></span>
+          <span>과제</span><span class="ug-bar"><i data-ugbar="prj"></i></span><span class="ug-v" data-ugv="prj"></span>
         </div>
       </div>
       <!-- 구성원 진입점 — 없앴다. J5(docs/ADMIN-HUB-2.md · 2026-10-02 사용자 결정): 이 창은 **계정 · 권한 · 로그아웃**만 보인다.
@@ -8029,6 +8087,7 @@ function openUserInfo(){
   updateUserUi();
   openModal('#userModal');
   if(HOST && currentUser) loadUserPerm();
+  ugLoad();   // 내 기록 잔디. 메인 창이 아니거나 로그인 전이면 읽지 않는다(판정은 ugLoad 안)
 }
 /* ---------- 구성원 ----------
    전 직원 명부 — 실제 app_user 조회다(호스트 membersGet).
@@ -20972,6 +21031,7 @@ function bind(){
       if(b && src) b.addEventListener('click', () => { closeMore(); src.click(); }); } }
   ntInit();   // 알림 종(NOTIFY-BELL): 메인 창이 아니면 종과 ⋯ 의 알림을 지운다. 위 접기 배선(btnBellFold)보다 뒤
   lvInit();   // 휴가 계산기(LEAVE-CALC): 메인 창이 아니면 단추와 ⋯ 의 휴가를 지운다. 위 접기 배선(btnLeaveFold)보다 뒤
+  ugInit();   // 내 기록 잔디(USAGE-GRASS): 메인 창이 아니면 사용자 정보 창의 구획을 지운다
   bcInit();   // 관리 화면의 전체 메시지 폼(관리 창)
   //  K1·K9·K10(docs/PEER-PICKER.md) — 👥 다른 사람 일정 · 열람 창 「▾ 사람 바꾸기」 · ☆/★.
   //  ★ 열람 창(PEER) 안에서는 입구를 **DOM 에서 지운다** — CSS 로 감추는 것(allowlist)에 더해, 그 창에는 「다른 사람」이 없다.
@@ -30792,6 +30852,163 @@ function lvInit(){
   if(!LV.on){ if(b) b.remove(); if(f) f.remove(); return; }
   if(b) b.addEventListener('click', ev => { ev.stopPropagation(); lvToggle(); });
   lvPaintBtn();
+}
+
+/* ── 내 기록 잔디(docs/USAGE-GRASS.md, 2026-12-10). 사용자 정보 창의 계정, 권한 아래 구획 ──
+ *  ★ 메인 창(위젯)에만 있다. 열람 창(PEER), 따로 뜨는 창(SUBWIN), 브라우저 단독은 구획을 DOM 에서 지운다(ugInit, 휴가 단추와 같은 판정). 로그인 전에는 숨긴다.
+ *  ★ 창을 열 때마다 호스트 usageGrassGet 으로 새로 읽는다. 사람은 호스트의 세션 신원이라 요청에 아무것도 싣지 않는다.
+ *  ★ 칸은 회신의 from(일요일)과 today 로 깐다(웹 시계를 믿지 않는다). 26주, 오늘 뒤의 칸은 자리만 차지한다.
+ *  ★ 구획 높이는 불러오는 중, 성공, 실패, 분류 전환에서 같다. 칸 크기만 창 안쪽 폭에 맞춘다(ugFit, 가로 스크롤 없음).
+ *  ★ 막대 값은 그 분류를 쓴 날 수와 비율이다(건수가 아니다. 근태는 하루 1건이라 건수로 하면 늘 작다). */
+const UG_WEEKS = 26, UG_MS = 86400000, UG_DOW = '일월화수목금토';
+const UG_KINDS = [['att', '근태'], ['per', '개인'], ['prj', '과제']];
+const UG = { on: false, k: 'all', busy: false, state: 'idle', from: 0, today: 0, map: null, sel: -1, step: 14 };
+//  'yyyy-MM-dd' → UTC 0시 ms(실제 날짜만). 아니면 NaN
+function ugDay(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? '' : s));
+  if(!m) return NaN;
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), d = new Date(t);
+  return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? t : NaN;
+}
+function ugYmd(t){ const d = new Date(t); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+function ugVal(o, k){ return !o ? 0 : k === 'all' ? o.att + o.per + o.prj : o[k]; }
+//  진하기: 전체는 합 1~2, 3~5, 6~8, 9 이상. 개인과 과제는 1, 2~3, 4~5, 6 이상. 근태는 1건 이상이면 세 번째 단계 하나. 0 은 빈칸
+function ugLevel(o, k){
+  const v = ugVal(o, k);
+  if(!(v > 0)) return 0;
+  if(k === 'att') return 3;
+  if(k === 'all') return v <= 2 ? 1 : v <= 5 ? 2 : v <= 8 ? 3 : 4;
+  return v <= 1 ? 1 : v <= 3 ? 2 : v <= 5 ? 3 : 4;
+}
+function ugInfoText(t, o){
+  const d = new Date(t), s = (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 (' + UG_DOW[d.getUTCDay()] + ')';
+  if(!ugVal(o, 'all')) return s + ' 기록 없음';
+  return s + ' 근태 ' + o.att + '건, 개인 ' + o.per + '건, 과제 ' + o.prj + '건';
+}
+//  회신 확인: from 은 일요일, today 는 from 에서 175~181일 뒤(26주째 주 안). 범위 밖 날과 모르는 값은 버린다
+function ugApply(r){
+  const f = r && r.ok ? ugDay(r.from) : NaN, t = r && r.ok ? ugDay(r.today) : NaN, span = (t - f) / UG_MS;
+  if(!(span >= (UG_WEEKS - 1) * 7 && span < UG_WEEKS * 7) || new Date(f).getUTCDay() !== 0 || !Array.isArray(r.days)){ UG.state = 'fail'; UG.map = null; return; }
+  const num = v => { v = Math.floor(Number(v)); return v > 0 ? v : 0; }, map = {};
+  for(const x of r.days){
+    if(!x || typeof x !== 'object') continue;
+    const d = ugDay(x.d);
+    if(!(d >= f && d <= t)) continue;
+    map[ugYmd(d)] = { att: num(x.att), per: num(x.per), prj: num(x.prj) };
+  }
+  UG.from = f; UG.today = t; UG.map = map; UG.state = 'ok'; UG.sel = span;
+}
+//  칸 크기: 잔디 자리(요일 글자 14px + 간격 6px 을 뺀 폭)에 26열이 들어가는 가장 큰 칸. 한 열 폭(칸+간격) 6~14px
+function ugFit(){
+  const sec = document.getElementById('usGrassSec'), wrap = document.getElementById('ugWrap');
+  if(!sec || !wrap) return;
+  const w = wrap.clientWidth || 0;
+  const step = Math.max(6, Math.min(14, w > 0 ? Math.floor((w - 20) / UG_WEEKS) : 14)), gap = step >= 12 ? 3 : 2;
+  UG.step = step;
+  sec.style.setProperty('--ug-c', (step - gap) + 'px');
+  sec.style.setProperty('--ug-g', gap + 'px');
+}
+function ugStats(){
+  const st = { days: 0, att: 0, per: 0, prj: 0 };
+  for(const k in (UG.map || {})){
+    const o = UG.map[k];
+    if(ugVal(o, 'all')) st.days++;
+    for(const [c] of UG_KINDS) if(o[c] > 0) st[c]++;
+  }
+  return st;
+}
+function ugBars(st){
+  const sum = st ? st.att + st.per + st.prj : 0, mx = st ? Math.max(st.att, st.per, st.prj) : 0;
+  for(const [k] of UG_KINDS){
+    const bar = document.querySelector('#ugBars [data-ugbar="' + k + '"]'), v = document.querySelector('#ugBars [data-ugv="' + k + '"]');
+    if(bar) bar.style.width = (st && mx ? Math.round(st[k] / mx * 100) : 0) + '%';
+    if(v) v.textContent = st ? st[k] + '일 ' + (sum ? Math.round(st[k] / sum * 100) : 0) + '%' : '';
+  }
+}
+function ugShowInfo(){
+  const inf = document.getElementById('ugInfo'); if(!inf) return;
+  const t = UG.state === 'ok' && UG.sel >= 0 ? UG.from + UG.sel * UG_MS : NaN;
+  inf.textContent = isNaN(t) ? '' : ugInfoText(t, UG.map[ugYmd(t)]);
+  inf.title = inf.textContent;
+}
+//  칸 색만 다시 칠한다(분류 전환과 마우스 올림)
+function ugPaint(){
+  const grid = document.getElementById('ugGrid'); if(!grid || UG.state !== 'ok') return;
+  for(const el of grid.children){
+    const i = Number(el.dataset.i), t = UG.from + i * UG_MS;
+    if(t > UG.today){ el.className = 'ug-c none'; continue; }
+    const lv = ugLevel(UG.map[ugYmd(t)], UG.k);
+    el.className = 'ug-c' + (lv ? ' l' + lv : '') + (i === UG.sel ? ' sel' : '');
+  }
+  ugShowInfo();
+}
+function ugRender(){
+  const grid = document.getElementById('ugGrid'), months = document.getElementById('ugMonths'), msg = document.getElementById('ugMsg');
+  if(!grid || !months || !msg) return;
+  ugFit();
+  grid.textContent = ''; months.textContent = '';
+  const fail = UG.state === 'fail';
+  msg.classList.toggle('hidden', !fail);
+  msg.textContent = fail ? '기록을 불러오지 못했습니다' : '';
+  if(UG.state !== 'ok'){ grid.setAttribute('aria-label', '내 기록'); ugBars(null); ugShowInfo(); return; }
+  const frag = document.createDocumentFragment(), labels = [];
+  for(let i = 0; i < UG_WEEKS * 7; i++){
+    const el = document.createElement('i');
+    el.className = 'ug-c'; el.dataset.i = String(i);
+    frag.appendChild(el);
+    if(i % 7) continue;
+    //  달 이름: 그 주에 1일이 있으면 그 달. 첫 열은 14일 이전이면 그 달. 마지막 열은 글자가 잘려 달지 않는다. 앞 이름과 3열 안이면 앞 것을 뺀다
+    const col = i / 7;
+    let mm = -1;
+    for(let j = 0; j < 7; j++){ const d = new Date(UG.from + (i + j) * UG_MS); if(d.getUTCDate() === 1){ mm = d.getUTCMonth(); break; } }
+    if(col === 0 && mm < 0){ const d0 = new Date(UG.from); if(d0.getUTCDate() <= 14) mm = d0.getUTCMonth(); }
+    if(mm < 0 || col > UG_WEEKS - 2) continue;
+    if(labels.length && col - labels[labels.length - 1].col < 3) labels.pop();
+    labels.push({ col, mm });
+  }
+  grid.appendChild(frag);
+  for(const l of labels){ const sp = document.createElement('span'); sp.textContent = (l.mm + 1) + '월'; sp.style.left = (l.col * UG.step) + 'px'; months.appendChild(sp); }
+  const st = ugStats();
+  grid.setAttribute('aria-label', '내 기록, 최근 26주, 기록한 날 ' + st.days + '일, 근태 ' + st.att + '일, 개인 ' + st.per + '일, 과제 ' + st.prj + '일');
+  ugBars(st);
+  ugPaint();
+}
+//  사용자 정보 창을 열 때(openUserInfo). await 하지 않는다. 재진입 가드: 읽는 중이면 그 회신이 칠한다
+async function ugLoad(){
+  const sec = document.getElementById('usGrassSec');
+  if(!UG.on || !sec) return;
+  sec.classList.toggle('hidden', !currentUser);
+  if(!currentUser || UG.busy) return;
+  UG.busy = true; UG.state = 'loading'; UG.map = null; UG.sel = -1;
+  ugRender();
+  const who = currentUser.loginId;
+  let r = null;
+  try{ r = await hostRequest('usageGrassGet', {}, 20000); }catch(_){ r = null; }
+  UG.busy = false;
+  if(!currentUser || currentUser.loginId !== who) return;   // 그사이 계정이 바뀌었다. 다음에 열 때 다시 읽는다
+  ugApply(r);
+  ugRender();
+}
+function ugInit(){
+  UG.on = !!(HOST && !PEER && !SUBWIN);
+  const sec = document.getElementById('usGrassSec');
+  if(!UG.on){ if(sec) sec.remove(); return; }
+  if(!sec){ UG.on = false; return; }
+  const seg = document.getElementById('ugSeg'), grid = document.getElementById('ugGrid');
+  if(seg) seg.addEventListener('click', ev => {
+    const b = ev.target.closest('.seg-b[data-ug]'); if(!b) return;
+    UG.k = b.dataset.ug;
+    for(const x of seg.querySelectorAll('.seg-b')){ const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    ugPaint();
+  });
+  if(grid) grid.addEventListener('mouseover', ev => {
+    const el = ev.target.closest('.ug-c'); if(!el || UG.state !== 'ok' || el.classList.contains('none')) return;
+    const i = Number(el.dataset.i); if(i === UG.sel) return;
+    const old = grid.querySelector('.ug-c.sel'); if(old) old.classList.remove('sel');
+    UG.sel = i; el.classList.add('sel');
+    ugShowInfo();
+  });
+  window.addEventListener('resize', () => { const ov = document.getElementById('userModal'); if(ov && !ov.classList.contains('hidden') && !sec.classList.contains('hidden')) ugRender(); });
 }
 
 /* ── 관리 화면 › 알림 › 전체 메시지(8.4). 관리 창에서만 문이 있다(AH_ITEMS.broadcast) ──
