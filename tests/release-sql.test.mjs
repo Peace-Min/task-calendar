@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { test, assert, readText } from './harness.mjs';
 import { mutate, exitCodeTable, exitCodesInTable, maskPs } from './ps-guard-lib.mjs';
 import { FakeDb, splitStatements, defShape, PROJECT_V16, PROJECT_V17, PROJECT_V19, PROJECT_V26, VCS_V17, VCS_V18, PREF_COMMENT_V18, CODES_V18, CODES_V19, V19_FILL, WEEKLY_V19, WEEKLY_V20, WEEKLY_V24,
-  RH_V21, RH_V22, RH_OLD_TABLES, CLAUSE_GE0, CRH_COMMENT_V22, V22_FILL_DB, V22_FILL_LOCAL } from './release-sql-sim.mjs';
+  RH_V21, RH_V22, RH_OLD_TABLES, CLAUSE_GE0, CRH_COMMENT_V22, V22_FILL_DB, V22_FILL_LOCAL, LEAVE_KIND_SEED } from './release-sql-sim.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const GEN = join(ROOT, 'installer', 'release-sql.ps1');
@@ -232,15 +232,16 @@ const NT_DEFS = Object.fromEntries(NT_TABLES.map((t) => {
   return [t, defShape(CANON_CAL.slice(i, CANON_CAL.indexOf(';', CANON_CAL.indexOf(') ENGINE=', i))))];
 }));
 const NT_ROWS = () => Object.fromEntries(NT_TABLES.map((t) => [t, []]));
-//  27 부터는 휴가 계산기 표 둘(cal_leave_year, cal_leave_adjust)도 있다(v27 조각, 2026-12-09 docs/LEAVE-CALC.md). 빈 표로 생긴다(옮길 데이터 없음).
+//  27 부터는 휴가 계산기 표 셋(cal_leave_kind, cal_leave_year, cal_leave_day)도 있다(v27 조각, 2026-12-10 docs/LEAVE-CALC.md).
+//  종류 표에는 연차와 반차 두 줄이 들어가고, 나머지 둘은 빈 표로 생긴다(옮길 데이터 없음).
 //  모양(열 수, FK 수, 기본 키 열 수, FK 대상과 규칙)은 정본 schema-calendar.sql 의 정의에서 같은 함수 defShape 로 센다.
-const LV_TABLES = ['cal_leave_year', 'cal_leave_adjust'];
+const LV_TABLES = ['cal_leave_kind', 'cal_leave_year', 'cal_leave_day'];
 const LV_DEFS = Object.fromEntries(LV_TABLES.map((t) => {
   const i = CANON_CAL.indexOf(`CREATE TABLE ${t} (`);
   assert.ok(i >= 0, `정본에 ${t} 가 없다`);
   return [t, defShape(CANON_CAL.slice(i, CANON_CAL.indexOf(';', CANON_CAL.indexOf(') ENGINE=', i))))];
 }));
-const LV_ROWS = () => Object.fromEntries(LV_TABLES.map((t) => [t, []]));
+const LV_ROWS = () => ({ ...Object.fromEntries(LV_TABLES.map((t) => [t, []])), cal_leave_kind: [{ kind_code: 1, name: '연차' }, { kind_code: 2, name: '반차' }] });
 const T = {
   old: () => ({ cal_room: CAL_ROOMS, ...VCS_ROWS17() }),
   shared: () => ({ room_code: ROOM_CODES.map(([name, sort_order]) => ({ name, sort_order })) }),
@@ -514,7 +515,7 @@ const checks = {
       ['구조 번호 없음', { meta: { db_updating: '0' } }, /읽을 수 없다/],
       ['db_updating 이상한 값', S.at(APP, '2'), /0 도 1 도 아니다/],
       ['구조는 있는데 db_updating 없음', { meta: { db_structure_version: String(APP) }, tables: T.shared() }, /0 도 1 도 아니다/],
-      ['app_ 키 빠짐', { meta: { db_structure_version: String(APP), db_updating: '0' }, tables: T.shared() }, /끝 확인 실패/],
+      ['app_ 키 빠짐', { meta: { db_structure_version: String(APP), db_updating: '0' }, tables: { ...T.shared(), ...LV_ROWS() }, defs: LV_DEFS }, /끝 확인 실패/],   // 휴가 표 셋이 없으면 v27 의 건너뛰기 확인에서 먼저 멈춘다(③w5)
     ];
     for (const [label, init, re] of cases) {
       const db = open(init);
@@ -762,8 +763,8 @@ const V24_WRITES = ['col:cal_report_weekly.notendwork'];
 const V25_WRITES = ['table:cal_notice', 'table:cal_notice_recv'];
 //  v26 이 더하는 것: 과제 표시 이름 칸(common_name 뒤)
 const V26_WRITES = ['col:project.ident_name'];
-//  v27 이 더하는 것: 전체 휴가 표, 직접 보정 표
-const V27_WRITES = ['table:cal_leave_year', 'table:cal_leave_adjust'];
+//  v27 이 더하는 것: 휴가 종류 표, 전체 휴가 표, 휴가 기록 표
+const V27_WRITES = ['table:cal_leave_kind', 'table:cal_leave_year', 'table:cal_leave_day'];
 const pcEv19 = () => PC_DEFS16.cal_project_event;
 const withRecur = (type, nullable, pos) => {
   const d = pcEv19(), list = [...d.list], c = { name: 'recur_freq', type, nullable };
@@ -2034,9 +2035,9 @@ test('변이R68: v26 조각에 DELETE 나 키 없는 UPDATE 를 넣거나 정본
   assert.throws(() => checks.v26Frag(V26_FRAG, mutate(CANON_STRUCT, "  ident_name    VARCHAR(40)  NOT NULL DEFAULT '',", "  ident_name    VARCHAR(40)  NULL,")), /common_name 바로 뒤/);
 });
 
-// ══ v27 휴가 계산기(docs/LEAVE-CALC.md 3절, 2026-12-09) ═══════════════════════════════
-//  26 에서 올리면 전체 휴가 표(cal_leave_year)와 직접 보정 표(cal_leave_adjust)가 정본 모양의 빈 표로 생기고, 구조 번호가 27 이 되며
-//  다시 돌려도 바뀌는 것이 없다. 실패 주입 뒤 재실행은 ③g(한 칸 앞에서)와 ③e(13 에서)가 본다.
+// ══ v27 휴가 계산기(docs/LEAVE-CALC.md 3절, 2026-12-10 다시 짬) ═══════════════════════════════
+//  26 에서 올리면 휴가 종류 표(cal_leave_kind, 연차와 반차 두 줄), 전체 휴가 표(cal_leave_year), 휴가 기록 표(cal_leave_day)가
+//  정본 모양으로 생기고 구조 번호가 27 이 되며 다시 돌려도 바뀌는 것이 없다. 실패 주입 뒤 재실행은 ③g(한 칸 앞에서)와 ③e(13 에서)가 본다.
 checks.v27Added = (sql) => {
   const db = open(S.at(26));
   for (const t of LV_TABLES) assert.ok(!db.hasTable(t), `출발 상태(26)에 ${t} 가 이미 있다(판정 불가)`);
@@ -2045,14 +2046,26 @@ checks.v27Added = (sql) => {
   for (const t of LV_TABLES) {
     assert.ok(db.hasTable(t), `26 에서 27 로 올렸는데 ${t} 가 없다`);
     assert.deepStrictEqual(db.defs[t], LV_DEFS[t], `${t} 모양이 정본과 다르다: ${JSON.stringify(db.defs[t])}`);
-    assert.deepStrictEqual(db.tables[t], [], `새 ${t} 에 행이 있다(옮길 데이터가 없어야 한다)`);
   }
-  assert.deepStrictEqual(db.writes.filter((w) => w.k.startsWith('table:') || w.k.startsWith('col:')).map((w) => w.k), V27_WRITES, '26 에서 올리는데 휴가 표 둘(전체, 보정 순서) 말고 다른 표나 칸을 바꿨다');
+  assert.deepStrictEqual(db.tables.cal_leave_kind.map((x) => `${x.kind_code}:${x.name}`), ['1:연차', '2:반차'], '휴가 종류 두 줄(1 연차, 2 반차)이 들어가지 않았다');
+  assert.deepStrictEqual(db.tables.cal_leave_year, [], '새 cal_leave_year 에 행이 있다(옮길 데이터가 없어야 한다)');
+  assert.deepStrictEqual(db.tables.cal_leave_day, [], '새 cal_leave_day 에 행이 있다(옮길 데이터가 없어야 한다)');
+  assert.deepStrictEqual(db.writes.filter((w) => w.k.startsWith('table:') || w.k.startsWith('col:')).map((w) => w.k), V27_WRITES, '26 에서 올리는데 휴가 표 셋(종류, 전체, 기록 순서) 말고 다른 표나 칸을 바꿨다');
   assert.strictEqual(db.meta().db_structure_version, '27', '26 에서 올렸는데 구조 번호가 27 이 아니다');
   const n = db.writes.length, shape = db.state();
   assert.ok(db.run(sql).ok, '26 에서 올린 뒤 다시 돌리면 끝나야 한다');
   assert.strictEqual(db.writes.length, n, `다시 돌렸는데 ${db.writes.length - n}행을 바꿨다`);
   assert.ok(same(db.state(), shape), '다시 돌렸는데 표나 칸이 바뀌었다');
+  assert.strictEqual(db.tables.cal_leave_kind.length, 2, '다시 돌렸는데 휴가 종류 줄 수가 바뀌었다');
+};
+//  종류 표가 이미 있고(앞선 실행이 넣기 전에 멈췄거나 사람이 손으로 만들었다) 1 번만 있으면 2 번만 더하고 1 번 이름은 그대로 둔다
+checks.v27SeedKeep = (sql) => {
+  const x = S.at(26);
+  x.tables.cal_leave_kind = [{ kind_code: 1, name: '가상연차' }];
+  x.defs = { ...x.defs, cal_leave_kind: { ...LV_DEFS.cal_leave_kind } };
+  const db = open(x);
+  assert.ok(db.run(sql).ok, '종류 표가 이미 있을 때 26 에서 27 로 올리는 배포가 끝나지 않는다');
+  assert.deepStrictEqual(db.tables.cal_leave_kind.map((r) => `${r.kind_code}:${r.name}`), ['1:가상연차', '2:반차'], '이미 있던 종류 줄을 덮었거나 빠진 줄을 더하지 않았다');
 };
 checks.v27Verify = (sql, label, mk) => {
   const db = open(mk());
@@ -2070,23 +2083,33 @@ const lvBad = (label, t, patch) => [label, () => {
   return x;
 }];
 const V27_BAD_SHAPES = [
+  lvBad('휴가 종류 표 열 수가 다름', 'cal_leave_kind', { cols: 5 }),
+  lvBad('휴가 종류 표 기본 키가 둘', 'cal_leave_kind', { pk: 2 }),
+  lvBad('휴가 종류 표에 FK 가 있음', 'cal_leave_kind', { fks: 1, refs: ['app_user:RESTRICT:RESTRICT'] }),
   lvBad('전체 휴가 표 열 수가 다름', 'cal_leave_year', { cols: 3 }),
   lvBad('전체 휴가 표 기본 키가 user_id 뿐', 'cal_leave_year', { pk: 1 }),
   lvBad('전체 휴가 표 FK 가 없음', 'cal_leave_year', { fks: 0, refs: [] }),
   lvBad('전체 휴가 표 사람 FK 가 CASCADE', 'cal_leave_year', { refs: ['app_user:CASCADE:RESTRICT'] }),
-  lvBad('보정 표 열 수가 다름', 'cal_leave_adjust', { cols: 6 }),
-  lvBad('보정 표 기본 키가 둘', 'cal_leave_adjust', { pk: 2 }),
-  lvBad('보정 표 FK 가 없음', 'cal_leave_adjust', { fks: 0, refs: [] }),
-  lvBad('보정 표 사람 FK 가 CASCADE', 'cal_leave_adjust', { refs: ['app_user:CASCADE:RESTRICT'] }),
+  lvBad('휴가 기록 표 열 수가 다름', 'cal_leave_day', { cols: 6 }),
+  lvBad('휴가 기록 표 기본 키가 user_id 뿐', 'cal_leave_day', { pk: 1 }),
+  lvBad('휴가 기록 표 종류 FK 가 없음', 'cal_leave_day', { fks: 1, refs: ['app_user:RESTRICT:RESTRICT'] }),
+  lvBad('휴가 기록 표 사람 FK 가 CASCADE', 'cal_leave_day', { refs: ['app_user:CASCADE:RESTRICT', 'cal_leave_kind:RESTRICT:RESTRICT'] }),
+  lvBad('휴가 기록 표 종류 FK 가 CASCADE', 'cal_leave_day', { refs: ['app_user:RESTRICT:RESTRICT', 'cal_leave_kind:CASCADE:RESTRICT'] }),
 ];
-test('배포SQL③w: 26 에서 올리면 휴가 표 둘(cal_leave_year, cal_leave_adjust)이 정본 모양의 빈 표로 생기고 구조 번호가 27 이 되며 다시 돌려도 그대로다', () => checks.v27Added(realSql()));
+test('배포SQL③w: 26 에서 올리면 휴가 표 셋(종류, 전체, 기록)이 정본 모양으로 생기고 종류 두 줄이 들어가며 구조 번호가 27 이 되고 다시 돌려도 그대로다', () => checks.v27Added(realSql()));
+test('배포SQL③w4: 종류 표가 이미 있으면 있던 종류 줄은 그대로 두고 빠진 줄만 더한다(ON DUPLICATE KEY UPDATE kind_code = kind_code)', () => checks.v27SeedKeep(realSql()));
 test('배포SQL③w2: v27 검증이 맞지 않으면(같은 이름의 다른 모양 표) 닫힌 채 멈추고 구조 번호를 올리지 않는다', () => {
   for (const [label, mk] of V27_BAD_SHAPES) checks.v27Verify(realSql(), label, mk);
 });
+//  정본에서 종류 두 줄 넣기(문장 하나)를 읽는다
+const canonSeed = (canonText) => {
+  const m = /^INSERT INTO cal_leave_kind \(kind_code, name, days, hours, sort_order, is_active\) VALUES\n[\s\S]*?ON DUPLICATE KEY UPDATE kind_code = kind_code(?=;)/m.exec(canonText);
+  return m ? m[0] : null;
+};
 checks.v27Frag = (frag, canonText) => {
   const code = frag.split('\n').filter((l) => !/^\s*--/.test(l)).join('\n');
   assert.ok(/^-- @migration from=26 to=27\n/.test(frag), '첫 줄이 -- @migration from=26 to=27 이 아니다');
-  //  두 표의 정의가 정본과 글자까지 같다(조각 쪽은 PREPARE 문자열이라 작은따옴표만 두 겹)
+  //  세 표의 정의가 정본과 글자까지 같다(조각 쪽은 PREPARE 문자열이라 작은따옴표만 두 겹)
   for (const t of LV_TABLES) {
     const canon = new RegExp(`CREATE TABLE ${t} \\(([\\s\\S]*?\\) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci\\s+COMMENT='[^']*')`).exec(canonText);
     assert.ok(canon, `정본에서 ${t} 정의를 찾지 못했다(판정 불가)`);
@@ -2095,41 +2118,93 @@ checks.v27Frag = (frag, canonText) => {
     assert.ok(f, `v27 조각에 ${t} 를 @go 일 때만 IF NOT EXISTS 로 만드는 PREPARE 가 없다`);
     assert.strictEqual(f[1].replace(/''/g, "'"), canon[1], `v27 조각의 ${t} 정의가 정본과 글자까지 같지 않다`);
   }
-  //  정본 정의의 범위(CHECK)가 앱 규칙(LeaveRules)과 같다
+  //  종류 표가 기록 표(FK 부모)보다 먼저 만들어진다
+  assert.ok(frag.indexOf('CREATE TABLE IF NOT EXISTS cal_leave_kind') < frag.indexOf('CREATE TABLE IF NOT EXISTS cal_leave_day'), '종류 표를 기록 표보다 늦게 만든다(FK 부모가 먼저여야 한다)');
+  //  종류 두 줄: 정본과 글자까지 같고, @go 일 때만 PREPARE 로, 이미 있는 번호는 그대로(멱등), 시뮬레이터가 아는 문장과 같다
+  const seed = canonSeed(canonText);
+  assert.ok(seed, '정본에 휴가 종류 두 줄 넣기(ON DUPLICATE KEY UPDATE kind_code = kind_code)가 없다');
+  assert.strictEqual(seed.replace(/\s+/g, ' '), LEAVE_KIND_SEED, '정본의 휴가 종류 두 줄이 연차 1일 8시간, 반차 0.5일 4시간(시뮬레이터 LEAVE_KIND_SEED)과 다르다');
+  const fs = /SET @s := IF\(@go,\n  '(INSERT INTO cal_leave_kind (?:[^']|'')*)',\n  'DO 0'\);\nPREPARE _s FROM @s; EXECUTE _s; DEALLOCATE PREPARE _s;/.exec(frag);
+  assert.ok(fs, 'v27 조각에 종류 두 줄을 @go 일 때만 넣는 PREPARE 가 없다');
+  assert.strictEqual(fs[1].replace(/''/g, "'"), seed, 'v27 조각의 종류 두 줄이 정본과 글자까지 같지 않다');
+  assert.ok(/ON DUPLICATE KEY UPDATE kind_code = kind_code$/.test(seed), '종류 두 줄 넣기가 이미 있는 번호를 덮는다(멱등이 아니다)');
+  assert.strictEqual((code.match(/\bINSERT\s+INTO\b/g) || []).length, 1, 'v27 조각에 종류 두 줄 말고 다른 넣기가 있다');
+  assert.ok(!/INSERT\s+IGNORE/i.test(code), 'v27 조각이 INSERT IGNORE 를 쓴다(CHECK 위반도 경고로 삼킨다)');
+  //  정본 정의의 범위(CHECK)가 앱 규칙과 같다
   assert.ok(canonText.includes('CONSTRAINT chk_cal_leave_year_total CHECK (total_days >= 0 AND total_days <= 99.5)'), '정본 전체 휴가 표의 범위 CHECK(0 이상 99.5 이하)가 없다');
-  assert.ok(canonText.includes('CONSTRAINT chk_cal_leave_adjust_days CHECK (days >= -30 AND days <= 30 AND days <> 0)'), '정본 보정 표의 범위 CHECK(-30 이상 30 이하, 0 아님)가 없다');
+  assert.ok(canonText.includes('CONSTRAINT chk_cal_leave_day_src CHECK (src IN (1, 2))'), '정본 휴가 기록 표의 출처 CHECK(1 근태, 2 직접)가 없다');
+  assert.ok(canonText.includes('CONSTRAINT chk_cal_leave_kind_days CHECK (days > 0 AND days <= 1)'), '정본 휴가 종류 표의 일수 CHECK(0 초과 1 이하)가 없다');
   //  검증 기대값이 정본 정의에서 센 값과 같다
-  const y = LV_DEFS.cal_leave_year, a = LV_DEFS.cal_leave_adjust;
+  const k = LV_DEFS.cal_leave_kind, y = LV_DEFS.cal_leave_year, d = LV_DEFS.cal_leave_day;
+  assert.ok(code.includes(`@m_kc = ${k.cols} AND @m_kp = ${k.pk} AND @m_kf = ${k.fks} AND @m_kn = 2`), `v27 의 휴가 종류 표 검증 기대값이 정본(열 ${k.cols}, 기본 키 ${k.pk}, FK ${k.fks})과 다르거나 두 줄을 보지 않는다`);
   assert.ok(code.includes(`@m_yc = ${y.cols} AND @m_yp = ${y.pk} AND @m_yf = ${y.fks} AND @m_yu = 1`), `v27 의 전체 휴가 표 검증 기대값이 정본(열 ${y.cols}, 기본 키 ${y.pk}, FK ${y.fks})과 다르다`);
-  assert.ok(code.includes(`@m_ac = ${a.cols} AND @m_ap = ${a.pk} AND @m_af = ${a.fks} AND @m_au = 1`), `v27 의 보정 표 검증 기대값이 정본(열 ${a.cols}, 기본 키 ${a.pk}, FK ${a.fks})과 다르다`);
+  assert.ok(code.includes(`@m_dc = ${d.cols} AND @m_dp = ${d.pk} AND @m_df = ${d.fks} AND @m_du = 1 AND @m_dk = 1`), `v27 의 휴가 기록 표 검증 기대값이 정본(열 ${d.cols}, 기본 키 ${d.pk}, FK ${d.fks})과 다르다`);
+  assert.deepStrictEqual([...k.refs], [], `정본 휴가 종류 표에 FK 가 있다: ${k.refs}`);
   assert.deepStrictEqual([...y.refs], ['app_user:RESTRICT:RESTRICT'], `정본 전체 휴가 표의 FK 가 app_user RESTRICT 하나가 아니다: ${y.refs}`);
-  assert.deepStrictEqual([...a.refs], ['app_user:RESTRICT:RESTRICT'], `정본 보정 표의 FK 가 app_user RESTRICT 하나가 아니다: ${a.refs}`);
+  assert.deepStrictEqual([...d.refs].sort(), ['app_user:RESTRICT:RESTRICT', 'cal_leave_kind:RESTRICT:RESTRICT'], `정본 휴가 기록 표의 FK 가 사람과 종류 RESTRICT 둘이 아니다: ${d.refs}`);
   assert.ok(/SET @go := \(@m_cur <=> '26'\);/.test(code) && /SET @skip := \([^;]*>= 27\);/.test(code), '자기 확인(@go 26, @skip 27 이상)이 없다');
   assert.ok(/SET @g := IF\(NOT @go OR @m_upd <=> '1',/.test(code), '바꿀 때 닫힌 상태(db_updating 1)를 요구하지 않는다');
   assert.ok(!/\bGRANT\b/i.test(code), 'v27 조각이 GRANT 를 한다');
   assert.ok(!/\bDELETE\s+FROM\b|^\s*DELETE\b/im.test(code), 'v27 조각에 DELETE 가 있다');
   assert.ok(!/\bALTER\s+TABLE\b|\bDROP\s+TABLE\b/i.test(code), 'v27 조각이 새 표 만들기 말고 있는 표를 바꾸거나 지운다');
-  assert.ok(!/INSERT\s+IGNORE|ON DUPLICATE KEY UPDATE|\bINSERT\s+INTO\b/i.test(code), 'v27 조각이 행을 넣는다(옮길 데이터가 없다)');
   assert.strictEqual((code.match(/^UPDATE\b/gm) || []).length, 1, 'PREPARE 밖의 UPDATE 가 구조 번호 올리기 하나가 아니다');
   assert.strictEqual([...code.matchAll(/\bUPDATE\s+\w+\s+SET\b/gi)].length, 1, 'v27 조각의 UPDATE 가 구조 번호 갱신 하나가 아니다');
   assert.ok(code.includes("UPDATE cal_schema_meta SET v = '27', updated_at = UTC_TIMESTAMP(3)\n WHERE k = 'db_structure_version' AND v = '26';"), '끝의 구조 번호 올리기 줄이 정확한 모양(키 칸 WHERE)이 아니다');
   for (const m of code.matchAll(/SET @s := IF\(([^,]+),/g)) assert.ok(/^@go\b/.test(m[1]), `바꾸는 문장이 @go 밖에서 돈다: ${m[1]}`);
   for (const v of code.matchAll(/@(\w+)/g)) assert.ok(/^(go|skip|g|s|m_\w+)$/.test(v[1]), `조각 규칙 밖의 변수 @${v[1]}`);
   assert.ok(!/@r_/.test(code) && !/lock_wait_timeout/i.test(code), '조각이 감싸개 몫(@r_, lock_wait_timeout)을 쓴다');
+  assert.ok(!/cal_leave_adjust/.test(code), 'v27 조각에 없앤 표 cal_leave_adjust 가 남았다');
+  //  27 이상이라 건너뛸 때도 세 표와 종류 줄을 본다(옛 0.33.0 빌드가 돈 DB). 종류 줄은 표가 있을 때만 센다
+  assert.ok(code.includes("SET @s := IF(@go OR (@skip AND @m_kc > 0), 'SELECT COUNT(*) INTO @m_kn FROM cal_leave_kind WHERE kind_code IN (1, 2)', 'DO 0');"), '건너뛸 때 종류 줄을 표가 있을 때만 세지 않는다');
+  assert.ok(code.includes('SET @g := IF(NOT @skip OR (@m_kc > 0 AND @m_yc > 0 AND @m_dc > 0 AND @m_kn > 0), \'DO 0\','), '건너뛸 때 세 표와 종류 줄이 있는지 보지 않는다');
 };
 const V27_FRAG = readText(join(FRAG_DIR, 'v27-leave.sql'));
-test('배포SQL③w3: v27 조각의 두 표 정의가 정본과 글자까지 같고, 새 표만 만들며 GRANT, DELETE, 행 넣기가 없고 UPDATE 는 끝의 구조 번호 하나(키 칸 WHERE)다', () => checks.v27Frag(V27_FRAG, CANON_CAL));
-test('변이R69: v27 의 두 표 검증 가운데 하나를 끄면 ③w2 가 실패한다', () => {
+//  구조가 이미 27 이상인데 새 휴가 표가 없거나 종류 줄이 없으면(다시 짜기 전 옛 0.33.0 빌드가 돈 DB) 아무것도 바꾸지 않고 멈춘다.
+//  표가 다 있으면 다시 돌려도 그대로 끝난다(③b, ③c 가 본다).
+const lvGone = (label, patch) => [label, () => { const x = S.at(APP); patch(x); return x; }];
+const V27_SKIP_BAD = [
+  lvGone('휴가 표 셋이 없음(옛 cal_leave_adjust 만)', (x) => { for (const t of LV_TABLES) { delete x.tables[t]; delete x.defs[t]; } x.tables.cal_leave_adjust = []; }),
+  lvGone('전체 휴가 표가 없음', (x) => { delete x.tables.cal_leave_year; delete x.defs.cal_leave_year; }),
+  lvGone('휴가 기록 표가 없음', (x) => { delete x.tables.cal_leave_day; delete x.defs.cal_leave_day; }),
+  lvGone('휴가 종류 표에 줄이 없음', (x) => { x.tables.cal_leave_kind = []; }),
+];
+checks.v27SkipGuard = (sql) => {
+  for (const [label, mk] of V27_SKIP_BAD) {
+    const db = open(mk());
+    const r = db.run(sql);
+    assert.ok(!r.ok && /구조 27 인데 새 휴가 표가 없다/.test(r.stop || ''), `${label}: 27 에서 건너뛰는데 멈추지 않았다: ${JSON.stringify(r)}`);
+    assert.strictEqual(db.writes.length, 0, `${label}: 멈췄는데 바꾼 것이 있다`);
+  }
+  const ok = open(S.at(APP));
+  assert.ok(ok.run(sql).ok && ok.run(sql).ok, '휴가 표가 다 있는 27 DB 에서 다시 돌리기가 끝나지 않는다');
+};
+test('배포SQL③w5: 구조 27 이상인데 새 휴가 표나 종류 줄이 없으면(옛 0.33.0 빌드) 바꾸지 않고 멈추고, 다 있으면 다시 돌려도 끝난다', () => checks.v27SkipGuard(realSql()));
+test('변이R72: 건너뛸 때의 휴가 표 확인을 끄면 ③w5 가 실패한다', () => {
+  const bad = mutate(realSql(), 'SET @g := IF(NOT @skip OR (@m_kc > 0', 'SET @g := IF(1 OR (@m_kc > 0');
+  assert.throws(() => checks.v27SkipGuard(bad), /멈추지 않았다/);
+  const noCount = mutate(realSql(), 'IF(@go OR (@skip AND @m_kc > 0), ', 'IF(@go, ');
+  assert.throws(() => checks.v27SkipGuard(noCount), /끝나지 않는다|멈추지 않았다/);
+});
+test('배포SQL③w3: v27 조각의 세 표 정의와 종류 두 줄이 정본과 글자까지 같고, 새 표와 종류만 넣으며 GRANT, DELETE 가 없고 UPDATE 는 끝의 구조 번호 하나(키 칸 WHERE)다', () => checks.v27Frag(V27_FRAG, CANON_CAL));
+test('변이R69: v27 의 세 표 검증 가운데 하나를 끄면 ③w2 가 실패한다', () => {
+  const badK = mutate(realSql(), 'SET @g := IF(NOT @go OR (@m_kc = ', 'SET @g := IF(1 OR (@m_kc = ');
+  assert.throws(() => checks.v27Verify(badK, '종류 표 검증 끔', V27_BAD_SHAPES[0][1]), /멈추지 않았다/);
   const badY = mutate(realSql(), 'SET @g := IF(NOT @go OR (@m_yc = ', 'SET @g := IF(1 OR (@m_yc = ');
-  assert.throws(() => checks.v27Verify(badY, '전체 표 검증 끔', V27_BAD_SHAPES[0][1]), /멈추지 않았다/);
-  const badA = mutate(realSql(), 'SET @g := IF(NOT @go OR (@m_ac = ', 'SET @g := IF(1 OR (@m_ac = ');
-  assert.throws(() => checks.v27Verify(badA, '보정 표 검증 끔', V27_BAD_SHAPES[7][1]), /멈추지 않았다/);
+  assert.throws(() => checks.v27Verify(badY, '전체 표 검증 끔', V27_BAD_SHAPES[3][1]), /멈추지 않았다/);
+  const badD = mutate(realSql(), 'SET @g := IF(NOT @go OR (@m_dc = ', 'SET @g := IF(1 OR (@m_dc = ');
+  assert.throws(() => checks.v27Verify(badD, '기록 표 검증 끔', V27_BAD_SHAPES[11][1]), /멈추지 않았다/);
+});
+test('변이R71: 종류 두 줄을 넣지 않거나 덮어쓰게 바꾸면 ③w 와 ③w4 가 실패한다', () => {
+  const noSeed = mutate(realSql(), "SET @s := IF(@go,\n  'INSERT INTO cal_leave_kind", "SET @s := IF(0,\n  'INSERT INTO cal_leave_kind");
+  assert.throws(() => checks.v27Added(noSeed), /두 줄|검증/);
+  assert.throws(() => checks.v27Frag(mutate(V27_FRAG, "ON DUPLICATE KEY UPDATE kind_code = kind_code',", "ON DUPLICATE KEY UPDATE name = VALUES(name)',"), CANON_CAL), /글자까지 같지 않다|멱등/);
 });
 test('변이R70: v27 조각에 DELETE 나 키 없는 UPDATE 를 넣거나 정의, CHECK, 자기 확인을 어긋나게 하면 ③w3 이 실패한다', () => {
-  assert.throws(() => checks.v27Frag(mutate(V27_FRAG, "SELECT IF(@go, '전체 휴가 표와", "DELETE FROM cal_leave_adjust WHERE adj_no > 0;\nSELECT IF(@go, '전체 휴가 표와"), CANON_CAL), /DELETE 가 있다/);
+  assert.throws(() => checks.v27Frag(mutate(V27_FRAG, "SELECT IF(@go, '휴가 종류 표, 전체 휴가 표", "DELETE FROM cal_leave_day WHERE user_id > 0;\nSELECT IF(@go, '휴가 종류 표, 전체 휴가 표"), CANON_CAL), /DELETE 가 있다/);
   assert.throws(() => checks.v27Frag(mutate(V27_FRAG, "UPDATE cal_schema_meta SET v = '27', updated_at = UTC_TIMESTAMP(3)\n WHERE k = 'db_structure_version' AND v = '26';",
     "UPDATE cal_schema_meta SET v = '27', updated_at = UTC_TIMESTAMP(3);"), CANON_CAL), /정확한 모양\(키 칸 WHERE\)/);
   assert.throws(() => checks.v27Frag(mutate(V27_FRAG, 'CHECK (total_days >= 0 AND total_days <= 99.5)', 'CHECK (total_days >= 0 AND total_days <= 365)'), CANON_CAL), /정본과 글자까지 같지 않다/);
-  assert.throws(() => checks.v27Frag(V27_FRAG, mutate(CANON_CAL, 'CHECK (days >= -30 AND days <= 30 AND days <> 0)', 'CHECK (days >= -30 AND days <= 30)')), /정본과 글자까지 같지 않다|0 아님/);
+  assert.throws(() => checks.v27Frag(V27_FRAG, mutate(CANON_CAL, 'CHECK (src IN (1, 2))', 'CHECK (src IN (1, 2, 3))')), /정본과 글자까지 같지 않다|출처 CHECK/);
   assert.throws(() => checks.v27Frag(mutate(V27_FRAG, "SET @go := (@m_cur <=> '26');", "SET @go := (@m_cur <=> '25');"), CANON_CAL), /자기 확인/);
+  assert.throws(() => checks.v27Frag(mutate(V27_FRAG, "(2, ''반차'', 0.50, 4.00, 20, 1)", "(2, ''반차'', 0.50, 3.00, 20, 1)"), CANON_CAL), /글자까지 같지 않다/);
 });

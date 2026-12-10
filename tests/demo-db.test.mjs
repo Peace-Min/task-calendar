@@ -312,9 +312,10 @@ test('데모⑤: 기준 날짜가 달라도(달 경계, 윤년, 월초) 생성�
 // ══ ⑥ 지우는 표 목록과 스키마 ═══════════════════════════════════════════
 test('데모⑥: 지우는 표와 그대로 두는 표가 스키마의 cal_* 표 전부와 맞물린다', () => {
   const calTables = [...schemaCal.matchAll(/^CREATE TABLE (\w+) \(/gm)].map((m) => m[1]).sort();
-  const covered = [...G.WIPE_TABLES, 'cal_user_rev', 'cal_schema_meta'].sort();
+  //  그대로 두는 표: cal_user_rev(판 번호), cal_schema_meta(구조), cal_leave_kind(휴가 종류. 사람 기록이 아니라 종류 데이터, 구조 27)
+  const covered = [...G.WIPE_TABLES, 'cal_user_rev', 'cal_schema_meta', 'cal_leave_kind'].sort();
   assert.deepStrictEqual(covered, calTables,
-    'schema-calendar.sql 의 cal_* 표와 build-demo-sql.mjs 의 WIPE_TABLES(+cal_user_rev, cal_schema_meta)가 다르다. 새 표를 지울지 정할 것');
+    'schema-calendar.sql 의 cal_* 표와 build-demo-sql.mjs 의 WIPE_TABLES(+cal_user_rev, cal_schema_meta, cal_leave_kind)가 다르다. 새 표를 지울지 정할 것');
   // 자식 먼저: FK 로 다른 cal_* 표를 가리키는 표는 그 부모보다 앞에서 지운다
   for (const t of G.WIPE_TABLES) {
     const ddl = new RegExp(`CREATE TABLE ${t} \\(([\\s\\S]*?)\\n\\) ENGINE`).exec(schemaCal)[1];

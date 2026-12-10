@@ -1103,9 +1103,12 @@ namespace TaskCalendarWidget
                     // ----- 휴가 계산기(docs/LEAVE-CALC.md 4절, 구조 27): 메인 창 전용. 열람 창, 관리 창, 근태 창 허용 목록에 넣지 않는다. 본문은 LeaveHost.cs -----
                     case "leaveGet":
                     case "leaveSetTotal":
-                    case "leaveAdjAdd":
-                    case "leaveAdjDel":
+                    case "leaveSave":
+                    case "leaveDelete":
                         _ = RunLeaveAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
+                        break;
+                    case "__reportSaveDebug":   // 실DB 루프 전용(tests/loop-leave.mjs). TC_DEBUG_PORT 실행에서만, 2090 년 이후 날짜만 받는다(RunReportSaveDebugAsync 가 거부한다)
+                        if (fromWin == null) _ = RunReportSaveDebugAsync(GetStr(doc, "reqId"), raw);
                         break;
                     // ----- 카드뷰(docs/NOTICE-DELIVERY.md 4): 메인 창 웹 전용. 어느 창의 허용 목록에도 넣지 않는다. 본문은 NoticeHost.cs -----
                     case "noticeCard":       // 알림 카드를 띄우거나(없으면) 같은 창의 내용을 바꾼다(있으면). 회신 없음
@@ -2557,7 +2560,12 @@ namespace TaskCalendarWidget
             if (ok)
             {
                 string date = $"{y:D4}-{m:D2}-{d:D2}";
-                ReportPush("window.__reportDailySaved && window.__reportDailySaved(" + JsonSerializer.Serialize(new { date, status = st, overtime = ot }) + ")");
+                //  leave: 그날 [휴가] 시간을 휴가 기록에 넣었는지(docs/LEAVE-CALC.md 4절). [휴가] 줄이 없거나 0시간이면 null.
+                //    웹(근태 창)은 맞는 종류가 없어 넣지 않았으면(applied 거짓, failed 거짓) 토스트 한 줄로 알린다
+                var lv = db.LastLeave;
+                _lastReportLeave = lv;
+                object? leave = lv.Hours > 0m ? new { hours = (double)lv.Hours, kind = lv.Kind, applied = lv.Applied, failed = lv.Failed } : null;
+                ReportPush("window.__reportDailySaved && window.__reportDailySaved(" + JsonSerializer.Serialize(new { date, status = st, overtime = ot, leave }) + ")");
             }
             return ok;
         }

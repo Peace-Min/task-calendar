@@ -2306,8 +2306,8 @@ body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; hei
    👥 라벨만 접은 한 줄은 개인, 과제 1111px, 근태 1155px 부터 들어간다. 그래서 검색, 문의 라벨은 1179 까지 접는다(근태에 여유 24px).
    셋을 접은 한 줄은 개인, 과제 1035px, 근태 1079px 부터라 1030px 과 근태 1030-1078px 이 모자랐다. 내 과제 라벨까지 1099 아래에서 접는다(근태에 여유 20px).
    그때 한 줄은 개인, 과제 979px, 근태 1023px 이라 1030 경계 위는 다 들어간다. 실측과 숫자는 2026-12-04 실위젯(CDP 폭 훑기 5px 간격).
-   ★ 휴가 단추의 폭 예산(docs/LEAVE-CALC.md, 2026-12-09). 단추는 글자 "휴가 사용/전체" 이고 폭을 110px 로 못 박았다(가장 긴 꼴 "휴가 99.5/99.5" 가 tabular-nums 로 들어가는 폭.
-     "휴가 12/12" 와 "휴가 10.5/15" 가 같은 폭이라 수가 바뀌어도 이웃 단추가 밀리지 않는다). 높이는 아이콘 단추와 같은 35px(줄 높이 17px)라 라벨이 다 접힌 줄이 2px 늘지 않는다.
+   ★ 휴가 단추의 폭 예산(docs/LEAVE-CALC.md, 2026-12-09). 단추는 글자 "휴가 남은 일수"(12/10 부터. 처음엔 "휴가 사용/전체")이고 폭을 110px 로 못 박았다(옛 가장 긴 꼴 "휴가 99.5/99.5" 가 tabular-nums 로 들어가던 폭.
+     "휴가 8.5" 와 "휴가 -12.5" 도 같은 폭이라 수가 바뀌어도 이웃 단추가 밀리지 않는다). 높이는 아이콘 단추와 같은 35px(줄 높이 17px)라 라벨이 다 접힌 줄이 2px 늘지 않는다.
      단추와 간격 118px 을 아래처럼 갚는다. 목표는 단추가 들어오기 전과 같은 머리 높이다(2026-12-09 실위젯 CDP 폭 훑기 360-1920px 10px 간격과 경계 둘레 1px 간격,
      세 탭, 단추 글자는 가장 긴 꼴. 비교 기준은 같은 훑기에서 단추만 숨긴 모양. 다른 폭에서 머리 높이가 하나도 다르지 않다).
      - 한 줄에 라벨을 다 단 모양은 개인, 과제 1331px, 근태 1375px 부터(개인, 과제는 근태보다 늘 44px 좁다) 들어간다. 근태에 여유 25px 를 두어 👥 라벨을 1399 아래에서 접는다(위 1279 를 올림).
@@ -2555,7 +2555,8 @@ html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
 .nd-hh .at{flex:none;font-size:var(--fs-meta);color:var(--faint-text);white-space:nowrap;font-variant-numeric:tabular-nums}
 .nd-did{font-size:var(--fs-body);color:var(--muted);overflow-wrap:anywhere}
 .nd-gtag{flex:none;font-size:var(--fs-micro);font-weight:600;color:var(--muted);background-color:var(--hover-bg);border:1px solid var(--line-2);border-radius:4px;padding:0 6px}
-.nd-dl{display:grid;grid-template-columns:84px minmax(0,1fr);margin:12px 0 0;border-top:1px solid var(--line);font-size:var(--fs-emph);line-height:1.5}
+/* 알림 오른쪽 칸 줄 높이는 고정(12/10): 줄 높이 21px, 사람 알약은 19px + 테두리 2px = 21px 라 값이 알약이든 "-" 든 줄 높이가 같다 */
+.nd-dl{display:grid;grid-template-columns:84px minmax(0,1fr);margin:12px 0 0;border-top:1px solid var(--line);font-size:var(--fs-emph);line-height:21px}
 .nd-dl dt,.nd-dl dd{padding:8px 0;border-bottom:1px solid var(--line)}
 .nd-dl dt{color:var(--muted);font-size:var(--fs-body);font-weight:600}
 .nd-dl dd{margin:0;color:var(--text);min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
@@ -2567,7 +2568,7 @@ html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
 .nd-cl .f{display:inline-block;min-width:40px;color:var(--muted);font-size:var(--fs-body)}
 .nd-cl s{color:var(--faint-text)}
 .nd-ppl{display:flex;flex-wrap:wrap;gap:6px;white-space:normal}
-.nd-ppl span{border:1px solid var(--line-2);border-radius:12px;padding:1px 10px;font-size:var(--fs-body)}
+.nd-ppl span{border:1px solid var(--line-2);border-radius:12px;padding:0 10px;line-height:19px;font-size:var(--fs-body)}
 .nd-ppl span.me{border-color:var(--accent);background-color:var(--accent-soft);color:var(--accent-2);font-weight:700}
 .nd-ppl span.out{text-decoration:line-through;color:var(--faint-text)}
 .nd-hist{margin-top:4px;font-size:var(--fs-body)}
@@ -2593,34 +2594,83 @@ html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
 .bc-tbl .c-at{width:120px}
 .bc-tbl .c-rd{width:72px;text-align:right}
 .bc-tbl tr.new td{background-color:var(--accent-soft)}
-/* 휴가 계산기(docs/LEAVE-CALC.md): 틀은 사람 고르기 팝오버(.pk-pop), 머리줄은 .pop-head, 표는 전체 메시지 표(.bc-tbl)를 그대로 쓴다.
-   단추 폭은 110px 고정(가장 긴 꼴 "휴가 99.5/99.5", 숫자 폭이 같은 tabular-nums), 높이는 아이콘 단추와 같은 35px. 근거는 상단바 "휴가 단추의 폭 예산" 주석 */
+/* 휴가 계산기(docs/LEAVE-CALC.md, 2026-12-10 다시 짬): 틀은 사람 고르기 팝오버(.pk-pop), 머리줄은 .pop-head, 보기 고르기와 종류는 .seg 를 그대로 쓴다.
+   팝오버는 폭 360px 높이 470px 고정(보기 셋, 아래 시트, 빈 해 모두 같은 크기). 줄은 칸 폭 고정에 tabular-nums, 날짜는 두 자리라 출렁이지 않는다.
+   단추 폭은 110px 고정(글자 "휴가 남은 일수", 숫자 폭이 같은 tabular-nums), 높이는 아이콘 단추와 같은 35px. 근거는 상단바 "휴가 단추의 폭 예산" 주석 */
 #btnLeave{font-variant-numeric:tabular-nums;white-space:nowrap;width:110px;padding-left:0;padding-right:0;justify-content:center;line-height:17px;overflow:hidden}
 #btnLeave.on{background-color:var(--accent-soft);border-color:var(--accent);color:var(--accent-2)}
-.lv-pop{width:430px}
-.lv-pop > .pop-head{margin:-8px -8px 8px}
-.lv-yr{display:flex;align-items:center;gap:8px;padding:0 0 8px}
-.lv-yr b{font-size:var(--fs-emph);min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
-.lv-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 0 8px}
-.lv-box{display:flex;flex-direction:column;gap:2px;min-width:0;border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px}
-.lv-box small{font-size:var(--fs-meta);color:var(--muted)}
-.lv-box b{font-size:18px;font-variant-numeric:tabular-nums;height:24px;line-height:24px}
-.lv-box input{width:72px;font:inherit;font-size:16px;font-weight:700;height:24px;padding:0 4px;color:var(--text);background:var(--panel);border:1px solid var(--ctl-border);border-radius:var(--r-sm)}
-.lv-scroll{overflow-y:auto;min-height:0;max-height:300px}
-.lv-tbl{max-width:none}
-.lv-tbl th,.lv-tbl td{padding:6px 8px}
-.lv-tbl .n{text-align:right;width:52px}
-.lv-tbl .c-src{width:74px}
-.lv-tbl td.t{white-space:normal;overflow-wrap:anywhere}
-.lv-src{display:inline-block;font-size:var(--fs-meta);line-height:16px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--muted)}
-.lv-src.m{border-color:var(--accent);color:var(--accent)}
-.lv-del{font:inherit;font-size:var(--fs-meta);color:var(--muted);background:none;border:0;padding:0 4px;margin-left:4px;cursor:pointer}
-.lv-del:hover{color:var(--danger)}
-.lv-new td{padding:4px 8px;vertical-align:middle}
-.lv-new input{font:inherit;width:100%;height:26px;padding:0 4px;color:var(--text);background:var(--panel);border:1px solid var(--ctl-border);border-radius:var(--r-sm)}
-.lv-new input[type="number"]{width:52px}
-.lv-add{font:inherit;font-weight:700;color:var(--accent);background:none;border:0;padding:8px 8px 2px;text-align:left;cursor:pointer}
-@media (max-width:440px){ .lv-pop{ width:calc(100vw - 16px) } }
+.lv-pop{width:360px;height:470px;padding:0;overflow:hidden;position:fixed}
+.lv-pop > .pop-head{padding:6px 6px 6px 12px}
+.lv-tools{display:flex;align-items:center;gap:6px}
+.lv-yr{display:flex;align-items:center;gap:2px}
+.lv-yr b{font-size:var(--fs-body);width:38px;text-align:center;font-variant-numeric:tabular-nums}
+.lv-yb{font:inherit;width:22px;height:24px;padding:0;border:0;background:none;color:var(--text);cursor:pointer;border-radius:var(--r-sm)}
+.lv-yb:hover{background:var(--hover-bg)}
+.lv-yb:disabled{opacity:.4;cursor:default}
+.lv-seg .seg-b{padding:3px 8px}
+.lv-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:8px 10px 0}
+.lv-v{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.lv-top{display:flex;align-items:center;gap:14px;height:112px;flex:none;padding:0 0 8px;border-bottom:1px solid var(--line)}
+.lv-dn{position:relative;width:104px;height:104px;flex:none}
+.lv-dn svg{width:104px;height:104px;transform:rotate(-90deg)}
+.lv-dn circle{fill:none;stroke-width:10}
+.lv-dn-bg{stroke:var(--line)}
+.lv-dn-fg{stroke:var(--accent);stroke-linecap:butt}
+.lv-dn-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lv-dn-c b{font-size:var(--fs-display);line-height:26px;height:26px;font-variant-numeric:tabular-nums}
+.lv-dn-c small{font-size:var(--fs-meta);color:var(--muted);line-height:16px}
+.lv-trio{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lv-tr{display:flex;align-items:center;height:28px;gap:8px}
+.lv-tr span{width:36px;color:var(--muted);font-size:var(--fs-meta)}
+.lv-tr b{font-size:var(--fs-emph);font-variant-numeric:tabular-nums}
+.lv-tr input{width:72px;font:inherit;font-size:var(--fs-emph);font-weight:700;height:26px;padding:0 4px;color:var(--text);background:var(--panel);border:1px solid var(--ctl-border);border-radius:var(--r-sm);font-variant-numeric:tabular-nums}
+.lv-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 0}
+.lv-row{display:flex;align-items:center;gap:6px;height:30px;padding:0 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.lv-row:hover{background:var(--hover-bg)}
+.lv-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lv-bal{height:84px;flex:none;padding:2px 4px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.lv-bl,.lv-bs{font-size:var(--fs-meta);color:var(--muted);height:18px;line-height:18px}
+.lv-bv{font-size:28px;font-weight:800;line-height:40px;height:40px}.lv-bv small{font-size:14px;font-weight:600;margin-left:2px}
+.lv-led{display:flex;align-items:center;height:46px;padding:0 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.lv-led:hover{background:var(--accent-soft)}.lv-led.lv-grant{cursor:default}.lv-led.lv-grant:hover{background:none}
+.lv-l1{flex:1 1 auto;min-width:0}.lv-lt{height:20px;line-height:20px;display:flex;align-items:center;gap:6px}.lv-ls{height:18px;line-height:18px;font-size:var(--fs-meta);color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.lv-lr{width:56px;flex:none;text-align:right}.lv-la{height:20px;line-height:20px;font-weight:700;color:var(--danger)}.lv-la.lv-plus{color:var(--ok)}.lv-lb{height:18px;line-height:18px;font-size:var(--fs-meta);color:var(--muted)}
+.lv-row.lv-grant{cursor:default;color:var(--muted)}
+.lv-row.lv-grant:hover{background:none}
+.lv-d{width:128px;flex:none;overflow:hidden}
+.lv-k{width:40px;flex:none;text-align:center;font-size:var(--fs-meta);line-height:18px;border-radius:4px;background:var(--accent-soft);color:var(--accent-2);overflow:hidden}
+.lv-k.lv-k0{background:none}
+.lv-n{width:30px;flex:none;text-align:right}
+.lv-b{width:34px;flex:none;text-align:right;color:var(--muted)}
+.lv-m{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.lv-s{width:34px;flex:none;text-align:right}
+.lv-src{display:inline-block;font-size:var(--fs-micro);line-height:16px;border:1px solid var(--line-2);border-radius:4px;padding:0 4px;color:var(--muted)}
+.lv-none{height:30px;line-height:30px;padding:0 4px;color:var(--muted)}
+.lv-mh{display:flex;align-items:baseline;gap:8px;height:24px;flex:none;font-variant-numeric:tabular-nums}
+.lv-mh b{font-size:var(--fs-emph);width:34px}
+.lv-mh span{color:var(--muted)}
+.lv-bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:96px;flex:none;padding:0 0 8px;border-bottom:1px solid var(--line)}
+.lv-mb{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:0;border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;border-radius:var(--r-sm)}
+.lv-mb:hover{background:var(--hover-bg)}
+.lv-mv{height:16px;line-height:16px;font-size:var(--fs-micro);text-align:center;font-variant-numeric:tabular-nums}
+.lv-mt{flex:1 1 auto;display:flex;align-items:flex-end;justify-content:center;min-height:0}
+.lv-mt i{display:block;width:12px;background:var(--line-2);border-radius:2px 2px 0 0}
+.lv-ml{height:18px;line-height:18px;font-size:var(--fs-meta);text-align:center;font-variant-numeric:tabular-nums}
+.lv-mb.on{color:var(--accent-2);font-weight:700}
+.lv-mb.on .lv-mt i{background:var(--accent)}
+.lv-foot{display:flex;align-items:center;height:44px;flex:none;padding:0 10px;border-top:1px solid var(--line)}
+.lv-sheet{position:absolute;left:0;right:0;bottom:0;height:208px;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--panel);border-top:1px solid var(--line-2);box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+.lv-sr{display:flex;align-items:center;gap:6px;height:28px;flex:none}
+.lv-sl{width:34px;flex:none;color:var(--muted);font-size:var(--fs-meta)}
+.lv-tl{color:var(--muted)}
+.lv-sr input{font:inherit;height:28px;padding:0 6px;color:var(--text);background:var(--panel);border:1px solid var(--ctl-border);border-radius:var(--r-sm);font-variant-numeric:tabular-nums}
+.lv-sr input[type="date"]{width:130px}
+.lv-sr #lvMemo{flex:1 1 auto;min-width:0}
+.lv-cnt{padding-left:40px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lv-sb{display:flex;align-items:center;gap:6px;height:30px;flex:none;margin-top:auto}
+.lv-sp{flex:1 1 auto}
+.lv-sb #lvSheetOk{min-width:56px}
+.lv-off{visibility:hidden}
 /* 좁은 창: 창 가득 한 칸. 처음엔 목록, 줄을 고르면 자세히가 목록 자리를 덮고 [<] 로 돌아간다(8.3 끝) */
 @media (max-width:720px){
   #noticeModal{padding:0;align-items:stretch}
@@ -3670,7 +3720,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
          ★ 열람 창(PEER) 안에는 없다 — bind() 가 PEER 면 이 버튼과 ⋯ 접기 항목을 DOM 에서 지운다. -->
     <button class="btn icon has-label" id="btnPeerPick" title="다른 사람 일정: 사람을 골라 그 사람 일정 보기(읽기 전용)" aria-label="다른 사람 일정" aria-haspopup="dialog" aria-expanded="false">👥</button>
     <button class="btn icon has-label" id="btnCatsTop" title="내 과제: 내 캘린더의 과제 추가, 수정, 삭제, 색상, 순서" aria-label="내 과제">🏷️</button>
-    <!-- 휴가 계산기(docs/LEAVE-CALC.md, 2026-12-09): 내 과제 바로 뒤, 글자 "휴가 사용/전체". 누르면 계산기 팝오버(#leavePop)가 이 단추 아래에 뜬다.
+    <!-- 휴가 계산기(docs/LEAVE-CALC.md, 2026-12-10): 내 과제 바로 뒤, 글자 "휴가 남은 일수". 누르면 계산기 팝오버(#leavePop)가 이 단추 아래에 뜬다.
          메인 창(위젯)에만 있다. 열람 창, 관리 창, 근태 창, 브라우저 단독에서는 lvInit 이 DOM 에서 지운다. 599px 이하와 1030-1164px 은 ⋯ 의 "휴가"(폭 110px 고정, 근거는 CSS "휴가 단추의 폭 예산"). -->
     <button class="btn" id="btnLeave" title="휴가 계산기" aria-label="휴가 계산기" aria-haspopup="dialog" aria-expanded="false">휴가</button>
     <button class="btn icon has-label" id="btnFeedback" title="버그 리포트 및 개선사항 문의: phmin@netcus.com 또는 랜메신저 민평화" aria-label="버그 리포트 및 개선사항 문의">🐞</button>
@@ -5167,7 +5217,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <div class="patch-ver"><span class="pv-tag">v0.33.0</span><span class="pv-date">2026-12-09 (현재)</span></div>
       <p class="patch-intro">올해 휴가를 <b>휴가 계산기</b>로 보고, 알림을 더 간단하게 보고 <b>지울 수</b> 있습니다.</p>
       <ul class="patch-list">
-        <li class="key"><span class="pv-key">핵심</span><b>휴가 계산기</b>: 맨 위 줄의 <b>휴가 2.5/12</b> 단추를 누르면 올해 쓴 휴가와 남은 휴가가 보입니다. 보낸 근태 일간 보고의 휴가는 1일, 반차는 0.5일로 저절로 셉니다. 전체 일수는 기본 12일이고 직접 고칠 수 있습니다. 근태로 세지 못하는 날은 직접 보정 줄로 더하거나 뺍니다.</li>
+        <li class="key"><span class="pv-key">핵심</span><b>휴가 계산기</b>: 맨 위 줄의 <b>휴가 8.5</b> 단추에 올해 남은 휴가가 보입니다. 일간 보고의 [휴가] 시간이 8시간이면 연차, 4시간이면 반차로 휴가 기록에 들어갑니다. 게이지, 내역, 달별 세 가지 보기로 보고, 기간을 골라 휴가를 넣거나 줄을 눌러 고칩니다. 전체 일수는 기본 12일이고 직접 고칠 수 있습니다.</li>
         <li><b>알림 목록</b>: 왼쪽 목록은 일정 제목과 받은 때만 보이고, 누가 무엇을 했는지는 오른쪽 제목 아래에 한 줄로 나옵니다.</li>
         <li><b>알림 지우기</b>: 목록 줄에 마우스를 올리면 나오는 ✕ 로 하나씩, [모두 지우기]로 한 번에 지웁니다. 안 읽은 알림도 지워지고, 내 목록에서만 사라집니다.</li>
         <li><b>이 일정 달력에서 찾기</b>: 알림의 [달력에서 보기] 단추 이름을 바꿨습니다. 누르면 과제 달력의 그 일정으로 갑니다.</li>
@@ -22427,7 +22477,11 @@ window.__attendCatNew = function(){
 };
 window.__reportDailySaved = function(o){
   if(PEER || !o || typeof o !== 'object' || !atIsYmd(o.date)) return;
-  if(ATTENDWIN){ if(ATE.prev.date === o.date && !ATE.prev.loading) ATE.prev.date = ''; return; }   // 그날 보고가 바뀌었다. 이전 보고로 다시 고르면 다시 읽는다
+  if(ATTENDWIN){
+    if(ATE.prev.date === o.date && !ATE.prev.loading) ATE.prev.date = '';   // 그날 보고가 바뀌었다. 이전 보고로 다시 고르면 다시 읽는다
+    try{ lvHookToast(o.leave); }catch(_){}   // 휴가 계산기: [휴가] 시간이 종류 시간과 맞지 않았거나 넣기가 실패했으면 보낸 이 창에 알린다(LEAVE-CALC 2.3절)
+    return;
+  }
   if(!HOST || SUBWIN) return;
   const st = String(o.status == null ? '' : o.status);
   if(ATTEND_STATUS_SET.has(st)){
@@ -22439,7 +22493,7 @@ window.__reportDailySaved = function(o){
     ATT.rows.set(o.date, Object.assign({ date: o.date, content: prev ? prev.content : '', sentAt: '' }, prev || {}, { status: ATTEND_STATUS_SET.has(st) ? st : null, overtime: atOt(o.overtime) }));
   }
   if(atOn() && ATT.screen === 'month') atLoadMonth();   // 글까지 다시 읽는다(알림에는 글이 없다)
-  try{ lvOnReportSaved(o.date); }catch(_){}   // 휴가 계산기: 보낸 근태가 휴가, 반차면 수가 바뀐다(LEAVE-CALC 2.3절)
+  try{ lvOnReportSaved(o.date); }catch(_){}   // 휴가 계산기: 보낸 보고의 [휴가] 시간이 종류 시간과 같으면 휴가 줄이 들어가 수가 바뀐다(LEAVE-CALC 2.3절)
 };
 
 /* ── 근태 달력(탭 화면, §2.2) ── */
@@ -30503,49 +30557,89 @@ function ntInit(){
   ntSchedule(NT_POLL_VIS);
 }
 
-/* ── 휴가 계산기(docs/LEAVE-CALC.md, 2026-12-09): 상단바 단추 "휴가 사용/전체"와 계산기 팝오버 ──────────
+/* ── 휴가 계산기(docs/LEAVE-CALC.md, 2026-12-10 다시 짬): 상단바 단추 "휴가 남은 일수"와 계산기 팝오버 ──────────
  *  ★ 메인 창(위젯)에만 있다. 열람 창(PEER), 따로 뜨는 창(SUBWIN), 브라우저 단독은 단추와 ⋯ 의 "휴가"를 DOM 에서 지운다(lvInit).
- *  ★ 쓴 일수는 호스트가 센다(보낸 일간 보고의 근태: 휴가 1, 반차 0.5)와 직접 보정의 합. 화면은 받은 값을 그린다.
+ *  ★ 휴가 기록은 날짜마다 한 줄(cal_leave_day)이다. 일간 보고의 [휴가] 시간이 종류 시간과 같으면 호스트가 보고 저장과 같은 트랜잭션에서 넣는다(출처 근태).
+ *    계산기에서 넣거나 고친 줄은 출처 직접이다. 쓴 일수는 그해 줄의 종류 일수 합이고 호스트가 센다. 화면은 받은 값을 그린다.
+ *  ★ 휴가 종류(연차, 반차, 더하는 종류)는 회신의 kinds 다. 종류 단추와 꼬리표는 그것으로 만든다(웹에 종류 이름을 박지 않는다).
  *  ★ 전체 일수는 본인이 해마다 적는다. 적지 않은 해는 기본값 LEAVE_DEFAULT_DAYS(호스트 LeaveRules.DefaultTotal 과 같다).
- *  ★ 쓰기(전체, 보정 넣기, 보정 지우기)는 확인 창 없이 바로 보내고, 편집 잠금(guardEdit)이면 보내지 않는다. 회신은 그 해의 새 상태다.
- *  ★ 단추의 수는 올해 것이다. 켤 때와 계정이 바뀔 때, 팝오버를 열 때, 일간 보고를 보낸 뒤 다시 읽는다.
- *  ★ 숫자 범위는 호스트 LeaveRules 와 DDL CHECK 와 같다(LV_TOTAL_MAX, LV_ADJ_MAX, LV_MEMO_MAX). */
+ *  ★ 보기 셋(게이지, 내역, 달별)은 사람마다 이 PC 에 기억한다(LV_VIEW_KEY + 로그인 id). 팝오버 높이는 어느 보기, 어느 상태든 같다(lvPlace).
+ *  ★ 쓰기(전체, 넣기, 고치기, 지우기)는 확인 창 없이 바로 보내고, 편집 잠금(guardEdit)이면 보내지 않는다. 회신은 그 해의 새 상태다.
+ *  ★ 숫자 범위는 호스트 LeaveRules 와 DDL CHECK 와 같다(LV_TOTAL_MAX, LV_MEMO_MAX, LV_DATES_MAX). */
 const LEAVE_DEFAULT_DAYS = 12;   // 호스트 LeaveRules.DefaultTotal 과 같다(2026-12-09 사용자 결정)
-const LV_TOTAL_MAX = 99.5, LV_ADJ_MAX = 30, LV_MEMO_MAX = 40, LV_YEAR_MIN = 2000, LV_YEAR_MAX = 2100;
+const LV_TOTAL_MAX = 99.5, LV_MEMO_MAX = 40, LV_DATES_MAX = 31, LV_YEAR_MIN = 2000, LV_YEAR_MAX = 2100;
+const LV_VIEW_KEY = 'tc_lvView:';   // + 로그인 id. 값 gauge | list | month(없으면 gauge)
+const LV_VIEWS = [['gauge', '게이지'], ['list', '내역'], ['month', '달별']];
+const LV_POP_W = 360, LV_POP_H = 470;   // 팝오버 폭과 높이(고정. 보기와 아래 시트가 바뀌어도 그대로)
+const LV_RECENT = 4;                    // 게이지 보기의 최근 줄 수
 //  seq: 회신의 차례 번호. 읽기는 보낼 때, 쓰기는 회신을 받을 때 번호를 받는다. 번호가 더 작은 회신은 이미 그린 같은 해의 값을 덮지 않는다
 //  (호스트는 요청을 나란히 처리한다. 쓰기 전에 보낸 읽기가 쓰기 회신보다 늦게 와도 옛 수로 돌아가지 않는다).
 //  q: 쓰기 줄(앞 쓰기가 끝나야 다음을 보낸다). pend: 가는 중이거나 줄에 선 쓰기(같은 쓰기는 한 번만). want: 줄에 선 전체 일수 { year, v }
-const LV = { on: false, user: '', cur: null, st: null, year: 0, open: false, adding: false, gen: 0, curGen: 0, seq: 0, q: Promise.resolve(), pend: new Set(), want: null };
+//  view: 지금 보기. month: 달별 보기에서 고른 달(1~12). sheet: 아래 시트 { mode: 'add' | 'edit', g: 고치는 묶음, kind } 또는 null
+const LV = { on: false, user: '', cur: null, st: null, year: 0, open: false, gen: 0, curGen: 0, seq: 0, q: Promise.resolve(), pend: new Set(), want: null,
+             view: 'gauge', month: 0, sheet: null };
 const lvMe = () => (currentUser && currentUser.loginId) ? String(currentUser.loginId) : '';
 const lvGated = () => !currentUser || __gateOn || vgBlocked() || !bootOk;
 const lvThisYear = () => new Date().getFullYear();
 const lvHalf = n => Number.isFinite(n) && Math.round(n * 2) === n * 2;
-//  숫자 글자: 1, 0.5, 12.5. signed 면 양수에 + 를 붙인다(직접 보정 줄)
-function lvFmt(n, signed){ const v = Number(n) || 0; const t = String(Math.round(v * 10) / 10); return (signed && v > 0 ? '+' : '') + t; }
-//  날짜 글자: 3/5(금)
+const lvIsYmd = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+//  숫자 글자: 1, 0.5, 12.5. signed 면 양수에 + 를 붙인다(내역의 올해 전체 줄)
+function lvFmt(n, signed){ const v = Number(n) || 0; const t = String(Math.round(v * 100) / 100); return (signed && v > 0 ? '+' : '') + t; }
+//  날짜 글자: 06/15(월). 두 자리라 줄마다 폭이 같다
 function lvDate(ymdStr){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymdStr || '')); if(!m) return '';
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return Number(m[2]) + '/' + Number(m[3]) + '(' + CAL_DOW[d.getDay()] + ')';
+  return m[2] + '/' + m[3] + '(' + CAL_DOW[d.getDay()] + ')';
 }
-//  회신을 쓸 수 있는 모양으로. 전체가 없으면 기본값
+function lvAddDay(ds, n){ const d = new Date(Number(ds.slice(0, 4)), Number(ds.slice(5, 7)) - 1, Number(ds.slice(8, 10)) + n); return ymd(d); }
+//  일하는 날: 주말과 공휴일(holidayOn)이 아닌 날
+function lvWorkday(ds){ const w = new Date(Number(ds.slice(0, 4)), Number(ds.slice(5, 7)) - 1, Number(ds.slice(8, 10))).getDay(); return w !== 0 && w !== 6 && !holidayOn(ds); }
+//  ds 다음의 일하는 날(묶음 판단: 사이에 주말과 공휴일만 있으면 이어진 날이다)
+function lvNextWork(ds){ let d = lvAddDay(ds, 1); for(let i = 0; i < 40 && !lvWorkday(d); i++) d = lvAddDay(d, 1); return d; }
+//  기간의 날짜: 하루(시작 = 끝)는 그날 하나(주말, 공휴일이어도). 그보다 길면 일하는 날만. 너무 긴 기간은 LV_DATES_MAX + 1 개에서 멈춘다(넘침 판정용)
+function lvRangeDates(from, to){
+  if(!lvIsYmd(from) || !lvIsYmd(to) || from > to) return [];
+  if(from === to) return [from];
+  const out = [];
+  for(let d = from, i = 0; d <= to && i < 400 && out.length <= LV_DATES_MAX; d = lvAddDay(d, 1), i++) if(lvWorkday(d)) out.push(d);
+  return out;
+}
+//  회신을 쓸 수 있는 모양으로. 전체가 없으면 기본값. 줄의 일수와 종류 이름은 종류 표에서 찾는다
 function lvNorm(r){
   const total = (r && r.total != null && Number.isFinite(Number(r.total))) ? Number(r.total) : LEAVE_DEFAULT_DAYS;
-  const rows = (r && Array.isArray(r.rows) ? r.rows : []).filter(x => x && typeof x === 'object').map(x => ({
-    date: String(x.date || ''), kind: String(x.kind || ''), days: Number(x.days) || 0, src: x.src === 'adj' ? 'adj' : 'att',
-    no: x.no != null ? Number(x.no) : null, memo: String(x.memo || ''),
+  const kinds = (r && Array.isArray(r.kinds) ? r.kinds : []).filter(k => k && typeof k === 'object').map(k => ({
+    code: Number(k.code) || 0, name: String(k.name || ''), days: Number(k.days) || 0, active: k.active !== false,
   }));
-  return { year: Number(r && r.year) || 0, total, used: Number(r && r.used) || 0, rows };
+  const kmap = new Map(kinds.map(k => [k.code, k]));
+  const rows = (r && Array.isArray(r.rows) ? r.rows : []).filter(x => x && typeof x === 'object' && lvIsYmd(x.date)).map(x => {
+    const k = kmap.get(Number(x.kind));
+    return { date: String(x.date), kind: Number(x.kind) || 0, kname: k ? k.name : '?', days: k ? k.days : 0, memo: String(x.memo || ''), src: x.src === 'att' ? 'att' : 'me' };
+  }).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  return { year: Number(r && r.year) || 0, total, used: Number(r && r.used) || 0, kinds, rows };
 }
+//  묶음: 날짜순 줄에서 종류, 메모, 출처가 같고 이어진 날(lvNextWork)이면 한 줄로 접는다. 날짜순(옛 것이 앞)
+//  주말과 공휴일 줄은 늘 혼자 한 줄이다. [토, 월] 을 한 묶음으로 접으면 고칠 때 기간(lvRangeDates)이 토요일을 빼서 지운다
+function lvGroups(rows){
+  const out = [];
+  for(const x of rows){
+    const g = out[out.length - 1], last = g ? g.dates[g.dates.length - 1] : '';
+    if(g && g.kind === x.kind && g.memo === x.memo && g.src === x.src && lvWorkday(last) && lvWorkday(x.date) && lvNextWork(g.dates[g.dates.length - 1]) === x.date){ g.dates.push(x.date); g.days += x.days; continue; }
+    out.push({ kind: x.kind, kname: x.kname, memo: x.memo, src: x.src, dates: [x.date], days: x.days });
+  }
+  return out;
+}
+function lvGroupDate(g){ const a = g.dates[0], b = g.dates[g.dates.length - 1]; return a === b ? lvDate(a) : lvDate(a) + '~' + lvDate(b); }
 function lvErrMsg(r, fallback){ return (r && r.error && typeof r.error === 'object' && r.error.message) || fallback; }
 function lvIsGate(r){ return !!(r && r.error && typeof r.error === 'object' && r.error.kind === 'gate'); }
+function lvViewLoad(me){ try{ const v = localStorage.getItem(LV_VIEW_KEY + me); return LV_VIEWS.some(x => x[0] === v) ? v : 'gauge'; }catch(_){ return 'gauge'; } }
+function lvViewSave(me, v){ try{ if(me) localStorage.setItem(LV_VIEW_KEY + me, v); }catch(_){} }
 
 /* ── 단추 ── */
-function lvLabel(st){ return st ? '휴가 ' + lvFmt(st.used) + '/' + lvFmt(st.total) : '휴가'; }
+function lvLabel(st){ return st ? '휴가 ' + lvFmt(st.total - st.used) : '휴가'; }
 function lvPaintBtn(){
   const b = document.getElementById('btnLeave'), f = document.getElementById('btnLeaveFold');
   const t = lvLabel(LV.cur);
-  if(b){ b.textContent = t; b.setAttribute('aria-label', LV.cur ? '휴가 계산기, 사용 ' + lvFmt(LV.cur.used) + '일, 전체 ' + lvFmt(LV.cur.total) + '일' : '휴가 계산기'); b.classList.toggle('on', LV.open); b.setAttribute('aria-expanded', LV.open ? 'true' : 'false'); }
+  if(b){ b.textContent = t; b.setAttribute('aria-label', LV.cur ? '휴가 계산기, 남은 휴가 ' + lvFmt(LV.cur.total - LV.cur.used) + '일, 전체 ' + lvFmt(LV.cur.total) + '일' : '휴가 계산기'); b.classList.toggle('on', LV.open); b.setAttribute('aria-expanded', LV.open ? 'true' : 'false'); }
   if(f) f.textContent = t;
 }
 //  올해 수를 읽는다(단추). 열린 팝오버가 올해면 그것도 고친다
@@ -30566,10 +30660,11 @@ function lvApply(r, seq){
   lvPaintBtn();
 }
 //  부팅 주입(__applyState)과 계정 확정(applyUser)마다 부른다. 계정이 바뀌면 비우고 다시 읽는다. 아직 못 읽었으면 다시 해 본다
+//  계정이 바뀌면 쓰기 줄의 기억(want, pend)도 새로 한다. 앞 사람의 같은 전체 값이 줄에 남아 새 사람의 쓰기를 거르지 않게
 function lvOnBootApplied(){
   if(!LV.on) return;
   const me = lvMe();
-  if(me !== LV.user){ LV.user = me; LV.cur = null; LV.st = null; if(LV.open) lvClose(false); lvPaintBtn(); }
+  if(me !== LV.user){ LV.user = me; LV.cur = null; LV.st = null; LV.want = null; LV.pend = new Set(); LV.view = lvViewLoad(me); if(LV.open) lvClose(false); lvPaintBtn(); }
   if(me && (!LV.cur || LV.cur.year !== lvThisYear())) lvRefreshCount();   // 새로고침도 해가 바뀌었으면 다시 읽는다
 }
 //  해가 바뀌었다(자정 타이머, 창 복귀: dayInstall). 켜 둔 채 1월 1일을 넘기면 단추가 지난해 수를 보이지 않게 비우고 올해를 읽는다
@@ -30578,12 +30673,20 @@ function lvDayCheck(){
   LV.cur = null; lvPaintBtn();
   lvRefreshCount();
 }
-//  일간 보고를 보냈다(__reportDailySaved). 그날이 올해거나 열린 해면 다시 읽는다
+//  일간 보고를 보냈다(__reportDailySaved, 메인 창). 그날이 올해거나 열린 해면 다시 읽는다(휴가 줄이 들어갔을 수 있다)
 function lvOnReportSaved(date){
   if(!LV.on) return;
   const y = Number(String(date || '').slice(0, 4));
   if(y === lvThisYear()) lvRefreshCount();
   if(LV.open && y === LV.year && y !== lvThisYear()) lvLoad();
+}
+//  일간 보고를 보낸 창(근태 창)의 알림: [휴가] 시간이 어느 종류 시간과도 맞지 않으면 그 시간을 알린다. 넣기가 실패했으면 그것을 알린다.
+//  맞아서 넣었으면 알리지 않는다(보고 저장 알림이 따로 뜬다). leave = 호스트 push 의 { hours, kind, applied, failed } 또는 null
+function lvHookToast(leave){
+  if(!leave || typeof leave !== 'object') return;
+  const h = Number(leave.hours) || 0;
+  if(leave.failed){ toast('휴가 기록에 넣지 못했습니다', 'warn'); return; }
+  if(h > 0 && !leave.applied) toast('휴가 ' + lvFmt(h) + '시간은 휴가 계산기에 넣지 않았습니다', 'warn');
 }
 
 /* ── 팝오버 ── */
@@ -30593,22 +30696,46 @@ function lvEnsure(){
   pop = document.createElement('div');
   pop.id = 'leavePop'; pop.className = 'pk-pop lv-pop hidden';
   pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '휴가 계산기');
-  pop.appendChild(popHeadEl('휴가 계산기'));
+  const head = popHeadEl('휴가');
+  const tools = document.createElement('span'); tools.className = 'lv-tools';
+  tools.innerHTML = '<span class="lv-yr"><button type="button" class="lv-yb" data-lv="prev" aria-label="앞 해">‹</button><b id="lvYear"></b><button type="button" class="lv-yb" data-lv="next" aria-label="다음 해">›</button></span>'
+    + '<span class="seg seg-auto lv-seg">' + LV_VIEWS.map(v => '<button type="button" class="seg-b" data-lvview="' + v[0] + '" aria-pressed="false">' + v[1] + '</button>').join('') + '</span>';
+  const hr = head.querySelector('.pop-head-r'); hr.insertBefore(tools, hr.firstChild);
+  pop.appendChild(head);
   const body = document.createElement('div');
-  body.innerHTML = '<div class="lv-yr"><button type="button" class="btn sm" data-lv="prev" aria-label="앞 해">‹</button><b id="lvYear"></b><button type="button" class="btn sm" data-lv="next" aria-label="다음 해">›</button></div>'
-    + '<div class="lv-sum"><label class="lv-box"><small>전체</small><input type="number" id="lvTotal" min="0" max="' + LV_TOTAL_MAX + '" step="0.5" inputmode="decimal" aria-label="전체 휴가 일수"></label>'
-    + '<div class="lv-box"><small>사용</small><b id="lvUsed"></b></div><div class="lv-box"><small>남음</small><b id="lvLeft"></b></div></div>'
-    + '<div class="lv-scroll"><table class="bc-tbl lv-tbl"><thead><tr><th>날짜</th><th>종류</th><th class="n">일수</th><th class="c-src">출처</th></tr></thead><tbody id="lvRows"></tbody></table></div>'
-    + '<button type="button" class="lv-add" id="lvAddOpen">+ 직접 보정</button>';
+  body.innerHTML = '<div class="lv-body">'
+    //  게이지: 남은 일수 도넛, 전체(바로 고침), 사용, 남음, 최근 줄
+    + '<section class="lv-v" data-lvv="gauge"><div class="lv-top"><div class="lv-dn"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lv-dn-bg" cx="50" cy="50" r="42"></circle><circle class="lv-dn-fg" id="lvArc" cx="50" cy="50" r="42"></circle></svg>'
+    + '<div class="lv-dn-c"><b id="lvDnNum"></b><small>일 남음</small></div></div>'
+    + '<div class="lv-trio"><label class="lv-tr"><span>전체</span><input type="number" id="lvTotal" min="0" max="' + LV_TOTAL_MAX + '" step="0.5" inputmode="decimal" aria-label="전체 휴가 일수"></label>'
+    + '<div class="lv-tr"><span>사용</span><b id="lvUsed"></b></div><div class="lv-tr"><span>남음</span><b id="lvLeft"></b></div></div></div>'
+    + '<div class="lv-list lv-recent" id="lvRecent"></div></section>'
+    //  내역: 최근이 위, 줄마다 그 뒤 남은 일수, 맨 아래 올해 전체
+    + '<section class="lv-v" data-lvv="list"><div class="lv-bal" id="lvBal"></div><div class="lv-list lv-scroll" id="lvLedger"></div></section>'
+    //  달별: 머리 줄, 열두 달 막대, 고른 달의 줄
+    + '<section class="lv-v" data-lvv="month"><div class="lv-mh" id="lvMonHead"></div><div class="lv-bars" id="lvBars"></div><div class="lv-list lv-scroll" id="lvMonRows"></div></section>'
+    + '</div>'
+    + '<div class="lv-foot"><button type="button" class="btn sm" id="lvAddOpen">+ 휴가 넣기</button></div>'
+    //  아래 시트(보기 셋이 함께 쓴다): 넣기는 [취소][넣기], 고치기는 [지우기][취소][저장]
+    + '<div class="lv-sheet hidden" id="lvSheet" role="group" aria-label="휴가 넣기">'
+    + '<div class="lv-sr"><span class="lv-sl">기간</span><input type="date" id="lvFrom" aria-label="시작일"><span class="lv-tl">~</span><input type="date" id="lvTo" aria-label="끝일"></div>'
+    + '<div class="lv-sr"><span class="lv-sl">종류</span><span class="seg seg-auto lv-kinds" id="lvKinds"></span></div>'
+    + '<div class="lv-sr"><span class="lv-sl">메모</span><input type="text" id="lvMemo" maxlength="' + LV_MEMO_MAX + '" aria-label="메모"></div>'
+    + '<div class="lv-sr lv-cnt" id="lvCount"></div>'
+    + '<div class="lv-sb"><button type="button" class="btn sm danger" id="lvSheetDel">지우기</button><span class="lv-sp"></span><button type="button" class="btn sm" id="lvSheetNo">취소</button><button type="button" class="btn sm primary" id="lvSheetOk">넣기</button></div>'
+    + '</div>';
   while(body.firstChild) pop.appendChild(body.firstChild);
   pop.addEventListener('click', lvOnClick);
   pop.addEventListener('keydown', ev => {
     if(ev.key !== 'Enter') return;
-    if(ev.target && ev.target.id === 'lvTotal'){ ev.preventDefault(); lvSetTotal(); }
-    else if(ev.target && ev.target.closest && ev.target.closest('.lv-new')){ ev.preventDefault(); lvAdd(); }
+    const t = ev.target; if(!t) return;
+    if(t.id === 'lvTotal'){ ev.preventDefault(); lvSetTotal(); }
+    else if(t.id === 'lvMemo' || t.id === 'lvFrom' || t.id === 'lvTo'){ ev.preventDefault(); lvSheetOk(); }
+    else if(t.dataset && t.dataset.lvg != null){ ev.preventDefault(); t.click(); }   // 줄에 초점이 있으면 Enter 로 고치기
   });
   pop.addEventListener('change', ev => { if(ev.target && ev.target.id === 'lvTotal') lvSetTotal(); });
-  //  바깥 클릭(입구 단추는 그 단추의 click 이 토글한다), Esc
+  pop.addEventListener('input', ev => { const id = ev.target && ev.target.id; if(id === 'lvFrom' || id === 'lvTo') lvSheetCount(); });
+  //  바깥 클릭(입구 단추는 그 단추의 click 이 토글한다), Esc(시트가 열려 있으면 시트만 닫는다)
   document.addEventListener('pointerdown', ev => {
     if(!LV.open) return;
     const t = ev.target, b = document.getElementById('btnLeave'), f = document.getElementById('btnLeaveFold');
@@ -30618,6 +30745,7 @@ function lvEnsure(){
   document.addEventListener('keydown', ev => {
     if(ev.key !== 'Escape' || !LV.open) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
+    if(LV.sheet){ lvSheetClose(); return; }
     lvClose(true);
   }, true);
   window.addEventListener('resize', () => { if(LV.open) lvPlace(); });
@@ -30635,23 +30763,24 @@ function lvAnchor(){
   const m = document.getElementById('btnMore');
   return { el: m, r: (m && m.getBoundingClientRect) ? m.getBoundingClientRect() : { right: 0, bottom: 0 } };
 }
-//  자리: 단추 아래, 오른쪽 끝 맞춤(사람 고르기 팝오버와 같은 규칙). 열 때와 창 크기가 바뀔 때만
+//  자리와 크기: 단추 아래, 오른쪽 끝 맞춤(사람 고르기 팝오버와 같은 규칙). 폭과 높이는 고정이고 창이 작을 때만 줄인다. 열 때와 창 크기가 바뀔 때만
 function lvPlace(){
   const pop = document.getElementById('leavePop'); if(!pop) return;
   const vw = window.innerWidth || document.documentElement.clientWidth || 0, vh = window.innerHeight || 0;
   const r = lvAnchor().r;
-  const w = Math.min(430, Math.max(240, vw - 16)), top = Math.round(r.bottom + 6);
+  const w = Math.min(LV_POP_W, Math.max(240, vw - 16)), top = Math.round(r.bottom + 6);
   pop.style.width = w + 'px';
   pop.style.top = top + 'px';
   pop.style.left = Math.round(Math.max(8, Math.min(r.right - w, vw - w - 8))) + 'px';
-  pop.style.maxHeight = Math.max(240, vh - top - 8) + 'px';
+  pop.style.height = (vh > 0 ? Math.min(LV_POP_H, Math.max(320, vh - top - 8)) : LV_POP_H) + 'px';
 }
 function lvToggle(){ if(LV.open) lvClose(true); else lvOpen(); }
 function lvOpen(){
   if(!LV.on) return;
   const pop = lvEnsure();
-  LV.open = true; LV.adding = false;
+  LV.open = true; LV.sheet = null;
   LV.year = lvThisYear();
+  LV.month = new Date().getMonth() + 1;
   LV.st = LV.cur && LV.cur.year === LV.year ? LV.cur : null;
   pop.classList.remove('hidden');
   lvPlace();
@@ -30660,7 +30789,7 @@ function lvOpen(){
   lvLoad();
 }
 function lvClose(focusBack){
-  LV.open = false; LV.adding = false; LV.gen++;
+  LV.open = false; LV.sheet = null; LV.gen++;
   const pop = document.getElementById('leavePop'); if(pop) pop.classList.add('hidden');
   lvPaintBtn();
   if(focusBack){ const a = lvAnchor().el; if(a) try{ a.focus(); }catch(_){} }
@@ -30678,61 +30807,170 @@ async function lvLoad(){
 function lvSetYear(d){
   const y = LV.year + d;
   if(y < LV_YEAR_MIN || y > LV_YEAR_MAX) return;
-  LV.year = y; LV.adding = false;
+  LV.year = y; LV.sheet = null;
   LV.st = LV.cur && LV.cur.year === y ? LV.cur : null;
   lvRender();
   lvLoad();
 }
-//  표 줄 하나. 근태 줄은 읽기만, 직접 보정 줄은 ✕ 로 지운다
-function lvRowHtml(x){
-  const kind = x.src === 'adj' ? (x.memo || '직접 보정') : x.kind;
-  const src = x.src === 'adj'
-    ? '<span class="lv-src m">직접</span><button type="button" class="lv-del" data-lvdel="' + esc(String(x.no)) + '" aria-label="보정 지우기" title="지우기">✕</button>'
-    : '<span class="lv-src">근태</span>';
-  return '<tr data-src="' + x.src + '"><td>' + esc(lvDate(x.date)) + '</td><td class="t">' + esc(kind) + '</td><td class="n">' + esc(lvFmt(x.days, x.src === 'adj')) + '</td><td class="c-src">' + src + '</td></tr>';
+function lvSetView(v){
+  if(!LV_VIEWS.some(x => x[0] === v) || LV.view === v) return;
+  LV.view = v; lvViewSave(LV.user, v);
+  lvRender();
 }
-//  입력 줄: 날짜(올해면 오늘, 아니면 그해 1월 1일), 내용, 일수, [넣기]
-function lvNewHtml(){
-  const t = todayYmd(), d = Number(t.slice(0, 4)) === LV.year ? t : LV.year + '-01-01';
-  return '<tr class="lv-new"><td><input type="date" id="lvNewDate" value="' + d + '" min="' + LV.year + '-01-01" max="' + LV.year + '-12-31" aria-label="보정 날짜"></td>'
-    + '<td><input type="text" id="lvNewMemo" maxlength="' + LV_MEMO_MAX + '" placeholder="내용" aria-label="보정 내용"></td>'
-    + '<td class="n"><input type="number" id="lvNewDays" step="0.5" min="-' + LV_ADJ_MAX + '" max="' + LV_ADJ_MAX + '" aria-label="보정 일수"></td>'
-    + '<td class="c-src"><button type="button" class="btn sm" id="lvNewAdd">넣기</button></td></tr>';
+//  줄 하나(보기 셋이 같다). 칸 폭은 CSS 로 고정: 날짜, 종류 꼬리표, 일수, (내역만) 남은 일수, 메모, 근태 꼬리표(근태 줄만)
+function lvRowHtml(g, i, bal){
+  return '<div class="lv-row" role="button" tabindex="0" data-lvg="' + i + '" data-src="' + g.src + '">'
+    + '<span class="lv-d">' + esc(lvGroupDate(g)) + '</span>'
+    + '<span class="lv-k">' + esc(g.kname) + '</span>'
+    + '<span class="lv-n">' + esc(lvFmt(g.days)) + '</span>'
+    + (bal != null ? '<span class="lv-b">' + esc(lvFmt(bal)) + '</span>' : '')
+    + '<span class="lv-m">' + esc(g.memo) + '</span>'
+    + '<span class="lv-s">' + (g.src === 'att' ? '<span class="lv-src">근태</span>' : '') + '</span></div>';
+}
+const lvEmpty = () => '<div class="lv-none">기록 없음</div>';
+//  내역 보기 줄(통장 내역): 위 줄 종류와 일수, 아래 줄 날짜와 메모, 오른쪽 빠진 일수와 그 뒤 남은 일수
+function lvLedRow(g, i, bal){
+  return '<div class="lv-led" role="button" tabindex="0" data-lvg="' + i + '" data-src="' + g.src + '">'
+    + '<div class="lv-l1"><div class="lv-lt">' + esc(g.kname) + ' ' + esc(lvFmt(g.days)) + '일' + (g.src !== 'att' ? '' : '<span class="lv-src">근태</span>') + '</div>'
+    + '<div class="lv-ls">' + esc(lvGroupDate(g)) + (g.memo ? ' ' + esc(g.memo) : '') + '</div></div>'
+    + '<div class="lv-lr"><div class="lv-la">-' + esc(lvFmt(g.days)) + '</div><div class="lv-lb">' + esc(lvFmt(bal)) + '</div></div></div>';
 }
 function lvRender(){
   const pop = document.getElementById('leavePop'); if(!pop) return;
   const st = LV.st;
-  pop.querySelector('#lvYear').textContent = LV.year + '년';
+  pop.querySelector('#lvYear').textContent = String(LV.year);
   pop.querySelector('[data-lv="prev"]').disabled = LV.year <= LV_YEAR_MIN;
   pop.querySelector('[data-lv="next"]').disabled = LV.year >= LV_YEAR_MAX;
+  for(const b of pop.querySelectorAll('[data-lvview]')){ const on = b.dataset.lvview === LV.view; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  for(const s of pop.querySelectorAll('[data-lvv]')) s.classList.toggle('hidden', s.dataset.lvv !== LV.view);
+  const groups = st ? lvGroups(st.rows) : [];
+  LV.groups = groups;
+  const left = st ? st.total - st.used : 0;
+  //  게이지
   const inp = pop.querySelector('#lvTotal');
   if(document.activeElement !== inp || !st) inp.value = st ? lvFmt(st.total) : '';
   pop.querySelector('#lvUsed').textContent = st ? lvFmt(st.used) : '';
-  pop.querySelector('#lvLeft').textContent = st ? lvFmt(st.total - st.used) : '';
-  const keep = LV.adding ? { d: (pop.querySelector('#lvNewDate') || {}).value, m: (pop.querySelector('#lvNewMemo') || {}).value, n: (pop.querySelector('#lvNewDays') || {}).value } : null;
-  const rows = st ? st.rows : [];
-  pop.querySelector('#lvRows').innerHTML = (LV.adding ? lvNewHtml() : '') + rows.map(lvRowHtml).join('')
-    + (st && !rows.length && !LV.adding ? '<tr><td class="t" colspan="4">기록 없음</td></tr>' : '');
-  if(keep){
-    if(keep.d != null && keep.d !== '') pop.querySelector('#lvNewDate').value = keep.d;
-    if(keep.m != null) pop.querySelector('#lvNewMemo').value = keep.m;
-    if(keep.n != null) pop.querySelector('#lvNewDays').value = keep.n;
+  pop.querySelector('#lvLeft').textContent = st ? lvFmt(left) : '';
+  pop.querySelector('#lvDnNum').textContent = st ? lvFmt(left) : '';
+  const C = 2 * Math.PI * 42, frac = st && st.total > 0 ? Math.max(0, Math.min(1, left / st.total)) : 0;
+  const arc = pop.querySelector('#lvArc'); arc.setAttribute('stroke-dasharray', (frac * C).toFixed(2) + ' ' + C.toFixed(2));
+  const recent = groups.map((g, i) => [g, i]).reverse().slice(0, LV_RECENT);
+  pop.querySelector('#lvRecent').innerHTML = !st ? '' : recent.length ? recent.map(([g, i]) => lvRowHtml(g, i)).join('') : lvEmpty();
+  //  내역: 최근이 위. 남은 일수 = 전체 빼기 그 줄까지(날짜순) 쓴 일수
+  if(LV.view === 'list'){
+    let run = st ? st.total : 0;
+    const bals = groups.map(g => (run -= g.days));
+    pop.querySelector('#lvBal').innerHTML = !st ? '' : '<div class="lv-bl">남은 휴가</div><div class="lv-bv">' + esc(lvFmt(left)) + '<small>일</small></div><div class="lv-bs">' + esc(lvFmt(st.total)) + '일 중 ' + esc(lvFmt(st.used)) + '일 사용</div>';
+    pop.querySelector('#lvLedger').innerHTML = !st ? '' : groups.map((g, i) => [g, i]).reverse().map(([g, i]) => lvLedRow(g, i, bals[i])).join('')
+      + '<div class="lv-led lv-grant"><div class="lv-l1"><div class="lv-lt">올해 전체</div><div class="lv-ls">01/01</div></div><div class="lv-lr"><div class="lv-la lv-plus">' + esc(lvFmt(st.total, true)) + '</div><div class="lv-lb">' + esc(lvFmt(st.total)) + '</div></div></div>';
   }
-  pop.querySelector('#lvAddOpen').classList.toggle('hidden', LV.adding);
+  //  달별: 달마다 쓴 일수 막대. 고른 달의 줄(그 달 안에서 다시 묶는다)
+  if(LV.view === 'month'){
+    const per = Array(13).fill(0);
+    for(const x of st ? st.rows : []) per[Number(x.date.slice(5, 7))] += x.days;
+    const top = Math.max(2, ...per);
+    const m = LV.month || 1;
+    pop.querySelector('#lvMonHead').innerHTML = st ? '<b>' + m + '월</b><span>' + esc(lvFmt(per[m])) + '일 사용</span>' : '';
+    let bars = '';
+    for(let k = 1; k <= 12; k++) bars += '<button type="button" class="lv-mb' + (k === m ? ' on' : '') + '" data-lvm="' + k + '" aria-label="' + k + '월 ' + lvFmt(per[k]) + '일" aria-pressed="' + (k === m ? 'true' : 'false') + '">'
+      + '<span class="lv-mv">' + (per[k] ? esc(lvFmt(per[k])) : '') + '</span><span class="lv-mt"><i style="height:' + Math.round(per[k] / top * 100) + '%"></i></span><span class="lv-ml">' + k + '</span></button>';
+    pop.querySelector('#lvBars').innerHTML = bars;
+    //  두 달에 걸친 묶음은 그 달의 날만으로 다시 묶는다. 줄 번호는 LV.groups 뒤에 이어 붙여 고치기도 그 달의 날만 다룬다
+    const mm = String(m).padStart(2, '0');
+    const mg = st ? lvGroups(st.rows.filter(x => x.date.slice(5, 7) === mm)) : [];
+    const base = groups.length; LV.groups = groups.concat(mg);
+    pop.querySelector('#lvMonRows').innerHTML = !st ? '' : mg.length ? mg.map((g, j) => [g, base + j]).reverse().map(([g, i]) => lvRowHtml(g, i)).join('') : lvEmpty();
+  }
+  pop.querySelector('#lvAddOpen').disabled = !st;
+  lvSheetPaint();
+}
+
+/* ── 아래 시트(넣기, 고치기) ── */
+function lvSheetOpen(mode, g){
+  if(!LV.st) return;
+  const kinds = LV.st.kinds.filter(k => k.active || (g && k.code === g.kind));
+  if(!kinds.length) return;
+  const t = todayYmd(), d0 = Number(t.slice(0, 4)) === LV.year ? t : LV.year + '-01-02';
+  LV.sheet = { mode, g: g || null, kind: g ? g.kind : kinds[0].code };
+  const pop = document.getElementById('leavePop');
+  pop.querySelector('#lvFrom').value = g ? g.dates[0] : d0;
+  pop.querySelector('#lvTo').value = g ? g.dates[g.dates.length - 1] : d0;
+  pop.querySelector('#lvMemo').value = g ? g.memo : '';
+  for(const id of ['#lvFrom', '#lvTo']){ const e = pop.querySelector(id); e.min = LV.year + '-01-01'; e.max = LV.year + '-12-31'; }
+  pop.querySelector('#lvKinds').innerHTML = kinds.map(k => '<button type="button" class="seg-b" data-lvkind="' + k.code + '" aria-pressed="false">' + esc(k.name) + '</button>').join('');
+  lvSheetPaint();
+  const f = pop.querySelector(g ? '#lvMemo' : '#lvFrom'); if(f) try{ f.focus(); }catch(_){}
+}
+function lvSheetClose(){ LV.sheet = null; lvSheetPaint(); }
+function lvSheetPaint(){
+  const pop = document.getElementById('leavePop'); if(!pop) return;
+  const sh = pop.querySelector('#lvSheet'), s = LV.sheet;
+  sh.classList.toggle('hidden', !s);
+  if(!s) return;
+  sh.setAttribute('aria-label', s.mode === 'edit' ? '휴가 고치기' : '휴가 넣기');
+  pop.querySelector('#lvSheetDel').classList.toggle('lv-off', s.mode !== 'edit');
+  pop.querySelector('#lvSheetOk').textContent = s.mode === 'edit' ? '저장' : '넣기';
+  for(const b of pop.querySelectorAll('[data-lvkind]')){ const on = Number(b.dataset.lvkind) === s.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  lvSheetCount();
+}
+//  넣을 날 수: 하루면 1, 길면 일하는 날만(주말, 공휴일 빼고)
+function lvSheetCount(){
+  const pop = document.getElementById('leavePop'); if(!pop || !LV.sheet) return;
+  const ds = lvRangeDates(pop.querySelector('#lvFrom').value, pop.querySelector('#lvTo').value);
+  const k = LV.st ? LV.st.kinds.find(x => x.code === LV.sheet.kind) : null;
+  const n = ds.length, days = n * (k ? k.days : 0);
+  pop.querySelector('#lvCount').textContent = n > LV_DATES_MAX ? '31일 넘음' : '평일 ' + n + '일, ' + lvFmt(days) + '일 사용';
+}
+//  [넣기] [저장]: 날짜는 고른 해 안, 시작이 끝보다 늦지 않게, 넣을 날 1~31, 메모 40자까지.
+//  고치기는 leaveSave 한 번이다. 빠진 날은 remove 로 보내 호스트가 같은 트랜잭션에서 지우고 남은 날을 넣는다(반만 되는 일이 없다).
+//  기간을 묶음의 처음과 끝 그대로 두면 날짜는 묶음의 날짜다(묶음에 든 하루짜리 주말을 기간 규칙이 빼지 않게). 바뀐 것이 없으면 닫기만 한다(근태 줄도 그대로 근태)
+async function lvSheetOk(){
+  const s = LV.sheet, pop = document.getElementById('leavePop'); if(!s || !pop || !LV.st) return;
+  const from = pop.querySelector('#lvFrom').value, to = pop.querySelector('#lvTo').value;
+  const memo = String(pop.querySelector('#lvMemo').value || '').trim();
+  if(!lvIsYmd(from) || !lvIsYmd(to) || Number(from.slice(0, 4)) !== LV.year || Number(to.slice(0, 4)) !== LV.year){ toast('날짜는 고른 해 안이어야 합니다', 'warn'); return; }
+  if(from > to){ toast('시작일이 끝일보다 늦습니다', 'warn'); return; }
+  const g = s.mode === 'edit' ? s.g : null;
+  const dates = g && from === g.dates[0] && to === g.dates[g.dates.length - 1] ? g.dates.slice() : lvRangeDates(from, to);
+  if(!dates.length){ toast('넣을 평일이 없습니다', 'warn'); return; }
+  if(dates.length > LV_DATES_MAX){ toast('한 번에 31일까지 넣습니다', 'warn'); return; }
+  if([...memo].length > LV_MEMO_MAX){ toast('메모는 40자까지 적습니다', 'warn'); return; }
+  if(g && g.kind === s.kind && g.memo === memo && g.dates.join() === dates.join()){ lvSheetClose(); return; }
+  if(guardEdit()) return;
+  const gone = g ? g.dates.filter(d => !dates.includes(d)) : [];
+  const pay = gone.length ? { dates, kind: s.kind, memo, remove: gone } : { dates, kind: s.kind, memo };
+  const r = await lvWrite('leaveSave', pay, g ? '휴가를 고치지 못했습니다' : '휴가를 넣지 못했습니다', 'save:' + JSON.stringify([dates, s.kind, memo, gone]));   // [넣기] 두 번, Enter 와 [넣기]는 한 번만
+  if(!r || !LV.open) return;
+  if(LV.sheet === s) LV.sheet = null;
+  lvRender();
+}
+async function lvSheetDel(){
+  const s = LV.sheet; if(!s || s.mode !== 'edit' || !s.g) return;
+  if(guardEdit()) return;
+  const r = await lvWrite('leaveDelete', { dates: s.g.dates }, '휴가를 지우지 못했습니다', 'del:' + s.g.dates.join());
+  if(!r || !LV.open) return;
+  if(LV.sheet === s) LV.sheet = null;
+  lvRender();
 }
 function lvOnClick(ev){
   const t = ev.target; if(!t || !t.closest) return;
   if(t.closest('[data-popx]')){ lvClose(true); return; }
   const yb = t.closest('[data-lv]'); if(yb){ lvSetYear(yb.dataset.lv === 'prev' ? -1 : 1); return; }
-  if(t.closest('#lvAddOpen')){ if(!LV.st) return; LV.adding = true; lvRender(); const m = document.getElementById('lvNewMemo'); if(m) try{ m.focus(); }catch(_){} return; }
-  if(t.closest('#lvNewAdd')){ lvAdd(); return; }
-  const del = t.closest('[data-lvdel]'); if(del){ lvDel(Number(del.dataset.lvdel)); return; }
+  const vb = t.closest('[data-lvview]'); if(vb){ lvSetView(vb.dataset.lvview); return; }
+  const mb = t.closest('[data-lvm]'); if(mb){ LV.month = Number(mb.dataset.lvm); lvRender(); return; }
+  if(t.closest('#lvAddOpen')){ lvSheetOpen('add'); return; }
+  const kb = t.closest('[data-lvkind]'); if(kb && LV.sheet){ LV.sheet.kind = Number(kb.dataset.lvkind); lvSheetPaint(); return; }
+  if(t.closest('#lvSheetOk')){ lvSheetOk(); return; }
+  if(t.closest('#lvSheetNo')){ lvSheetClose(); return; }
+  if(t.closest('#lvSheetDel')){ lvSheetDel(); return; }
+  const row = t.closest('[data-lvg]'); if(row && LV.groups){ const g = LV.groups[Number(row.dataset.lvg)]; if(g) lvSheetOpen('edit', g); return; }
 }
 //  쓰기 한 번. 회신은 그 해의 새 상태. 쓰기는 줄을 서서 하나씩 간다(앞 쓰기가 끝나면 다음). key 가 같은 쓰기가 가는 중이거나 줄에 있으면 또 보내지 않는다(null).
 //  회신의 차례 번호는 받을 때 매긴다. 그 전에 보낸 읽기(번호가 작다)는 늦게 와도 이 값을 덮지 않는다(lvApply)
 async function lvWrite(cmd, payload, failMsg, key){
-  if(key && LV.pend.has(key)) return null;
-  if(key) LV.pend.add(key);
+  const pend = LV.pend;   // 계정이 바뀌면 새 Set 이 된다. 앞 사람의 쓰기는 제 Set 에서만 지운다
+  if(key && pend.has(key)) return null;
+  if(key) pend.add(key);
   const user = LV.user, prev = LV.q;
   let done = null; LV.q = new Promise(res => { done = res; });
   let r = null;
@@ -30743,7 +30981,7 @@ async function lvWrite(cmd, payload, failMsg, key){
     try{ r = await hostRequest(cmd, payload, 20000); }catch(_){ r = null; }
     if(user !== LV.user) return null;
     if(r && r.ok){ const st = lvNorm(r); st.seq = ++LV.seq; if(st.year === lvThisYear()) LV.cur = st; if(LV.open && g === LV.gen && st.year === LV.year){ LV.st = st; } lvPaintBtn(); return r; }
-  } finally { if(key) LV.pend.delete(key); done(); }
+  } finally { if(key) pend.delete(key); done(); }
   if(!lvIsGate(r)) toast(lvErrMsg(r, failMsg), 'error');
   return null;
 }
@@ -30762,28 +31000,6 @@ async function lvSetTotal(){
   LV.want = null;
   if(!r && LV.st && LV.year === y) inp.value = lvFmt(LV.st.total);
   if(LV.open) lvRender();
-}
-//  직접 보정 넣기: 날짜는 고른 해 안, 일수 -30~30(0 아님, 0.5 단위), 내용 40자까지
-async function lvAdd(){
-  if(!LV.adding) return;
-  const d = (document.getElementById('lvNewDate') || {}).value || '';
-  const memo = String((document.getElementById('lvNewMemo') || {}).value || '').trim();
-  const nRaw = String((document.getElementById('lvNewDays') || {}).value || '').trim(), n = Number(nRaw);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number(d.slice(0, 4)) !== LV.year){ toast('보정 날짜는 고른 해 안이어야 합니다', 'warn'); return; }
-  if(nRaw === '' || !lvHalf(n) || n === 0 || n < -LV_ADJ_MAX || n > LV_ADJ_MAX){ toast('일수는 -30부터 30까지 0.5 단위로 적고 0은 안 됩니다', 'warn'); return; }
-  if([...memo].length > LV_MEMO_MAX){ toast('내용은 40자까지 적습니다', 'warn'); return; }
-  if(guardEdit()) return;
-  const r = await lvWrite('leaveAdjAdd', { year: LV.year, date: d, days: n, memo }, '직접 보정을 넣지 못했습니다', 'add:' + JSON.stringify([LV.year, d, n, memo]));   // [넣기] 두 번, Enter 와 [넣기]는 한 번만
-  if(!r || !LV.open) return;
-  lvRender();
-  const m = document.getElementById('lvNewMemo'), k = document.getElementById('lvNewDays');
-  if(m) m.value = ''; if(k) k.value = '';
-  if(m) try{ m.focus(); }catch(_){}
-}
-async function lvDel(no){
-  if(!(no > 0) || guardEdit()) return;
-  const r = await lvWrite('leaveAdjDel', { year: LV.year, no }, '직접 보정을 지우지 못했습니다', 'del:' + no);   // 다른 줄의 ✕ 는 줄을 서서 간다
-  if(r && LV.open) lvRender();
 }
 //  배선. 메인 창(위젯)이 아니면 단추와 ⋯ 의 휴가를 지우고 아무것도 하지 않는다
 function lvInit(){

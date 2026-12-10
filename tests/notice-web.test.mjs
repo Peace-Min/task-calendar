@@ -94,6 +94,22 @@ test('(M) 경계를 옛 값(1279, 1179, 1099)으로 되돌리거나 내 과제 �
   assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (min-width:1030px) and (max-width:1219px){', '@media (min-width:1030px) and (max-width:1099px){'))), /1030-1219px/);
   assert.throws(() => bellWidthBudget(styleOf(mutate(app, '  #btnCatsTop .btn-label{display:none}\n', ''))), /1030-1219px/);
 });
+//  오른쪽 칸 줄 높이 고정(2026-12-10): 값이 사람 알약이든 "-" 든 줄 높이가 같다. 칸 줄 높이(px)와 알약 높이(줄 높이 + 위아래 여백 + 테두리 2px)가 같아야 한다
+function detailRowFixed(css) {
+  const dl = /\.nd-dl\{[^}]*\}/.exec(css), chip = /\.nd-ppl span\{[^}]*\}/.exec(css);
+  assert.ok(dl && chip, '알림 오른쪽 칸(.nd-dl)이나 사람 알약(.nd-ppl span) 규칙이 없다');
+  const lh = /line-height:(\d+)px/.exec(dl[0]);
+  assert.ok(lh, '알림 오른쪽 칸 줄 높이가 px 고정이 아니다(글자 크기 배수면 알약 줄과 "-" 줄 높이가 다르다)');
+  const clh = /line-height:(\d+)px/.exec(chip[0]), pad = /padding:(\d+)(?:px)? \d+px/.exec(chip[0]), bd = /border:(\d+)px/.exec(chip[0]);
+  assert.ok(clh && pad && bd, '사람 알약의 줄 높이, 여백, 테두리가 px 로 정해져 있지 않다');
+  const h = Number(clh[1]) + 2 * Number(pad[1]) + 2 * Number(bd[1]);
+  assert.strictEqual(h, Number(lh[1]), `사람 알약 높이(${h}px)가 칸 줄 높이(${lh[1]}px)와 달라 알약 줄과 "-" 줄 높이가 다르다`);
+}
+test('(S) 알림 오른쪽 칸: 줄 높이 21px 고정, 사람 알약도 21px 라 값이 알약이든 "-" 든 줄 높이가 같다', () => detailRowFixed(styleOf(app)));
+test('(M) 줄 높이를 글자 배수로 되돌리거나 알약 여백을 옛 1px 로 되돌리면 줄 높이 단언이 잡는다', () => {
+  assert.throws(() => detailRowFixed(styleOf(mutate(app, 'font-size:var(--fs-emph);line-height:21px}', 'font-size:var(--fs-emph);line-height:1.5}'))), /px 고정이 아니다/);
+  assert.throws(() => detailRowFixed(styleOf(mutate(app, 'border-radius:12px;padding:0 10px;line-height:19px;', 'border-radius:12px;padding:1px 10px;line-height:19px;'))), /알약 높이/);
+});
 
 // ── jsdom ────────────────────────────────────────────────────────────
 const jsdomMod = await importOptional('jsdom');

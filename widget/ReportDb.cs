@@ -164,6 +164,8 @@ namespace TaskCalendarWidget
         //  마지막 저장이 **예외로** 실패했으면 그 원문 한 줄(DbErrors.Detail), 성공·건너뜀이면 null.
         //  ★ false 하나로는 '실패'와 '건너뜀(로그인 없음·빈 본문)'을 못 가른다 — 재시도(S10)는 앞쪽만 한다.
         public string? LastFailure { get; private set; }
+        //  마지막 일간 저장의 휴가 기록 결과(LeaveReportHook). 호스트가 __reportDailySaved 에 실어 웹이 맞지 않는 시간을 알린다
+        public LeaveHookResult LastLeave { get; private set; } = LeaveHookResult.None;
 
         public ReportDb(Action<string> log)
         {
@@ -218,6 +220,7 @@ namespace TaskCalendarWidget
             IReadOnlyList<ReportHourLine>? hours, bool legacyMemo = false)
         {
             LastFailure = null;
+            LastLeave = LeaveHookResult.None;
             var date = SafeDate(y, m, d);
             if (date == null) { _log("보고 기록 저장 건너뜀 — 날짜가 올바르지 않다: " + y + "-" + m + "-" + d); return false; }
 
@@ -232,84 +235,127 @@ namespace TaskCalendarWidget
 
             try
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                await using var conn = await OpenWriteAsync(cts.Token);
-                int userId = await ResolveUserIdAsync(conn, loginId, cts.Token);
-
-                await using var tx = await conn.BeginTransactionAsync(cts.Token);
-
-                // 1) 일간 본문 — 덮어쓰기(사용자 결정: 재작성하면 갱신, 이력 아님)
-                await using (var cmd = conn.CreateCommand())
+                //  휴가 기록(LeaveReportHook)이 서버 쪽에서 트랜잭션 전체를 되돌리게 만들면(교착 1213 같은 드문 경우) 휴가 기록 없이 보고만 한 번 더 쓴다.
+                //  두 번째 시도는 휴가 기록을 건너뛰므로 이 반복은 많아야 두 번이다(보고 저장은 휴가 기록 때문에 실패하지 않는다).
+                bool withLeave = true;
+                for (;;)
                 {
-                    cmd.Transaction = tx;
-                    cmd.CommandText =
-                        "INSERT INTO cal_report_daily (user_id, work_date, status, overtime, content, memo, sent_at) " +
-                        "VALUES (@u, @dt, @st, @ot, @c, @mm, @at) " +
-                        "ON DUPLICATE KEY UPDATE status=VALUES(status), overtime=VALUES(overtime), " +
-                        "content=VALUES(content), memo=VALUES(memo), sent_at=VALUES(sent_at)";
-                    cmd.Parameters.AddWithValue("@u", userId);
-                    cmd.Parameters.AddWithValue("@dt", date.Value);
-                    cmd.Parameters.AddWithValue("@st", Clamp2(status));
-                    cmd.Parameters.AddWithValue("@ot", overtime);
-                    cmd.Parameters.AddWithValue("@c", content);
-                    cmd.Parameters.AddWithValue("@mm", memo ?? "");   // NULL 을 쓰지 않는다(NULL = 옛 보고라는 표시)
-                    //  예외: 호스트가 블록 배열 전체를 읽지 못한 날(legacyMemo)은 줄 0개의 새 보고로 굳히지 않고 옛 보고(NULL)로 남긴다.
-                    //    다시 열 때 content 를 해석해 블록을 되살린다(MainWindow.ParseHoursJson 의 unreadable).
-                    if (legacyMemo) cmd.Parameters["@mm"].Value = DBNull.Value;
-                    cmd.Parameters.AddWithValue("@at", DateTime.UtcNow);
-                    await cmd.ExecuteNonQueryAsync(cts.Token);
-                }
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    await using var conn = await OpenWriteAsync(cts.Token);
+                    int userId = await ResolveUserIdAsync(conn, loginId, cts.Token);
 
-                // 2) 시간줄 — 그 날짜를 비우고 다시 넣는다(위 주석)
-                await using (var del = conn.CreateCommand())
-                {
-                    del.Transaction = tx;
-                    del.CommandText = "DELETE FROM cal_report_hours WHERE user_id=@u AND work_date=@dt";
-                    del.Parameters.AddWithValue("@u", userId);
-                    del.Parameters.AddWithValue("@dt", date.Value);
-                    await del.ExecuteNonQueryAsync(cts.Token);
-                }
+                    await using var tx = await conn.BeginTransactionAsync(cts.Token);
 
-                // ★ 저장 직전의 **마지막 관문**. 들어오는 자리(MainWindow.ParseHoursJson)가 이미 걸렀지만 여기서 한 번 더 거르고
-                //   같은 과제 id 블록을 합친다. 판정은 HoursInDomain, DailyLineKept 한 곳에만 있다(2026-09-11 R5).
-                var lines = MergeDailyLines(hours, _log);
-                int written = 0;
-                if (lines.Count > 0)
-                {
-                    await using var ins = conn.CreateCommand();
-                    ins.Transaction = tx;
-                    var sb = new StringBuilder("INSERT INTO cal_report_hours (user_id, work_date, line_no, task_name, cat_uid, project_uid, hours, body) VALUES ");
-                    for (int lineNo = 0; lineNo < lines.Count; lineNo++)
+                    // 1) 일간 본문 — 덮어쓰기(사용자 결정: 재작성하면 갱신, 이력 아님)
+                    await using (var cmd = conn.CreateCommand())
                     {
-                        var h = lines[lineNo];
-                        if (lineNo > 0) sb.Append(',');
-                        sb.Append("(@u, @dt, @l").Append(lineNo)
-                          .Append(", @n").Append(lineNo)
-                          .Append(", @k").Append(lineNo)
-                          .Append(", @p").Append(lineNo)
-                          .Append(", @h").Append(lineNo)
-                          .Append(", @b").Append(lineNo).Append(')');
-                        ins.Parameters.AddWithValue("@l" + lineNo, lineNo);
-                        ins.Parameters.AddWithValue("@n" + lineNo, h.TaskName);
-                        ins.Parameters.AddWithValue("@k" + lineNo, (object?)h.CatUid ?? DBNull.Value);
-                        ins.Parameters.AddWithValue("@p" + lineNo, (object?)h.ProjectUid ?? DBNull.Value);
-                        ins.Parameters.AddWithValue("@h" + lineNo, decimal.Round(h.Hours, 2));
-                        ins.Parameters.AddWithValue("@b" + lineNo, h.Body ?? "");   // NULL 을 쓰지 않는다
+                        cmd.Transaction = tx;
+                        cmd.CommandText =
+                            "INSERT INTO cal_report_daily (user_id, work_date, status, overtime, content, memo, sent_at) " +
+                            "VALUES (@u, @dt, @st, @ot, @c, @mm, @at) " +
+                            "ON DUPLICATE KEY UPDATE status=VALUES(status), overtime=VALUES(overtime), " +
+                            "content=VALUES(content), memo=VALUES(memo), sent_at=VALUES(sent_at)";
+                        cmd.Parameters.AddWithValue("@u", userId);
+                        cmd.Parameters.AddWithValue("@dt", date.Value);
+                        cmd.Parameters.AddWithValue("@st", Clamp2(status));
+                        cmd.Parameters.AddWithValue("@ot", overtime);
+                        cmd.Parameters.AddWithValue("@c", content);
+                        cmd.Parameters.AddWithValue("@mm", memo ?? "");   // NULL 을 쓰지 않는다(NULL = 옛 보고라는 표시)
+                        //  예외: 호스트가 블록 배열 전체를 읽지 못한 날(legacyMemo)은 줄 0개의 새 보고로 굳히지 않고 옛 보고(NULL)로 남긴다.
+                        //    다시 열 때 content 를 해석해 블록을 되살린다(MainWindow.ParseHoursJson 의 unreadable).
+                        if (legacyMemo) cmd.Parameters["@mm"].Value = DBNull.Value;
+                        cmd.Parameters.AddWithValue("@at", DateTime.UtcNow);
+                        await cmd.ExecuteNonQueryAsync(cts.Token);
                     }
-                    ins.Parameters.AddWithValue("@u", userId);
-                    ins.Parameters.AddWithValue("@dt", date.Value);
-                    ins.CommandText = sb.ToString();
-                    await ins.ExecuteNonQueryAsync(cts.Token);
-                    written = lines.Count;
-                }
 
-                await tx.CommitAsync(cts.Token);
-                _log("보고 기록 저장: 일간 " + ds +
-                     " (user_id=" + userId + " · 시간줄 " + written + "건)");
-                //  줄로 다시 만든 글과 보낸 글(content)이 다르면 로그만 남긴다(content 는 보낸 원본 기록이라 고치지 않는다).
-                if (!string.Equals(ComposeDaily(memo, lines), NormText(content), StringComparison.Ordinal))
-                    _log("보고 기록 확인: 일간 " + ds + " 줄로 다시 만든 글이 보낸 글과 다르다(기록은 그대로 둔다)");
-                return true;
+                    // 2) 시간줄 — 그 날짜를 비우고 다시 넣는다(위 주석)
+                    await using (var del = conn.CreateCommand())
+                    {
+                        del.Transaction = tx;
+                        del.CommandText = "DELETE FROM cal_report_hours WHERE user_id=@u AND work_date=@dt";
+                        del.Parameters.AddWithValue("@u", userId);
+                        del.Parameters.AddWithValue("@dt", date.Value);
+                        await del.ExecuteNonQueryAsync(cts.Token);
+                    }
+
+                    // ★ 저장 직전의 **마지막 관문**. 들어오는 자리(MainWindow.ParseHoursJson)가 이미 걸렀지만 여기서 한 번 더 거르고
+                    //   같은 과제 id 블록을 합친다. 판정은 HoursInDomain, DailyLineKept 한 곳에만 있다(2026-09-11 R5).
+                    var lines = MergeDailyLines(hours, _log);
+                    int written = 0;
+                    if (lines.Count > 0)
+                    {
+                        await using var ins = conn.CreateCommand();
+                        ins.Transaction = tx;
+                        var sb = new StringBuilder("INSERT INTO cal_report_hours (user_id, work_date, line_no, task_name, cat_uid, project_uid, hours, body) VALUES ");
+                        for (int lineNo = 0; lineNo < lines.Count; lineNo++)
+                        {
+                            var h = lines[lineNo];
+                            if (lineNo > 0) sb.Append(',');
+                            sb.Append("(@u, @dt, @l").Append(lineNo)
+                              .Append(", @n").Append(lineNo)
+                              .Append(", @k").Append(lineNo)
+                              .Append(", @p").Append(lineNo)
+                              .Append(", @h").Append(lineNo)
+                              .Append(", @b").Append(lineNo).Append(')');
+                            ins.Parameters.AddWithValue("@l" + lineNo, lineNo);
+                            ins.Parameters.AddWithValue("@n" + lineNo, h.TaskName);
+                            ins.Parameters.AddWithValue("@k" + lineNo, (object?)h.CatUid ?? DBNull.Value);
+                            ins.Parameters.AddWithValue("@p" + lineNo, (object?)h.ProjectUid ?? DBNull.Value);
+                            ins.Parameters.AddWithValue("@h" + lineNo, decimal.Round(h.Hours, 2));
+                            ins.Parameters.AddWithValue("@b" + lineNo, h.Body ?? "");   // NULL 을 쓰지 않는다
+                        }
+                        ins.Parameters.AddWithValue("@u", userId);
+                        ins.Parameters.AddWithValue("@dt", date.Value);
+                        ins.CommandText = sb.ToString();
+                        await ins.ExecuteNonQueryAsync(cts.Token);
+                        written = lines.Count;
+                    }
+
+                    // 3) 휴가 기록(docs/LEAVE-CALC.md 4절): 그날 [휴가] 시간이 휴가 종류와 꼭 맞으면 cal_leave_day 의 그날 줄을 넣거나 바꾼다.
+                    //    같은 트랜잭션 안의 세이브포인트로 감싼다. 실패하면 그 지점으로 되돌리고 로그만 남긴 뒤 보고는 그대로 커밋한다.
+                    if (withLeave)
+                    {
+                        LastLeave = LeaveHookResult.None;
+                        decimal lh = LeaveReportHook.LeaveHours(lines);
+                        bool lost = false;
+                        if (lh > 0m)
+                        {
+                            //  세이브포인트 만들기도 try 안이다. 만들지 못하면 휴가 기록만 건너뛴다(쓴 것이 없어 되돌릴 것도 없다. 보고는 그대로 커밋)
+                            bool saved = false;
+                            try
+                            {
+                                await tx.SaveAsync("leave_hook", cts.Token);
+                                saved = true;
+                                LastLeave = await LeaveReportHook.ApplyAsync(conn, tx, userId, date.Value, lines, cts.Token);
+                                await tx.ReleaseAsync("leave_hook", cts.Token);
+                            }
+                            catch (Exception lx)
+                            {
+                                _log("휴가 기록 쓰기 실패(보고 저장은 계속한다) 일간 " + ds + ": " + lx.Message);
+                                LastLeave = new LeaveHookResult(lh, null, false, true);
+                                if (saved)
+                                {
+                                    try { await tx.RollbackAsync("leave_hook", cts.Token); }
+                                    catch (Exception rx) { lost = true; _log("휴가 기록 되돌리기 실패, 보고만 다시 쓴다 일간 " + ds + ": " + rx.Message); }
+                                }
+                            }
+                        }
+                        if (lost)
+                        {
+                            try { await tx.RollbackAsync(CancellationToken.None); } catch { /* 이미 서버가 되돌렸다 */ }
+                            withLeave = false;
+                            continue;
+                        }
+                    }
+
+                    await tx.CommitAsync(cts.Token);
+                    _log("보고 기록 저장: 일간 " + ds +
+                         " (user_id=" + userId + " · 시간줄 " + written + "건" + (LastLeave.Applied ? " · 휴가 기록 " + LastLeave.Kind : "") + ")");
+                    //  줄로 다시 만든 글과 보낸 글(content)이 다르면 로그만 남긴다(content 는 보낸 원본 기록이라 고치지 않는다).
+                    if (!string.Equals(ComposeDaily(memo, lines), NormText(content), StringComparison.Ordinal))
+                        _log("보고 기록 확인: 일간 " + ds + " 줄로 다시 만든 글이 보낸 글과 다르다(기록은 그대로 둔다)");
+                    return true;
+                }
             }
             catch (Exception ex)
             {

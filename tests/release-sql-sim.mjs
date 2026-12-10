@@ -62,7 +62,9 @@
 //   참여자 표 cal_project_event_member 는 cal_project_watch 처럼 표 모양(defs: 열 수, 기본 키 열 수, FK 의 대상과 규칙)이다.
 //   알림 종(v25 조각 migrations/v25-notice.sql, 2026-12-04 docs/NOTIFY-BELL.md): 새 표 둘 cal_notice, cal_notice_recv 도 같은 표 모양(defs)이다.
 //   열 수, 기본 키 열 수, FK 의 대상과 규칙(app_user 를 RESTRICT 로, 받음 표는 cal_notice 를 CASCADE 로)을 표 모양에서 읽어 답한다.
-//   휴가 계산기(v27 조각 migrations/v27-leave.sql, 2026-12-09 docs/LEAVE-CALC.md): 새 표 둘 cal_leave_year, cal_leave_adjust 도 같은 표 모양(defs)이다.
+//   휴가 계산기(v27 조각 migrations/v27-leave.sql, 2026-12-10 docs/LEAVE-CALC.md): 새 표 셋 cal_leave_kind, cal_leave_year, cal_leave_day 도 같은 표 모양(defs)이다.
+//   종류 두 줄 넣기(LEAVE_KIND_SEED 와 글자까지 같은 INSERT ... ON DUPLICATE KEY UPDATE kind_code = kind_code, 이미 있는 번호는 그대로)와
+//   SELECT COUNT(*) INTO @x FROM cal_leave_kind WHERE kind_code IN (1, 2) 를 안다(종류 줄은 tables.cal_leave_kind 의 { kind_code, name }).
 //   과제 표시 이름(v26 조각 migrations/v26-project-ident.sql, 2026-12-04 docs/SAME-NAME-IDENT.md): ALTER TABLE project ADD COLUMN <칸>
 //   VARCHAR(n) NOT NULL DEFAULT '' AFTER <칸>, ALGORITHM=INSTANT(있는 과제 행은 '' 가 된다)와 COLUMN_TYPE(크기까지) 하위 질의.
 //
@@ -230,7 +232,9 @@ const ROOM_COUNTS = {
 //  CREATE TABLE 문 하나에서 괄호 안의 열 정의 줄(이름 + 형)과 FOREIGN KEY 를 센다. 정본과 조각의 정의를 같은 함수로 센다.
 const COL_LINE = /^\s*[a-z_][a-z0-9_]*\s+(TINYINT|SMALLINT|INT|BIGINT|VARCHAR|CHAR|DATE|DATETIME|TIME|TEXT|MEDIUMTEXT|MEDIUMBLOB|JSON|DECIMAL|ENUM)\b/i;
 //  표 모양을 세는(defs) 새 표: 과제 캘린더(v16), 월간보고 그림 표(v17), 주간 과제투입시간 표(v20)
-const SHAPED = (n) => n.startsWith('cal_project_') || n === 'project_schedule_image' || n === 'cal_report_weekly_hours' || n === 'cal_notice' || n === 'cal_notice_recv' || n === 'cal_leave_year' || n === 'cal_leave_adjust';   // cal_project_watch(v21)도 cal_project_ 로 시작한다
+//  v27 휴가 종류 두 줄(정본 schema-calendar.sql 18-1, 조각 v27-leave.sql 과 같은 글자. 공백은 하나로 접어 맞춘다)
+export const LEAVE_KIND_SEED = "INSERT INTO cal_leave_kind (kind_code, name, days, hours, sort_order, is_active) VALUES (1, '연차', 1.00, 8.00, 10, 1), (2, '반차', 0.50, 4.00, 20, 1) ON DUPLICATE KEY UPDATE kind_code = kind_code";
+const SHAPED = (n) => n.startsWith('cal_project_') || n === 'project_schedule_image' || n === 'cal_report_weekly_hours' || n === 'cal_notice' || n === 'cal_notice_recv' || n === 'cal_leave_kind' || n === 'cal_leave_year' || n === 'cal_leave_day';   // cal_project_watch(v21)도 cal_project_ 로 시작한다
 
 // ── project 표의 모양(v17): 열 순서, 형, NULL 허용과 CHECK 이름 ──────────────────
 //  정본 schema-structure.sql 의 v16 까지 모양. dev_start_date 는 v17 이 end_date 뒤에 넣는다.
@@ -564,11 +568,11 @@ export class FakeDb {
       return m[1].toUpperCase() === 'COLUMNS' ? d.cols : d.fks;
     }
     //  v20: 주간 과제투입시간 표의 기본 키 열 수, CHECK 이름, 대상과 규칙을 붙인 FK 수(모양은 defs. 모르면 판정 불가로 실패)
-    m = /^SELECT COUNT\(\*\) FROM information_schema\.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours|cal_project_event_except|cal_project_watch|cal_project_event_member|cal_notice|cal_notice_recv|cal_leave_year|cal_leave_adjust)' AND CONSTRAINT_NAME = 'PRIMARY'$/.exec(s);
+    m = /^SELECT COUNT\(\*\) FROM information_schema\.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours|cal_project_event_except|cal_project_watch|cal_project_event_member|cal_notice|cal_notice_recv|cal_leave_kind|cal_leave_year|cal_leave_day)' AND CONSTRAINT_NAME = 'PRIMARY'$/.exec(s);
     if (m) return this.shapeOf(m[1], 'pk', (d) => d.pk);
     m = /^SELECT COUNT\(\*\) FROM information_schema\.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours)' AND CONSTRAINT_NAME = '(\w+)' AND CONSTRAINT_TYPE = 'CHECK'$/.exec(s);
     if (m) { const c = m[2]; return this.shapeOf(m[1], 'checks', (d) => d.checks.filter((x) => x === c).length); }
-    m = /^SELECT COUNT\(\*\) FROM information_schema\.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours|cal_project_event_except|cal_project_watch|cal_project_event_member|cal_notice|cal_notice_recv|cal_leave_year|cal_leave_adjust)' AND REFERENCED_TABLE_NAME = '(\w+)' AND DELETE_RULE = '([A-Z ]+)' AND UPDATE_RULE = '([A-Z ]+)'$/.exec(s);
+    m = /^SELECT COUNT\(\*\) FROM information_schema\.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE\(\) AND TABLE_NAME = '(cal_report_weekly_hours|cal_project_event_except|cal_project_watch|cal_project_event_member|cal_notice|cal_notice_recv|cal_leave_kind|cal_leave_year|cal_leave_day)' AND REFERENCED_TABLE_NAME = '(\w+)' AND DELETE_RULE = '([A-Z ]+)' AND UPDATE_RULE = '([A-Z ]+)'$/.exec(s);
     if (m) { const want = `${m[2]}:${m[3]}:${m[4]}`; return this.shapeOf(m[1], 'refs', (d) => d.refs.filter((x) => x === want).length); }
     //  v20(과제 일정 반복): cal_project_event 의 칸(이름만, 또는 형과 NULL 허용과 기본값 NULL)과 바로 앞 칸 자리. 열 목록은 defs.list.
     //  v23(결과 칸 셋): COLUMN_TYPE 은 크기까지(ctype), 기본값은 IS NULL 또는 = '글자'.
@@ -777,6 +781,20 @@ export class FakeDb {
       const rows = this.need('project');
       if (!this.projectHasCol('sort_no')) throw new SqlStop('1054 칸 project.sort_no 가 없다');
       this.vars.set(m[1], rows.filter((r) => r.is_active === 1 && r.sort_no === null).length);
+      return;
+    }
+    //  v27: 휴가 종류 두 줄의 수(PREPARE 로 @go 일 때만). 표가 없으면 1146 으로 멈춘다
+    if ((m = /^SELECT COUNT\(\*\) INTO (@\w+) FROM cal_leave_kind WHERE kind_code IN \(1, 2\)$/.exec(q))) {
+      this.vars.set(m[1], this.need('cal_leave_kind').filter((r) => r.kind_code === 1 || r.kind_code === 2).length);
+      return;
+    }
+    //  v27: 휴가 종류 두 줄 넣기. 이미 있는 번호는 그대로 둔다(ON DUPLICATE KEY UPDATE kind_code = kind_code)
+    if (q === LEAVE_KIND_SEED) {
+      this.mutating(s, opts);
+      const t = this.need('cal_leave_kind');
+      let n = 0;
+      for (const [kind_code, name] of [[1, '연차'], [2, '반차']]) if (!t.some((r) => r.kind_code === kind_code)) { t.push({ kind_code, name }); n++; }
+      if (n) this.writes.push({ k: 'row:cal_leave_kind', v: `+${n}` });
       return;
     }
     //  v22: 표 이름을 고정해 읽는 행 수(PREPARE 로 @go 일 때만)

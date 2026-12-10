@@ -216,12 +216,15 @@ GRANT SELECT, INSERT, DELETE ON taskmgr.cal_project_event_member TO 'taskmgr_app
 GRANT SELECT, INSERT, UPDATE, DELETE ON taskmgr.cal_notice      TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON taskmgr.cal_notice_recv TO 'taskmgr_app'@'%';
 
--- ---------- 휴가 계산기(구조 번호 27, 2026-12-09, docs/LEAVE-CALC.md) ----------
---   cal_leave_year    SELECT, INSERT, UPDATE  전체 일수 넣기와 바꾸기(INSERT ... ON DUPLICATE KEY UPDATE). 행을 지우지 않는다. 호스트 LeaveDb 한 곳
---   cal_leave_adjust  SELECT, INSERT, DELETE  직접 보정 줄 넣기와 지우기(키 칸 adj_no 와 user_id WHERE). 고치지 않는다
+-- ---------- 휴가 계산기(구조 번호 27, 2026-12-10, docs/LEAVE-CALC.md) ----------
+--   cal_leave_kind  SELECT                          휴가 종류는 읽기만 한다(새 종류는 관리자가 INSERT 한 줄, docs/LEAVE-CALC.md 3.1)
+--   cal_leave_year  SELECT, INSERT, UPDATE          전체 일수 넣기와 바꾸기(INSERT ... ON DUPLICATE KEY UPDATE). 행을 지우지 않는다. 호스트 LeaveDb 한 곳
+--   cal_leave_day   SELECT, INSERT, UPDATE, DELETE  날짜 줄 넣기와 바꾸기(같은 꼴, 계산기와 일간 보고 저장), 지우기(키 칸 user_id 와 leave_date WHERE)
 -- ★ 배포 SQL 은 GRANT 를 하지 않는다. 표마다 권한을 주는 환경은 이 줄들을 root 로 따로 돌린다(안 주면 1142).
+--   cal_leave_day 를 주지 않으면 일간 보고의 휴가 기록만 빠지고 보고 저장은 그대로다(세이브포인트, widget/LeaveReportHook.cs).
+GRANT SELECT ON taskmgr.cal_leave_kind TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON taskmgr.cal_leave_year   TO 'taskmgr_app'@'%';
-GRANT SELECT, INSERT, DELETE ON taskmgr.cal_leave_adjust TO 'taskmgr_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON taskmgr.cal_leave_day TO 'taskmgr_app'@'%';
 
 -- ---------- 월간보고 개발 일정 그림(구조 번호 17, docs/MONTHLY-REPORT-PLAN.md §6.4) ----------
 -- project_schedule_image 는 이름이 cal_ 로 시작하지 않지만 schema-calendar.sql 이 만드는 표라 권한도 이 파일이 정본이다.

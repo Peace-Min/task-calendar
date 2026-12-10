@@ -54,7 +54,7 @@ test('(S) §2: 비모달 팝업(role=dialog, aria-modal 없음)은 정해진 것
   //  근태 주간 목록 보기 팝업(F14, #awFbPop)은 F23(월별 주간보고)에서 걷었다
   assert.ok(extractFunction(app, 'caWhoOpen').includes("popHeadHtml('참여자', '', 'vp-head')"), '참여자 팝업에 제목 "참여자" 머리줄이 없다');
   assert.ok(extractFunction(app, 'pkEnsure').includes("popHeadEl('사람 고르기')"), '사람 고르기 팝업에 머리줄이 없다');
-  assert.ok(extractFunction(app, 'lvEnsure').includes("popHeadEl('휴가 계산기')"), '휴가 계산기 팝업에 머리줄 × 가 없다');   // 0.33.0 #leavePop(docs/LEAVE-CALC.md 2.2)
+  assert.ok(extractFunction(app, 'lvEnsure').includes("popHeadEl('휴가')"), '휴가 계산기 팝업에 머리줄 × 가 없다');   // 0.33.0 #leavePop(docs/LEAVE-CALC.md 2.2)
   assert.ok(extractFunction(app, 'awWpRender').includes("popHeadHtml('주 고르기', '')"), '주 고르기 달력(맨 위와 가져오기 공용, awWpRender)에 머리줄이 없다');
   assert.ok(extractFunction(app, 'pcOpenDayList').includes('popXHtml()'), '과제 탭 날짜 팝업 머리에 × 가 없다');
   assert.ok(extractFunction(app, 'pcSideInner').includes("(inDrawer ? popXHtml() : '')"), '과제 목록 서랍 머리에 × 가 없다');   // 병합 뒤 안쪽 함수(SCROLL-STABILITY)

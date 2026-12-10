@@ -194,6 +194,7 @@ const PROJ = (root) => `<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <Compile Include="R.cs" />
     <Compile Include="${root}/widget/ReportDb.cs" />
+    <Compile Include="${root}/widget/LeaveReportHook.cs" />
     <Compile Include="${root}/widget/DeployConfig.cs" /> <Compile Include="${root}/widget/DbErrors.cs" /> <Compile Include="${root}/widget/DbFault.cs" /> <Compile Include="${root}/widget/DbGate.cs" />
   </ItemGroup>
   <ItemGroup><PackageReference Include="MySqlConnector" Version="2.3.7" /></ItemGroup>
@@ -235,6 +236,10 @@ const cleanup = () => {
   sql(`DELETE FROM cal_report_hours WHERE ${scope}`, { readOnly: false, idempotent: true, what: '정리(hours)' });
   sql(`DELETE FROM cal_report_daily WHERE ${scope}`, { readOnly: false, idempotent: true, what: '정리(daily)' });
   sql(`DELETE FROM cal_report_weekly WHERE ${wscope}`, { readOnly: false, idempotent: true, what: '정리(weekly)' });
+  //  일간 저장은 [휴가] 시간이 휴가 종류 시간(8, 4)과 같으면 휴가 기록에 넣는다(LeaveReportHook, 구조 27). 무작위 '휴가' 줄이 닿을 수 있다.
+  //  표가 없는 옛 DB(구조 26 이하)면 건너뛴다(그때 일간 저장은 휴가 기록만 실패하고 보고는 저장된다)
+  if (sql("SHOW TABLES LIKE 'cal_leave_day'", { what: '휴가 기록 표 확인' }).length)
+    sql(`DELETE FROM cal_leave_day WHERE user_id=${UID} AND YEAR(leave_date)=${YEAR}`, { readOnly: false, idempotent: true, what: '정리(휴가 기록)' });
 };
 
 const NAMES = ['알파(A1)', '감마-II RMS', '델타 Batch-IV 개발벤치 및 장비', '휴가', '기타',

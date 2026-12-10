@@ -308,7 +308,7 @@ const checks = {
     assert.ok(first >= 0 && first < loop && loop < delay && delay < push, '재시도 순서가 첫 시도 → (대기 → 재시도)×3 → 실패 알림이 아니다');
     assert.ok(/if \(db\.LastFailure == null\) return;/.test(r.slice(first, loop)), '건너뜀(로그인 없음·빈 본문)까지 재시도한다');
     assert.ok(/JsonSerializer\.Serialize\(new \{ which, date, error \}\)/.test(r), '__reportRecordFailed 페이로드가 {which, date, error} 가 아니다');
-    assert.ok(/LastFailure = null;\s*var date = SafeDate/.test(s.rdb) && /LastFailure = null;\s*var ps = ParseDate/.test(s.rdb), '저장 시작에서 지난 실패 표시를 비우지 않는다');
+    assert.ok(/LastFailure = null;\s*(?:LastLeave = LeaveHookResult\.None;\s*)?var date = SafeDate/.test(s.rdb) && /LastFailure = null;\s*var ps = ParseDate/.test(s.rdb), '저장 시작에서 지난 실패 표시를 비우지 않는다');
   },
 
   // ⑪ 닫기 경고 — 미저장이면 묻고, 세션 종료는 막지 않는다

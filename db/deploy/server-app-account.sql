@@ -18,7 +18,7 @@
 -- 2026-11-19 과제 일정 결과와 참여자(구조 번호 23, docs/PC-EVENT-INLINE.md): cal_project_event_member 를 더했다. SELECT, INSERT, DELETE(grants-calendar.sql).
 --   cal_project_event 의 결과 칸 셋은 표 단위 권한이 그대로 닿는다.
 -- 2026-12-04 알림 종(구조 번호 25, docs/NOTIFY-BELL.md): cal_notice, cal_notice_recv 를 더했다. 둘 다 SELECT, INSERT, UPDATE, DELETE(grants-calendar.sql).
--- 2026-12-09 휴가 계산기(구조 번호 27, docs/LEAVE-CALC.md): cal_leave_year(SELECT, INSERT, UPDATE), cal_leave_adjust(SELECT, INSERT, DELETE)를 더했다(grants-calendar.sql).
+-- 2026-12-10 휴가 계산기(구조 번호 27, docs/LEAVE-CALC.md): cal_leave_kind(SELECT), cal_leave_year(SELECT, INSERT, UPDATE), cal_leave_day(SELECT, INSERT, UPDATE, DELETE)를 더했다(grants-calendar.sql).
 -- 파일에 바꾼 비밀번호를 남기지 말 것. 실행 뒤 이 줄을 다시 자리표시로 되돌린다.
 
 CREATE USER IF NOT EXISTS 'taskmgr_app'@'%' IDENTIFIED BY 'CHANGE_ME_ON_DEPLOY';
@@ -28,7 +28,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON `taskcalendar`.`cal_attendance` TO 'task
 GRANT SELECT, INSERT, UPDATE, DELETE ON `taskcalendar`.`cal_category` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, DELETE ON `taskcalendar`.`cal_entry_except` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON `taskcalendar`.`cal_entry` TO 'taskmgr_app'@'%';
-GRANT SELECT, INSERT, DELETE ON `taskcalendar`.`cal_leave_adjust` TO 'taskmgr_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON `taskcalendar`.`cal_leave_day` TO 'taskmgr_app'@'%';
+GRANT SELECT ON `taskcalendar`.`cal_leave_kind` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON `taskcalendar`.`cal_leave_year` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON `taskcalendar`.`cal_notice` TO 'taskmgr_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON `taskcalendar`.`cal_notice_recv` TO 'taskmgr_app'@'%';

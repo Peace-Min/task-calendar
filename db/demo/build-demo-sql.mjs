@@ -37,7 +37,8 @@ export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // 구조 22(docs/DB-V22-REPORT-HOURS.md): cal_task_hours, cal_user_pref, cal_migration_log 는 표째 없어져 목록에서 뺐다.
 // 과제 일정 참여자(cal_project_event_member, 구조 23)는 cal_project_event 와 app_user 의 자식이라 일정보다 먼저 지운다. 데모는 채우지 않는다.
 // 알림 종(cal_notice_recv, cal_notice, 구조 25)은 데모가 빌려 쓰는 실제 사용자(app_user)를 RESTRICT 로 붙든다. 받음이 사건보다 먼저다(맨 끝). 데모는 채우지 않는다.
-// 휴가 계산기(cal_leave_adjust, cal_leave_year, 구조 27)도 실제 사용자를 RESTRICT 로 붙든다. 데모는 채우지 않는다.
+// 휴가 계산기(cal_leave_day, cal_leave_year, 구조 27)도 실제 사용자를 RESTRICT 로 붙든다. 데모는 채우지 않는다.
+//   휴가 종류(cal_leave_kind)는 사람 기록이 아니라 종류 데이터라 지우지 않는다(그대로 두는 표, cal_leave_day 가 먼저 비워진다).
 export const WIPE_TABLES = [
   'project_schedule_image', 'cal_project_watch',
   'cal_project_change', 'cal_project_event_member', 'cal_project_event_except', 'cal_project_event',
@@ -46,7 +47,7 @@ export const WIPE_TABLES = [
   'cal_entry_except', 'cal_entry', 'cal_category',
   'cal_attendance',
   'cal_notice_recv', 'cal_notice',
-  'cal_leave_adjust', 'cal_leave_year',
+  'cal_leave_day', 'cal_leave_year',
 ];
 // 가드가 있는지 보는 표 전부.
 export const REQUIRED_TABLES = [

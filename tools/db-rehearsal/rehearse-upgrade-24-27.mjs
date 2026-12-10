@@ -4,7 +4,7 @@
 //  다음 판(0.33.0) release SQL 로 구조 27 까지 올리는 MySQL 8.4 리허설(개발 PC 전용, 외부 의존 없음). docs/RELEASE-<다음 판>-QA.md 항목 A.
 //
 //  왜 있나
-//    폐쇄망은 0.32.0(구조 26)이라 다음 판 release SQL 은 v27(휴가 계산기, 새 표 둘 cal_leave_year, cal_leave_adjust) 하나만 돈다
+//    폐쇄망은 0.32.0(구조 26)이라 다음 판 release SQL 은 v27(휴가 계산기, 새 표 셋 cal_leave_kind, cal_leave_year, cal_leave_day) 하나만 돈다
 //    (docs/LEAVE-CALC.md 3절). 0.31.0(구조 24)에 머문 DB 가 한 번에 오는 경로(v25, v26, v27 연달아)도 본다.
 //    구조 24 DB 는 rehearse-upgrade-24-25.mjs 와 같은 방법(0.31.0 의 정본 둘 + 회사 01 + 같은 가짜 시드)으로 세운다.
 //    구조 26 DB 는 그 24 DB 에 v27 을 뺀 조각 사슬로 조립한 release SQL(구조 26, 판 0.32.0)을 돌려 만든다
@@ -16,14 +16,15 @@
 //    (b) release SQL 조립 둘(구조 27 전체 사슬, 구조 26 까지의 사슬). 맨 앞에 SET SESSION sql_safe_updates = 1.
 //        GRANT, REVOKE 가 없고 v27 조각에 DELETE 가 없는지도 본다.
 //    (c) 26 에서 27(폐쇄망 경로): 구조 27, 열림, 배포 키, information_schema 가 정본 27 과 같음, 옛 칸 데이터 보존(해시),
-//        옛 표의 칸 목록은 그대로, 휴가 표 둘은 빈 표. 일회용 사본에서 앱이 하는 쓰기(전체 넣기와 바꾸기, 보정 넣기와 키 칸 지우기,
-//        안전 갱신 모드)와 CHECK(전체 100, 보정 0 은 거절), 앱의 근태 읽기 질의(cal_report_daily 휴가 '6', 반차 '12')도 본다.
+//        옛 표의 칸 목록은 그대로, 휴가 종류 표는 두 줄(연차, 반차)이고 나머지 휴가 표 둘은 빈 표. 일회용 사본에서 앱이 하는 쓰기
+//        (전체 넣기와 바꾸기, 휴가 줄 넣기와 바꾸기, 보고 연결의 종류 고르기와 넣기(메모 그대로), 키 칸 지우기, 안전 갱신 모드)와
+//        CHECK(전체 100, 출처 3 은 거절), FK(없는 사람, 없는 종류, 쓰는 종류 지우기는 거절), 쓴 일수 읽기(종류 일수 합)도 본다.
 //    (e) 24 에서 27: 구조 24 DB 에 같은 release SQL 을 돌리면 v25, v26, v27 이 연달아 돌아 (c) 와 같은 구조와 데이터(메타 시각 빼고)가 된다.
 //    (d) 다시 돌리기: information_schema, 모든 표 데이터, cal_schema_meta(updated_at 포함)가 그대로.
 //    (f) 실패 경로: 26 에서 닫힌 채, v27 이 표를 만들고 번호를 올리기 전에 멈춘 26(닫힘), 27 에서 열기 전에 멈춤(닫힘)은
 //        이어서 끝나 (c) 와 같아야 하고, 구조 28(앱보다 새 DB)은 확인에서 1146 으로 멈추고 아무것도 바뀌지 않아야 한다.
 //        같은 이름의 다른 모양 표(cal_leave_year 칸 셋)가 이미 있는 26 DB 는 v27 검증에서 1146 으로 멈추고 닫힌 채 구조 26 이다.
-//        번호만 27 로 손댄 26 DB(표 없음)는 관찰만 한다.
+//        번호만 27 로 손댄 26 DB(표 없음, 옛 0.33.0 빌드가 돈 DB 와 같은 꼴)는 v27 건너뛰기 확인에서 1146 으로 멈추고 구조 27 이다.
 //
 //  실행(개발 PC. 운영 서버에 돌리지 않는다)
 //    PowerShell:  $env:TC_DB_PW = '<root 비밀번호>'; node tools\db-rehearsal\rehearse-upgrade-24-27.mjs [--host 127.0.0.1] [--port 3306] [--user root]
@@ -45,7 +46,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MYSQL_BIN = process.env.TC_MYSQL_BIN || 'C:/Program Files/MySQL/MySQL Server 8.4/bin';
 const FRAG_DIR = join(ROOT, 'db', 'deploy', 'migrations');
 export const FRAGS = ['v25-notice.sql', 'v26-project-ident.sql', 'v27-leave.sql'];
-export const LEAVE_TABLES = ['cal_leave_year', 'cal_leave_adjust'];
+export const LEAVE_TABLES = ['cal_leave_kind', 'cal_leave_year', 'cal_leave_day'];
 export const MID_VERSION = '0.32.0';   // 구조 26 DB 를 만드는 release SQL 의 판(폐쇄망에 올라간 판)
 const SAFE = 'SET SESSION sql_safe_updates = 1;\n';
 
@@ -180,7 +181,7 @@ async function body(o, ctx) {
   must(CANON, readUtf8(join(ROOT, 'db', 'deploy', 'schema-calendar.sql')), `${CANON} 에 schema-calendar.sql`);
   const sigCanon = signature(CANON);
   check(meta(CANON).db_structure_version === '27', '(a) 지금 정본이 구조 27 을 시딩한다', JSON.stringify(meta(CANON)));
-  check(hasLeave(CANON).length === 2, '(a) 지금 정본에 휴가 표 둘(cal_leave_year, cal_leave_adjust)이 있다', hasLeave(CANON).join(', '));
+  check(hasLeave(CANON).length === 3, '(a) 지금 정본에 휴가 표 셋(cal_leave_kind, cal_leave_year, cal_leave_day)이 있다', hasLeave(CANON).join(', '));
 
   //  ── (b) release SQL 조립 둘 ──
   const app = Number(/public const int AppStructureVersion = (\d+);/.exec(readUtf8(join(ROOT, 'widget', 'DbGate.cs')))[1]);
@@ -241,29 +242,44 @@ async function body(o, ctx) {
   const colsAfter = tableCols(A);
   const changedCols = Object.keys(keepCols).filter((t) => (colsAfter[t] || []).join(',') !== keepCols[t].join(','));
   check(changedCols.length === 0, '(c) 옛 표의 칸 목록은 그대로(새 표만 생긴다)', changedCols.join(', '));
-  const [nY, nA] = q1(A, 'SELECT (SELECT COUNT(*) FROM cal_leave_year), (SELECT COUNT(*) FROM cal_leave_adjust);').split('\t').map(Number);
-  check(hasLeave(A).length === 2 && nY === 0 && nA === 0, '(c) 휴가 표 둘이 있고 빈 표', `${hasLeave(A).join(', ')} ${nY}, ${nA}행`);
-  //  앱이 하는 쓰기와 읽기(LeaveDb.cs 와 같은 문장, 안전 갱신 모드, 일회용 사본에서)
+  const [nK, nY, nD] = q1(A, 'SELECT (SELECT COUNT(*) FROM cal_leave_kind), (SELECT COUNT(*) FROM cal_leave_year), (SELECT COUNT(*) FROM cal_leave_day);').split('\t').map(Number);
+  const kindsA = q1(A, "SELECT GROUP_CONCAT(CONCAT(kind_code, ':', name, ':', days, ':', hours, ':', is_active) ORDER BY kind_code SEPARATOR ',') FROM cal_leave_kind;");
+  check(hasLeave(A).length === 3 && nK === 2 && nY === 0 && nD === 0 && kindsA === '1:연차:1.00:8.00:1,2:반차:0.50:4.00:1',
+    '(c) 휴가 표 셋이 있고 종류 표는 두 줄(연차 1일 8시간, 반차 0.5일 4시간), 나머지 둘은 빈 표', `${hasLeave(A).join(', ')} ${nK}, ${nY}, ${nD}행 [${kindsA}]`);
+  //  앱이 하는 쓰기와 읽기(LeaveDb.cs, LeaveReportHook.cs 와 같은 문장, 안전 갱신 모드, 일회용 사본에서)
   const W = 'zz_rel034_write';
   createDb(W); must(W, dumpDb(A), `${W} 붓기`);
+  const NOW = 'UTC_TIMESTAMP(3)';
+  const dayIns = (d, k, memo, src) => `INSERT INTO cal_leave_day (user_id, leave_date, kind_code, memo, src, created_at, updated_at) VALUES (1, '${d}', ${k}, '${memo}', ${src}, ${NOW}, ${NOW}) `;
   const wr = run(W, SAFE
-    + "INSERT INTO cal_leave_year (user_id, leave_year, total_days, updated_at) VALUES (1, 2026, 15, UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE total_days=15, updated_at=UTC_TIMESTAMP(3);\n"
-    + "INSERT INTO cal_leave_year (user_id, leave_year, total_days, updated_at) VALUES (1, 2026, 16.5, UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE total_days=16.5, updated_at=UTC_TIMESTAMP(3);\n"
-    + "INSERT INTO cal_leave_adjust (user_id, leave_year, adj_date, days, memo, created_at) VALUES (1, 2026, '2026-01-02', 2, '경조사', UTC_TIMESTAMP(3));\n"
-    + "INSERT INTO cal_leave_adjust (user_id, leave_year, adj_date, days, memo, created_at) VALUES (1, 2026, '2026-01-14', -1, '', UTC_TIMESTAMP(3));\n"
-    + "SET @n := LAST_INSERT_ID();\n"
-    + "DELETE FROM cal_leave_adjust WHERE adj_no=@n AND user_id=1;\n"
+    + `INSERT INTO cal_leave_year (user_id, leave_year, total_days, updated_at) VALUES (1, 2026, 15, ${NOW}) ON DUPLICATE KEY UPDATE total_days=15, updated_at=${NOW};\n`
+    + `INSERT INTO cal_leave_year (user_id, leave_year, total_days, updated_at) VALUES (1, 2026, 16.5, ${NOW}) ON DUPLICATE KEY UPDATE total_days=16.5, updated_at=${NOW};\n`
+    //  계산기 넣기(출처 직접 2)
+    + dayIns('2026-01-02', 1, '여행', 2) + `ON DUPLICATE KEY UPDATE kind_code=1, memo='여행', src=2, updated_at=${NOW};\n`
+    + dayIns('2026-01-05', 1, '여행', 2) + `ON DUPLICATE KEY UPDATE kind_code=1, memo='여행', src=2, updated_at=${NOW};\n`
+    //  보고 연결: [휴가] 4시간 → 종류 고르기, 그날 줄 바꾸기(출처 근태 1, 메모 그대로), 8시간 → 새 줄
+    + "SELECT kind_code FROM cal_leave_kind WHERE is_active = 1 AND hours = 4.00 ORDER BY sort_order, kind_code LIMIT 1;\n"
+    + dayIns('2026-01-05', 2, '', 1) + `ON DUPLICATE KEY UPDATE kind_code=2, src=1, updated_at=${NOW};\n`
+    + dayIns('2026-01-06', 1, '', 1) + `ON DUPLICATE KEY UPDATE kind_code=1, src=1, updated_at=${NOW};\n`
+    //  지우기(키 칸 user_id 와 leave_date, 없는 날이 섞여도 된다)
+    + "DELETE FROM cal_leave_day WHERE user_id=1 AND leave_date IN ('2026-01-06', '2026-01-07');\n"
     + "SELECT total_days FROM cal_leave_year WHERE user_id=1 AND leave_year=2026;\n"
-    + "SELECT COUNT(*), SUM(days) FROM cal_leave_adjust WHERE user_id=1 AND leave_year=2026;\n"
-    + "SELECT COUNT(*), SUM(IF(status='6', 1, 0.5)) FROM cal_report_daily WHERE user_id=1 AND work_date >= '2026-01-01' AND work_date < '2027-01-01' AND status IN ('6','12');\n");
+    + "SELECT COUNT(*), SUM(k.days) FROM cal_leave_day d JOIN cal_leave_kind k ON k.kind_code = d.kind_code WHERE d.user_id=1 AND d.leave_date >= '2026-01-01' AND d.leave_date < '2027-01-01';\n"
+    + "SELECT kind_code, src, memo FROM cal_leave_day WHERE user_id=1 AND leave_date='2026-01-05';\n"
+    + "SELECT COUNT(*) FROM cal_leave_kind WHERE is_active = 1 AND hours = 2.00;\n");
   const wOut = wr.out.trim().split(/\r?\n/);
-  check(wr.code === 0 && wOut.join(',') === '16.5,1\t2.0,2\t1.5', '(c) 앱의 쓰기(전체 넣기와 바꾸기, 보정 넣기와 키 칸 지우기, 안전 갱신 모드)와 근태 읽기(그해 휴가 1 + 반차 0.5, 다른 해 빼고)',
+  check(wr.code === 0 && wOut.join(',') === '2,16.5,2\t1.50,2\t1\t여행,0',
+    '(c) 앱의 쓰기(전체, 휴가 줄 넣기와 바꾸기, 보고 연결의 종류 고르기와 메모 지키기, 키 칸 지우기, 안전 갱신 모드)와 읽기(쓴 일수는 종류 일수 합, 2시간 종류 없음)',
     `rc ${wr.code} [${wOut.join(',')}] ${lastErr(wr, 1)}`);
-  const ck1 = run(W, "INSERT INTO cal_leave_year (user_id, leave_year, total_days, updated_at) VALUES (2, 2026, 100, UTC_TIMESTAMP(3));\n");
-  const ck2 = run(W, "INSERT INTO cal_leave_adjust (user_id, leave_year, adj_date, days, memo, created_at) VALUES (1, 2026, '2026-02-01', 0, '', UTC_TIMESTAMP(3));\n");
-  const ck3 = run(W, "INSERT INTO cal_leave_adjust (user_id, leave_year, adj_date, days, memo, created_at) VALUES (99, 2026, '2026-02-01', 1, '', UTC_TIMESTAMP(3));\n");
-  check(ck1.code !== 0 && /\b3819\b/.test(ck1.err) && ck2.code !== 0 && /\b3819\b/.test(ck2.err) && ck3.code !== 0 && /\b1452\b/.test(ck3.err),
-    '(c) CHECK 가 전체 100 과 보정 0 을 막고(3819), 없는 사람의 보정은 FK 가 막는다(1452)', `${lastErr(ck1, 1)} / ${lastErr(ck2, 1)} / ${lastErr(ck3, 1)}`);
+  const ck1 = run(W, `INSERT INTO cal_leave_year (user_id, leave_year, total_days, updated_at) VALUES (2, 2026, 100, ${NOW});\n`);
+  const ck2 = run(W, dayIns('2026-02-02', 1, '', 3) + ';\n');
+  const ck3 = run(W, dayIns('2026-02-03', 1, '', 2).replace('VALUES (1,', 'VALUES (99,') + ';\n');
+  const ck4 = run(W, dayIns('2026-02-04', 9, '', 2) + ';\n');
+  const ck5 = run(W, 'DELETE FROM cal_leave_kind WHERE kind_code = 2;\n');
+  check(ck1.code !== 0 && /\b3819\b/.test(ck1.err) && ck2.code !== 0 && /\b3819\b/.test(ck2.err) && ck3.code !== 0 && /\b1452\b/.test(ck3.err)
+    && ck4.code !== 0 && /\b1452\b/.test(ck4.err) && ck5.code !== 0 && /\b1451\b/.test(ck5.err),
+    '(c) CHECK 가 전체 100 과 출처 3 을 막고(3819), 없는 사람과 없는 종류는 FK 가 막고(1452), 쓰는 종류는 지울 수 없다(1451)',
+    [ck1, ck2, ck3, ck4, ck5].map((x) => lastErr(x, 1)).join(' / '));
   dropDb(W);
 
   const colsA = tableCols(A);
@@ -322,8 +338,8 @@ async function body(o, ctx) {
     loadCopy26(F2);
     const r2a = run(F2, cutBeforeBump(rel, span27));
     const m2 = meta(F2);
-    check(r2a.code === 0 && m2.db_structure_version === '26' && m2.db_updating === '1' && hasLeave(F2).length === 2,
-      '(f2) v27 의 번호 올리기 앞에서 끊으면 구조 26, 닫힘, 휴가 표 둘은 있음', `rc ${r2a.code} ${JSON.stringify(m2)} ${lastErr(r2a, 1)}`);
+    check(r2a.code === 0 && m2.db_structure_version === '26' && m2.db_updating === '1' && hasLeave(F2).length === 3,
+      '(f2) v27 의 번호 올리기 앞에서 끊으면 구조 26, 닫힘, 휴가 표 셋은 있음', `rc ${r2a.code} ${JSON.stringify(m2)} ${lastErr(r2a, 1)}`);
     const r2 = run(F2, rel);
     const d2 = r2.code === 0 ? sameAsA(F2) : ['rc ' + r2.code + ' ' + lastErr(r2)];
     check(r2.code === 0 && d2.length === 0, '(f2) 그 상태에서 전체를 다시 돌리면 IF NOT EXISTS 로 이어 가 (c) 와 같다', d2.join(' ; '));
@@ -354,18 +370,21 @@ async function body(o, ctx) {
     const sig5 = signature(F5), h5 = hashes(F5, tableCols(F5));
     const r5 = run(F5, rel);
     const m5 = meta(F5);
-    const d5 = [...diffSignatures(sig5, signature(F5), allTables), ...diffHashes(h5, hashes(F5, tableCols(F5), {}))].filter((x) => !/^cal_schema_meta|^cal_leave_adjust/.test(x));
+    const d5 = [...diffSignatures(sig5, signature(F5), allTables), ...diffHashes(h5, hashes(F5, tableCols(F5), {}))].filter((x) => !/^cal_schema_meta|^cal_leave_(kind|day)/.test(x));
     check(r5.code !== 0 && /\b1146\b/.test(r5.err) && /v27 조각 검증 실패/.test(r5.err) && m5.db_structure_version === '26' && m5.db_updating === '1' && d5.length === 0,
       '(f5) 다른 모양의 cal_leave_year(칸 셋, FK 없음)가 있으면 v27 검증에서 1146 으로 멈추고 닫힌 채 구조 26, 그 표와 데이터 그대로', `rc ${r5.code} ${lastErr(r5, 1)} ${JSON.stringify(m5)} ${d5.join(', ')}`);
     console.log(`    f5 멈춘 이유: ${lastErr(r5, 1)}`);
     dropDb(F5);
-    //  f6: 번호만 27 로 손댄 26 DB(표 없음, 열림). 조각은 번호를 믿으므로 v27 을 건너뛴다. 관찰만 한다
+    //  f6: 번호만 27 로 손댄 26 DB(표 없음, 열림). 옛 0.33.0 빌드가 돈 DB 와 같은 꼴이다(구조 27, 새 휴가 표 없음).
+    //  v27 은 만들기를 건너뛰지만 건너뛰기 확인(세 표와 종류 줄)에서 1146 으로 멈추고 구조 번호는 27 그대로다
     const F6 = 'zz_rel034_f6';
     loadCopy26(F6);
     must(F6, "UPDATE cal_schema_meta SET v = '27' WHERE k = 'db_structure_version';\n", 'f6 27');
     const r6 = run(F6, rel);
-    const d6 = r6.code === 0 ? diffSignatures(sigCanon, signature(F6), allTables) : [];
-    note(`(f6) 번호만 27 인 26 DB: rc ${r6.code}, 메타 ${JSON.stringify(meta(F6))}, 정본 27 과 다른 곳 ${d6.length}건${d6.length ? ': ' + d6.join(' ; ') : ''}${r6.code ? ' ' + lastErr(r6, 1) : ''}`);
+    const m6 = meta(F6);
+    check(r6.code !== 0 && /\b1146\b/.test(r6.err) && /구조 27 인데 새 휴가 표가 없다/.test(r6.err) && m6.db_structure_version === '27' && hasLeave(F6).length === 0,
+      '(f6) 번호만 27 인 26 DB(새 휴가 표 없음)는 v27 건너뛰기 확인에서 1146 으로 멈추고 구조 27, 휴가 표를 만들지 않는다', `rc ${r6.code} ${lastErr(r6, 1)} ${JSON.stringify(m6)}`);
+    console.log(`    f6 멈춘 이유: ${lastErr(r6, 1)}`);
     dropDb(F6);
   }
   return 0;

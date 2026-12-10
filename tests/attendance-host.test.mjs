@@ -196,7 +196,7 @@ const checks = {
     const hook = stripCsComments(member(s.main, 'async Task<bool> INetcusHost.SaveDailyReport(int y, int m, int d, string status, int overtime, string content, string memo, string hoursJson)'));
     const save = hook.indexOf('ok = await Task.Run(() => db.SaveDailyAsync(loginId, y, m, d, st, ot, content, memo ?? "", hours, legacyMemo: hoursUnreadable));');
     const gate = hook.indexOf('if (ok)');
-    const push = hook.indexOf('ReportPush("window.__reportDailySaved && window.__reportDailySaved(" + JsonSerializer.Serialize(new { date, status = st, overtime = ot }) + ")");');
+    const push = hook.indexOf('ReportPush("window.__reportDailySaved && window.__reportDailySaved(" + JsonSerializer.Serialize(new { date, status = st, overtime = ot, leave }) + ")");');
     assert.ok(save > 0, '저장을 기다리지 않는다');
     assert.ok(push > 0, '__reportDailySaved({date, status, overtime}) 를 두 창 알림(ReportPush)으로 보내지 않는다');
     assert.ok(save < gate && gate < push, '__reportDailySaved 가 저장 성공(if (ok)) 안에 있지 않다(실패해도 저장됐다고 알린다)');

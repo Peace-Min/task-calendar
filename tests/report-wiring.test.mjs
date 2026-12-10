@@ -98,7 +98,9 @@ const checks = {
     for (const m of ['SaveDailyAsync', 'SaveWeeklyAsync']) {
       const i = rdb.indexOf('public async Task<bool> ' + m);
       assert.ok(i > 0, `${m} 을 찾지 못했다`);
-      const seg = rdb.slice(i, i + 6000);
+      //  메서드 끝(다음 공개 메서드 앞)까지 본다. 12/10 휴가 연결(LeaveReportHook)이 들어가 일간 메서드가 6000자를 넘었다
+      const nx = rdb.indexOf('public ', i + 10);
+      const seg = rdb.slice(i, nx > 0 ? nx : rdb.length);
       assert.ok(/catch \(Exception ex\)/.test(seg) && /return false;/.test(seg),
         `${m} 이 예외를 잡아 false 로 돌려주지 않는다 — 전송 성공 뒤에 예외를 던지면 사용자가 재전송한다`);
     }

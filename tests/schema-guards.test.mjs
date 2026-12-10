@@ -50,6 +50,8 @@ const PRE_VERSION_FILES = new Map([
 // ── DROP 에만 있어도 되는 표(명시적 허용 목록) ────────────────────────
 // 여기 없는 'DROP 만 있고 CREATE 는 없는' 이름은 실패다 — 재생성을 빠뜨린 것과 구분되지 않기 때문.
 const DROP_ONLY_ALLOWED = new Map([
+  ['cal_leave_adjust',
+   '폐지(2026-12-10 0.33.0 배포 전 다시 짬, docs/LEAVE-CALC.md). 12/09 개발 DB 에만 있던 직접 보정 표. 개발 DB 의 실물을 지우고 재생성하지 않는다'],
   ['cal_audit_trash',
    '폐지(설계 §7.5). 옛 배포분에 남은 실물을 지우기 위해 DROP 만 남기고 재생성하지 않는다'],
   ['cal_entry_commit',
