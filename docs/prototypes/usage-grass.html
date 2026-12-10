@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사용 기록 잔디 시안</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* 시안 전용. 색과 글자 크기는 task-calendar-prototype.html 의 :root 값을 그대로 옮겼다. 자료는 모두 가짜다. */
+:root{
+  --bg:#f3f4f7; --panel:#ffffff; --line:#e4e7ee; --line-2:#d6dbe6; --ctl-border:#8b93a5;
+  --text:#1d2433; --muted:#5b6373; --faint-text:#6c7488;
+  --titlebar:#222a3d; --accent:#3e5be0; --accent-soft:#eef1fd; --hover-bg:#f3f5fa;
+  --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-title:15px; --fs-display:22px;
+  --g0:#eceff5; --g1:#cdebd5; --g2:#8fd4a3; --g3:#45ad6c; --g4:#1f7a4d;
+}
+:root[data-theme="dark"]{
+  --bg:#0f1420; --panel:#1a2031; --line:#2a3245; --line-2:#3a4357; --ctl-border:#666f8a;
+  --text:#e6e9f2; --muted:#a8b0c3; --faint-text:#9aa3b7;
+  --titlebar:#0c1019; --accent:#6182ff; --accent-soft:#1d2742; --hover-bg:#222b3e;
+  --g0:#222b3e; --g1:#1d4433; --g2:#277048; --g3:#3fa46a; --g4:#6fd49a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Segoe UI','Malgun Gothic','맑은 고딕',system-ui,sans-serif;font-size:var(--fs-body)}
+button{font-family:inherit}
+.page{max-width:900px;margin:0 auto;padding:16px 16px 40px}
+.page-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.page-head h1{font-size:var(--fs-title);margin:0;font-weight:600}
+.page-head .sp{flex:1}
+.cap{font-size:var(--fs-meta);color:var(--muted);margin:22px 0 8px;font-weight:600}
+
+.btn{border:1px solid var(--line-2);background:var(--panel);color:var(--text);border-radius:6px;padding:3px 11px;font-size:var(--fs-meta);cursor:pointer;line-height:1.4}
+.btn:hover{background:var(--hover-bg)}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg-b{border:0;background:none;color:var(--muted);padding:3px 12px;font-size:var(--fs-meta);cursor:pointer;line-height:1.5;border-left:1px solid var(--line-2)}
+.seg-b:first-child{border-left:0}
+.seg-b[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+/* 상단바 흉내(자리 확인용) */
+.hostbar{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px 8px 0 0;padding:6px 10px}
+.hostbar .sp{flex:1}
+.hostbar .btn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* 패널 공통 */
+.pop{background:var(--panel);border:1px solid var(--line-2);border-radius:8px;box-shadow:0 8px 24px rgba(20,28,50,.14)}
+.pop-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
+.pop-head b{font-size:var(--fs-emph)}
+.pop-head .sp{flex:1}
+.pop-x{border:0;background:none;color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:14px}
+.pop-x:hover{background:var(--hover-bg)}
+
+/* 넓은 판 */
+.wide{width:fit-content;margin-top:-1px;border-radius:0 0 8px 8px}
+.hostbar{width:739px;max-width:100%}
+.gr-col{padding:12px 14px 10px}
+.side-col{border-top:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:20px}
+.side-col .nums{flex:none;margin:0;width:230px}
+.side-col .radar{border-left:1px solid var(--line)}
+.wide .gr{grid-template-rows:repeat(7,10px);grid-auto-columns:10px}
+.wide .gr .c{width:10px;height:10px}
+.wide .gr-days{grid-template-rows:repeat(7,10px);line-height:10px}
+
+.gr-wrap{display:flex;gap:6px}
+.gr-days{display:grid;grid-template-rows:repeat(7,11px);gap:3px;margin-top:17px;font-size:var(--fs-micro);color:var(--muted);line-height:11px;width:14px}
+.gr-main{position:relative}
+.gr-months{position:relative;height:14px;margin-bottom:3px;font-size:var(--fs-micro);color:var(--muted)}
+.gr-months span{position:absolute;top:0;white-space:nowrap}
+.gr{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px}
+.c{width:11px;height:11px;border-radius:2px;background:var(--g0)}
+.c.l1{background:var(--g1)} .c.l2{background:var(--g2)} .c.l3{background:var(--g3)} .c.l4{background:var(--g4)}
+.c.none{visibility:hidden}
+.c.sel{outline:2px solid var(--accent);outline-offset:1px}
+.c:not(.none){cursor:default}
+
+.gr-foot{display:flex;align-items:center;gap:10px;margin-top:8px;height:18px;font-size:var(--fs-micro);color:var(--muted)}
+.gr-foot .sp{flex:1}
+.gr-info{color:var(--text);font-size:var(--fs-meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg{display:inline-flex;align-items:center;gap:3px}
+.lg .c{cursor:default}
+
+.nums{display:flex;gap:18px;margin-bottom:6px}
+.num b{display:block;font-size:var(--fs-display);font-weight:600;line-height:1.15}
+.num span{font-size:var(--fs-micro);color:var(--muted)}
+.radar{flex:1;display:flex;align-items:center;justify-content:center;min-height:128px}
+.radar svg{display:block}
+.radar text{font-size:11px;fill:var(--muted)}
+.radar .pc{font-size:12px;fill:var(--text);font-weight:600}
+
+/* 좁은 판(휴가 팝오버와 같은 폭 360px) */
+.narrow{width:360px}
+.narrow .pop-body{padding:10px 14px 12px}
+.narrow .seg{margin-bottom:10px}
+.bars{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;font-size:var(--fs-meta)}
+.bars .bar{height:6px;border-radius:3px;background:var(--g0);overflow:hidden}
+.bars .bar i{display:block;height:100%;background:var(--g3);border-radius:3px}
+.bars .v{color:var(--muted);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+
+/* 사용자 정보 창 흉내(#userModal 의 구획: 계정, 권한, 아래 로그아웃과 닫기) */
+.modal{width:440px;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 12px 32px rgba(20,28,50,.18)}
+.modal-head{display:flex;align-items:center;padding:12px 10px 10px 18px;border-bottom:1px solid var(--line)}
+.modal-head h2{margin:0;font-size:var(--fs-title);font-weight:600;flex:1}
+.modal-body{padding:4px 18px 12px}
+.set-sec{padding:12px 0;border-top:1px solid var(--line)}
+.set-sec:first-child{border-top:0}
+.set-lb{font-size:var(--fs-meta);font-weight:600;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.set-lb .sp{flex:1}
+.set-hint{font-size:var(--fs-meta);color:var(--muted)}
+.us-kv{display:grid;grid-template-columns:76px 1fr;gap:4px 8px;margin:0;font-size:var(--fs-body)}
+.us-kv dt{color:var(--muted)} .us-kv dd{margin:0}
+.modal-foot{display:flex;align-items:center;gap:8px;padding:10px 18px;border-top:1px solid var(--line)}
+.modal-foot .sp{flex:1}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.lv-line{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums}
+.lv-line .big b{font-size:var(--fs-display);font-weight:600}
+.lv-line .big small{font-size:var(--fs-meta);color:var(--muted);margin-left:3px}
+.lv-line .kv{font-size:var(--fs-body)} .lv-line .kv span{color:var(--muted);margin-right:4px}
+.lv-line .sp{flex:1}
+.user .bars{border-top:0;padding-top:0}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-head">
+    <h1>사용 기록 잔디 시안</h1>
+    <span class="sp"></span>
+    <div class="seg" id="themeSeg">
+      <button class="seg-b" data-theme="light" aria-pressed="true">라이트</button>
+      <button class="seg-b" data-theme="dark" aria-pressed="false">다크</button>
+    </div>
+  </div>
+
+  <div class="cap">권장안. 휴가는 상단바 그대로, 내 기록만 사용자 정보 창 안에</div>
+  <div class="hostbar" style="border-radius:8px;margin-bottom:12px">
+    <button class="btn">월간</button><button class="btn">주간</button>
+    <span class="sp"></span>
+    <button class="btn">내 과제</button>
+    <button class="btn" style="width:110px;font-variant-numeric:tabular-nums">휴가 8.5</button>
+    <button class="btn">알림</button>
+    <button class="btn on">사용자</button>
+  </div>
+  <div class="modal user" id="user">
+    <div class="modal-head"><h2>사용자 정보</h2><button class="pop-x" aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <div class="set-sec">
+        <div class="set-lb">계정</div>
+        <div><b>홍길동</b> <span class="set-hint">책임</span></div>
+        <div class="set-hint">개발본부 / 개발1팀</div>
+      </div>
+      <div class="set-sec">
+        <div class="set-lb">권한</div>
+        <dl class="us-kv"><dt>편집 권한</dt><dd>일반</dd><dt>열람 범위</dt><dd>소속 팀</dd></dl>
+      </div>
+      <div class="set-sec">
+        <div class="set-lb">내 기록 <span class="sp"></span>
+          <div class="seg" data-seg="user">
+            <button class="seg-b" data-k="all" aria-pressed="true">전체</button>
+            <button class="seg-b" data-k="att" aria-pressed="false">근태</button>
+            <button class="seg-b" data-k="per" aria-pressed="false">개인</button>
+            <button class="seg-b" data-k="prj" aria-pressed="false">과제</button>
+          </div>
+        </div>
+        <div class="gr-wrap">
+          <div class="gr-days"><span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span></div>
+          <div class="gr-main">
+            <div class="gr-months" data-months></div>
+            <div class="gr" data-grid></div>
+          </div>
+        </div>
+        <div class="gr-foot">
+          <span class="gr-info" data-info></span>
+          <span class="sp"></span>
+          <span class="lg"><i class="c"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i></span>
+        </div>
+        <div class="bars" data-bars></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn">로그아웃</button><span class="sp"></span><button class="btn primary">닫기</button></div>
+  </div>
+
+  <div class="cap">참고 가. 넓은 판 (1년, 상단바 단추에서 뜨는 팝업)</div>
+  <div class="hostbar">
+    <button class="btn">월간</button><button class="btn">주간</button>
+    <span class="sp"></span>
+    <button class="btn">내 과제</button>
+    <button class="btn">휴가</button>
+    <button class="btn on">기록</button>
+    <button class="btn">알림</button>
+  </div>
+  <div class="pop wide" id="wide">
+    <div class="pop-head">
+      <b>내 기록</b>
+      <div class="seg" data-seg="wide">
+        <button class="seg-b" data-k="all" aria-pressed="true">전체</button>
+        <button class="seg-b" data-k="att" aria-pressed="false">근태</button>
+        <button class="seg-b" data-k="per" aria-pressed="false">개인</button>
+        <button class="seg-b" data-k="prj" aria-pressed="false">과제</button>
+      </div>
+      <span class="sp"></span>
+      <button class="pop-x" aria-label="닫기">✕</button>
+    </div>
+    <div class="wide-body">
+      <div class="gr-col">
+        <div class="gr-wrap">
+          <div class="gr-days"><span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span></div>
+          <div class="gr-main">
+            <div class="gr-months" data-months></div>
+            <div class="gr" data-grid></div>
+          </div>
+        </div>
+        <div class="gr-foot">
+          <span class="gr-info" data-info></span>
+          <span class="sp"></span>
+          <span class="lg">적음<i class="c"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i>많음</span>
+        </div>
+      </div>
+      <div class="side-col">
+        <div class="nums">
+          <div class="num"><b data-n="days"></b><span>기록한 날</span></div>
+          <div class="num"><b data-n="items"></b><span>기록 건수</span></div>
+        </div>
+        <div class="radar" data-radar></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cap">참고 나. 좁은 판 (360px 팝업, 최근 22주)</div>
+  <div class="row">
+    <div class="pop narrow" id="narrow">
+      <div class="pop-head">
+        <b>내 기록</b>
+        <span class="sp"></span>
+        <button class="pop-x" aria-label="닫기">✕</button>
+      </div>
+      <div class="pop-body">
+        <div class="seg" data-seg="narrow">
+          <button class="seg-b" data-k="all" aria-pressed="true">전체</button>
+          <button class="seg-b" data-k="att" aria-pressed="false">근태</button>
+          <button class="seg-b" data-k="per" aria-pressed="false">개인</button>
+          <button class="seg-b" data-k="prj" aria-pressed="false">과제</button>
+        </div>
+        <div class="gr-wrap">
+          <div class="gr-days"><span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span></div>
+          <div class="gr-main">
+            <div class="gr-months" data-months></div>
+            <div class="gr" data-grid></div>
+          </div>
+        </div>
+        <div class="gr-foot">
+          <span class="gr-info" data-info></span>
+          <span class="sp"></span>
+          <span class="lg"><i class="c"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i></span>
+        </div>
+        <div class="bars" data-bars></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+  'use strict';
+  // 가짜 자료. 씨앗 고정이라 열 때마다 같은 모양이다.
+  var seed = 20261210;
+  function rnd(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  var TODAY = new Date(2026, 11, 10);
+  var DOW = ['일','월','화','수','목','금','토'];
+  function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function key(d){ return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+  // 1년 치(53주). 첫 칸은 일요일.
+  var last = TODAY, start = addDays(last, -(52 * 7 + last.getDay()));
+  var days = [], map = {};
+  for(var d = new Date(start); d <= last; d = addDays(d, 1)){
+    var wk = d.getDay() === 0 || d.getDay() === 6;
+    var m = d.getMonth();
+    var busy = (m === 5 || m === 6) ? 1.7 : (m === 9 || m === 10) ? 1.3 : 1;   // 6, 7월과 10, 11월이 바쁜 척
+    var o = { d: new Date(d), att: 0, per: 0, prj: 0 };
+    if(wk){ if(rnd() < 0.07) o.per = 1 + Math.floor(rnd() * 2); }
+    else {
+      o.att = rnd() < 0.86 ? 1 : 0;
+      o.per = rnd() < 0.62 ? Math.floor(rnd() * 4 * busy) : 0;
+      o.prj = rnd() < 0.55 ? Math.floor(rnd() * 5 * busy) : 0;
+    }
+    days.push(o); map[key(d)] = o;
+  }
+
+  function val(o, k){ return k === 'all' ? o.att + o.per + o.prj : o[k]; }
+  function level(o, k){
+    var v = val(o, k);
+    if(!v) return 0;
+    if(k === 'att') return 3;                       // 근태는 썼다, 안 썼다 두 단계
+    if(k === 'all') return v <= 2 ? 1 : v <= 5 ? 2 : v <= 8 ? 3 : 4;
+    return v <= 1 ? 1 : v <= 3 ? 2 : v <= 5 ? 3 : 4;
+  }
+  function info(o){
+    var s = (o.d.getMonth() + 1) + '월 ' + o.d.getDate() + '일 (' + DOW[o.d.getDay()] + ')';
+    if(!(o.att + o.per + o.prj)) return s + '  기록 없음';
+    return s + '  근태 ' + (o.att ? '작성' : '없음') + ', 개인 ' + o.per + '건, 과제 ' + o.prj + '건';
+  }
+
+  function draw(root, list, k){
+    var step = root.id === 'wide' ? 13 : 14;   // 칸 크기 + 간격
+    var grid = root.querySelector('[data-grid]'), months = root.querySelector('[data-months]'), inf = root.querySelector('[data-info]');
+    grid.innerHTML = ''; months.innerHTML = '';
+    var prevM = -1;
+    list.forEach(function(o, i){
+      var el = document.createElement('i');
+      var lv = level(o, k);
+      el.className = 'c' + (lv ? ' l' + lv : '');
+      el.addEventListener('mouseenter', function(){
+        var p = grid.querySelector('.sel'); if(p) p.classList.remove('sel');
+        el.classList.add('sel'); inf.textContent = info(o);
+      });
+      grid.appendChild(el);
+      if(i % 7 === 0){
+        var mm = o.d.getMonth();
+        // 그 주 안에 1일이 들어 있으면 달 이름을 단다(첫 열은 늘 단다)
+        var hasFirst = false;
+        for(var j = 0; j < 7 && i + j < list.length; j++) if(list[i + j].d.getDate() === 1){ hasFirst = true; mm = list[i + j].d.getMonth(); }
+        if((i === 0 && list[0].d.getDate() <= 14) || (hasFirst && mm !== prevM)){
+          var sp = document.createElement('span');
+          sp.textContent = (mm + 1) + '월'; sp.style.left = (i / 7 * step) + 'px';
+          months.appendChild(sp); prevM = mm;
+        }
+      }
+    });
+    inf.textContent = info(list[list.length - 1]);
+    grid.lastChild.classList.add('sel');
+  }
+
+  function stats(list){
+    var r = { days: 0, att: 0, per: 0, prj: 0, items: 0 };
+    list.forEach(function(o){
+      if(o.att + o.per + o.prj) r.days++;
+      r.items += o.att + o.per + o.prj;
+      if(o.att) r.att++; if(o.per) r.per++; if(o.prj) r.prj++;
+    });
+    return r;
+  }
+
+  // 세 갈래 비율 그림. 값은 분류별 "쓴 날 수"의 비율이다(건수로 하면 근태가 하루 1건이라 늘 작게 나온다).
+  function radar(host, st){
+    var sum = st.att + st.per + st.prj || 1;
+    var items = [
+      { n: '근태', v: st.att, a: -90 },
+      { n: '개인', v: st.per, a: 150 },
+      { n: '과제', v: st.prj, a: 30 }
+    ];
+    var W = 250, H = 160, cx = 125, cy = 96, R = 52;
+    var mx = Math.max(st.att, st.per, st.prj) || 1;
+    function pt(a, r){ var t = a * Math.PI / 180; return [cx + Math.cos(t) * r, cy + Math.sin(t) * r]; }
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="분류별 비율">';
+    var poly = [];
+    items.forEach(function(it){
+      var e = pt(it.a, R), p = pt(it.a, R * it.v / mx), t = pt(it.a, R + 12);
+      s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="var(--g3)" stroke-width="1.5"/>';
+      poly.push(p[0].toFixed(1) + ',' + p[1].toFixed(1));
+      var pc = Math.round(it.v / sum * 100);
+      var anchor = it.a === -90 ? 'middle' : it.a === 150 ? 'end' : 'start';
+      var ty = it.a === -90 ? t[1] - 12 : t[1] + 2;
+      s += '<text class="pc" x="' + t[0].toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '">' + pc + '%</text>';
+      s += '<text x="' + t[0].toFixed(1) + '" y="' + (ty + 13).toFixed(1) + '" text-anchor="' + anchor + '">' + it.n + ' ' + it.v + '일</text>';
+    });
+    s += '<polygon points="' + poly.join(' ') + '" fill="var(--g2)" fill-opacity=".45" stroke="var(--g3)" stroke-width="1.5"/>';
+    poly.forEach(function(p){ var q = p.split(','); s += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="2.6" fill="var(--panel)" stroke="var(--g4)" stroke-width="1.5"/>'; });
+    host.innerHTML = s + '</svg>';
+  }
+
+  function bars(host, st){
+    var sum = st.att + st.per + st.prj || 1, mx = Math.max(st.att, st.per, st.prj) || 1;
+    host.innerHTML = [['근태', st.att], ['개인', st.per], ['과제', st.prj]].map(function(x){
+      return '<span>' + x[0] + '</span><span class="bar"><i style="width:' + Math.round(x[1] / mx * 100) + '%"></i></span><span class="v">' + x[1] + '일 ' + Math.round(x[1] / sum * 100) + '%</span>';
+    }).join('');
+  }
+
+  var wide = document.getElementById('wide'), narrow = document.getElementById('narrow');
+  var listW = days, listN = days.slice(days.length - (21 * 7 + TODAY.getDay() + 1));
+  var stW = stats(listW), stN = stats(listN);
+  wide.querySelector('[data-n="days"]').textContent = stW.days + '일';
+  wide.querySelector('[data-n="items"]').textContent = stW.items + '건';
+  radar(wide.querySelector('[data-radar]'), stW);
+  bars(narrow.querySelector('[data-bars]'), stN);
+  draw(wide, listW, 'all'); draw(narrow, listN, 'all');
+  var user = document.getElementById('user'), listU = days.slice(days.length - (25 * 7 + TODAY.getDay() + 1));   // 최근 26주(반년)
+  bars(user.querySelector('[data-bars]'), stats(listU));
+  draw(user, listU, 'all');
+  var SEG = { wide: [wide, listW], narrow: [narrow, listN], user: [user, listU] };
+
+  document.querySelectorAll('[data-seg]').forEach(function(seg){
+    seg.addEventListener('click', function(e){
+      var b = e.target.closest('.seg-b'); if(!b) return;
+      seg.querySelectorAll('.seg-b').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var t = SEG[seg.dataset.seg]; draw(t[0], t[1], b.dataset.k);
+    });
+  });
+  document.getElementById('themeSeg').addEventListener('click', function(e){
+    var b = e.target.closest('.seg-b'); if(!b) return;
+    this.querySelectorAll('.seg-b').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    document.documentElement.dataset.theme = b.dataset.theme;
+  });
+})();
+</script>
+</body>
+</html>
