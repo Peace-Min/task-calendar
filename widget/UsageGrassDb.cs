@@ -12,12 +12,10 @@ namespace TaskCalendarWidget
     //  내 기록 잔디의 판정(docs/USAGE-GRASS.md). DB 를 모르는 순수 함수만 둔다(시험이 이 글자를 본다).
     // ================================================================================
     //  ★ 날짜는 "DB 에 기록된 날"이다(일정이 걸린 날이 아니다). 시각 칸은 모두 UTC 라서 호스트 PC 의 현지 오프셋(분)을 더해 날짜로 묶는다.
-    //  ★ 범위는 GitHub 잔디와 같다. 기본은 최근 1년(오늘(현지)이 든 주를 포함한 53주, 첫 칸은 일요일).
-    //    해를 고르면 그해 1월 1일부터 12월 31일(오늘 뒤는 기록이 없다). 해는 2000 부터 올해까지.
-    //    웹은 회신의 from, to, today 로 칸을 깐다(웹 시계를 믿지 않는다).
+    //  ★ 범위는 해 하나다. 그해 1월 1일부터 12월 31일(오늘 뒤는 기록이 없다). 해는 2000 부터 올해까지. 기본은 올해(웹이 정한다).
+    //    웹은 회신의 from, to, today 로 칸을 깐다(웹 시계는 열 때 올해를 고르는 데만 쓴다).
     internal static class UsageGrassRules
     {
-        public const int Weeks = 53;
         public const int YearMin = 2000;
         internal static readonly string[] Kinds = { "att", "per", "prj" };
 
@@ -26,9 +24,6 @@ namespace TaskCalendarWidget
 
         //  현지 오늘
         public static DateTime LocalToday(DateTime utcNow, int offsetMinutes) => utcNow.AddMinutes(offsetMinutes).Date;
-
-        //  최근 1년의 첫 칸: 오늘에서 52주 전 주의 일요일
-        public static DateTime FromDate(DateTime today) => today.Date.AddDays(-(int)today.DayOfWeek - (Weeks - 1) * 7);
 
         //  고를 수 있는 해: 2000 부터 올해(현지)까지
         public static bool YearOk(int year, DateTime today) => year >= YearMin && year <= today.Year;
@@ -80,9 +75,9 @@ namespace TaskCalendarWidget
     //  ProjectCalendarDb 의 나머지 조각이다(partial). 연결과 신원(세션의 login_id)을 그대로 쓴다.
     //  ★ 사람은 늘 세션 신원(me)이다. 요청에서 사람, 이름, 날짜를 받지 않는다.
     //  ★ 명령 usageGrassGet 은 메인 창 전용이다. 열람 창, 관리 창, 근태 창 허용 목록에 넣지 않는다.
-    //  ★ 요청은 범위 하나다: { range: "recent" }(최근 1년) 또는 { year: YYYY }(2000~올해). 둘 다 있거나 둘 다 없으면 거절한다. 사람, 이름, 날짜는 받지 않는다.
-    //  ★ 회신은 평평하다: 성공 { ok: true, range, year, from, to, today, years: [YYYY, ...], days: [{ d, att, per, prj }] }, 실패 { ok: false, error: { kind, message } }.
-    //    years 는 최근 1년 요청에만 싣는다. 해 요청은 years 를 빼고 웹은 가진 목록을 그대로 쓴다(연도 목록 SQL 을 요청마다 돌리지 않는다).
+    //  ★ 요청은 { year: YYYY, withYears?: true } 다. year 는 꼭 있고 정수 2000~올해, 아니면 거절한다. 사람, 이름, 날짜는 받지 않는다.
+    //  ★ 회신은 평평하다: 성공 { ok: true, year, from, to, today, years: [YYYY, ...], days: [{ d, att, per, prj }] }, 실패 { ok: false, error: { kind, message } }.
+    //    years 는 withYears 가 true 인 요청(창을 열 때, 계정이 바뀔 때)에만 싣는다. 해를 바꿀 때는 빼고 웹은 가진 목록을 그대로 쓴다(연도 목록 SQL 을 누를 때마다 돌리지 않는다).
     internal sealed partial class ProjectCalendarDb
     {
         //  분류 셋:
@@ -103,7 +98,7 @@ namespace TaskCalendarWidget
             ") x GROUP BY x.k, d";
 
         //  연도 목록의 시작: 같은 여섯 갈래의 가장 이른 시각 하나(갈래마다 MIN 이라 날짜별로 묶지 않는다). 현지 해로 바꾸는 것은 C# 에서 한다.
-        //  최근 1년 요청에만 돌린다. 과제 갈래는 MIN 대신 기본 키(change_no) 차례로 처음 맞는 줄 하나에서 멈춘다(바꾼 시각은 번호 차례로 쌓인다).
+        //  withYears 요청에만 돌린다. 과제 갈래는 MIN 대신 기본 키(change_no) 차례로 처음 맞는 줄 하나에서 멈춘다(바꾼 시각은 번호 차례로 쌓인다).
         //  내 줄이 앞쪽에 있으면 일찍 멈추고, 이름이 비면 읽지 않는다
         private const string UsageGrassFirstSql =
             "SELECT MIN(x.t) AS t0 FROM (" +
@@ -151,23 +146,19 @@ namespace TaskCalendarWidget
             }
         }
 
-        // ── usageGrassGet: { range: "recent" } 또는 { year } → 그 범위의 날짜별 건수와 연도 목록 ─────────────────────
+        // ── usageGrassGet: { year, withYears? } → 그해의 날짜별 건수와(withYears 면) 연도 목록 ─────────────────────
         private async Task<Dictionary<string, object?>> UsageGrassGetAsync(JsonElement q, CancellationToken ct)
         {
             string login = SessionLoginId();
             DateTime utcNow = DateTime.UtcNow;
             int off = UsageGrassRules.OffsetMinutes(TimeZoneInfo.Local, utcNow);
             DateTime today = UsageGrassRules.LocalToday(utcNow, off);
-            //  범위: range 와 year 가운데 꼭 하나. 해는 정수 2000~올해
-            bool hasRange = q.TryGetProperty("range", out var rv), hasYear = q.TryGetProperty("year", out var yv);
-            if (hasRange == hasYear) throw new PcFail(Kind.Invalid, "요청 형식이 잘못되었습니다.");
-            if (hasRange && (rv.ValueKind != JsonValueKind.String || rv.GetString() != "recent")) throw new PcFail(Kind.Invalid, "요청 형식이 잘못되었습니다.");
+            //  범위: 해 하나(정수 2000~올해, 꼭 있다). 연도 목록은 withYears 가 true 일 때만
             int year = 0;
-            if (hasYear && (yv.ValueKind != JsonValueKind.Number || !yv.TryGetInt32(out year) || !UsageGrassRules.YearOk(year, today)))
+            if (!q.TryGetProperty("year", out var yv) || yv.ValueKind != JsonValueKind.Number || !yv.TryGetInt32(out year) || !UsageGrassRules.YearOk(year, today))
                 throw new PcFail(Kind.Invalid, "연도가 잘못되었습니다.");
-            DateTime from, to;
-            if (hasYear) (from, to) = UsageGrassRules.YearRange(year);
-            else { from = UsageGrassRules.FromDate(today); to = today; }
+            bool withYears = q.TryGetProperty("withYears", out var wv) && wv.ValueKind == JsonValueKind.True;
+            var (from, to) = UsageGrassRules.YearRange(year);
             DateTime last = to < today ? to : today;   // 오늘 뒤는 읽지 않는다
             DateTime fromUtc = UsageGrassRules.LocalMidnightUtc(from, off);
             DateTime toUtc = UsageGrassRules.LocalMidnightUtc(last.AddDays(1), off);
@@ -194,7 +185,7 @@ namespace TaskCalendarWidget
                     rows.Add((Str(rd, "d"), Str(rd, "k"), Convert.ToInt64(rd["n"], CultureInfo.InvariantCulture)));
             }
             int? firstYear = null;
-            if (!hasYear)   // 연도 목록은 최근 1년 요청에만(해 요청은 웹이 가진 목록을 쓴다)
+            if (withYears)   // 연도 목록은 withYears 요청에만(해를 바꿀 때는 웹이 가진 목록을 쓴다)
             {
                 await using var cmd = new MySqlCommand(UsageGrassFirstSql, conn);
                 cmd.Parameters.AddWithValue("@me", me.UserId);
@@ -204,14 +195,13 @@ namespace TaskCalendarWidget
             }
             var res = new Dictionary<string, object?>
             {
-                ["range"] = hasYear ? "year" : "recent",
-                ["year"] = hasYear ? year : (object?)null,
+                ["year"] = year,
                 ["from"] = UsageGrassRules.Ymd(from),
                 ["to"] = UsageGrassRules.Ymd(to),
                 ["today"] = UsageGrassRules.Ymd(today),
                 ["days"] = UsageGrassRules.BuildDays(rows, from, last),
             };
-            if (!hasYear) res["years"] = UsageGrassRules.Years(firstYear, today);
+            if (withYears) res["years"] = UsageGrassRules.Years(firstYear, today);
             return res;
         }
     }

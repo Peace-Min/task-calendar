@@ -1665,9 +1665,17 @@ details.vg-more dd{margin:0;color:var(--text)}
 /* 사용자 정보 — 라벨:값 2행. 라벨을 값 위에 쌓으면 4줄이 돼 400px 모달 높이의 상당량을 먹는다.
    ★ dl/dt/dd 로 짠 이유: 그리드 자식이 전부 '요소'여야 한다. 맨 텍스트를 섞으면
      익명 그리드 아이템이 생겨 라벨 칸으로 끌려간다 — 이 저장소에서 실제로 겪은 버그다. */
-.us-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:6px 0 10px;align-items:baseline}
+.us-kv{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;margin:0 0 4px;align-items:baseline}
 .us-kv dt{margin:0;font-size:var(--fs-meta);color:var(--muted)}
 .us-kv dd{margin:0;font-size:var(--fs-body);color:var(--text)}
+/* 계정 표(12/11 시안 B): 이름, 편집 권한, 열람 범위, DB 네 줄. 줄마다 dl 하나라 숨는 줄(로그인 전)은 dl 째 숨고, 라벨 칸은 64px 로 같아 줄이 맞는다.
+   이름 줄은 "이름 직급, 팀" 한 줄(직급이 없으면 그 칸이 빠진다). DB 줄 끝에 작은 [지금 새로고침](로그인 상태에서만) */
+#usTitle{margin-left:.3em}
+#usTitle:empty{display:none}
+.us-db{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.us-db #usDbLine{font-size:var(--fs-meta);color:var(--muted)}
+.us-db-act{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+#usPermReload{padding:1px 8px;font-size:var(--fs-meta)}
 /* 구성원 행 — 구분선만. 어포던스는 '누를 수 있는 행'(.is-link)에만 준다:
    못 누르는 행(=나 자신)에 cursor:pointer·hover 를 주면 '눌리는데 아무 일도 안 나는' 행이 된다.
    ★ 누르면 따로 뜨는 열람 창(PeerWindow, WINDOW-UI §4)이 그 사람 일정을 읽기 전용으로 연다. 일정은 DB 에 있다. */
@@ -2372,16 +2380,20 @@ html.dark{ --ug0:#222b3e; --ug1:#1d4433; --ug2:#277048; --ug3:#3fa46a; --ug4:#6f
 :root[data-theme="forest"]{ --ug0:#e3ebe5; }
 :root[data-theme="sepia"]{ --ug0:#ebe1cd; --ug1:#d2e2c2; --ug2:#9cc68a; --ug3:#5a9754; --ug4:#2f6a32; }
 :root[data-theme="contrast"]{ --ug0:#e0e0e0; --ug1:#9fd3ae; --ug2:#4cab6b; --ug3:#1d7542; --ug4:#0a3a1f; }
-/* 칸 10px, 간격 3px(한 열 13px, GitHub 잔디와 같다. ug* 의 UG_STEP 과 같은 수). 잔디 자리는 54열 폭(한 해가 54주에 걸칠 때) 고정이라 최근 1년(53열)과 연도를 오가도
-   오른쪽 연도 목록과 아래 줄이 움직이지 않는다. 높이는 상태(불러오는 중, 성공, 실패, 분류, 범위)와 상관없이 같다.
-   사용자 정보 창 폭(#userModal > .modal)은 요일 글자 14 + 6 + 잔디 699 + 12 + 연도 64 = 795, 본문 좌우 40, 세로 스크롤 막대 17 을 더해 852 를 넘는 856px.
+/* 칸 10px, 간격 3px(한 열 13px, GitHub 잔디와 같다. ug* 의 UG_STEP 과 같은 수). 잔디 자리는 54열 폭(한 해가 54주에 걸칠 때) 고정이라 53주 해와 54주 해를 오가도
+   잔디 상자, 연도 목록, 아래 줄이 움직이지 않는다. 높이는 상태(불러오는 중, 성공, 실패, 분류, 범위)와 상관없이 같다.
+   배치(12/11 시안 B): 분류 전환은 "내 기록" 바로 옆. 잔디, 고정 줄, 범례는 테두리 상자(.ug-box) 하나에 들고, 연도 목록은 상자 오른쪽에 12px 띄워 붙는다.
+   분류 막대는 상자 아래에 상자 폭만큼(.ug-col 이 상자 폭을 정한다).
+   사용자 정보 창 폭(#userModal > .modal)은 요일 글자 14 + 6 + 잔디 699 + 상자 좌우 여백과 테두리 18 + 12 + 연도 48 = 797, 본문 좌우 40, 세로 스크롤 막대 17 을 더해 854 를 넘는 856px.
    넓히는 것은 잔디 구획이 있을 때만이다(ugInit 이 .ug-wide 를 단다). 구획이 없는 창은 기본 540px 그대로.
    창이 그보다 좁으면 잔디 자리(.ug-scroll)만 가로로 스크롤한다 */
 #usGrassSec{--ug-c:10px;--ug-g:3px}
 #userModal > .modal.ug-wide{width:min(856px,100%)}
 .ug-head{display:flex;align-items:center;gap:8px}
-.ug-head .ug-sp{flex:1}
-.ug-wrap{display:flex;gap:6px;min-width:0;margin-top:6px}
+.ug-body{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.ug-col{display:flex;flex-direction:column;flex:0 1 auto;min-width:0}
+.ug-box{min-width:0;padding:10px 8px 8px;border:1px solid var(--line);border-radius:10px;background:var(--dim-bg)}
+.ug-wrap{display:flex;gap:6px;min-width:0}
 .ug-days{display:grid;grid-template-rows:repeat(7,var(--ug-c));gap:var(--ug-g);margin-top:17px;width:14px;flex:none;font-size:var(--fs-micro);color:var(--muted);line-height:var(--ug-c);overflow:visible}
 .ug-scroll{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden}
 .ug-main{position:relative;width:calc(54 * (var(--ug-c) + var(--ug-g)) - var(--ug-g));height:calc(17px + 7 * var(--ug-c) + 6 * var(--ug-g))}
@@ -2396,16 +2408,17 @@ html.dark{ --ug0:#222b3e; --ug1:#1d4433; --ug2:#277048; --ug3:#3fa46a; --ug4:#6f
 .ug-grid:focus{outline:none}
 .ug-grid:focus-visible .ug-c.sel{outline:2px solid var(--text);outline-offset:1px;box-shadow:0 0 0 1px var(--panel)}
 .ug-msg{position:absolute;left:0;right:0;top:17px;font-size:var(--fs-meta);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 연도 목록(GitHub 처럼 잔디 오른쪽 세로). 첫 줄 최근 1년, 그 아래 기록이 있는 해(최근 해가 위). 폭과 줄 높이 고정, 넘치면 목록만 스크롤 */
-.ug-years{display:flex;flex-direction:column;gap:2px;width:64px;flex:none;margin-left:6px;height:calc(17px + 7 * var(--ug-c) + 6 * var(--ug-g));overflow-y:auto}
-.ug-y{flex:none;height:22px;width:100%;padding:0 8px;border:0;border-radius:var(--r-sm);background:none;font:inherit;font-size:var(--fs-meta);color:var(--muted);text-align:left;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+/* 연도 목록(GitHub 처럼 잔디 상자 오른쪽 세로). 해만 있다. 기록이 처음 있는 해부터 올해까지(최근 해가 위), 기본은 올해. 폭과 줄 높이 고정, 넘치면 목록만 스크롤.
+   고른 해는 주황 채움이 아니라 연한 바탕(--accent-soft), 굵은 글자, 왼쪽 3px 선. 선은 안쪽 그림자라 고른 해와 아닌 해의 폭과 글자 자리가 같다 */
+.ug-years{display:flex;flex-direction:column;gap:2px;width:48px;flex:none;height:calc(17px + 7 * var(--ug-c) + 6 * var(--ug-g));overflow-y:auto}
+.ug-y{flex:none;height:22px;width:100%;padding:0 4px 0 9px;border:0;border-radius:var(--r-sm);background:none;font:inherit;font-size:var(--fs-meta);color:var(--muted);text-align:left;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
 .ug-y:hover{background:var(--hover-bg);color:var(--text)}
-.ug-y.on{background:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.ug-y.on{background:var(--accent-soft);color:var(--text);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
 .ug-foot{display:flex;align-items:center;gap:10px;margin-top:8px;height:18px}
 .ug-info{flex:1 1 auto;min-width:0;font-size:var(--fs-meta);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .ug-lg{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:var(--fs-micro);color:var(--muted)}
 .ug-lg span{margin:0 2px}
-.ug-bars{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:repeat(3,18px);gap:2px 8px;align-items:center;margin-top:6px;font-size:var(--fs-meta);color:var(--text)}
+.ug-bars{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:repeat(3,18px);gap:2px 8px;align-items:center;margin-top:8px;font-size:var(--fs-meta);color:var(--text)}
 .ug-bar{display:block;height:6px;border-radius:3px;background:var(--ug0);overflow:hidden}
 .ug-bar i{display:block;height:100%;width:0;background:var(--ug3);border-radius:3px}
 .ug-v{min-width:6.5em;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2626,17 +2639,27 @@ html.dark{ --ug0:#222b3e; --ug1:#1d4433; --ug2:#277048; --ug3:#3fa46a; --ug4:#6f
 /* 휴가 계산기(docs/LEAVE-CALC.md, 2026-12-10 다시 짬): 틀은 사람 고르기 팝오버(.pk-pop), 머리줄은 .pop-head, 보기 고르기와 종류는 .seg 를 그대로 쓴다.
    팝오버는 폭 360px 높이 470px 고정(보기 셋, 아래 시트, 빈 해 모두 같은 크기). 줄은 칸 폭 고정에 tabular-nums, 날짜는 두 자리라 출렁이지 않는다.
    입구는 사용자 정보 창의 휴가 구획(12/10 상단바에서 옮김)이라 팝오버는 그 창(.overlay z 50) 위에 뜬다.
-   구획은 한 줄 높이 32px 고정: 남은 일수, 전체와 사용, 가는 막대, [휴가 계산기]. 글자 칸은 폭 고정에 tabular-nums 라 수가 바뀌어도 막대와 단추가 밀리지 않는다 */
-.lv-us{display:flex;align-items:center;gap:8px;height:32px;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lv-us-n{width:88px;flex:none;font-size:var(--fs-title);font-weight:800;overflow:hidden}
-.lv-us-m{width:104px;flex:none;font-size:var(--fs-meta);color:var(--muted);overflow:hidden}
-.lv-us-bar{flex:1 1 auto;min-width:16px;max-width:360px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.lv-us-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px}
-#usLeaveCalc{flex:none;margin-left:auto}
+   사용자 정보 창 위쪽은 두 칸(12/11 시안 B): 왼쪽 "계정"(.us-acct, 네 줄 표), 오른쪽 "휴가 올해"(.us-leave, 왼쪽 선 하나로 나눔, 칸 테두리 없음).
+   휴가 칸은 폭 230px 높이 130px 고정: 머리 "휴가 올해", 그 아래 도넛(팝오버와 같은 .lv-dn 104px), 오른쪽에 전체, 사용(줄 높이와 칸 폭 고정, tabular-nums), [휴가 계산기].
+   남은 일수는 도넛 가운데에만 있다.
+   왼쪽 칸은 최소 200px 에서 늘어난다. 540px 창(잔디 없음)에도 두 칸이 들어가고, 더 좁으면 휴가 칸이 아래로 내려간다(넘치지 않는다).
+   휴가 칸이 없거나 숨으면 왼쪽 칸이 전체 폭이다.
+   계정, 휴가 올해, 내 기록 세 머리는 같은 .set-lb .us-h(글자 크기와 줄 높이 하나) */
+.us-h{line-height:20px;margin:0 0 6px}
+.us-top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-start}
+.us-acct{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.us-leave{display:flex;flex-direction:column;width:230px;height:130px;flex:none;box-sizing:border-box;padding-left:16px;border-left:1px solid var(--line)}
+.lv-us-row{display:flex;align-items:center;gap:14px}
+.lv-us{flex:1 1 auto;min-width:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lv-us-kv{display:grid;grid-template-columns:34px 48px;grid-auto-rows:22px;align-items:center;margin:2px 0 6px}
+.lv-us-kv dt{margin:0;font-size:var(--fs-meta);color:var(--muted)}
+.lv-us-kv dd{margin:0;font-size:var(--fs-emph);font-weight:700;font-variant-numeric:tabular-nums;overflow:hidden}
+#usLeaveCalc{flex:none}
 #usLeaveCalc.on{background-color:var(--accent-soft);border-color:var(--accent);color:var(--accent-2)}
 .lv-pop{width:360px;height:470px;padding:0;overflow:hidden;position:fixed;z-index:55}
+#leavePop:focus,#leavePop:focus-visible{outline:none}   /* 열 때 초점은 팝오버 틀(tabindex -1)에 둔다. 틀에는 초점 링을 그리지 않는다 */
 .lv-pop > .pop-head{padding:6px 6px 6px 12px}
-.lv-tools{display:flex;align-items:center;gap:6px}
+.lv-tools{display:flex;align-items:center;gap:6px;flex:none}
 .lv-yr{display:flex;align-items:center;gap:2px}
 .lv-yr b{font-size:var(--fs-body);width:38px;text-align:center;font-variant-numeric:tabular-nums}
 .lv-yb{font:inherit;width:22px;height:24px;padding:0;border:0;background:none;color:var(--text);cursor:pointer;border-radius:var(--r-sm)}
@@ -2663,7 +2686,7 @@ html.dark{ --ug0:#222b3e; --ug1:#1d4433; --ug2:#277048; --ug3:#3fa46a; --ug4:#6f
 .lv-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .lv-d{width:128px;flex:none;overflow:hidden}
 .lv-k{width:40px;flex:none;text-align:center;font-size:var(--fs-meta);line-height:18px;border-radius:4px;background:var(--accent-soft);color:var(--accent-2);overflow:hidden}
-.lv-n{width:30px;flex:none;text-align:right}
+.lv-n{width:36px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
 .lv-m{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .lv-s{width:34px;flex:none;text-align:right}
 .lv-src{display:inline-block;font-size:var(--fs-micro);line-height:16px;border:1px solid var(--line-2);border-radius:4px;padding:0 4px;color:var(--muted)}
@@ -2679,7 +2702,7 @@ html.dark{ --ug0:#222b3e; --ug1:#1d4433; --ug2:#277048; --ug3:#3fa46a; --ug4:#6f
 .lv-cnt{padding-left:40px;color:var(--muted);font-variant-numeric:tabular-nums}
 .lv-sb{display:flex;align-items:center;gap:6px;height:30px;flex:none;margin-top:auto}
 .lv-sp{flex:1 1 auto}
-.lv-sb #lvSheetOk{min-width:56px}
+.lv-sb #lvSheetOk{min-width:56px;justify-content:center;padding-left:10px;padding-right:10px}
 .lv-off{visibility:hidden}
 /* 좁은 창: 창 가득 한 칸. 처음엔 목록, 줄을 고르면 자세히가 목록 자리를 덮고 [<] 로 돌아간다(8.3 끝) */
 @media (max-width:720px){
@@ -4798,42 +4821,47 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
   <div class="modal">
     <div class="modal-head"><h2>사용자 정보</h2><button class="x" data-close aria-label="닫기">×</button></div>
     <div class="modal-body">
-      <div class="set-sec set-sec-top">
-        <div class="set-lb">계정 <span id="usState" class="git-opt"></span></div>
-        <div class="hidden" id="usInfoBlock">
-          <div style="margin:2px 0 2px"><b id="usName">-</b> <span id="usTitle" class="git-opt"></span></div>
-          <div class="set-hint" id="usOrg" style="margin:0"></div>
+      <!-- 위쪽 두 칸(2026-12-11 시안 B): 왼쪽은 "계정" 네 줄 표, 오른쪽은 휴가. 칸 테두리 없이 오른쪽 칸의 왼쪽 선 하나로 나눈다.
+           휴가 칸이 없거나(메인 창이 아님) 숨으면(로그인 전) 왼쪽 칸이 전체 폭이다. 창이 좁으면 휴가 칸이 아래로 내려간다. -->
+      <div class="set-sec set-sec-top us-top">
+        <div class="us-acct">
+          <div class="set-lb us-h">계정 <span id="usState" class="git-opt"></span> <span id="usPermState" class="git-opt"></span></div>
+          <!-- 이름 줄("이름 직급, 팀"). 로그인 상태에서만 보인다 -->
+          <dl class="us-kv hidden" id="usInfoBlock"><dt>이름</dt><dd><b id="usName">-</b><span id="usTitle"></span>, <span id="usOrg"></span></dd></dl>
+          <!-- 권한(편집 권한, 열람 범위). 로그인 상태에서만 보인다 -->
+          <div class="hidden" id="usPermSec" role="group" aria-label="권한">
+            <dl class="us-kv">
+              <dt>편집 권한</dt><dd id="usEditRole">-</dd>
+              <dt>열람 범위</dt><dd id="usViewScope">-</dd>
+            </dl>
+          </div>
+          <!-- DB 줄. 캘린더 DB 연결 정보(상단 배지를 정상일 때 숨기면서 2026-09-30 옮겨 온 자리, 부팅 meta 가 있을 때만)와 끝에 [지금 새로고침](로그인 상태에서만).
+               둘 다 없으면 줄째 숨는다 -->
+          <dl class="us-kv hidden" id="usDbRow"><dt>DB</dt><dd class="us-db"><span class="hidden" id="usDbLine"></span><span class="us-db-act hidden" id="usPermAct"><button type="button" class="btn sm" id="usPermReload">지금 새로고침</button><span id="usPermMsg" class="git-opt"></span></span></dd></dl>
         </div>
-        <!-- 캘린더 DB 연결 정보 — 상단 배지를 정상일 때 숨기면서(2026-09-30) 옮겨 온 자리. 부팅 meta 가 있을 때만 보인다. -->
-        <div class="set-hint hidden" id="usDbLine" style="margin:4px 0 0"></div>
-      </div>
-      <div class="set-sec set-sec-top hidden" id="usPermSec">
-        <div class="set-lb">권한 <span id="usPermState" class="git-opt"></span></div>
-        <dl class="us-kv">
-          <dt>편집 권한</dt><dd id="usEditRole">-</dd>
-          <dt>열람 범위</dt><dd id="usViewScope">-</dd>
-        </dl>
-        <div class="set-form-foot">
-          <button type="button" class="btn sm" id="usPermReload">지금 새로고침</button>
-          <span id="usPermMsg" class="git-opt"></span>
+        <!-- 휴가(docs/LEAVE-CALC.md, 2026-12-11). 머리 "휴가 올해", 그 아래 도넛(계산기 도넛과 같은 104px, 남은 몫, 가운데 남은 일수), 오른쪽에 전체, 사용, [휴가 계산기](팝오버 #leavePop 이 이 단추에 붙어 뜬다).
+             도넛 속은 lvInit 이 팝오버와 같은 lvDonutHtml 로 채운다.
+             메인 창(위젯)에만 있다. 열람 창, 관리 창, 근태 창, 브라우저 단독에서는 lvInit 이 DOM 에서 지운다. 로그인 전에는 숨는다. -->
+        <div class="us-leave hidden" id="usLeaveSec" role="group" aria-label="휴가">
+          <div class="set-lb us-h">휴가 <span id="usLeaveYear"></span></div>
+          <div class="lv-us-row">
+            <div class="lv-dn" id="usLeaveDn"></div>
+            <div class="lv-us">
+              <dl class="lv-us-kv">
+                <dt>전체</dt><dd id="usLeaveTotal"></dd>
+                <dt>사용</dt><dd id="usLeaveUsed"></dd>
+              </dl>
+              <button type="button" class="btn sm" id="usLeaveCalc" aria-haspopup="dialog" aria-expanded="false">휴가 계산기</button>
+            </div>
+          </div>
         </div>
       </div>
-      <!-- 휴가(docs/LEAVE-CALC.md, 2026-12-10). 올해 남은 일수, 전체와 사용, 남은 몫 막대, [휴가 계산기](팝오버 #leavePop 이 이 단추에 붙어 뜬다).
-           메인 창(위젯)에만 있다. 열람 창, 관리 창, 근태 창, 브라우저 단독에서는 lvInit 이 DOM 에서 지운다. 로그인 전에는 숨는다. -->
-      <div class="set-sec set-sec-top hidden" id="usLeaveSec">
-        <div class="set-lb">휴가</div>
-        <div class="lv-us">
-          <b class="lv-us-n" id="usLeaveLeft">-</b>
-          <span class="lv-us-m" id="usLeaveMeta"></span>
-          <span class="lv-us-bar" aria-hidden="true"><i id="usLeaveBar"></i></span>
-          <button type="button" class="btn sm" id="usLeaveCalc" aria-haspopup="dialog" aria-expanded="false">휴가 계산기</button>
-        </div>
-      </div>
-      <!-- 내 기록 잔디(docs/USAGE-GRASS.md, 2026-12-10). GitHub 잔디처럼 최근 1년(53주)이 기본이고 오른쪽 연도 목록에서 해를 고르면 그해 1월 1일부터 12월 31일.
-           DB 에 기록한 날을 칸으로 칠한다(호스트 usageGrassGet, 열 때마다 최근 1년을 새로 읽는다).
+      <!-- 내 기록 잔디(docs/USAGE-GRASS.md, 2026-12-11 시안 B). 해마다 그해 1월 1일부터 12월 31일. 잔디 상자 오른쪽 연도 목록에서 해를 고르고 기본은 올해.
+           분류 전환은 머리 "내 기록" 바로 옆. 잔디, 고정 줄, 범례는 테두리 상자 하나, 분류 막대는 그 아래 상자 폭만큼.
+           DB 에 기록한 날을 칸으로 칠한다(호스트 usageGrassGet, 열 때마다 올해를 새로 읽는다).
            메인 창(위젯)에만 있다. 열람 창, 관리 창, 근태 창, 브라우저 단독에서는 ugInit 이 DOM 에서 지운다. 로그인 전에는 숨는다. -->
       <div class="set-sec set-sec-top hidden" id="usGrassSec">
-        <div class="set-lb ug-head">내 기록 <span class="ug-sp"></span>
+        <div class="set-lb us-h ug-head">내 기록
           <div class="seg seg-auto seg-micro" id="ugSeg" role="group" aria-label="내 기록 분류">
             <button type="button" class="seg-b active" data-ug="all" aria-pressed="true">전체</button>
             <button type="button" class="seg-b" data-ug="att" aria-pressed="false">근태</button>
@@ -4841,25 +4869,31 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
             <button type="button" class="seg-b" data-ug="prj" aria-pressed="false">과제</button>
           </div>
         </div>
-        <div class="ug-wrap" id="ugWrap">
-          <div class="ug-days" aria-hidden="true"><span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span></div>
-          <div class="ug-scroll">
-            <div class="ug-main">
-              <div class="ug-months" id="ugMonths" aria-hidden="true"></div>
-              <div class="ug-grid" id="ugGrid" role="img" aria-label="내 기록" tabindex="0"></div>
-              <div class="ug-msg hidden" id="ugMsg"></div>
+        <div class="ug-body">
+          <div class="ug-col">
+            <div class="ug-box">
+              <div class="ug-wrap" id="ugWrap">
+                <div class="ug-days" aria-hidden="true"><span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span></div>
+                <div class="ug-scroll">
+                  <div class="ug-main">
+                    <div class="ug-months" id="ugMonths" aria-hidden="true"></div>
+                    <div class="ug-grid" id="ugGrid" role="img" aria-label="내 기록" tabindex="0"></div>
+                    <div class="ug-msg hidden" id="ugMsg"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="ug-foot">
+                <span class="ug-info" id="ugInfo" aria-live="polite"></span>
+                <span class="ug-lg" aria-hidden="true"><span>적음</span><i class="ug-c"></i><i class="ug-c l1"></i><i class="ug-c l2"></i><i class="ug-c l3"></i><i class="ug-c l4"></i><span>많음</span></span>
+              </div>
+            </div>
+            <div class="ug-bars" id="ugBars">
+              <span>근태</span><span class="ug-bar"><i data-ugbar="att"></i></span><span class="ug-v" data-ugv="att"></span>
+              <span>개인</span><span class="ug-bar"><i data-ugbar="per"></i></span><span class="ug-v" data-ugv="per"></span>
+              <span>과제</span><span class="ug-bar"><i data-ugbar="prj"></i></span><span class="ug-v" data-ugv="prj"></span>
             </div>
           </div>
-          <div class="ug-years" id="ugYears" role="group" aria-label="내 기록 기간"><button type="button" class="ug-y on" data-ugy="recent" aria-pressed="true">최근 1년</button></div>
-        </div>
-        <div class="ug-foot">
-          <span class="ug-info" id="ugInfo" aria-live="polite"></span>
-          <span class="ug-lg" aria-hidden="true"><span>적음</span><i class="ug-c"></i><i class="ug-c l1"></i><i class="ug-c l2"></i><i class="ug-c l3"></i><i class="ug-c l4"></i><span>많음</span></span>
-        </div>
-        <div class="ug-bars" id="ugBars">
-          <span>근태</span><span class="ug-bar"><i data-ugbar="att"></i></span><span class="ug-v" data-ugv="att"></span>
-          <span>개인</span><span class="ug-bar"><i data-ugbar="per"></i></span><span class="ug-v" data-ugv="per"></span>
-          <span>과제</span><span class="ug-bar"><i data-ugbar="prj"></i></span><span class="ug-v" data-ugv="prj"></span>
+          <div class="ug-years" id="ugYears" role="group" aria-label="내 기록 연도"></div>
         </div>
       </div>
       <!-- 구성원 진입점 — 없앴다. J5(docs/ADMIN-HUB-2.md · 2026-10-02 사용자 결정): 이 창은 **계정 · 권한 · 로그아웃**만 보인다.
@@ -5268,7 +5302,7 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <p class="patch-intro">올해 휴가를 <b>휴가 계산기</b>로 보고, 알림을 더 간단하게 보고 <b>지울 수</b> 있습니다.</p>
       <ul class="patch-list">
         <li class="key"><span class="pv-key">핵심</span><b>휴가 계산기</b>: 사용자 정보 창(👤)의 휴가 줄에 올해 남은 휴가가 보이고, [휴가 계산기]로 계산기를 엽니다. 일간 보고의 [휴가] 시간이 8시간이면 연차, 4시간이면 반차로 휴가 기록에 들어갑니다. 계산기는 게이지 하나로 남은 일수와 그해 휴가를 모두 보여 주고, 기간을 골라 휴가를 넣거나 줄을 눌러 고칩니다. 전체 일수는 기본 12일이고 직접 고칠 수 있습니다.</li>
-        <li><b>내 기록 잔디</b>: 사용자 정보 창에 GitHub 잔디처럼 최근 1년 기록 칸이 생겼습니다. 오른쪽 목록에서 해를 고르면 그해 1월부터 12월까지 봅니다. 기록한 날이 진하게 칠해지고 근태, 개인, 과제로 나눠 봅니다.</li>
+        <li><b>내 기록 잔디</b>: 사용자 정보 창에 GitHub 잔디처럼 해마다 기록 칸이 생겼습니다. 처음은 올해 1월부터 12월까지 보이고, 오른쪽 연도 목록에서 다른 해를 고릅니다. 기록한 날이 진하게 칠해지고 근태, 개인, 과제로 나눠 봅니다.</li>
         <li><b>알림 목록</b>: 왼쪽 목록은 일정 제목과 받은 때만 보이고, 누가 무엇을 했는지는 오른쪽 제목 아래에 한 줄로 나옵니다.</li>
         <li><b>알림 지우기</b>: 목록 줄에 마우스를 올리면 나오는 ✕ 로 하나씩, [모두 지우기]로 한 번에 지웁니다. 안 읽은 알림도 지워지고, 내 목록에서만 사라집니다.</li>
         <li><b>이 일정 달력에서 찾기</b>: 알림의 [달력에서 보기] 단추 이름을 바꿨습니다. 누르면 과제 달력의 그 일정으로 갑니다.</li>
@@ -8061,6 +8095,8 @@ function updateUserUi(){
   let dbl = ''; try{ dbl = usDbLineText(__bootMeta); }catch(_){ dbl = ''; }
   set('usDbLine', dbl);
   const dle = document.getElementById('usDbLine');    if(dle) dle.classList.toggle('hidden', !dbl);
+  const act = document.getElementById('usPermAct');   if(act) act.classList.toggle('hidden', !on);   // [지금 새로고침]은 DB 줄 끝, 로그인 상태에서만
+  const dbr = document.getElementById('usDbRow');     if(dbr) dbr.classList.toggle('hidden', !dbl && !on);   // DB 줄은 연결 정보나 새로고침이 있을 때만
   if(on){
     set('usName', currentUser.name || currentUser.loginId || '-');
     set('usTitle', currentUser.title ? currentUser.title : '');
@@ -30686,15 +30722,30 @@ function lvErrMsg(r, fallback){ return (r && r.error && typeof r.error === 'obje
 function lvIsGate(r){ return !!(r && r.error && typeof r.error === 'object' && r.error.kind === 'gate'); }
 
 /* ── 사용자 정보 창의 휴가 구획 ── */
-//  올해 값(LV.cur)을 그린다. 못 읽었으면 "-". 막대는 남은 몫(팝오버의 도넛과 같다). 로그인 전에는 구획을 숨긴다
+//  남은 일수 도넛: 팝오버와 구획이 같이 쓴다. 크기는 둘 다 CSS .lv-dn(104px)이다. cId 는 가운데 글자 묶음의 id(없어도 된다)
+const LV_DN_C = 2 * Math.PI * 42;
+function lvDonutHtml(arcId, numId, cId){
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lv-dn-bg" cx="50" cy="50" r="42"></circle><circle class="lv-dn-fg" id="' + arcId + '" cx="50" cy="50" r="42"></circle></svg>'
+    + '<div class="lv-dn-c"' + (cId ? ' id="' + cId + '"' : '') + '><b id="' + numId + '"></b><small>일 남음</small></div>';
+}
+//  도넛을 칠한다. 호는 남은 몫(남음 / 전체, 0~1), 가운데는 남은 일수. st 가 없으면 빈 호와 none
+function lvDonutSet(arc, num, st, none){
+  const left = st ? st.total - st.used : 0, frac = st && st.total > 0 ? Math.max(0, Math.min(1, left / st.total)) : 0;
+  if(arc) arc.setAttribute('stroke-dasharray', (frac * LV_DN_C).toFixed(2) + ' ' + LV_DN_C.toFixed(2));
+  if(num) num.textContent = st ? lvFmt(left) : none;
+}
+//  올해 값(LV.cur)을 그린다. 못 읽었으면 도넛 가운데 "-". 로그인 전에는 구획을 숨긴다
 function lvPaintSec(){
   const sec = document.getElementById('usLeaveSec'); if(!sec) return;
   sec.classList.toggle('hidden', !currentUser);
-  const st = LV.cur, left = st ? st.total - st.used : 0;
-  const n = document.getElementById('usLeaveLeft'), m = document.getElementById('usLeaveMeta'), bar = document.getElementById('usLeaveBar'), b = document.getElementById('usLeaveCalc');
-  if(n) n.textContent = st ? lvFmt(left) + '일 남음' : '-';
-  if(m) m.textContent = st ? '전체 ' + lvFmt(st.total) + ', 사용 ' + lvFmt(st.used) : '';
-  if(bar) bar.style.width = (st && st.total > 0 ? Math.max(0, Math.min(1, left / st.total)) * 100 : 0).toFixed(1) + '%';
+  const st = LV.cur;
+  const c = document.getElementById('usLeaveLeft'), b = document.getElementById('usLeaveCalc');
+  const set = (id, t) => { const e = document.getElementById(id); if(e) e.textContent = t; };
+  lvDonutSet(document.getElementById('usLeaveArc'), document.getElementById('usLeaveNum'), st, '-');
+  if(c){ const s = c.querySelector('small'); if(s) s.textContent = st ? '일 남음' : ''; }   // 묶음 글자는 "n일 남음", 못 읽었으면 "-"
+  set('usLeaveYear', String(st ? st.year : lvThisYear()));   // 구획은 올해(LV.cur)를 보인다
+  set('usLeaveTotal', st ? lvFmt(st.total) : '-');
+  set('usLeaveUsed', st ? lvFmt(st.used) : '-');
   if(b){ b.classList.toggle('on', LV.open); b.setAttribute('aria-expanded', LV.open ? 'true' : 'false'); }
 }
 //  사용자 정보 창을 열 때(openUserInfo). 가진 값을 바로 그리고 올해를 다시 읽는다(다른 창에서 보고를 보냈을 수 있다)
@@ -30757,28 +30808,28 @@ function lvEnsure(){
   pop = document.createElement('div');
   pop.id = 'leavePop'; pop.className = 'pk-pop lv-pop hidden';
   pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '휴가 계산기');
+  pop.tabIndex = -1;   // 열 때 초점을 받는 틀. Tab 자리(lvFocusables)에는 들지 않는다
   const head = popHeadEl('휴가');
   const tools = document.createElement('span'); tools.className = 'lv-tools';
   tools.innerHTML = '<span class="lv-yr"><button type="button" class="lv-yb" data-lv="prev" aria-label="앞 해">‹</button><b id="lvYear"></b><button type="button" class="lv-yb" data-lv="next" aria-label="다음 해">›</button></span>';
-  const hr = head.querySelector('.pop-head-r'); hr.insertBefore(tools, hr.firstChild);
+  head.insertBefore(tools, head.querySelector('.pop-head-r'));   // 해 고르기는 제목 바로 옆(휴가 ‹ 2026 ›), 오른쪽 끝은 ✕ 하나
   pop.appendChild(head);
   const body = document.createElement('div');
   body.innerHTML = '<div class="lv-body">'
     //  게이지: 남은 일수 도넛, 전체(바로 고침), 사용, 남음. 그 아래 그해 줄 전부(최근이 위, 넘치면 목록만 스크롤)
-    + '<div class="lv-top"><div class="lv-dn"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lv-dn-bg" cx="50" cy="50" r="42"></circle><circle class="lv-dn-fg" id="lvArc" cx="50" cy="50" r="42"></circle></svg>'
-    + '<div class="lv-dn-c"><b id="lvDnNum"></b><small>일 남음</small></div></div>'
+    + '<div class="lv-top"><div class="lv-dn">' + lvDonutHtml('lvArc', 'lvDnNum') + '</div>'
     + '<div class="lv-trio"><label class="lv-tr"><span>전체</span><input type="number" id="lvTotal" min="0" max="' + LV_TOTAL_MAX + '" step="0.5" inputmode="decimal" aria-label="전체 휴가 일수"></label>'
     + '<div class="lv-tr"><span>사용</span><b id="lvUsed"></b></div><div class="lv-tr"><span>남음</span><b id="lvLeft"></b></div></div></div>'
     + '<div class="lv-list" id="lvRecent"></div>'
     + '</div>'
-    + '<div class="lv-foot"><button type="button" class="btn sm" id="lvAddOpen">+ 휴가 넣기</button></div>'
-    //  아래 시트: 넣기는 [취소][넣기], 고치기는 [지우기][취소][저장]
-    + '<div class="lv-sheet hidden" id="lvSheet" role="group" aria-label="휴가 넣기">'
+    + '<div class="lv-foot"><button type="button" class="btn sm" id="lvAddOpen">+ 휴가 입력</button></div>'
+    //  아래 시트: 입력은 [취소][입력], 고치기는 [지우기][취소][저장]
+    + '<div class="lv-sheet hidden" id="lvSheet" role="group" aria-label="휴가 입력">'
     + '<div class="lv-sr"><span class="lv-sl">기간</span><input type="date" id="lvFrom" aria-label="시작일"><span class="lv-tl">~</span><input type="date" id="lvTo" aria-label="끝일"></div>'
     + '<div class="lv-sr"><span class="lv-sl">종류</span><span class="seg seg-auto lv-kinds" id="lvKinds"></span></div>'
     + '<div class="lv-sr"><span class="lv-sl">메모</span><input type="text" id="lvMemo" maxlength="' + LV_MEMO_MAX + '" aria-label="메모"></div>'
     + '<div class="lv-sr lv-cnt" id="lvCount"></div>'
-    + '<div class="lv-sb"><button type="button" class="btn sm danger" id="lvSheetDel">지우기</button><span class="lv-sp"></span><button type="button" class="btn sm" id="lvSheetNo">취소</button><button type="button" class="btn sm primary" id="lvSheetOk">넣기</button></div>'
+    + '<div class="lv-sb"><button type="button" class="btn sm danger" id="lvSheetDel">지우기</button><span class="lv-sp"></span><button type="button" class="btn sm" id="lvSheetNo">취소</button><button type="button" class="btn sm primary" id="lvSheetOk">입력</button></div>'
     + '</div>';
   while(body.firstChild) pop.appendChild(body.firstChild);
   pop.addEventListener('click', lvOnClick);
@@ -30875,9 +30926,8 @@ function lvOpen(){
   lvRender();
   lvPaintSec();
   lvLoad();
-  //  초점을 팝오버 안으로(전체 칸, 없으면 첫 단추). Tab 은 닫을 때까지 팝오버 안에서 돈다
-  const f = pop.querySelector('#lvTotal') || lvFocusables(pop)[0];
-  if(f) try{ f.focus({ preventScroll: true }); }catch(_){}
+  //  초점은 팝오버 틀에 둔다(칸에 두지 않는다). Esc 가 닿고, 첫 Tab 이 첫 칸으로 간다. Tab 은 닫을 때까지 팝오버 안에서 돈다
+  try{ pop.focus({ preventScroll: true }); }catch(_){}
 }
 function lvClose(focusBack){
   LV.open = false; LV.sheet = null; LV.gen++;
@@ -30904,11 +30954,13 @@ function lvSetYear(d){
   lvLoad();
 }
 //  줄 하나. 칸 폭은 CSS 로 고정: 날짜, 종류 꼬리표, 일수, 메모, 근태 꼬리표(근태 줄만)
+//  줄의 일수 칸: 늘 소수 한 자리(2.0, 1.0, 0.5). 칸 폭 고정, 오른쪽 맞춤, tabular-nums 라 소수점이 줄마다 같은 자리
+function lvDays1(n){ return (Number(n) || 0).toFixed(1); }
 function lvRowHtml(g, i){
   return '<div class="lv-row" role="button" tabindex="0" data-lvg="' + i + '" data-src="' + g.src + '">'
     + '<span class="lv-d">' + esc(lvGroupDate(g)) + '</span>'
     + '<span class="lv-k">' + esc(g.kname) + '</span>'
-    + '<span class="lv-n">' + esc(lvFmt(g.days)) + '</span>'
+    + '<span class="lv-n">' + lvDays1(g.days) + '</span>'
     + '<span class="lv-m">' + esc(g.memo) + '</span>'
     + '<span class="lv-s">' + (g.src === 'att' ? '<span class="lv-src">근태</span>' : '') + '</span></div>';
 }
@@ -30923,13 +30975,11 @@ function lvRender(){
   LV.groups = groups;
   const left = st ? st.total - st.used : 0;
   const inp = pop.querySelector('#lvTotal');
-  //  적는 중(초점이 있고 고친 글자가 있다)이면 덮지 않는다. 열 때 초점이 이 칸으로 오므로 초점만으로는 막지 않는다
+  //  적는 중(초점이 있고 고친 글자가 있다)이면 덮지 않는다. 초점만 있고 고친 글자가 없으면 덮는다
   if(document.activeElement !== inp || !st || inp.dataset.dirty !== '1'){ inp.value = st ? lvFmt(st.total) : ''; inp.dataset.dirty = ''; }
   pop.querySelector('#lvUsed').textContent = st ? lvFmt(st.used) : '';
   pop.querySelector('#lvLeft').textContent = st ? lvFmt(left) : '';
-  pop.querySelector('#lvDnNum').textContent = st ? lvFmt(left) : '';
-  const C = 2 * Math.PI * 42, frac = st && st.total > 0 ? Math.max(0, Math.min(1, left / st.total)) : 0;
-  const arc = pop.querySelector('#lvArc'); arc.setAttribute('stroke-dasharray', (frac * C).toFixed(2) + ' ' + C.toFixed(2));
+  lvDonutSet(pop.querySelector('#lvArc'), pop.querySelector('#lvDnNum'), st, '');
   //  그해 줄 전부, 최근이 위. 줄 높이는 고정이고 넘치면 목록만 스크롤한다
   const rows = groups.map((g, i) => [g, i]).reverse();
   pop.querySelector('#lvRecent').innerHTML = !st ? '' : rows.length ? rows.map(([g, i]) => lvRowHtml(g, i)).join('') : lvEmpty();
@@ -30959,9 +31009,9 @@ function lvSheetPaint(){
   const sh = pop.querySelector('#lvSheet'), s = LV.sheet;
   sh.classList.toggle('hidden', !s);
   if(!s) return;
-  sh.setAttribute('aria-label', s.mode === 'edit' ? '휴가 고치기' : '휴가 넣기');
+  sh.setAttribute('aria-label', s.mode === 'edit' ? '휴가 고치기' : '휴가 입력');
   pop.querySelector('#lvSheetDel').classList.toggle('lv-off', s.mode !== 'edit');
-  pop.querySelector('#lvSheetOk').textContent = s.mode === 'edit' ? '저장' : '넣기';
+  pop.querySelector('#lvSheetOk').textContent = s.mode === 'edit' ? '저장' : '입력';
   for(const b of pop.querySelectorAll('[data-lvkind]')){ const on = Number(b.dataset.lvkind) === s.kind; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   lvSheetCount();
 }
@@ -30991,7 +31041,7 @@ async function lvSheetOk(){
   if(guardEdit()) return;
   const gone = g ? g.dates.filter(d => !dates.includes(d)) : [];
   const pay = gone.length ? { dates, kind: s.kind, memo, remove: gone } : { dates, kind: s.kind, memo };
-  const r = await lvWrite('leaveSave', pay, g ? '휴가를 고치지 못했습니다' : '휴가를 넣지 못했습니다', 'save:' + JSON.stringify([dates, s.kind, memo, gone]));   // [넣기] 두 번, Enter 와 [넣기]는 한 번만
+  const r = await lvWrite('leaveSave', pay, g ? '휴가를 고치지 못했습니다' : '휴가를 넣지 못했습니다', 'save:' + JSON.stringify([dates, s.kind, memo, gone]));   // [입력] 두 번, Enter 와 [입력]은 한 번만
   if(!r || !LV.open) return;
   if(LV.sheet === s) LV.sheet = null;
   lvRender();
@@ -31057,24 +31107,30 @@ function lvInit(){
   const sec = document.getElementById('usLeaveSec'), b = document.getElementById('usLeaveCalc');
   if(!LV.on){ if(sec) sec.remove(); return; }
   if(!sec){ LV.on = false; return; }
+  const dn = document.getElementById('usLeaveDn');
+  if(dn) dn.innerHTML = lvDonutHtml('usLeaveArc', 'usLeaveNum', 'usLeaveLeft');   // 구획 도넛은 팝오버 도넛과 같은 틀
   if(b) b.addEventListener('click', ev => { ev.stopPropagation(); lvToggle(); });
   lvPaintSec();
 }
 
 /* ── 내 기록 잔디(docs/USAGE-GRASS.md, 2026-12-10). 사용자 정보 창의 계정, 권한, 휴가 아래 구획 ──
  *  ★ 메인 창(위젯)에만 있다. 열람 창(PEER), 따로 뜨는 창(SUBWIN), 브라우저 단독은 구획을 DOM 에서 지운다(ugInit, 휴가 구획과 같은 판정). 로그인 전에는 숨긴다.
- *  ★ GitHub 잔디 규칙: 기본은 최근 1년(오늘이 든 주까지 53주, 일요일 시작). 오른쪽 연도 목록에서 해를 고르면 그해 1월 1일부터 12월 31일이고
- *    해 밖의 칸은 그리지 않는다(자리만). 연도 목록은 회신의 years(기록이 처음 있는 해부터 올해까지, 최근 해가 위)다.
- *  ★ 창을 열 때마다 최근 1년으로 돌아가 새로 읽는다. 사람은 호스트의 세션 신원이라 요청에는 범위만 싣는다({ range: 'recent' } 또는 { year }).
- *  ★ 칸은 회신의 from, to, today 로 깐다(웹 시계를 믿지 않는다). 오늘 뒤의 칸은 자리만 차지한다.
- *  ★ 칸 10px, 간격 3px 고정(한 열 UG_STEP 13px, CSS --ug-c, --ug-g 와 같다). 잔디 자리 폭은 54열 고정이라 범위를 바꿔도 연도 목록과 아래 줄이 움직이지 않는다.
+ *  ★ 해마다 그린다. 그해 1월 1일부터 12월 31일이고 첫 칸은 1월 1일이 든 주의 일요일, 해 밖의 칸은 그리지 않는다(자리만).
+ *    오른쪽 연도 목록은 해만 있다. 회신의 years(기록이 처음 있는 해부터 올해까지, 최근 해가 위), 기록이 없으면 올해 하나.
+ *  ★ 창을 열 때마다 올해로 돌아가 새로 읽는다. 사람은 호스트의 세션 신원이라 요청에는 해만 싣는다({ year }).
+ *    연도 목록은 열 때와 계정이 바뀐 뒤(목록이 아직 없을 때)만 { year, withYears: true } 로 받는다. 해를 바꿀 때는 가진 목록을 그대로 쓴다.
+ *  ★ 칸은 회신의 from, to, today 로 깐다(웹 시계는 열 때 올해를 고르는 데만 쓴다, ugYearNow). 오늘 뒤의 칸은 자리만 차지한다.
+ *  ★ 칸 10px, 간격 3px 고정(한 열 UG_STEP 13px, CSS --ug-c, --ug-g 와 같다). 잔디 자리 폭은 54열 고정이라 해를 바꿔도(53주, 54주) 연도 목록과 아래 줄이 움직이지 않는다.
  *    높이는 불러오는 중, 성공, 실패, 분류, 범위에 상관없이 같다.
  *  ★ 막대 값은 고른 범위에서 그 분류를 쓴 날 수와 비율이다(건수가 아니다. 근태는 하루 1건이라 건수로 하면 늘 작다). */
-const UG_WEEKS = 53, UG_MS = 86400000, UG_STEP = 13, UG_YEAR_MIN = 2000, UG_DOW = '일월화수목금토';
+const UG_MS = 86400000, UG_STEP = 13, UG_YEAR_MIN = 2000, UG_DOW = '일월화수목금토';
 const UG_KINDS = [['att', '근태'], ['per', '개인'], ['prj', '과제']];
-//  range: 고른 범위('recent' 또는 해 숫자). shown: 칸에 그린 범위. want: 읽는 중인 범위. who: 읽는 계정(loginId). gen: 읽기 차례(늦게 온 앞 범위의 회신은 버린다). years: 연도 목록
-//  g0: 첫 칸(일요일)의 UTC 0시 ms, n: 칸 수, lo, hi: 칠하는 날(범위 첫날부터 범위 끝과 오늘 가운데 이른 날까지). sel: 고른 칸 번호
-const UG = { on: false, k: 'all', busy: false, want: null, who: '', gen: 0, range: 'recent', shown: 'recent', years: [], state: 'idle', g0: 0, n: 0, lo: 0, hi: 0, map: null, sel: -1 };
+//  range: 고른 해. shown: 칸에 그린 해. want: 읽는 중인 해, wy: 그 요청이 연도 목록도 받는가. who: 읽는 계정(loginId). gen: 읽기 차례(늦게 온 앞 해의 회신은 버린다)
+//  years: 연도 목록, yearsOk: 이 계정의 연도 목록을 받았는가(못 받았으면 다음 요청에 다시 청한다)
+//  g0: 첫 칸(일요일)의 UTC 0시 ms, n: 칸 수, lo, hi: 칠하는 날(1월 1일부터 12월 31일과 오늘 가운데 이른 날까지). cur: 오늘이 든 해인가. sel: 고른 칸 번호
+const UG = { on: false, k: 'all', busy: false, want: 0, wy: false, who: '', gen: 0, range: 0, shown: 0, years: [], yearsOk: false, state: 'idle', g0: 0, n: 0, lo: 0, hi: 0, cur: false, map: null, sel: -1 };
+//  올해(이 PC 시계). 호스트와 같은 PC 라 호스트의 올해와 같다. 칸은 회신의 from, to, today 로 깐다
+function ugYearNow(){ return new Date().getFullYear(); }
 //  'yyyy-MM-dd' → UTC 0시 ms(실제 날짜만). 아니면 NaN
 function ugDay(s){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? '' : s));
@@ -31092,7 +31148,7 @@ function ugLevel(o, k){
   if(k === 'all') return v <= 2 ? 1 : v <= 5 ? 2 : v <= 8 ? 3 : 4;
   return v <= 1 ? 1 : v <= 3 ? 2 : v <= 5 ? 3 : 4;
 }
-//  고정 줄: 최근 1년은 두 해에 걸치므로 해까지 적는다
+//  고정 줄: 날짜는 해까지 적는다
 function ugInfoText(t, o){
   const d = new Date(t), s = d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 (' + UG_DOW[d.getUTCDay()] + ')';
   if(!ugVal(o, 'all')) return s + ' 기록 없음';
@@ -31104,22 +31160,14 @@ function ugYearList(v, t){
   for(const y of Array.isArray(v) ? v : []) if(Number.isInteger(y) && y >= UG_YEAR_MIN && y <= cy) set.add(y);
   return [...set].sort((a, b) => b - a);
 }
-//  회신 확인. 최근 1년: from 은 일요일, to 는 today, today 는 from 에서 364~370일 뒤(53주째 주 안).
-//  해: from, to 가 그해 1월 1일과 12월 31일, today 는 from 과 같거나 뒤. 첫 칸은 1월 1일이 든 주의 일요일, 끝 칸은 12월 31일이 든 주의 토요일.
-//  범위 밖 날과 모르는 값은 버린다. 연도 목록은 최근 1년 회신에만 온다(해 회신은 years 가 없고 가진 목록을 그대로 쓴다)
-function ugApply(r, want){
+//  회신 확인: from, to 가 그해 1월 1일과 12월 31일, today 는 from 과 같거나 뒤. 첫 칸은 1월 1일이 든 주의 일요일, 끝 칸은 12월 31일이 든 주의 토요일.
+//  범위 밖 날과 모르는 값은 버린다. 연도 목록은 withYears 로 청한 회신에서만 받는다(해를 바꾼 회신은 가진 목록을 그대로 쓴다)
+function ugApply(r, want, wy){
   const fail = () => { UG.state = 'fail'; UG.map = null; };
   if(!r || !r.ok || !Array.isArray(r.days)) return fail();
   const f = ugDay(r.from), e = ugDay(r.to), t = ugDay(r.today);
-  let g0 = NaN, n = 0;
-  if(want === 'recent'){
-    const span = (t - f) / UG_MS;
-    if(e === t && span >= (UG_WEEKS - 1) * 7 && span < UG_WEEKS * 7 && new Date(f).getUTCDay() === 0){ g0 = f; n = UG_WEEKS * 7; }
-  }else if(r.from === want + '-01-01' && r.to === want + '-12-31' && t >= f){
-    const dow = new Date(f).getUTCDay();
-    g0 = f - dow * UG_MS; n = Math.ceil((dow + (e - f) / UG_MS + 1) / 7) * 7;
-  }
-  if(!(n > 0)) return fail();
+  if(!(r.from === want + '-01-01' && r.to === want + '-12-31' && t >= f)) return fail();
+  const dow = new Date(f).getUTCDay(), g0 = f - dow * UG_MS, n = Math.ceil((dow + (e - f) / UG_MS + 1) / 7) * 7;
   const hi = Math.min(e, t), num = v => { v = Math.floor(Number(v)); return v > 0 ? v : 0; }, map = {};
   for(const x of r.days){
     if(!x || typeof x !== 'object') continue;
@@ -31127,8 +31175,8 @@ function ugApply(r, want){
     if(!(d >= f && d <= hi)) continue;
     map[ugYmd(d)] = { att: num(x.att), per: num(x.per), prj: num(x.prj) };
   }
-  UG.g0 = g0; UG.n = n; UG.lo = f; UG.hi = hi; UG.map = map; UG.state = 'ok'; UG.shown = want; UG.sel = (hi - g0) / UG_MS;
-  if(want === 'recent') UG.years = ugYearList(r.years, t);
+  UG.g0 = g0; UG.n = n; UG.lo = f; UG.hi = hi; UG.cur = t <= e; UG.map = map; UG.state = 'ok'; UG.shown = want; UG.sel = (hi - g0) / UG_MS;
+  if(wy){ UG.years = ugYearList(r.years, t); UG.yearsOk = true; }
 }
 function ugStats(){
   const st = { days: 0, att: 0, per: 0, prj: 0 };
@@ -31153,12 +31201,12 @@ function ugShowInfo(){
   inf.textContent = isNaN(t) ? '' : ugInfoText(t, UG.map[ugYmd(t)]);
   inf.title = inf.textContent;
 }
-//  연도 목록: 최근 1년과 years. 목록이 바뀔 때만 다시 만들고, 고른 줄(UG.range)은 늘 칠한다
+//  연도 목록: 해만. 목록을 아직 못 받았으면 고른 해(열 때는 올해) 하나. 목록이 바뀔 때만 다시 만들고, 고른 줄(UG.range)은 늘 칠한다
 function ugYearsPaint(){
   const box = document.getElementById('ugYears'); if(!box) return;
-  const items = ['recent'].concat(UG.years.map(String)), key = items.join();
+  const items = (UG.years.length ? UG.years : [UG.range]).map(String), key = items.join();
   if(box.dataset.list !== key){
-    box.innerHTML = items.map(v => '<button type="button" class="ug-y" data-ugy="' + v + '" aria-pressed="false">' + (v === 'recent' ? '최근 1년' : v) + '</button>').join('');
+    box.innerHTML = items.map(v => '<button type="button" class="ug-y" data-ugy="' + v + '" aria-pressed="false">' + v + '</button>').join('');
     box.dataset.list = key;
   }
   for(const b of box.querySelectorAll('.ug-y')){ const on = b.dataset.ugy === String(UG.range); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -31201,12 +31249,12 @@ function ugRender(){
   grid.appendChild(frag);
   for(const l of labels){ const sp = document.createElement('span'); sp.textContent = (l.mm + 1) + '월'; sp.style.left = (l.col * UG_STEP) + 'px'; months.appendChild(sp); }
   const st = ugStats();
-  grid.setAttribute('aria-label', '내 기록, ' + (UG.shown === 'recent' ? '최근 1년' : UG.shown + '년') + ', 기록한 날 ' + st.days + '일, 근태 ' + st.att + '일, 개인 ' + st.per + '일, 과제 ' + st.prj + '일');
+  grid.setAttribute('aria-label', '내 기록, ' + UG.shown + '년' + ', 기록한 날 ' + st.days + '일, 근태 ' + st.att + '일, 개인 ' + st.per + '일, 과제 ' + st.prj + '일');
   ugBars(st);
   ugPaint();
-  //  최근 1년은 오늘이 보이게 잔디 자리를 오른쪽 끝으로 민다(GitHub 처럼). 창이 넓으면 스크롤이 없어 그대로다
+  //  잔디 자리가 가로로 스크롤할 때(좁은 창): 올해는 오늘 열이 오른쪽 끝에 보이게, 지난해는 1월이 보이게 처음으로. 창이 넓으면 스크롤이 없어 그대로다
   const sc = grid.closest('.ug-scroll');
-  if(sc && UG.shown === 'recent') sc.scrollLeft = sc.scrollWidth;
+  if(sc) sc.scrollLeft = UG.cur ? Math.max(0, (Math.floor(UG.sel / 7) + 1) * UG_STEP - sc.clientWidth) : 0;
 }
 //  칸 하나를 고른다(마우스 올림과 화살표 키). 고정 줄을 그 날로 바꾼다
 function ugSelect(i){
@@ -31221,27 +31269,28 @@ function ugStep(i, d){
   for(let j = i + d; j >= 0 && j < UG.n; j += d){ const t = UG.g0 + j * UG_MS; if(t >= UG.lo && t <= UG.hi) return j; }
   return -1;
 }
-//  사용자 정보 창을 열 때(openUserInfo, 인자 없음: 최근 1년으로 돌아가 새로 읽는다)와 연도 목록을 누를 때(range). await 하지 않는다.
-//  같은 범위를 읽는 중이면 또 보내지 않는다(재진입 가드, 그 회신이 칠한다). 다른 범위를 고르면 새로 보내고, 늦게 온 앞 범위의 회신은 버린다.
-//  해를 바꾸는 동안은 앞 칸을 그대로 둔다(창을 열 때만 비운다)
-async function ugLoad(range){
+//  사용자 정보 창을 열 때(openUserInfo, 인자 없음: 올해로 돌아가 연도 목록과 함께 새로 읽는다)와 연도 목록을 누를 때(year). await 하지 않는다.
+//  같은 계정의 같은 해를 읽는 중이면 또 보내지 않는다(재진입 가드, 그 회신이 칠한다. 연도 목록이 필요한데 그 요청이 청하지 않았으면 보낸다).
+//  다른 해를 고르면 새로 보내고, 늦게 온 앞 해의 회신은 버린다. 해를 바꾸는 동안은 앞 칸을 그대로 둔다(창을 열 때만 비운다)
+async function ugLoad(year){
   const sec = document.getElementById('usGrassSec');
   if(!UG.on || !sec) return;
   sec.classList.toggle('hidden', !currentUser);
   if(!currentUser) return;
-  const want = range == null ? 'recent' : range, who = currentUser.loginId;
-  if(UG.who !== who) UG.years = [];   // 계정이 바뀌었다. 앞 사람의 연도 목록을 보이지 않는다
+  const want = year == null ? ugYearNow() : year, who = currentUser.loginId;
+  if(UG.who !== who){ UG.years = []; UG.yearsOk = false; }   // 계정이 바뀌었다. 앞 사람의 연도 목록을 보이지 않는다
+  const wy = year == null || !UG.yearsOk;
   UG.range = want; ugYearsPaint();
-  if(UG.busy && UG.want === want && UG.who === who) return;
-  UG.busy = true; UG.want = want; UG.who = who;
+  if(UG.busy && UG.want === want && UG.who === who && (UG.wy || !wy)) return;
+  UG.busy = true; UG.want = want; UG.wy = wy; UG.who = who;
   const g = ++UG.gen;
-  if(range == null){ UG.state = 'loading'; UG.map = null; UG.sel = -1; ugRender(); }
+  if(year == null){ UG.state = 'loading'; UG.map = null; UG.sel = -1; ugRender(); }
   let r = null;
-  try{ r = await hostRequest('usageGrassGet', want === 'recent' ? { range: 'recent' } : { year: want }, 20000); }catch(_){ r = null; }
-  if(g !== UG.gen) return;   // 그사이 다른 범위를 골랐다. 그 회신이 칠한다
+  try{ r = await hostRequest('usageGrassGet', wy ? { year: want, withYears: true } : { year: want }, 20000); }catch(_){ r = null; }
+  if(g !== UG.gen) return;   // 그사이 다른 해를 골랐다. 그 회신이 칠한다
   UG.busy = false;
-  if(!currentUser || currentUser.loginId !== who){ ugLoad(); return; }   // 그사이 계정이 바뀌었다. 지금 계정으로 최근 1년을 다시 읽는다(로그인 전이면 숨기만)
-  ugApply(r, want);
+  if(!currentUser || currentUser.loginId !== who){ ugLoad(); return; }   // 그사이 계정이 바뀌었다. 지금 계정으로 올해와 연도 목록을 다시 읽는다(로그인 전이면 숨기만)
+  ugApply(r, want, wy);
   ugRender();
 }
 function ugInit(){
@@ -31259,7 +31308,7 @@ function ugInit(){
   });
   if(years) years.addEventListener('click', ev => {
     const b = ev.target.closest('.ug-y[data-ugy]'); if(!b) return;
-    const v = b.dataset.ugy === 'recent' ? 'recent' : Number(b.dataset.ugy);
+    const v = Number(b.dataset.ugy);
     if(v === UG.range && UG.state === 'ok' && UG.shown === v) return;
     ugLoad(v);
   });

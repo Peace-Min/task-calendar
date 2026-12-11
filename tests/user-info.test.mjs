@@ -106,7 +106,7 @@ function membersModalMarkup(source) {
 
 // #usPermSec 구획 — 권한 라벨부터 그 다음 구획(#usMembersSec 앞 주석) 직전까지.
 function permSecMarkup(source) {
-  const s = source.indexOf('<div class="set-sec set-sec-top hidden" id="usPermSec">');
+  const s = source.indexOf('<div class="hidden" id="usPermSec" role="group" aria-label="권한">');
   assert.ok(s >= 0, '#usPermSec 를 찾지 못함');
   const e = source.indexOf('<!-- 구성원 진입점', s);
   assert.ok(e > s, '#usPermSec 뒤의 구성원 진입점 구획을 찾지 못함');
@@ -1066,6 +1066,62 @@ function mutate(base, from, to) {
   return out;
 }
 
+// 위쪽 두 칸(2026-12-11 시안 C): 왼쪽 칸(.us-acct) 하나에 계정과 권한이 다 들어 있다(같은 id 그대로, 따로 "권한" 머리 없음).
+// 휴가 칸(#usLeaveSec)은 그 오른쪽 형제다. 휴가 칸이 숨거나 없으면 왼쪽 칸이 늘어나 전체 폭을 쓴다(flex-grow 1).
+function acctColumn(source) {
+  const md = userModalMarkup(source);
+  const top = md.indexOf('<div class="set-sec set-sec-top us-top">'), a = md.indexOf('<div class="us-acct">', top), lv = md.indexOf('id="usLeaveSec"', a);
+  assert.ok(top > 0 && a > top && lv > a, '사용자 정보 창 위쪽이 두 칸(.us-top 안 .us-acct 와 휴가 칸)이 아니다');
+  const col = md.slice(a, lv);
+  for (const id of ['usState', 'usPermState', 'usInfoBlock', 'usName', 'usTitle', 'usOrg', 'usDbLine', 'usPermSec', 'usEditRole', 'usViewScope', 'usPermReload', 'usPermMsg']) {
+    assert.ok(col.includes(`id="${id}"`), `#${id} 가 왼쪽 계정 칸에 없다`);
+  }
+  assert.ok(!/<div class="set-lb">권한/.test(md), '권한이 따로 머리를 단 구획으로 남았다');
+  const css = source.slice(source.indexOf('<style>'), source.indexOf('</style>'));
+  assert.ok(/\n\.us-acct\{flex:1 1 \d+px;min-width:0/.test(css), '휴가 칸이 숨을 때 계정 칸이 전체 폭으로 늘어나지 않는다');
+}
+test('사용자정보: 위쪽 두 칸의 왼쪽 칸에 계정과 권한이 다 있고, 휴가 칸이 없으면 전체 폭', () => acctColumn(src));
+test('변이: 권한을 계정 칸 밖으로 빼거나 계정 칸이 늘어나지 않으면 acctColumn 이 실패한다', () => {
+  const bad = mutate(src, '<button type="button" class="btn sm" id="usPermReload">지금 새로고침</button>', '');
+  assert.throws(() => acctColumn(bad), /usPermReload/);
+  assert.throws(() => acctColumn(mutate(src, '.us-acct{flex:1 1 200px;', '.us-acct{flex:none;width:200px;')), /전체 폭/);
+  assert.throws(() => acctColumn(mutate(src, '<div class="us-acct">', '<div class="us-acct2">')), /두 칸/);
+});
+
+// 계정 표(2026-12-11 시안 B): 머리 "계정"(.set-lb .us-h) 아래 네 줄 이름, 편집 권한, 열람 범위, DB.
+// 이름 줄은 "이름 직급, 팀" 한 줄(한 dd 안), [지금 새로고침]은 DB 줄 끝(같은 dl 안), 줄마다 라벨 칸 폭이 같다(64px 고정).
+function acctTable(source) {
+  const md = userModalMarkup(source);
+  const a = md.indexOf('<div class="us-acct">'), lv = md.indexOf('id="usLeaveSec"', a);
+  const col = md.slice(a, lv);
+  assert.ok(/^<div class="us-acct">\s*<div class="set-lb us-h">계정 <span id="usState"/.test(col), '왼쪽 칸 머리가 "계정"(.set-lb .us-h)이 아니다');
+  const order = ['<dt>이름</dt>', '<dt>편집 권한</dt>', '<dt>열람 범위</dt>', '<dt>DB</dt>'].map((k) => col.indexOf(k));
+  assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), `계정 표가 이름, 편집 권한, 열람 범위, DB 네 줄 차례가 아니다(${order})`);
+  assert.ok(/<dl class="us-kv hidden" id="usInfoBlock"><dt>이름<\/dt><dd><b id="usName">-<\/b><span id="usTitle"><\/span>, <span id="usOrg"><\/span><\/dd><\/dl>/.test(col),
+    '이름 줄이 "이름 직급, 팀" 한 줄(한 dd)이 아니다');
+  const db = /<dl class="us-kv hidden" id="usDbRow"><dt>DB<\/dt><dd class="us-db">([\s\S]*?)<\/dd><\/dl>/.exec(col);
+  assert.ok(db, 'DB 줄(#usDbRow)이 없다');
+  assert.ok(db[1].indexOf('id="usDbLine"') >= 0 && db[1].indexOf('id="usDbLine"') < db[1].indexOf('id="usPermReload"'), '[지금 새로고침]이 DB 줄 끝(연결 정보 뒤)에 없다');
+  assert.ok(/<span class="us-db-act hidden" id="usPermAct"><button type="button" class="btn sm" id="usPermReload">/.test(db[1]), '[지금 새로고침]이 로그인 전에 숨는 묶음(#usPermAct) 안에 없다');
+  assert.ok(!/set-form-foot/.test(col), '권한 아래 따로 떨어진 [지금 새로고침] 줄이 남았다');
+  const css = source.slice(source.indexOf('<style>'), source.indexOf('</style>'));
+  assert.ok(/\n\.us-kv\{display:grid;grid-template-columns:\d+px 1fr;/.test(css), '계정 표 라벨 칸 폭이 고정이 아니다(줄마다 값 자리가 어긋난다)');
+  assert.ok(/\n#usTitle:empty\{display:none\}/.test(css), '직급이 없을 때 빈 칸 자리가 남는다');
+  const u = extractFunction(source, 'updateUserUi');
+  assert.ok(/getElementById\('usPermAct'\)[^\n]*classList\.toggle\('hidden', !on\)/.test(u), '[지금 새로고침]이 로그인 상태에서만 보이지 않는다');
+  assert.ok(/getElementById\('usDbRow'\)[^\n]*classList\.toggle\('hidden', !dbl && !on\)/.test(u), 'DB 줄이 연결 정보도 새로고침도 없을 때 숨지 않는다');
+}
+test('사용자정보: 계정 표 네 줄(이름 한 줄, 편집 권한, 열람 범위, DB 줄 끝 [지금 새로고침])', () => acctTable(src));
+test('변이: 계정 표를 깨면 acctTable 이 실패한다', () => {
+  assert.throws(() => acctTable(mutate(src, '<div class="set-lb us-h">계정 ', '<div class="set-lb">계정 ')), /머리/);
+  assert.throws(() => acctTable(mutate(src, '<span id="usTitle"></span>, <span id="usOrg"></span></dd></dl>', '<span id="usTitle"></span></dd><dt>팀</dt><dd><span id="usOrg"></span></dd></dl>')), /한 줄/);
+  assert.throws(() => acctTable(mutate(src, '<span class="us-db-act hidden" id="usPermAct"><button type="button" class="btn sm" id="usPermReload">지금 새로고침</button><span id="usPermMsg" class="git-opt"></span></span></dd></dl>',
+    '<span class="us-db-act hidden" id="usPermAct"><span id="usPermMsg" class="git-opt"></span></span></dd></dl>\n          <div class="set-form-foot"><button type="button" class="btn sm" id="usPermReload">지금 새로고침</button></div>')), /DB 줄 끝|로그인 전|따로 떨어진/);
+  assert.throws(() => acctTable(mutate(src, '.us-kv{display:grid;grid-template-columns:64px 1fr;', '.us-kv{display:grid;grid-template-columns:auto 1fr;')), /라벨 칸 폭/);
+  assert.throws(() => acctTable(mutate(src, "if(act) act.classList.toggle('hidden', !on);", '')), /로그인 상태에서만/);
+  assert.throws(() => acctTable(mutate(src, "if(dbr) dbr.classList.toggle('hidden', !dbl && !on);", "if(dbr) dbr.classList.toggle('hidden', !dbl);")), /DB 줄/);
+});
+
 test('변이·중첩: 열람 껍데기(#peerWin, 옛 #peerModal)를 명부 모달 안으로 넣으면 사용자정보 ⑲ 가 잡는다', () => {
   //  ★ 이것이 2026-09-03 이전의 실제 마크업이다 — 명부를 닫는 </div> 를 열람 모달 뒤로 미룬 꼴.
   const bad = mutate(src, '  </div>\n\n</div>\n\n<!-- ===== 타인 일정 열람',
@@ -1162,7 +1218,7 @@ test('변이⑬: 로그아웃이 설정 모달을 닫으면 logoutClosesUserModa
 });
 
 test('변이⑮: .us-kv 를 1열로 되돌리면 permTwoRows 가 실패한다', () => {
-  const bad = mutate(src, '.us-kv{display:grid;grid-template-columns:auto 1fr;', '.us-kv{display:grid;grid-template-columns:1fr;');
+  const bad = mutate(src, '.us-kv{display:grid;grid-template-columns:64px 1fr;', '.us-kv{display:grid;grid-template-columns:1fr;');
   assert.throws(() => checks.permTwoRows(bad), /1열이다/);
 });
 
@@ -1200,8 +1256,8 @@ test('변이㉑: renderMembers 가 이름을 innerHTML 로 넣으면 membersNoHt
 });
 
 test('변이㉒: 「사용자 정보」에 구성원 구획을 되살리면 membersSecToggle 이 실패한다(J5)', () => {
-  const bad = mutate(src, '      <div class="set-sec set-sec-top hidden" id="usPermSec">',
-    '      <div class="set-sec set-sec-top hidden" id="usMembersSec"></div>\n      <div class="set-sec set-sec-top hidden" id="usPermSec">');
+  const bad = mutate(src, '          <div class="hidden" id="usPermSec" role="group" aria-label="권한">',
+    '      <div class="set-sec set-sec-top hidden" id="usMembersSec"></div>\n          <div class="hidden" id="usPermSec" role="group" aria-label="권한">');
   assert.throws(() => checks.membersSecToggle(bad), /되살아났다/);
 });
 
@@ -1725,9 +1781,20 @@ if (!JSDOM) {
     test('사용자정보(jsdom): 미로그인이면 신원·권한 구획과 로그아웃이 모두 감춰진다', () => {
       w.eval('currentUser = null; updateUserUi();');
       assert.strictEqual(txt('usState'), '(로그인 필요)');
-      for (const id of ['usInfoBlock', 'usPermSec', 'usLogout']) {
+      for (const id of ['usInfoBlock', 'usPermSec', 'usLogout', 'usPermAct']) {
         assert.ok(w.document.getElementById(id).classList.contains('hidden'), `#${id} 가 미로그인 상태에서 노출된다`);
       }
+    });
+
+    test('사용자정보(jsdom): DB 줄은 로그인하면 끝에 [지금 새로고침]이 붙고, 로그인 전 연결 정보가 없으면 줄째 숨는다', () => {
+      const hid = (id) => w.document.getElementById(id).classList.contains('hidden');
+      w.eval('currentUser = null; updateUserUi();');
+      assert.strictEqual(hid('usDbRow'), !txt('usDbLine'), '로그인 전 DB 줄이 연결 정보 유무를 따르지 않는다');
+      login(); w.eval('updateUserUi();');
+      assert.ok(!hid('usDbRow') && !hid('usPermAct'), '로그인했는데 DB 줄이나 그 끝의 [지금 새로고침]이 숨었다');
+      const row = w.document.getElementById('usDbRow');
+      assert.ok(row.contains(w.document.getElementById('usPermReload')), '[지금 새로고침]이 DB 줄 안에 없다');
+      assert.strictEqual(w.document.querySelector('#usInfoBlock dd').textContent, '이현진책임연구원, 개발1팀', '이름 줄이 "이름 직급, 팀" 한 줄(직급 앞 간격은 CSS)이 아니다');
     });
 
     // ── 구성원(실데이터 payload) ──────────────────────────────────────

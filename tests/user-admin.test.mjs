@@ -2166,8 +2166,8 @@ test('변이⑦-d: 「사용자 정보」에 「구성원 편집」 버튼을 �
 });
 
 test('변이⑦-e: 옛 「관리」 줄(#usAdminBtns)을 도로 두면 계약⑦-c 가 실패한다', () => {
-  const bad = mutate(app, '      <div class="set-sec set-sec-top hidden" id="usPermSec">',
-                          '      <div class="us-mem-row" id="usAdminBtns"></div>\n      <div class="set-sec set-sec-top hidden" id="usPermSec">');
+  const bad = mutate(app, '          <div class="hidden" id="usPermSec" role="group" aria-label="권한">',
+                          '      <div class="us-mem-row" id="usAdminBtns"></div>\n          <div class="hidden" id="usPermSec" role="group" aria-label="권한">');
   assert.throws(() => checks.adminEntryLivesInHub(bad), /되살아났다/);
   assert.doesNotThrow(() => checks.adminEntryLivesInHub(app));   // 통제군
 });

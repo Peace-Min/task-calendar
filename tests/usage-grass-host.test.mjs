@@ -1,16 +1,16 @@
 // 내 기록 잔디 호스트 정적 검사(docs/USAGE-GRASS.md, 2026-12-10)
 //
 // 이 파일이 지키는 것:
-//   ① 판정(UsageGrassRules): 최근 1년은 53주, 첫 칸은 오늘에서 52주 전 주의 일요일, 해는 2000~올해이고 1월 1일부터 12월 31일,
+//   ① 판정(UsageGrassRules): 범위는 해 하나(최근 1년 판정이 없다), 해는 2000~올해이고 1월 1일부터 12월 31일,
 //      연도 목록은 처음 기록한 해부터 올해까지 최근 해가 앞, 현지 오프셋(분), 현지 0시를 UTC 로, 날짜별 묶기(범위 밖과 모르는 분류는 버림).
 //   ② 명령: usageGrassGet 은 메인 창 스위치에서만 RunUsageGrassAsync 로 가고 열람 창, 관리 창, 근태 창 허용 목록에는 없다.
-//   ③ 신원과 요청: 사람은 세션 신원(SessionLoginId, IdentityAsync)만 쓴다. 요청에서는 range 와 year 두 칸만 읽는다.
-//      range 와 year 가운데 꼭 하나, range 는 "recent" 만, year 는 정수이고 2000~올해. 아니면 거절한다.
+//   ③ 신원과 요청: 사람은 세션 신원(SessionLoginId, IdentityAsync)만 쓴다. 요청에서는 year 와 withYears 두 칸만 읽는다.
+//      year 는 꼭 있고 정수 2000~올해, 아니면 거절한다. range 는 읽지 않는다(최근 1년 없음).
 //   ④ SQL: 근태(cal_report_daily.sent_at, cal_report_weekly.composed_at), 개인(cal_entry.created_at, cal_todo.created_at, 완료한 cal_todo.completed_at),
 //      과제(cal_project_change.changed_at, actor_name 이 세션 이름)를 읽고, 갈래마다 사람 조건과 범위 하한(@fromUtc)을 건다.
 //      시각에 현지 오프셋을 더한 뒤 날짜로 묶는다. 범위 상한은 범위 끝과 오늘 가운데 이른 날의 다음 날 현지 0시.
 //      연도 목록은 같은 여섯 갈래(같은 사람 조건)의 MIN 하나로 구한다(날짜로 묶지 않는다). 과제 갈래는 change_no 차례 첫 줄(LIMIT 1)에서 멈춘다.
-//      연도 목록은 최근 1년 요청에서만 구하고 해 요청 회신에는 years 가 없다. 회신에 range, year, from, to, today, days(+ 최근 1년은 years).
+//      연도 목록은 withYears 가 true 인 요청에서만 구하고 그 밖의 회신에는 years 가 없다. 회신에 year, from, to, today, days(+ withYears 면 years).
 //   ⑤ 같은 이름: 같은 이름의 활성 사용자(app_user.is_active = 1)가 둘 이상이면 과제 갈래의 이름을 비워 과제 칸을 세지 않는다(두 SQL 모두).
 //   ⑥ 창 가드: usageGrassGet 은 이웃 명령처럼 fromWin == null 일 때만 돈다.
 //      읽기 스냅샷만 쓰고 INSERT, UPDATE, DELETE, 구조 변경, 휴가 표 읽기가 없다.
@@ -51,17 +51,16 @@ const checks = {
   rules(db) {
     const c = code(db);
     const want = [
-      ['public const int Weeks = 53;', '최근 1년이 53주가 아니다'],
       ['public const int YearMin = 2000;', '고를 수 있는 해의 하한이 2000 이 아니다'],
       ['public static bool YearOk(int year, DateTime today) => year >= YearMin && year <= today.Year;', '해 확인이 2000~올해가 아니다'],
       ['public static (DateTime from, DateTime to) YearRange(int year) => (new DateTime(year, 1, 1), new DateTime(year, 12, 31));', '해의 범위가 1월 1일부터 12월 31일이 아니다'],
       ['internal static readonly string[] Kinds = { "att", "per", "prj" };', '분류가 셋(att, per, prj)이 아니다'],
-      ['public static DateTime FromDate(DateTime today) => today.Date.AddDays(-(int)today.DayOfWeek - (Weeks - 1) * 7);', '첫 칸이 오늘에서 52주 전 주의 일요일이 아니다'],
       ['public static DateTime LocalToday(DateTime utcNow, int offsetMinutes) => utcNow.AddMinutes(offsetMinutes).Date;', '오늘을 현지 오프셋으로 정하지 않는다'],
       ['localDate.Date.AddMinutes(-offsetMinutes)', '현지 0시를 UTC 로 바꾸지 않는다(오프셋을 빼야 한다)'],
       ['tz.GetUtcOffset(', '오프셋을 시간대에서 구하지 않는다'],
     ];
     for (const [s, msg] of want) assert.ok(c.includes(s), msg);
+    assert.ok(!/\bWeeks\b|FromDate\(|"recent"/.test(c), '최근 1년(53주, FromDate, recent) 판정이 남았다');
     const b = member(db, 'public static List<Dictionary<string, object?>> BuildDays(IEnumerable<(string d, string k, long n)> rows, DateTime from, DateTime today)');
     assert.match(b, /if \(i < 0 \|\| n <= 0 \|\| d == null \|\| d\.Length != 10\) continue;/, '모르는 분류나 0건을 버리지 않는다');
     assert.match(b, /if \(string\.CompareOrdinal\(d, lo\) < 0 \|\| string\.CompareOrdinal\(d, hi\) > 0\) continue;/, '범위(from 부터 today) 밖 날을 버리지 않는다');
@@ -93,11 +92,10 @@ const checks = {
   //  ③ 요청 범위 확인
   request(db) {
     const g = member(db, 'private async Task<Dictionary<string, object?>> UsageGrassGetAsync(JsonElement q, CancellationToken ct)');
-    assert.match(g, /bool hasRange = q\.TryGetProperty\("range", out var rv\), hasYear = q\.TryGetProperty\("year", out var yv\);/, 'range 와 year 를 읽지 않는다');
-    assert.match(g, /if \(hasRange == hasYear\) throw new PcFail\(Kind\.Invalid,/, 'range 와 year 가 둘 다 있거나 둘 다 없을 때 거절하지 않는다');
-    assert.match(g, /if \(hasRange && \(rv\.ValueKind != JsonValueKind\.String \|\| rv\.GetString\(\) != "recent"\)\) throw new PcFail\(Kind\.Invalid,/, 'range 가 "recent" 가 아니어도 받는다');
-    assert.match(g, /if \(hasYear && \(yv\.ValueKind != JsonValueKind\.Number \|\| !yv\.TryGetInt32\(out year\) \|\| !UsageGrassRules\.YearOk\(year, today\)\)\)\s*throw new PcFail\(Kind\.Invalid, "연도가 잘못되었습니다\."\);/, '해가 정수 2000~올해가 아니어도 받는다');
-    assert.match(g, /if \(hasYear\) \(from, to\) = UsageGrassRules\.YearRange\(year\);\s*else \{ from = UsageGrassRules\.FromDate\(today\); to = today; \}/, '범위가 해면 1월 1일부터 12월 31일, 아니면 최근 1년이 아니다');
+    assert.match(g, /if \(!q\.TryGetProperty\("year", out var yv\) \|\| yv\.ValueKind != JsonValueKind\.Number \|\| !yv\.TryGetInt32\(out year\) \|\| !UsageGrassRules\.YearOk\(year, today\)\)\s*throw new PcFail\(Kind\.Invalid, "연도가 잘못되었습니다\."\);/, '해가 없거나 정수 2000~올해가 아니어도 받는다');
+    assert.match(g, /bool withYears = q\.TryGetProperty\("withYears", out var wv\) && wv\.ValueKind == JsonValueKind\.True;/, 'withYears 가 true 일 때만 연도 목록을 구하지 않는다');
+    assert.match(g, /var \(from, to\) = UsageGrassRules\.YearRange\(year\);/, '범위가 그해 1월 1일부터 12월 31일이 아니다');
+    assert.ok(!/"range"|"recent"|hasRange/.test(code(g)), '최근 1년(range, recent) 요청이 남았다');
     const h = member(db, 'public async Task<Dictionary<string, object?>> HandleUsageGrassAsync(string cmd, string rawJson)');
     assert.match(h, /var r = await UsageGrassGetAsync\(doc\.RootElement, cts\.Token\);/, '요청 원문을 범위 읽기로 넘기지 않는다');
   },
@@ -106,8 +104,8 @@ const checks = {
   identity(db) {
     const c = code(db);
     const keys = [...c.matchAll(/TryGetProperty\("(\w+)"/g)].map((m) => m[1]);
-    assert.deepStrictEqual([...new Set(keys)].sort(), ['range', 'year'], '요청에서 range, year 밖의 칸을 읽는다(사람, 이름, 날짜는 받지 않는다)');
-    assert.strictEqual((c.match(/TryGetProperty\(/g) || []).length, 2, '요청 칸 읽기가 range, year 두 번이 아니다');
+    assert.deepStrictEqual([...new Set(keys)].sort(), ['withYears', 'year'], '요청에서 year, withYears 밖의 칸을 읽는다(사람, 이름, 날짜는 받지 않는다)');
+    assert.strictEqual((c.match(/TryGetProperty\(/g) || []).length, 2, '요청 칸 읽기가 year, withYears 두 번이 아니다');
     const g = member(db, 'private async Task<Dictionary<string, object?>> UsageGrassGetAsync(JsonElement q, CancellationToken ct)');
     assert.match(g, /string login = SessionLoginId\(\);/, '세션 신원으로 사람을 정하지 않는다');
     assert.match(g, /var me = await IdentityAsync\(conn, null, login, ct\);/, '활성 사용자 신원을 보지 않는다');
@@ -164,7 +162,8 @@ const checks = {
     assert.match(g, /DateTime toUtc = UsageGrassRules\.LocalMidnightUtc\(last\.AddDays\(1\), off\);/, '범위 상한이 범위 끝(오늘까지)의 다음 날 현지 0시가 아니다');
     assert.match(g, /AddWithValue\("@toUtc", toUtc\);/, '범위 상한을 파라미터로 넘기지 않는다');
     assert.match(g, /\["days"\] = UsageGrassRules\.BuildDays\(rows, from, last\),/, '날짜 묶기의 범위가 from 부터 범위 끝(오늘까지)이 아니다');
-    for (const k of ['range', 'year', 'from', 'to', 'today', 'days']) assert.ok(g.includes('["' + k + '"] = '), '회신에 ' + k + ' 가 없다');
+    for (const k of ['year', 'from', 'to', 'today', 'days']) assert.ok(g.includes('["' + k + '"] = '), '회신에 ' + k + ' 가 없다');
+    assert.ok(!g.includes('["range"]'), '회신에 range 가 남았다(최근 1년 없음)');
     //  연도 목록: 같은 여섯 갈래의 MIN 하나, 날짜로 묶지 않는다, 현지 해로 바꾼다
     const f = grassSql(db, 'UsageGrassFirstSql'), fp = f.split(/UNION ALL/);
     assert.strictEqual(fp.length, branches.length, '연도 목록 SQL 의 갈래가 여섯이 아니다');
@@ -176,8 +175,8 @@ const checks = {
     assert.ok(f.startsWith('SELECT MIN(x.t) AS t0 FROM (') && !/GROUP BY/.test(f), '연도 목록이 가장 이른 시각 하나가 아니다');
     assert.match(g, /new MySqlCommand\(UsageGrassFirstSql, conn\)/, '연도 목록 SQL 을 읽기 스냅샷 연결로 부르지 않는다');
     assert.match(g, /firstYear = Convert\.ToDateTime\(o, CultureInfo\.InvariantCulture\)\.AddMinutes\(off\)\.Year;/, '처음 기록한 시각을 현지 해로 바꾸지 않는다');
-    assert.match(g, /if \(!hasYear\) res\["years"\] = UsageGrassRules\.Years\(firstYear, today\);/, '연도 목록을 처음 기록한 해로 만들지 않거나 해 요청에도 싣는다');
-    assert.match(code(g), /if \(!hasYear\)\s*\{\s*await using var cmd = new MySqlCommand\(UsageGrassFirstSql, conn\);/, '연도 목록 SQL 을 해 요청에도 돌린다(최근 1년 요청에서만)');
+    assert.match(g, /if \(withYears\) res\["years"\] = UsageGrassRules\.Years\(firstYear, today\);/, '연도 목록을 처음 기록한 해로 만들지 않거나 withYears 없는 요청에도 싣는다');
+    assert.match(code(g), /if \(withYears\)\s*\{\s*await using var cmd = new MySqlCommand\(UsageGrassFirstSql, conn\);/, '연도 목록 SQL 을 withYears 없는 요청에도 돌린다(해를 바꿀 때마다 든다)');
     assert.match(g, /await using var conn = await OpenReadSnapshotAsync\(ct\);/, '읽기 스냅샷으로 열지 않는다');
     assert.ok(/actor_name 인덱스도 changed_at 으로 시작하는 인덱스도 없어[^\n]*전체 훑기/.test(db) && !/범위 스캔/.test(db), 'cal_project_change 전체 훑기를 받아들인 이유 주석이 없거나 틀렸다(범위 스캔)');
     //  읽기 전용: 쓰기 문장, 쓰기 연결, 구조 변경이 없다
@@ -188,10 +187,10 @@ const checks = {
   },
 };
 
-test('잔디H①: 판정(최근 1년 53주, 첫 칸은 52주 전 주의 일요일, 해 2000~올해와 1월 1일~12월 31일, 연도 목록, 현지 오프셋, 현지 0시를 UTC 로, 날짜별 묶기와 범위 밖 버림)', () => checks.rules(src.db));
-test('잔디H요청: range 와 year 가운데 꼭 하나, range 는 recent, year 는 정수 2000~올해, 해면 1월 1일~12월 31일', () => checks.request(src.db));
+test('잔디H①: 판정(최근 1년 없음, 해 2000~올해와 1월 1일~12월 31일, 연도 목록, 현지 오프셋, 현지 0시를 UTC 로, 날짜별 묶기와 범위 밖 버림)', () => checks.rules(src.db));
+test('잔디H요청: year 는 꼭 있고 정수 2000~올해, 범위는 1월 1일~12월 31일, withYears 는 true 일 때만, range 없음', () => checks.request(src.db));
 test('잔디H②: usageGrassGet 은 메인 창 스위치에서만 RunUsageGrassAsync 로 가고 열람 창, 관리 창, 근태 창 허용 목록에는 없다', () => checks.wiring(src.db, src.main, src.host));
-test('잔디H③: 사람은 세션 신원만 쓰고 요청에서는 range, year 만 읽는다', () => checks.identity(src.db));
+test('잔디H③: 사람은 세션 신원만 쓰고 요청에서는 year, withYears 만 읽는다', () => checks.identity(src.db));
 test('잔디H④: SQL 은 여섯 갈래(근태 둘, 개인 셋, 과제 하나)에 사람 조건과 범위 하한, 상한(오늘까지), 오프셋을 더해 날짜로 묶고, 연도 목록은 같은 갈래의 MIN 하나, 읽기 전용이며 휴가 표를 읽지 않는다', () => checks.sql(src.db));
 
 test('잔디H⑤: 같은 이름의 활성 사용자가 둘 이상이면 과제 갈래의 이름을 비운다(두 SQL 모두)', () => checks.dupName(src.db));
@@ -209,22 +208,22 @@ test('변이H⑤⑥: 같은 이름 판정이나 창 가드를 빼면 검사가 �
   assert.throws(() => checks.identity(mutate(D, '                cmd.Parameters.AddWithValue("@name", prjName);\n                var o', '                cmd.Parameters.AddWithValue("@name", me.Name ?? "");\n                var o')), /prjName/);
   assert.throws(() => checks.winGuard(mutate(src.main, 'if (fromWin == null) _ = RunUsageGrassAsync(', '_ = RunUsageGrassAsync(')), /가드/);
 });
-test('변이H④연도: 연도 목록을 해 요청에도 돌리거나 과제 MIN 을 전체 집계로 되돌리거나 주석을 범위 스캔으로 두면 ④ 가 실패한다', () => {
+test('변이H④연도: 연도 목록을 withYears 없는 요청에도 돌리거나 과제 MIN 을 전체 집계로 되돌리거나 주석을 범위 스캔으로 두면 ④ 가 실패한다', () => {
   const D = src.db;
-  assert.throws(() => checks.sql(mutate(D, '            if (!hasYear)   // 연도 목록은', '            if (true)   // 연도 목록은')), /해 요청에도/);
-  assert.throws(() => checks.sql(mutate(D, '            if (!hasYear) res["years"] =', '            res["years"] =')), /해 요청에도/);
+  assert.throws(() => checks.sql(mutate(D, '            if (withYears)   // 연도 목록은', '            if (true)   // 연도 목록은')), /withYears 없는 요청에도/);
+  assert.throws(() => checks.sql(mutate(D, '            if (withYears) res["years"] =', '            res["years"] =')), /withYears 없는 요청에도/);
+  assert.throws(() => checks.sql(mutate(D, '                ["year"] = year,\n', '                ["range"] = "year",\n                ["year"] = year,\n')), /range 가 남았다/);
   assert.throws(() => checks.sql(mutate(D, "SELECT (SELECT changed_at FROM cal_project_change WHERE actor_name=@name AND @name <> '' ORDER BY change_no LIMIT 1)", "SELECT MIN(changed_at) FROM cal_project_change WHERE actor_name=@name AND @name <> ''")), /일찍 멈춤/);
   assert.throws(() => checks.sql(mutate(D, '이 갈래는 표 전체 훑기다.', '이 갈래는 범위 스캔이 된다.')), /전체 훑기/);
 });
 
-test('변이H①: 주 수, 첫 칸, 오프셋 방향, 범위 버림을 깨면 ① 이 실패한다', () => {
+test('변이H①: 최근 1년 판정을 되살리거나 오프셋 방향, 범위 버림을 깨면 ① 이 실패한다', () => {
   const D = src.db;
-  assert.throws(() => checks.rules(mutate(D, 'public const int Weeks = 53;', 'public const int Weeks = 26;')), /53주/);
+  assert.throws(() => checks.rules(mutate(D, '        public const int YearMin = 2000;', '        public const int YearMin = 2000;\n        public const int Weeks = 53;')), /최근 1년/);
   assert.throws(() => checks.rules(mutate(D, 'year >= YearMin && year <= today.Year;', 'year >= YearMin;')), /2000~올해/);
   assert.throws(() => checks.rules(mutate(D, 'new DateTime(year, 12, 31)', 'new DateTime(year, 12, 1)')), /12월 31일/);
   assert.throws(() => checks.rules(mutate(D, 'Math.Max(YearMin, firstYear ?? hi)', 'firstYear ?? hi')), /2000 앞/);
   assert.throws(() => checks.rules(mutate(D, 'for (int y = hi; y >= lo; y--) list.Add(y);', 'for (int y = lo; y <= hi; y++) list.Add(y);')), /최근 해가 앞/);
-  assert.throws(() => checks.rules(mutate(D, '-(int)today.DayOfWeek - (Weeks - 1) * 7', '-(Weeks - 1) * 7')), /일요일/);
   assert.throws(() => checks.rules(mutate(D, 'localDate.Date.AddMinutes(-offsetMinutes)', 'localDate.Date.AddMinutes(offsetMinutes)')), /UTC/);
   assert.throws(() => checks.rules(mutate(D, '                if (string.CompareOrdinal(d, lo) < 0 || string.CompareOrdinal(d, hi) > 0) continue;\n', '')), /범위/);
 });
@@ -237,14 +236,15 @@ test('변이H②: 허용 목록에 넣거나 스위치에서 빼면 ② 가 실�
 });
 test('변이H요청: 범위 거절 조건을 하나씩 빼면 요청 검사가 실패한다', () => {
   const D = src.db;
-  assert.throws(() => checks.request(mutate(D, 'if (hasRange == hasYear) throw', 'if (!hasRange && !hasYear) throw')), /둘 다/);
-  assert.throws(() => checks.request(mutate(D, ' || rv.GetString() != "recent"))', '))')), /recent/);
-  assert.throws(() => checks.request(mutate(D, ' || !UsageGrassRules.YearOk(year, today)))', '))')), /2000~올해/);
-  assert.throws(() => checks.request(mutate(D, 'if (hasYear) (from, to) = UsageGrassRules.YearRange(year);', 'if (hasYear) (from, to) = (UsageGrassRules.FromDate(today), today);')), /1월 1일/);
+  assert.throws(() => checks.request(mutate(D, 'if (!q.TryGetProperty("year", out var yv) || yv.ValueKind', 'if (q.TryGetProperty("year", out var yv) && yv.ValueKind')), /해가 없거나/);
+  assert.throws(() => checks.request(mutate(D, ' || !UsageGrassRules.YearOk(year, today))', ')')), /2000~올해/);
+  assert.throws(() => checks.request(mutate(D, 'q.TryGetProperty("withYears", out var wv) && wv.ValueKind == JsonValueKind.True;', 'q.TryGetProperty("withYears", out var wv);')), /withYears 가 true/);
+  assert.throws(() => checks.request(mutate(D, 'var (from, to) = UsageGrassRules.YearRange(year);', 'var (from, to) = (today.AddDays(-364), today);')), /1월 1일/);
+  assert.throws(() => checks.request(mutate(D, '            bool withYears =', '            if (q.TryGetProperty("range", out _)) year = today.Year;\n            bool withYears =')), /range, recent/);
 });
 test('변이H③: 요청에서 사람을 읽거나 세션 신원을 빼면 ③ 이 실패한다', () => {
   const D = src.db;
-  assert.throws(() => checks.identity(mutate(D, 'if (doc.RootElement.ValueKind != JsonValueKind.Object)', 'if (doc.RootElement.TryGetProperty("userId", out _) || doc.RootElement.ValueKind != JsonValueKind.Object)')), /range, year 밖의 칸/);
+  assert.throws(() => checks.identity(mutate(D, 'if (doc.RootElement.ValueKind != JsonValueKind.Object)', 'if (doc.RootElement.TryGetProperty("userId", out _) || doc.RootElement.ValueKind != JsonValueKind.Object)')), /year, withYears 밖의 칸/);
   assert.throws(() => checks.identity(mutateFirst(D, 'AddWithValue("@me", me.UserId);', 'AddWithValue("@me", 0);')), /세션 신원/);
   assert.throws(() => checks.identity(mutateFirst(D, 'AddWithValue("@name", me.Name ?? "");', 'AddWithValue("@name", "");')), /세션 이름/);
   assert.throws(() => checks.identity(mutateFirst(D, 'AddWithValue("@name", prjName);', 'AddWithValue("@name", "");')), /세션 이름/);
