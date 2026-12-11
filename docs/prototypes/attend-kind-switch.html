@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>일간, 주간 전환 시안</title>
+<!--
+  근태 창에서 일간 보고와 주간 보고를 오가는 전환 시안(2026-12-11).
+  실제 앱(task-calendar-prototype.html)을 아래 틀에 그대로 띄우고 전환 단추만 얹는다. 그래서 file:// 로는 안 되고 로컬 서버로 연다:
+    .claude/launch.json 의 repo-root (python -m http.server) 로 띄운 뒤 /docs/prototypes/attend-kind-switch.html
+  규칙: 일간의 날짜와 주간의 주는 서로 묶지 않는다. 화면마다 보던 자리를 그대로 두고 화면만 바꾼다.
+-->
+<style>
+body{margin:0;padding:14px 18px 28px;background:#e9ebf0;color:#1d2433;font:14px 'Segoe UI','Malgun Gothic',sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.lab{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.lab h1{margin:0;font-size:16px}
+.lab .k{font-size:12px;color:#5b6373;font-weight:600;margin-right:-8px}
+.seg{display:inline-flex;gap:2px;background:#f3f4f7;border:1px solid #d6dbe6;border-radius:10px;padding:2px}
+.seg button{border:0;background:transparent;font-size:12px;line-height:1.3;padding:5px 11px;border-radius:7px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 0 0 1px #8b93a5,0 1px 2px rgba(20,28,55,.16)}
+.note{font-size:13px;color:#5b6373;margin-left:auto}
+.note b{color:#c0343a}
+.win{width:1100px;border:1px solid #b9c0cf;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 8px 26px rgba(20,28,55,.16)}
+.cap{height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12px;color:#5b6373;background:#f3f4f7;border-bottom:1px solid #d6dbe6}
+.cap .x{margin-left:auto;letter-spacing:14px}
+iframe{display:block;width:100%;height:640px;border:0}
+.err{padding:40px;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="lab">
+  <h1>일간, 주간 전환 시안</h1>
+  <span class="k">안</span>
+  <div class="seg" id="vSeg">
+    <button type="button" data-v="D">탭 줄</button>
+    <button type="button" data-v="C">머리 줄 탭</button>
+    <button type="button" data-v="N">지금</button>
+  </div>
+  <span class="k">창 폭</span>
+  <div class="seg" id="wSeg">
+    <button type="button" data-w="1100">1100</button>
+    <button type="button" data-w="900">900</button>
+    <button type="button" data-w="720">720</button>
+  </div>
+  <span class="note" id="note"></span>
+</div>
+
+<div class="win" id="win">
+  <div class="cap"><span id="capT">근태 보고</span><span class="x">─☐✕</span></div>
+  <iframe id="app" title="근태 창"></iframe>
+</div>
+
+<script>
+const S = { v:'D', w:1100 };
+const f = document.getElementById('app');
+let W, D, weekView = 'wedit';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const now = new Date(), TODAY = ymd(now);
+const MON = (() => { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); })();
+
+/* 앱 문서 안에 넣는 모양. 근태 창처럼 보이게 상단바와 탭 줄을 걷고, 안마다 전환 단추를 켠다 */
+const CSS = `
+.topbar,#pcTabs,#updateBanner,#atBack{display:none!important}
+.kt,.ks{display:none}
+html[data-kv=C] .kt{display:inline-flex}
+html[data-kv=D] .ks{display:flex}
+html[data-kv=C] #atEdTitle,html[data-kv=C] #awHead,html[data-kv=D] #atEdTitle,html[data-kv=D] #awHead{display:none}
+
+/* 탭 줄: 창 맨 위 한 줄. 메인 창의 개인, 과제, 근태 탭(.pc-tabs)과 같은 모양 */
+.ks{flex:none}
+
+/* 머리 줄 탭: 제목 자리에 서고 밑줄이 머리 줄 아래 선 위에 앉는다 */
+.kt{align-self:stretch;margin:-10px 4px -11px -8px;order:-3}
+.kt-b{border:0;border-bottom:2px solid transparent;background:none;font:inherit;font-size:var(--fs-title);font-weight:600;color:var(--muted);padding:0 10px;min-height:47px;cursor:pointer;white-space:nowrap}
+.kt-b:hover{color:var(--text)}
+.kt-b.on{color:var(--accent-2);border-bottom-color:var(--accent)}
+html[data-kv=C] #awEd .aw-sep{order:-2}
+html[data-kv=C] #awBack{order:-1}
+html[data-kv=D] #awEd .aw-sep{display:none}
+`;
+
+async function boot(){
+  W = f.contentWindow; D = f.contentDocument;
+  for(let i = 0; i < 80 && typeof W.atOpen !== 'function'; i++) await sleep(100);
+  const st = D.createElement('style'); st.textContent = CSS; D.head.appendChild(st);
+  D.documentElement.dataset.kv = S.v;
+  const tab = [...D.querySelectorAll('#pcTabs .pc-tab')].find(b => b.textContent.trim() === '근태');
+  if(tab) tab.click();
+  await sleep(300);
+  /* 일간과 주간 화면을 한 번씩 열어 둔다. 그 뒤로는 두 화면을 보였다 감췄다만 한다(화면마다 보던 날짜가 그대로 남는다) */
+  await W.eval("(async () => { atKindSet('day'); await atOpen('" + TODAY + "'); await new Promise(r => setTimeout(r, 300)); await awGoWeek('" + MON + "'); })()");
+  await sleep(400);
+  inject(); show('day'); apply();
+}
+
+function inject(){
+  const kt = () => { const s = D.createElement('span'); s.className = 'kt'; s.setAttribute('role', 'tablist');
+    s.innerHTML = '<button type="button" class="kt-b" role="tab" data-k="day">일간</button><button type="button" class="kt-b" role="tab" data-k="week">주간</button>'; return s; };
+  D.querySelector('#atEd .at-ed-head').prepend(kt());
+  D.querySelector('#awEd .at-ed-head').prepend(kt());
+  const ks = D.createElement('div'); ks.className = 'pc-tabs ks'; ks.setAttribute('role', 'tablist');
+  ks.innerHTML = '<button type="button" class="pc-tab" role="tab" data-k="day">일간 보고</button><button type="button" class="pc-tab" role="tab" data-k="week">주간 보고</button>';
+  D.querySelector('#atView').prepend(ks);
+  D.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(b) show(b.dataset.k); });
+  new W.MutationObserver(sync).observe(D.querySelector('#atView'), { attributes:true, attributeFilter:['class'], subtree:true });
+}
+
+const el = id => D.querySelector(id);
+const shown = n => !n.classList.contains('hidden');
+
+function show(k){
+  const at = el('#atEd'), aw = el('#awEd'), li = el('#awList');
+  if(k === 'day'){
+    if(shown(at)) return;
+    aw.classList.add('hidden'); li.classList.add('hidden'); at.classList.remove('hidden');
+    W.eval("ATT.kind = 'day'; ATT.screen = 'edit'");
+  } else {
+    if(shown(aw) || shown(li)) return;
+    at.classList.add('hidden'); (weekView === 'list' ? li : aw).classList.remove('hidden');
+    W.eval(weekView === 'list' ? "ATT.kind = 'week'; ATT.screen = 'month'" : "ATT.kind = 'week'; ATT.screen = 'wedit'");
+  }
+  sync();
+}
+/* 앱이 스스로 화면을 바꿔도(목록, 작성) 탭 표시가 따라가게 한다 */
+function sync(){
+  const at = el('#atEd'), aw = el('#awEd'), li = el('#awList');
+  if(shown(aw)) weekView = 'wedit'; else if(shown(li)) weekView = 'list';
+  const cur = shown(at) ? 'day' : 'week';
+  D.querySelectorAll('[data-k]').forEach(b => { const on = b.dataset.k === cur; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  /* 머리 줄 탭 안: 주간 목록 화면에도 같은 탭이 있어야 일간으로 돌아갈 수 있다 */
+  if(shown(li) && !li.querySelector('.kt')){
+    const bar = li.firstElementChild;
+    if(bar){ const s = el('#awEd .kt').cloneNode(true); s.style.alignSelf = 'center'; s.style.margin = '0 8px 0 -8px'; bar.prepend(s); sync(); }
+  }
+  document.getElementById('capT').textContent = cur === 'day' ? '근태 보고' : '주간보고';
+}
+
+/* 지금 보이는 머리 줄이 한 줄에 못 들어간 폭(일간 머리는 줄바꿈하므로 두 줄이 되면 1) */
+function headOver(){
+  const h = D.querySelector(shown(el('#atEd')) ? '#atEd .at-ed-head' : '#awEd .at-ed-head');
+  if(!h || !h.offsetHeight) return 0;
+  return Math.max(0, h.scrollWidth - h.clientWidth, h.offsetHeight > 56 ? 1 : 0);
+}
+function apply(){
+  document.getElementById('win').style.width = S.w + 'px';
+  if(D) D.documentElement.dataset.kv = S.v;
+  document.querySelectorAll('#vSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.v));
+  document.querySelectorAll('#wSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === S.w));
+  const over = D ? headOver() : 0;
+  document.getElementById('note').innerHTML = over ? '<b>머리 줄이 넘친다 (' + over + 'px)</b>' : '';
+}
+/* 확인용: 안, 화면, 폭 조합마다 머리 줄 넘침 */
+window.__measure = function(){
+  const keep = { v:S.v, w:S.w }, was = shown(el('#atEd')) ? 'day' : 'week', out = {};
+  for(const v of ['D','C','N']) for(const k of ['day','week']) for(const w of [1100,900,720]){
+    S.v = v; S.w = w; if(k === 'week') weekView = 'wedit'; show(k); apply(); out[v + ' ' + k + ' ' + w] = headOver();
+  }
+  Object.assign(S, keep); show(was); apply(); return out;
+};
+
+document.getElementById('vSeg').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ S.v = b.dataset.v; apply(); } });
+document.getElementById('wSeg').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ S.w = +b.dataset.w; apply(); setTimeout(apply, 60); } });
+
+if(location.protocol === 'file:'){
+  document.getElementById('win').innerHTML = '<div class="err">이 시안은 실제 앱을 틀 안에 띄우므로 로컬 서버로 열어야 합니다. 저장소 폴더에서 python -m http.server 를 띄우고 /docs/prototypes/attend-kind-switch.html 을 엽니다.</div>';
+} else {
+  apply();
+  f.addEventListener('load', boot);
+  f.src = '../../task-calendar-prototype.html';
+}
+</script>
+</body>
+</html>

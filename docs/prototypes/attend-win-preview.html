@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>근태 창 미리보기</title>
+<!--
+  근태 창(?win=attend)을 브라우저에서 보는 확인용(2026-12-11). 위젯 없이 근태 창의 모양과 탭 전환을 눌러 본다.
+  가짜 호스트(chrome.webview)를 먼저 넣고 앱(task-calendar-prototype.html)을 이 문서에 그대로 쓴다. 회사 사이트와 DB 에는 아무것도 보내지 않는다.
+  로컬 서버로 연다(file:// 은 안 된다): 저장소 폴더에서 python -m http.server 뒤 /docs/prototypes/attend-win-preview.html
+    ?open=week  주간 payload 로 연다(기본은 오늘 일간)
+  가짜 호스트가 받는 것: attendWinReady(첫 대상), attendNav(그 날짜 일간 payload), reportWeeklyList 와 reportDailyList(빈 목록). 그 밖의 요청은 실패로 답한다.
+  과제 이름은 모두 지어낸 것이다.
+-->
+</head>
+<body>
+<script>
+function fakeHost(){
+  const ME = { userId: 7, loginId: 'tester', name: '시험자' };
+  const PROJ = [{ key: 'c-a', name: '가온 플랫폼 고도화', color: '#3e5be0' }, { key: 'c-b', name: '나래 연동 시험', color: '#2e9e6b' }, { key: 'c-c', name: '한빛 관제 시스템', color: '#c0762a' }];
+  const q = new URLSearchParams(location.search);
+  const pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const now = new Date(), today = ymd(now);
+  const mon = (() => { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); })();
+  const dpay = (date, refresh) => ({ v: 1, date, me: ME, saved: null, attend: '', attendOt: 0,
+    source: { rows: [], hours: {}, fmt: { mkSpec: { kind: 'const', ch: '-' }, indent: 2 } }, projects: PROJ, refresh: !!refresh });
+  const wpay = m => ({ v: 1, kind: 'week', mon: m, me: ME, saved: null, projects: PROJ, refresh: false });
+  window.__posted = [];
+  function handle(m){
+    if(m.cmd === 'attendWinReady'){ window.__attendWinOpen(q.get('open') === 'week' ? wpay(mon) : dpay(today)); return; }
+    if(m.cmd === 'attendNav'){ window.__attendWinOpen(dpay(m.date, m.refresh)); return; }
+    if(m.reqId && window.__hostReply){
+      const list = m.cmd === 'reportWeeklyList' || m.cmd === 'reportDailyList';
+      window.__hostReply(m.reqId, list ? { ok: true, rows: [] } : { ok: false, error: '미리보기: 호스트가 없습니다' });
+    }
+  }
+  //  메인 창이 대상을 넣는 흉내(콘솔에서 부른다): __push('day', '2026-12-01'), __push('week', '2026-11-30')
+  window.__push = (kind, v) => window.__attendWinOpen(kind === 'week' ? wpay(v) : dpay(v, false));
+  if(!window.chrome) window.chrome = {};
+  window.chrome.webview = {
+    postMessage(s){ let m = null; try{ m = typeof s === 'string' ? JSON.parse(s) : s; }catch(_){} if(!m) return; window.__posted.push(m); setTimeout(() => handle(m), 60); },
+    addEventListener(){}, removeEventListener(){},
+  };
+}
+(async () => {
+  if(location.protocol === 'file:'){ document.body.textContent = '로컬 서버로 열어야 합니다(python -m http.server).'; return; }
+  if(new URLSearchParams(location.search).get('win') !== 'attend'){ const u = new URL(location.href); u.searchParams.set('win', 'attend'); location.replace(u.href); return; }
+  const html = await (await fetch('../../task-calendar-prototype.html', { cache: 'no-store' })).text();
+  const stub = '<script>(' + fakeHost.toString() + ')();<\/script>';
+  document.open(); document.write(html.replace(/<head[^>]*>/i, m => m + stub)); document.close();
+})();
+</script>
+</body>
+</html>
