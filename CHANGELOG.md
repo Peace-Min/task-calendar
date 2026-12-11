@@ -16,6 +16,9 @@ DB 구조 26 → 27(이관 조각 `db/deploy/migrations/v27-leave.sql`). 기획�
 - 웹: 휴가 계산기는 사용자 정보 창에(12/10 메인 화면에서 뺌. 상단바는 0.32.0 그대로). 권한과 내 기록 사이의 휴가 한 줄(남은 일수, 전체와 사용, 남은 몫 막대, [휴가 계산기])과 그 단추에 붙는 계산기 팝오버(360px 고정 크기, 게이지 하나에 그해 줄 전부(12/10 내역, 달별 보기와 보기 기억을 걷음), 아래 시트로 기간 넣기와 고치기, 맞지 않는 [휴가] 시간은 근태 창 토스트). 알림 자세히의 칸 줄 높이 고정. 알림 목록 줄은 제목과 시각만(관리자 메시지는 "관리자" 표시), 자세히 제목 아래 "누가 무엇을 했는지" 한 줄, 단추 이름 [이 일정 달력에서 찾기], 줄마다 ✕ 와 [모두 지우기].
 - 내 기록 잔디(12/10, [docs/USAGE-GRASS.md](docs/USAGE-GRASS.md)): 사용자 정보 창에 GitHub 잔디 규칙의 기록 칸. 해마다(1월 1일부터 12월 31일, 일요일 시작 주), 기본 올해, 오른쪽 연도 목록은 해만(기록이 처음 있는 해부터 올해까지, 기록이 없으면 올해 하나, 12/11 최근 1년 없앰). 칸 10px 간격 3px 고정, 사용자 정보 창 폭 856px(그 창만), 전체, 근태, 개인, 과제 분류, 고정 한 줄, 범례 적음 많음, 고른 해의 분류별 쓴 날 수 막대. 호스트 읽기 명령 `usageGrassGet`({ year }, 창을 열 때만 { year, withYears: true } 로 연도 목록 years 회신, 메인 창 전용, 세션 신원만), 서버 DB 구조 그대로.
 - 리허설: `tools/db-rehearsal/rehearse-upgrade-24-27.mjs`(26 에서 27, 24 에서 27). 실DB 루프 `tests/loop-leave.mjs` 를 run-loops 목록에.
+- 근태 창 탭(12/11, [docs/ATTEND-TABS.md](docs/ATTEND-TABS.md)): 근태 창 맨 위 [일간 보고 | 주간 보고] 탭. 창을 닫지 않고 오가며 쓰던 글, 스크롤, 커서를 둠. 일간 날짜와 주간 주는 따로. 보내는 중이면 창을 닫지 않음. 시험 `tests/attend-tabs.test.mjs`, QA [docs/ATTEND-TABS-QA.md](docs/ATTEND-TABS-QA.md).
+- 주간 보고 시간 막대(12/11, [docs/TOPBAR-NAV-SEARCH.md](docs/TOPBAR-NAV-SEARCH.md) 16절, 검토 [docs/WEEKLY-BAR-UX-REVIEW.md](docs/WEEKLY-BAR-UX-REVIEW.md)): 막대 끝 40시간(넘는 주만 8시간 단위로 늘림), 8시간 눈금, 옅은 바탕은 그 주 근무 시간, 모든 과제와 범례, 같은 색은 빗금.
+- 이름 잘림 원칙(12/11, [docs/TEXT-FIT.md](docs/TEXT-FIT.md)): 이름류는 두 줄, 폭이 모자라면 이름은 마지막에 깎음. 공용 표 엔진 `kind:'name'` 열과 깎는 순서 `dtPlan`([docs/DATA-TABLE.md](docs/DATA-TABLE.md) 9절). 과제 추가 창, 관심 과제 추가, 관리 공식 과제, 근태 블록 머리, 과제 탭 주간 이름, 사람 고르기. 시험 `tests/text-fit.test.mjs`, 실위젯 루프 `tests/loop-text-fit.mjs` 를 run-loops 목록에.
 
 ---
 
