@@ -196,7 +196,8 @@ if (!JSDOM) {
         assert.deepStrictEqual(cards, [['[' + SAME1 + ']', '2'], ['[' + OTHER + ']', ''], ['[' + SINGLE + ']', '']], '가져오기 카드가 묶음 하나([통상명칭]과 배지)가 아니다');
         //  풍선(0.32.0): 과제가 하나뿐인 묶음의 표시 이름만 머리 title 에(블록 머리, 가져오기 카드 머리). 묶음은 배지 풍선이 있어 머리 title 이 없다
         const tips = (sel) => X.$$(sel).map((e) => e.getAttribute('title') || '');
-        assert.deepStrictEqual(tips('#atBlocks .at-blk[data-bi] .at-bn'), ['', '', '단독 표시'], '블록 머리 풍선(title)이 과제가 하나뿐인 묶음의 표시 이름이 아니다');
+        //  블록 머리는 title 이 늘 있다(docs/TEXT-FIT.md S5): 표시 이름이 없으면 보이는 이름 그대로
+        assert.deepStrictEqual(tips('#atBlocks .at-blk[data-bi] .at-bn'), [SAME1, OTHER, '단독 표시'], '블록 머리 풍선(title)이 과제가 하나뿐인 묶음의 표시 이름이 아니거나 보이는 이름이 아니다');
         assert.deepStrictEqual(tips('#atCards .at-cnm'), ['', '', '단독 표시'], '가져오기 카드 머리 풍선(title)이 과제가 하나뿐인 묶음의 표시 이름이 아니다');
         const dotOf = (sel) => (X.$(sel) || { style: {} }).style.background;
         assert.strictEqual(dotOf('#atCards .at-card .at-dot'), dotOf('#atBlocks .at-blk[data-bi] .at-dot'), '가져오기 카드의 묶음 색 점이 블록 색 점(묶음 색)과 다르다');
