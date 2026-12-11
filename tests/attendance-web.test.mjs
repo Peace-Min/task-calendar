@@ -1499,7 +1499,8 @@ if (!JSDOM) {
     try { assert.throws(() => successClears(A), /임시 저장이 남았다/); } finally { A.close(); }
   });
   test('변이 M3: 닫기 전 임시 저장 쓰기를 빼면 닫기 검사가 잡는다', () => {
-    const bad = mutate(app, "  if(ATE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }\n  atDraftFlushNow();\n", "  if(ATE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }\n");
+    //  근태 창 탭(docs/ATTEND-TABS.md) 뒤로 닫기 판정은 두 쪽 보내는 중을 다 보고 두 쪽 임시 저장을 다 쓴다. 일간 쓰기만 뺀다
+    const bad = mutate(app, "  if(ATE.sending || AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }\n  atDraftFlushNow(); awDraftFlushNow();\n", "  if(ATE.sending || AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }\n  awDraftFlushNow();\n");
     const A = bootAttend(bad);
     try { assert.throws(() => closeGuard(A), /임시 저장을 쓰지 않았다/); } finally { A.close(); }
   });

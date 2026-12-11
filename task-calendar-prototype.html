@@ -3268,11 +3268,16 @@ body:not(.at-nodate) .nav-per{display:none}
 /* 근태 창(위젯, ?win=attend): 보고 화면이 문서 전체다. 보고 화면, 확인 창, 토스트, 버전 관문 카드, 문단 모양 창(#waPop)만 보인다(allowlist).
    ★ 브라우저로 돌아가는 단추(← 근태 달력)는 없다. 창 테두리의 닫기와 닫기 단추가 그 일을 한다(쓰던 글이 있으면 먼저 묻는다).
    ★ body 바로 아래에 새 띄움 창을 달면 여기에 함께 넣어야 근태 창에서 보인다(2026-11-05 #waPop 이 빠져 창이 안 떴다). */
-html[data-attendwin] body > :not(#atEd):not(#awEd):not(#awList):not(#confirmModal):not(#atsModal):not(#toastWrap):not(#vgGate):not(#waPop){ display:none !important }
-html[data-attendwin] body{ overflow:hidden; background:var(--panel) }
-html[data-attendwin] #atEd{ height:100% }
+html[data-attendwin] body > :not(#atwTabs):not(#atEd):not(#awEd):not(#awList):not(#confirmModal):not(#atsModal):not(#toastWrap):not(#vgGate):not(#waPop){ display:none !important }
+/* 근태 창 탭(docs/ATTEND-TABS.md): body 는 세로 flex(맨 위 규칙)다. 탭 줄은 제 높이, 그 아래 보이는 화면 하나가 남은 높이를 다 채운다(height:100% 면 탭 줄만큼 넘친다).
+   탭이 화면 이름을 말하므로 머리 줄의 제목 글과 주간 머리의 가름 선은 눈에서만 감춘다(제목 글은 화면 이름 aria-labelledby 로 그대로 읽힌다). */
+html[data-attendwin] body{ overflow:hidden; background:var(--panel); flex-direction:column }
+html[data-attendwin] #atwTabs{ flex:none }
+html[data-attendwin] #atEd,html[data-attendwin] #awEd,html[data-attendwin] #awList{ flex:1 1 0; min-height:0; height:auto }
+html[data-attendwin] #atEdTitle,html[data-attendwin] #awHead{ position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0 0 0 0) }
+html[data-attendwin] #awEd .aw-sep{ display:none }
 html[data-attendwin] #atBack{ display:none }
-html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden }   /* 숨겨 둔 근태 창(__attendWinHidden). 다음 payload 가 오면 걷힌다 */
+html.at-idle #atwTabs,html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden }   /* 숨겨 둔 근태 창(__attendWinHidden). 다음 payload 가 오면 걷힌다 */
 /* ===== 근태 주간보고(docs/ATTENDANCE-PLAN.md §13). 새 규칙은 .aw- 와 .nf 다 =====
    목록(#awList)은 근태 달력 자리에, 편집 화면(#awEd)은 일간 보고 화면(.at-ed)의 틀을 그대로 쓴다(머리, 왼쪽, 오른쪽 패널, 바닥). */
 .at-kind{flex:none}
@@ -3589,7 +3594,6 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
 .nf-box.empty{min-height:30px}
 .nf-in{background:var(--nf-paper);color:var(--nf-ink);border:1px solid var(--nf-box);padding:1px 5px;display:inline-block;min-width:90px;font:11px/1.5 Gulim,'굴림',sans-serif}
 .nf-in.nf-subj{min-width:70%}
-html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
 @media (max-width:760px){ .aw-form{grid-template-columns:72px minmax(0,1fr)} }
 @media (max-width:760px){
   .at-ed-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(320px,1fr) auto;overflow:auto}
@@ -3927,6 +3931,11 @@ html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}
       <span class="as-pk hidden" data-pk="plan"><input type="date" id="rptmPFrom" aria-label="계획 기간 시작일"><span class="as-sep">~</span><input type="date" id="rptmPTo" aria-label="계획 기간 종료일"></span>
       <!-- 그림 칸 메뉴(시안 A): 빈 그림 칸이 연다(asPopOpen 'img'). 붙여 넣기 옆 Ctrl+V 는 다음부터 단축키로 쓰라는 표시 -->
       <div class="as-pk as-menu hidden" data-pk="img" role="menu" aria-label="개발 일정 그림 넣기"><button type="button" role="menuitem" tabindex="-1" data-imgmode="file">파일 고르기</button><button type="button" role="menuitem" tabindex="-1" data-imgmode="clipboard">붙여 넣기<kbd>Ctrl+V</kbd></button></div>
+    </div>
+    <!-- 근태 창 탭 줄(docs/ATTEND-TABS.md): 근태 창(?win=attend)에만 보인다. attendWinBoot 가 body 로 옮기고 보인다. 모양은 메인 창 탭 줄(.pc-tabs)과 같다 -->
+    <div class="pc-tabs atw-tabs hidden" id="atwTabs" role="tablist" aria-label="근태 보고 종류">
+      <button type="button" class="pc-tab on" role="tab" id="atwTabDay" aria-selected="true" aria-controls="atEd" data-atwtab="day">일간 보고</button>
+      <button type="button" class="pc-tab" role="tab" id="atwTabWeek" aria-selected="false" aria-controls="awEd" tabindex="-1" data-atwtab="week">주간 보고</button>
     </div>
     <div class="at-ed hidden" id="atEd" role="region" aria-labelledby="atEdTitle">
       <div class="at-ed-head">
@@ -22785,7 +22794,8 @@ function atNormSource(s0){
   const ind = Number.isInteger(f.indent) ? Math.max(0, Math.min(6, f.indent)) : 2;
   return { rows, fmt: { mkSpec: mk, indent: ind } };
 }
-function atEdShown(){ return ATTENDWIN ? !!ATE.p : (ATT.screen === 'edit' && !!ATE.p); }
+//  근태 창은 일간과 주간 편집 상태를 같이 살려 둔다(docs/ATTEND-TABS.md R1). 보이는가는 일간 탭이고 payload 가 있을 때(R9)
+function atEdShown(){ return ATTENDWIN ? (ATW.view === 'day' && !!ATE.p) : (ATT.screen === 'edit' && !!ATE.p); }
 function atCur(){
   const st = $('#atStatus'), ot = $('#atOt');
   return { memo: ATE.memo, blocks: ATE.blocks.map(b => ({ name: b.name, catId: b.catId || null, hours: b.hours, text: b.text, raw: b.raw || '' })), status: st ? st.value : '', overtime: atOt(ot ? ot.value : 0) };
@@ -22923,7 +22933,7 @@ function atEdOpen(raw){
   atApplyState(dr || ATE.base);
   ATE.savedAt = dr ? dr.savedAt : '';   // 임시 저장은 안내 없이 이어서 연다. 처음 상태로 돌리려면 [작성 취소](FEEDBACK-1118 항목 8)
   atDateRender();
-  if(ATTENDWIN) document.title = '근태 보고 ' + atDateLabel(p.date);
+  if(ATTENDWIN) atwTitleSync();   // 주간 탭이 보이는 동안 일간이 열렸으면 창 제목은 주간 그대로(R3)
   atPanelRender(); atSyncNav();
   atSetBusy(false); atMsg('');
   atBlocksRender();
@@ -23069,7 +23079,8 @@ function atsTabSet(tab){
 //  선택지 고르기: 바로 저장하고 다시 그린다. 주간 입력 방식은 열린 주간 편집에 바로 적용한다(awSetForm).
 function atsPick(key, val){
   if(!atsSet(key, val)) return;
-  if(key === 'weekly.form' && awShown() && AWE.p && AWE.form !== val) awSetForm(val);
+  //  근태 창은 주간 편집이 숨어 있어도 살아 있으면 적용한다(docs/ATTEND-TABS.md, 일간 탭의 톱니에서 바꿔도). 숨은 채 그려도 들어올 때 글 칸 높이를 다시 맞춘다
+  if(key === 'weekly.form' && (ATTENDWIN || awShown()) && AWE.p && AWE.form !== val) awSetForm(val);
   atsRender();
   atsFocus('#atsPane [data-atskey="' + key + '"][data-atsval="' + val + '"]');
 }
@@ -24068,10 +24079,11 @@ function atRequestClose(){
   atShowMonth();
 }
 //  닫아도 되는가(호스트 __winCloseRequest 와 닫기 단추). 'close' 닫아도 된다, 'busy' 보내는 중.
+//    근태 창 탭(docs/ATTEND-TABS.md) 뒤로는 일간과 주간이 같이 산다. 보이는 화면과 상관없이 어느 쪽이든 보내는 중이면 막고(숨기면 보고 결과를 받을 화면이 없다),
+//    닫을 때는 두 쪽의 쓰던 글을 모두 임시 저장에 쓴다.
 function atWinCloseCheck(){
-  if(ATW.view !== 'day') return awWinCloseCheck();   // 주간 화면(결정 13)
-  if(ATE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }
-  atDraftFlushNow();
+  if(ATE.sending || AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }
+  atDraftFlushNow(); awDraftFlushNow();
   return 'close';
 }
 //  호스트(AppWindow 의 WindowCloseRequested)가 묻지 않고 닫는다. 같은 누름이 두 길을 지나도 한 번만 보낸다.
@@ -24127,6 +24139,9 @@ function atShowMonth(){
 //  ATTENDANCE-PLAN 결정 11. 근태 창(?win=attend)의 부팅: 보고 화면을 창 전체로 옮기고 준비만 알린다(내 달력, 세션, 목록을 읽지 않는다).
 function attendWinBoot(){
   document.title = '근태 보고';
+  //  탭 줄(docs/ATTEND-TABS.md)을 맨 위로. 화면들은 그 아래에 붙는다
+  const tb = document.getElementById('atwTabs');
+  if(tb){ document.body.appendChild(tb); tb.classList.remove('hidden'); }
   const ed = document.getElementById('atEd');
   if(ed){ document.body.appendChild(ed); ed.classList.remove('hidden'); }
   //  주간보고(결정 13)의 목록과 편집 화면도 창 전체로 옮긴다(주간 payload 가 오면 atwShow 가 그쪽을 보인다).
@@ -24134,17 +24149,25 @@ function attendWinBoot(){
   atSetBusy(true); atMsg('불러오는 중입니다…');   // payload 가 오기 전에는 쓸 것이 없다
   hpost({ cmd: 'attendWinReady' });
 }
-//  payload 의 kind 가 'week' 이면 주간보고 편집(결정 13), 아니면 일간 보고다. 주간 화면에서 일간 새로고침 회신이 오면 과제 목록만 받는다.
+//  payload 의 kind 가 'week' 이면 주간보고 편집(결정 13), 아니면 일간 보고다(docs/ATTEND-TABS.md R7).
+//    일간 payload 는 refresh 든 아니든 과제 목록과 신원을 주간 쪽 맥락(ATW.ctx, 살아 있는 주간 편집)에도 넣는다.
+//    refresh 회신은 탭을 바꾸지 않는다(주간 탭이면 과제 목록만). 그 밖의 일간 payload 는 주간 상태를 비우지 않고 일간 탭으로 바꿔 그 날짜를 연다.
 window.__attendWinOpen = function(o){
   if(!ATTENDWIN || !o || typeof o !== 'object') return;
   document.documentElement.classList.remove('at-idle');
+  //  첫 대상을 받았다: 이제 신원(ATW.ctx.me)을 알아 탭을 눌러도 된다(그 전에 누르면 임시 저장 키가 'me' 라 진짜 임시 저장을 지운다)
+  if(o.kind === 'week' ? awNormPayload(o) : atNormPayload(o)) ATW.ready = true;
   if(o.kind === 'week'){ awWinOpen(o); return; }
+  awFromRefresh(o);
+  if(o.refresh === true){ if(ATW.view === 'day') atEdOpen(o); return; }
   if(ATW.view !== 'day'){
-    if(o.refresh === true){ awFromRefresh(o); return; }
     if(AWE.sending){ toast('주간보고를 보내는 중입니다. 끝난 뒤에 일간 보고를 여세요', 'warn'); return; }
-    awDraftFlushNow(); awCloseEditor(); atwShow('day');
+    awDraftFlushNow();
   }
+  ATW.pend = null;
+  atwShow('day');
   atEdOpen(o);
+  atwTitleSync();
 };
 //  호스트가 근태 창을 숨기기 직전에 부른다(WINDOW-INPAGE §3). 닫기 확인을 이미 지났다. 쓰던 글은 임시 저장에 남기고 편집 상태, 하위 팝업, 타이머를 비워
 //  다음에 다른 날짜가 깨끗이 열리게 한다. 다시 보일 때는 호스트가 새 payload 를 넣는다(__attendWinOpen).
@@ -24157,7 +24180,9 @@ window.__attendWinHidden = function(){
   try{ ATE.prev = { date: '', content: null, loading: false, err: '', gen: ATE.prev.gen + 1 }; ATE.intra = false; ATE.armed = false; AWE.intra = false; }catch(_){}
   try{ atpClose(false); closeOverlay(document.getElementById('confirmModal')); closeOverlay(document.getElementById('atsModal')); }catch(_){}
   try{ waReset(); }catch(_){}
-  try{ ATW.view = 'day'; atwSync(); document.title = '근태 보고'; document.documentElement.classList.add('at-idle'); }catch(_){}
+  //  탭도 처음 상태(일간, 주간은 안 연 것)로 돌린다(docs/ATTEND-TABS.md R8)
+  //  순번을 올려 숨기기 전에 시작한 주 읽기(awGoWeek)가 끝나도 주간을 되살리지 않게 한다. 첫 대상을 다시 기다린다(ready)
+  try{ ATW.view = 'day'; ATW.wk = ''; ATW.pend = null; ATW.mem = { day: null, wlist: null, wedit: null }; ATW.ready = false; ATW.seq++; ATW.wkStale = false; atwSync(); document.title = '근태 보고'; document.documentElement.classList.add('at-idle'); }catch(_){}
 };
 window.__attendWinActivated = function(){ if(ATTENDWIN) atWinRefresh(); };
 
@@ -24165,6 +24190,12 @@ window.__attendWinActivated = function(){ if(ATTENDWIN) atWinRefresh(); };
 function atInit(){
   awInit();   // 주간보고(결정 13) 목록과 편집 화면 배선
   waInit();   // 작성 보조: 본문 수준과 문단 모양(docs/WRITING-ASSIST.md)
+  //  근태 창 탭 줄(docs/ATTEND-TABS.md). 근태 창 밖에서는 감춘 채 두고 배선하지 않는다
+  { const tb = document.getElementById('atwTabs');
+    if(tb && ATTENDWIN){
+      tb.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-atwtab]'); if(b) atwTab(b.dataset.atwtab); });
+      tb.addEventListener('keydown', atwTabsKey);
+    } }
   const ed = document.getElementById('atEd');
   if(ed){
     const on = (id, ev, fn) => { const e = document.getElementById(id); if(e) e.addEventListener(ev, fn); };
@@ -24285,7 +24316,12 @@ const AWE = { p: null, mon: '', base: null, subj: '', picked: '', prog: '', plan
   //    cal = 가져오기 주 고르기 달력(맨 위 cal 과 같은 모양, awWp('imp')).
   form: 'free', blk: null, cur: '', view: 'task', hdOpen: '', im: { mon: '', cache: new Map(), dcache: new Map(), src: 'weekly', menu: false, key: '', html: '', cal: { open: false, y: 0, m: 0 } } };
 //  근태 창의 화면('day' 일간 보고 | 'wlist' 주간 목록 | 'wedit' 주간 편집)과 받은 신원, 과제 목록(주간 목록에서 다른 주를 열 때 쓴다).
-const ATW = { view: 'day', ctx: { me: null, projects: [] } };
+//  탭(docs/ATTEND-TABS.md): wk = 주간 탭의 마지막 화면('wlist' | 'wedit', '' 은 이 창에서 주간을 아직 안 엶),
+//    pend = 처음 여는 탭을 기다리는 중({ kind: 'day' | 'week', t: 누른 시각 }, 없으면 null), mem = 화면별로 떠날 때의 초점 칸과 스크롤({ el, top }).
+//    ready = 이 창이 첫 대상(payload)을 받았는가(받기 전에는 탭이 아무 일도 하지 않는다), seq = 주간 대상 순번(주 읽기를 시작할 때, 메인 창이 주간을 넣을 때,
+//    숨길 때 올린다. 늦게 끝난 awGoWeek 이 그 사이 들어온 대상을 덮지 않게), wkStale = 숨은 주간 편집이 받은 과제 목록을 아직 그리지 않았다(들어올 때 그린다).
+const ATW = { view: 'day', ctx: { me: null, projects: [] }, wk: '', pend: null, mem: { day: null, wlist: null, wedit: null }, ready: false, seq: 0, wkStale: false };
+const ATW_PEND_MS = 8000;   // 처음 여는 탭의 회신을 기다리는 시간. 넘으면 다시 누를 수 있다(R4)
 const __awDraftMem = new Map();            // 저장소가 막혔을 때만 쓰는 메모리본(일간 __attDraftMem 과 같다)
 const __awSentSig = new Map();             // 월요일 → { sig, s }: 폼을 채워 보낸 상태와 그 모양. DB 저장 알림이 오면 이 모양 그대로인 임시 저장만 지운다
 //  보낸 모양의 임시 저장을 DB 기록 알림 전에 지우지 않는다. 그 사이 다시 열면 기록이 아직 없어 처음 여는 주(일간 가져오기 기본 목록)로 열렸다(2026-11-16 사용자 결함).
@@ -25137,7 +25173,7 @@ function awRender(){
   const t = $('#awTitle'); if(t) t.textContent = awTitleText();
   const wb = $('#awWeekBtn'); if(wb) wb.textContent = AWE.mon + ' ~ ' + calReportPeriod(AWE.mon).sat + ' ▾';
   const sj = $('#awSubj'); if(sj && sj.value !== AWE.subj) sj.value = AWE.subj;
-  if(ATTENDWIN) document.title = '주간보고 ' + awTitleText();
+  if(ATTENDWIN){ atwTitleSync(); ATW.wkStale = false; }   // 일간 탭이 보이는 동안 다시 그렸으면 창 제목은 일간 그대로(R3). 지금 과제 목록으로 그렸다
   awFormRender();
   for(const [id, v] of [['awProg', AWE.prog], ['awPlan', AWE.plan], ['awMeet', AWE.meet]]){ const e = document.getElementById(id); if(e){ if(e.value !== v) e.value = v; if(AWE.form !== 'blk') atGrow(e); } }
   awHoursRender();
@@ -25296,6 +25332,8 @@ function awWpPick(W, mon, ttl){
 async function awGoWeek(mon, opt){
   if(!awIsMon(mon) || AWE.sending || AWE.busy || AWE.nav) return;
   if(AWE.p) awDraftFlushNow();
+  const v0 = ATW.view;   // 근태 창: 읽는 사이 메인 창이 일간을 넣어 탭이 바뀔 수 있다(docs/ATTEND-TABS.md)
+  const seq = ATTENDWIN ? ++ATW.seq : 0;   // 읽는 사이 메인 창이 주간을 넣거나 창을 숨기면 순번이 바뀐다(그때는 아무것도 열지 않는다)
   //  브라우저는 기록이 없다(읽을 곳이 없다). 기다리지 않고 바로 연다(목록, ‹ › 이 한 번에 바뀐다).
   let saved = HOST ? awSavedFromCache(mon) : null;
   if(saved === undefined){
@@ -25303,8 +25341,19 @@ async function awGoWeek(mon, opt){
     saved = await awFetchSaved(mon);
     AWE.nav = false;
   }
+  if(ATTENDWIN && seq !== ATW.seq){ awSyncNav(); return; }   // 늦게 끝난 읽기: 그 사이 들어온 대상을 덮지 않는다
   const p = awBuildPayload(mon, saved);
-  if(ATTENDWIN){ atwShow('wedit'); awEdOpen(p, opt); }
+  if(ATTENDWIN){
+    //  주간 화면에서 연 주, 또는 일간 탭에서 주간 탭을 처음 눌러 기다리던 주만 화면을 바꾼다. 그 사이 탭이 바뀌었거나
+    //    일간을 보내는 중(근무시간 확인 창 포함)이면 숨은 채 연다(보내는 화면을 감추지 않는다)
+    const wait = v0 === 'day' ? !!(ATW.pend && ATW.pend.kind === 'week') : true;
+    if(ATW.view === v0 && wait && !ATE.sending && !ATE.asking) atwShow('wedit');
+    else {   // 다음에 주간 탭을 누르면 이 주 편집으로(옛 스크롤 자리는 버린다). 기다리던 주간 탭은 끝났다
+      ATW.wk = 'wedit'; ATW.mem.wedit = null;
+      if(ATW.pend && ATW.pend.kind === 'week') ATW.pend = null;
+    }
+    awEdOpen(p, opt);
+  }
   else awShowEditor(p, opt);
 }
 function awNav(delta){ if(AWE.p) awGoWeek(addDays(AWE.mon, 7 * delta)); }
@@ -26049,7 +26098,7 @@ function awGoList(){
   const mon = AWE.mon, subj = AWE.subj;
   awCloseEditor();
   //  근태 창의 목록은 쓰던 주의 달로(제목이 토요일이 든 달 기준이면 그 달). 메인 창과 브라우저는 보고 있던 달 그대로
-  if(ATTENDWIN){ if(mon) ATT.anchor = awWeekAnchor(mon, subj); atwShow('wlist'); document.title = '주간보고'; }
+  if(ATTENDWIN){ if(mon) ATT.anchor = awWeekAnchor(mon, subj); atwShow('wlist'); atwTitleSync(); }
   else { ATT.screen = 'month'; ATT.kind = 'week'; atSyncScreen(); }
   awListLoad();
 }
@@ -26058,12 +26107,6 @@ function awRequestClose(){
   if(AWE.sending) return;
   if(ATTENDWIN){ if(atWinCloseCheck() === 'close') atWinCloseNow(); return; }
   awToList();
-}
-//  근태 창의 닫기 판정(주간 화면일 때). 'close' 닫아도 된다, 'busy' 보내는 중.
-function awWinCloseCheck(){
-  if(AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }
-  awDraftFlushNow();
-  return 'close';
 }
 //  Esc: 주 고르기 달력, 과제 추가 메뉴 차례로 닫고, 그 밖이면 닫기 단추와 같다(근태 창 목록이면 창 닫기).
 function awEscape(){
@@ -26090,24 +26133,108 @@ function awCloseEditor(){
   waReset();   // 작성 보조
 }
 //  근태 창의 화면 바꾸기(일간 보고, 주간 목록, 주간 편집). 한 창에 하나만 보인다.
+//    일간과 주간 사이를 오가면(탭, 메인 창이 넣은 대상) 떠나는 화면은 편집 상태를 그대로 두고 감추기만 한다(docs/ATTEND-TABS.md R1, atwLeave).
 function atwShow(view){
   if(!ATTENDWIN) return;
-  ATW.view = view === 'wlist' || view === 'wedit' ? view : 'day';
+  const next = view === 'wlist' || view === 'wedit' ? view : 'day';
+  if((ATW.view === 'day') !== (next === 'day')) atwLeave(ATW.view);
+  ATW.view = next;
   atwSync();
 }
 function atwSync(){
   waReset();
   const tog = (id, show) => { const e = document.getElementById(id); if(e) e.classList.toggle('hidden', !show); };
   tog('atEd', ATW.view === 'day'); tog('awList', ATW.view === 'wlist'); tog('awEd', ATW.view === 'wedit');
+  //  주간 탭의 마지막 화면(R5). 기다리던 탭이 섰으면 기다림을 끝낸다(R4)
+  if(ATW.view !== 'day') ATW.wk = ATW.view;
+  if(ATW.pend && (ATW.pend.kind === 'day') === (ATW.view === 'day')) ATW.pend = null;
+  atwTabsSync();
 }
-//  근태 창이 주간 payload 를 받았다. 일간 보고를 쓰던 중이면 임시 저장을 쓰고 주간으로 바꾼다.
-function awWinOpen(o){
-  if(ATW.view === 'day' && ATE.p){
-    if(ATE.sending){ toast('근태 보고를 보내는 중입니다. 끝난 뒤에 주간보고를 여세요', 'warn'); return; }
-    atDraftFlushNow(); atCloseEditor();
+//  탭 줄의 눌림(.on, aria-selected)과 Tab 키로 들어갈 탭(고른 탭만 tabindex 0). 주간 탭이 가리키는 화면은 지금 주간 화면
+function atwTabsSync(){
+  const day = ATW.view === 'day';
+  document.querySelectorAll('#atwTabs [data-atwtab]').forEach(b => {
+    const on = (b.dataset.atwtab === 'day') === day;
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+    if(b.dataset.atwtab === 'week') b.setAttribute('aria-controls', ATW.wk === 'wlist' ? 'awList' : 'awEd');
+  });
+}
+//  창 제목(R3): 일간 '근태 보고 <날짜>', 주간 편집 '주간보고 <제목 (기간)>', 주간 목록 '주간보고'. 지금 보이는 화면 기준이다
+function atwTitleSync(){
+  if(!ATTENDWIN || document.documentElement.classList.contains('at-idle')) return;
+  if(ATW.view === 'day') document.title = ATE.p ? '근태 보고 ' + atDateLabel(ATE.date) : '근태 보고';
+  else document.title = (ATW.view === 'wedit' && AWE.p) ? '주간보고 ' + awTitleText() : '주간보고';
+}
+//  떠나는 화면(R2): 초점 칸(그 화면 안에 있을 때만)과 스크롤을 기억하고, 쓰던 글을 임시 저장에 쓰고, 열린 작은 창을 닫는다. 묻는 창은 없다
+function atwLeave(v){
+  const box = document.getElementById(v === 'day' ? 'atEd' : v === 'wlist' ? 'awList' : 'awEd');
+  const sc = v === 'day' ? document.getElementById('atList') : v === 'wedit' ? document.getElementById('awScroll') : null;
+  const ae = document.activeElement;
+  ATW.mem[v] = { el: (box && ae && ae !== document.body && box.contains(ae)) ? ae : null, top: sc ? sc.scrollTop : 0 };
+  if(v === 'day'){
+    if(ATE.p) atDraftFlushNow();
+    atAddOpen(false);   // 과제 추가 메뉴
+  } else {
+    if(AWE.p) awDraftFlushNow();
+    awAddOpen(''); awImSrcOpen(false);   // 과제 추가 메뉴, 가져오기 출처 메뉴
+    for(const k of AW_WP_KEYS){ const W = awWp(k); if(W.st.open) awWpToggle(W, false); }   // 주 고르기 달력(초점은 옮기지 않는다)
   }
+  tipHide();   // 작성 보조 창은 atwSync 의 waReset 이 닫는다
+}
+//  살아 있는 화면으로 돌아온다(R3): 스크롤, 글 칸 높이, 떠날 때의 초점 칸(아직 있고 보이면), 창 제목. 그리고 새로 읽기를 한 번 청한다
+//    (일간은 과제 목록과 패널, 주간 편집은 과제 목록, 주간 목록은 목록까지 다시 읽는다. R5).
+function atwEnter(v){
+  atwShow(v);
+  const m = ATW.mem[v];
+  if(v === 'day'){ atGrowAll(); const sc = document.getElementById('atList'); if(sc && m) sc.scrollTop = m.top; }
+  else if(v === 'wedit'){
+    if(ATW.wkStale && AWE.p){ awRender(); if(AWE.add) awAddRender(); }   // 숨어 있는 동안 받은 과제 목록(awFromRefresh)
+    ATW.wkStale = false;
+    document.querySelectorAll('#awEd textarea.aw-free').forEach(atGrow); const sc = document.getElementById('awScroll'); if(sc && m) sc.scrollTop = m.top; }
+  if(m && m.el && m.el.isConnected && waVis(m.el) && !m.el.disabled) try{ m.el.focus({ preventScroll: true }); }catch(_){}
+  ATW.mem[v] = null;
+  atwTitleSync();
+  atWinRefresh();
+}
+//  탭 누름(kind = 'day' | 'week', R1~R6). 보내는 중이면 알리고 그대로, 불러오는 중이면 아무것도 하지 않는다.
+//    처음 여는 탭(R4): 일간은 메인 창에 오늘을 청하고(payload 가 오면 __attendWinOpen 이 바꾼다), 주간은 이번 주 편집(목록의 [작성]과 같다).
+//    화면은 준비가 된 뒤에 바뀐다. 기다리는 동안 다시 눌러도 한 번만 청하고, ATW_PEND_MS 가 지나면 다시 누를 수 있다.
+function atwTab(kind){
+  if(!ATTENDWIN || !ATW.ready || document.documentElement.classList.contains('at-idle')) return;   // 첫 대상 전에는 신원을 몰라 열지 않는다
+  const wk = kind === 'week';
+  if(wk === (ATW.view !== 'day')) return;   // 이미 그 탭
+  if(ATE.sending || AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 바꾸세요', 'warn'); return; }
+  if(ATE.asking) return;   // 근무시간 확인 창을 띄운 중(보내기 직전)
+  //  불러오는 중은 떠나는 화면만 본다(들어갈 화면이 바쁜 것은 막지 않는다. 숨은 주간이 자동 가져오기 중이어도 들어간다)
+  if(wk ? !!ATE.navPending : (AWE.nav || AWE.busy)) return;
+  if(ATW.pend && Date.now() - ATW.pend.t < ATW_PEND_MS) return;
+  if(wk){
+    if(ATW.wk === 'wlist' || (ATW.wk === 'wedit' && AWE.p)){ atwEnter(ATW.wk); return; }
+    ATW.pend = { kind: 'week', t: Date.now() };
+    awNewWeek();
+    return;
+  }
+  if(ATE.p){ atwEnter('day'); return; }
+  ATW.pend = { kind: 'day', t: Date.now() };
+  hpost({ cmd: 'attendNav', date: todayYmd(), refresh: false });
+}
+//  탭 줄 키보드(R10): ← → 는 옆 탭으로 초점만 옮기고, 고르기는 Enter, Space(단추의 click). 전역 단축키로 새지 않게 여기서 멈춘다
+function atwTabsKey(ev){
+  if(ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
+  const tabs = Array.from(document.querySelectorAll('#atwTabs [data-atwtab]')), i = tabs.indexOf(document.activeElement);
+  if(i < 0) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const n = tabs.length, j = ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : ev.key === 'ArrowRight' ? (i + 1) % n : (i + n - 1) % n;
+  try{ tabs[j].focus(); }catch(_){}
+}
+//  근태 창이 주간 payload 를 받았다(R7). 일간 상태는 비우지 않는다. 일간을 보내는 중이면 알리고 받지 않는다.
+//    아니면 주간 탭으로 바꿔 그 주를 연다(떠나는 일간의 임시 저장은 atwShow 의 atwLeave 가 쓴다).
+function awWinOpen(o){
+  if(ATW.view === 'day' && ATE.p && ATE.sending){ toast('근태 보고를 보내는 중입니다. 끝난 뒤에 주간보고를 여세요', 'warn'); return; }
+  ATW.pend = null; ATW.seq++;   // 읽는 중인 주(awGoWeek)는 이 대상을 덮지 않는다
   atwShow('wedit');
   awEdOpen(o);
+  atwTitleSync();
 }
 //  주간 화면에서 일간과 같은 새로고침(attendNav refresh)을 청한다. 메인 창이 만든 일간 payload 의 과제 목록과 신원만 받는다(awFromRefresh).
 function awWinRefresh(){
@@ -26117,8 +26244,13 @@ function awWinRefresh(){
 }
 function awFromRefresh(o){
   const p = atNormPayload(o); if(!p) return;
+  const sig = x => JSON.stringify(x || []), changed = sig(AWE.p ? AWE.p.projects : ATW.ctx.projects) !== sig(p.projects) || sig(ATW.ctx.allProjects) !== sig(p.allProjects);
   ATW.ctx = { me: p.me || ATW.ctx.me, projects: p.projects, allProjects: p.allProjects };
-  if(AWE.p){ AWE.p.projects = p.projects; if(p.me) AWE.p.me = p.me; awRender(); if(AWE.add) awAddRender(); }
+  if(!AWE.p) return;
+  AWE.p.projects = p.projects; if(p.me) AWE.p.me = p.me;
+  //  근태 창에서 주간 편집이 숨어 있으면 그리지 않는다(다시 그리면 떠날 때 기억한 초점 칸이 사라진다). 과제 목록이 바뀌었을 때만 표시해 두고 들어올 때 그린다(atwEnter)
+  if(ATTENDWIN && ATW.view !== 'wedit'){ if(changed) ATW.wkStale = true; return; }
+  awRender(); if(AWE.add) awAddRender();
 }
 
 /* ── 배선(atInit 이 부른다) ── */

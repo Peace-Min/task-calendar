@@ -737,10 +737,12 @@ if (!JSDOM) {
         assert.strictEqual(A.ev('atPrefWho()'), '7', '일간의 계정을 쓰지 않는다');
         assert.ok(A.ev("atsSet('weekly.auto', 'prev')"), '아는 계정(id)이 있는데 쓰지 않았다');
         assert.deepStrictEqual(keys(), ['tc_attSet:7'], '아는 계정(id 7)이 아닌 키에 썼다');
-        //  주간(me 8)을 연 뒤 일간을 id 없이 열면 주간의 id 를 쓴다
+        //  주간(me 8)을 연 뒤 일간을 id 없이 열면 주간의 id 를 쓴다.
+        //    근태 창 탭(docs/ATTEND-TABS.md R1, R7) 뒤로는 주간 payload 가 일간 상태를 비우지 않는다. 같은 날짜면 살아 있는 일간(me 7)이 그대로라
+        //    id 를 모르는 일간은 다른 날짜(전날)로 연다.
         openW(A, { me: { userId: 8, loginId: 'other', name: '시험자' } }); await tick(40);
         assert.strictEqual(A.ev('atPrefWho()'), '8', '주간의 계정을 쓰지 않는다');
-        A.ev('__attendWinOpen(' + JSON.stringify(Object.assign(payloadFrom(), { me: null })) + ')'); await tick(40);
+        A.ev('__attendWinOpen(' + JSON.stringify(Object.assign(payloadFrom(), { me: null, date: A.ev(`addDays(${JSON.stringify(T)}, -1)`) })) + ')'); await tick(40);
         assert.strictEqual(A.ev('awShown()'), false, '일간 화면이 아니다(판정 불가)');
         assert.strictEqual(A.ev('atPrefWho()'), '8', '일간이 id 를 모를 때 주간의 계정(id)을 쓰지 않는다');
         assert.ok(A.ev("atPinSave(new Set(['c-a'])), true"));
@@ -772,7 +774,7 @@ if (!JSDOM) {
     await fails(() => storeCheck(mutate(app, '  for(const d of ATS_DEFS) if(atsValid(d, vals[d.key])) out[d.key] = vals[d.key];', '  for(const d of ATS_DEFS) if(vals[d.key] != null) out[d.key] = vals[d.key];')), /기본값/);
   });
   test('(M) 변이 A7: 고른 값을 저장하지 않으면 창 검사가 잡는다', async () => {
-    await fails(() => windowCheck(mutate(app, '  if(!atsSet(key, val)) return;\n  if(key', '  if(!atsValid(atsDef(key), val)) return;\n  if(key')), /저장/);
+    await fails(() => windowCheck(mutate(app, '  if(!atsSet(key, val)) return;\n', '  if(!atsValid(atsDef(key), val)) return;\n')), /저장/);
   });
   test('(M) 변이 B1: 주간 자동 가져오기가 설정을 무시하면(늘 일간 보고) 주간 자동 가져오기 검사가 잡는다', async () => {
     await fails(() => weeklyAutoCheck(mutate(app, "  const auto = atsGet('weekly.auto');\n", "  const auto = 'daily';\n")), /이전 보고|미사용/);
