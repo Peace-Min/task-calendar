@@ -90,7 +90,8 @@ const statics = {
     assert.strictEqual(Y.catLabel({ id: 'u1', name: '가상' }), '가상', '일반 과제에 표시 이름이 붙었다');
     //  꼬리표 표시(마크업, CSS, 함수)는 어디에도 없다
     assert.ok(!/pjn-id|identBoldHtml|class="pjn2?"|\.pjn2?\{/.test(src), '꼬리표 표시(.pjn-id, .pjn, identBoldHtml)가 남았다');
-    assert.ok(/\.pc-wpn\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/.test(src), '과제 탭 주간 이름 칸이 한 줄 말줄임이 아니다');
+    //  과제 탭 주간 이름 칸은 세 줄까지와 title(docs/TEXT-FIT.md S6, 12/11 에 한 줄 말줄임에서 바꿈, 실위젯 N5 로 세 줄)
+    assert.ok(/\.pc-wpn\{[^}]*-webkit-line-clamp:3/.test(src) && src.includes('<span class="pc-wpn" title="'), '과제 탭 주간 이름 칸이 세 줄까지와 title 이 아니다');
     //  두 줄 맞춤 이름 칸(catFitName 이 data-full 로 다시 쓴다): 내 과제 목록과 과제 추가 표도 표시 이름
     assert.ok(src.includes(CAT_NM) && src.includes(CA_NM), '내 과제 목록 또는 과제 추가 표의 이름 칸이 표시 이름(catLabel)이 아니다');
   },
