@@ -17,8 +17,10 @@
 //       채우고 그것이 처음 상태다, 완료한 주는 DB 기록으로 연다, 가져오기 단추, 보내기(netcusWeekSubmit 의 네 칸과 resultwork, &nbsp;, 잠금),
 //       성공 회신 뒤 처음 상태, __reportWeeklySaved 가 보낸 모양의 임시 저장만 지운다, 창 안 목록과 ‹ ›, 닫기 지키기, 새로고침은 과제 목록만 바꾼다.
 //       [인트라넷에서 확인](2026-11-06): 그 주를 쓴 기록이 있을 때만 보이고 netcusViewWeek(sdate, edate)를 청한다(일간 #atIntra 와 같은 단추, 같은 처리).
-//   (F23) 월별 주간보고(2026-11-27): 그 달 달력 줄마다 카드, 막대 규칙(많은 순 5개, 그 외, 5% 미만, 몫 100), 과제 id 로 세기, 범례 그 외 펼치기,
-//       걸친 주가 두 달에서 같은 제목, 상태, 시간, 처음 쓰는 주는 보고 있는 달 기준 제목으로 연다, 키보드, 근태 창 목록 머리의 ‹ 오늘 ›, 변이 F23-1~4.
+//   (F23) 월별 주간보고(2026-11-27): 그 달 달력 줄마다 카드, 과제 id 로 세기, 걸친 주가 두 달에서 같은 제목, 상태, 시간, 처음 쓰는 주는 보고 있는 달 기준 제목으로 연다,
+//       키보드, 근태 창 목록 머리의 ‹ 오늘 ›. 막대는 2026-12-11 안 C(docs/WEEKLY-BAR-UX-REVIEW.md 4.3): 카드마다 40시간 자(넘으면 8의 배수로 올림),
+//       근무 시간 바탕 칸(공휴일 뺀 평일 x 8), 과제 전부 많은 순 조각(묶음 없음, 왼쪽 = 정확한 누적 비율), 8시간 눈금 줄, 범례는 과제 전부와 시간,
+//       색 겹침 빗금, 범례 마우스 강조, aria-label 에 과제 전부. 변이 F23-1~5.
 //   (M) 변이: 빈 내용 `-` 빼기, 과제투입시간이 진행사항을 따라가지 않게 하기, 진행사항 없음 막기 빼기, 임시 저장 지우기 조건 빼기를 같은 검사가 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. chrome.webview.postMessage 와 hostRequest 를 가로채 보기만 한다.
 // 생략 규약: jsdom 이 없으면 (U)(B)(W)(A)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다.
@@ -608,7 +610,10 @@ if (!JSDOM) {
   });
 
   // ── 월별 주간보고(F23, 2026-11-27 시안 C, docs/CALENDAR-COMMON.md 2.1) ───────────────────────────
-  //  11월 기록: 11/2 없음(미작성), 11/9 글만(시간 0), 11/16 과제 8개(이름 같은 알파 둘은 id 로 따로), 11/23 둘(5% 미만 하나), 11/30~12/5 는 11월과 12월에 걸친 주.
+  //  막대는 2026-12-11 안 C(docs/WEEKLY-BAR-UX-REVIEW.md 4.3): 카드마다 40시간 자(넘으면 8의 배수로 늘림), 근무 시간 바탕 칸, 과제 전부 제 색 조각(묶지 않음),
+  //  8시간 눈금 줄, 범례는 과제 전부와 시간, 색이 겹치는 뒤 과제는 빗금, 범례에 마우스를 올리면 그 조각만 진하게.
+  //  11월 기록: 11/2 없음(미작성), 11/9 글만(시간 0), 11/16 과제 8개(이름 같은 알파 둘은 id 로 따로), 11/23 둘(작은 과제 하나), 11/30~12/5 는 11월과 12월에 걸친 주.
+  //  12월 기록: 12/21 주(12/25 성탄절이라 근무 32시간)에 색이 겹치는 과제(델타는 베타와 같은 색, 제타는 엡실론과 거리 2.9, 이타는 가장 가까운 과제와 거리 6.05 라 빗금 없음).
   const H = (name, catUid, hours) => ({ name, catUid, projectUid: '', hours });
   const NOV = [
     WROW('2026-11-09', { subject: '11월 둘째주', content: '', hours: [] }),
@@ -616,24 +621,65 @@ if (!JSDOM) {
     WROW('2026-11-23', { subject: '11월 넷째주', hours: [H('알파', 'c-a', 19), H('베타', 'c-b', 0.5)] }),
   ];
   const SPAN = WROW('2026-11-30', { subject: '11월 다섯째주', hours: [H('알파', 'c-a', 10), H('베타', 'c-b', 6)] });
+  const TEX_CATS = [
+    { id: 'c-e', name: '델타', color: '#2e9e6b', desc: '', createdAt: CA },
+    { id: 'c-f', name: '엡실론', color: '#0891b2', desc: '', createdAt: CA },
+    { id: 'c-g', name: '제타', color: '#0f9bb5', desc: '', createdAt: CA },
+    { id: 'c-h', name: '이타', color: '#0d9488', desc: '', createdAt: CA },
+  ];
+  const DEC21 = WROW('2026-12-21', { subject: '12월 넷째주', hours: [H('베타', 'c-b', 8), H('델타', 'c-e', 8), H('엡실론', 'c-f', 6), H('제타', 'c-g', 6), H('이타', 'c-h', 4)] });
   const cardsOf = (X) => X.evJSON("[].map.call(document.querySelectorAll('#awCards .aw-card'), function(c){ var b = c.querySelector('.aw-badge'); return [c.dataset.awmon, c.querySelector('.aw-ct').textContent, c.querySelector('.aw-cp').textContent, b ? b.textContent : '', c.querySelector('.aw-cm').textContent, c.querySelector('.aw-ctot').textContent]; })");
-  const segsOf = (X, mon) => X.evJSON(`[].map.call(document.querySelectorAll('#awCards .aw-card[data-awmon="${mon}"] .aw-seg'), function(s){ return [s.textContent, parseFloat(s.style.flexGrow), s.style.background || '', s.title, s.classList.contains('other')]; })`);
+  //  조각: 인라인 style 글자 그대로 읽는다(jsdom 은 max(), calc() 폭을 style.width 로 돌려주지 않는다)
+  const segsOf = (X, mon) => X.evJSON(`[].map.call(document.querySelectorAll('#awCards .aw-card[data-awmon="${mon}"] .aw-bar .aw-seg'), function(s){ var st = s.getAttribute('style') || '';
+    return { i: s.dataset.awi, left: parseFloat((/left:([\\d.]+)%/.exec(st) || [])[1]), width: (/width:(.*?);background-color/.exec(st) || [])[1], color: ((/background-color:(#[0-9a-fA-F]{6})/.exec(st) || [])[1] || '').toLowerCase(),
+      title: s.title, tex: s.classList.contains('aw-tex'), first: s.classList.contains('first'), last: s.classList.contains('last'), text: s.textContent }; })`);
+  const lgOf = (X, mon) => X.evJSON(`[].map.call(document.querySelectorAll('#awCards .aw-card[data-awmon="${mon}"] .aw-lg > *'), function(e){ var d = e.querySelector('.at-dot'), n = e.querySelector('.aw-ln'), h = e.querySelector('.aw-lh');
+    return { tag: e.tagName, cls: e.className, i: e.dataset.awi, name: n ? n.textContent : '', tip: n ? n.title : '', hours: h ? h.textContent : '', tex: !!d && d.classList.contains('aw-tex'), color: d ? (((/background-color:(#[0-9a-fA-F]{6})/.exec(d.getAttribute('style') || '') || [])[1]) || '').toLowerCase() : '' }; })`);
+  const barOf = (X, mon) => X.evJSON(`(function(){ var c = document.querySelector('#awCards .aw-card[data-awmon="${mon}"]'), b = c.querySelector('.aw-bar'), k = c.querySelector('.aw-tk');
+    return { role: b.getAttribute('role'), label: b.getAttribute('aria-label'), track: (c.querySelector('.aw-bar .aw-trk').getAttribute('style') || ''),
+      ticks: [].map.call(k.querySelectorAll('span'), function(s){ return s.textContent; }), tickHidden: k.getAttribute('aria-hidden'), lastTick: (k.querySelector('i:last-of-type').getAttribute('style') || ''),
+      endTick: k.querySelector('span:last-of-type').className }; })()`);
+  const near = (a, b) => Math.abs(a - b) < 0.001;
 
-  test('(U) 막대 모양(awBarModel): 많은 순 5개까지 따로, 6번째부터와 5% 미만은 회색 그 외 한 조각, 몫의 합은 100, 시간 0 은 빈 막대', () => {
+  //  척도 검사식(변이 F23-1 이 같은 식을 돌린다): 합계 32, 40, 40.5, 41, 47, 48, 52, 60 시간 주의 자 끝
+  const SCALE_EXPR = '[32, 40, 40.5, 41, 47, 48, 52, 60].map(function(h){ return awBarModel([{ key: "a", name: "a", hours: h }]).scale; })';
+  const SCALE_WANT = [40, 40, 48, 48, 48, 48, 56, 64];
+  test('(U) 막대 모양(awBarModel, 안 C): 자 끝은 40(넘으면 8의 배수로 올림), 과제 전부 많은 순(묶음 없음), 조각 왼쪽은 정확한 누적 비율, 끝은 합계/척도, 시간 0 은 빈 막대, 근무 시간과 눈금', () => {
     const X = bootBrowser();
     try {
       const T = (n, h, k) => ({ key: k || n, name: n, hours: h });
+      assert.deepStrictEqual(X.evJSON(SCALE_EXPR), SCALE_WANT, '자 끝이 40 이하 40, 넘으면 8의 배수 올림이 아니다');
+      //  일곱 과제 40시간: 묶지 않고 일곱 조각, 왼쪽 = 앞 과제까지 누적 / 40
       let m = X.evJSON(`awBarModel(${JSON.stringify([T('c', 4), T('a', 16), T('b', 6), T('d', 3), T('e', 2), T('f', 1), T('g', 8)])})`);
-      assert.strictEqual(m.total, 40);
-      assert.deepStrictEqual(m.segs.map((t) => t.name), ['a', 'g', 'b', 'c', 'd'], '많은 순 5개가 아니다');
-      assert.deepStrictEqual([m.other.n, m.other.hours, m.other.tasks.map((t) => t.name)], [2, 3, ['e', 'f']], '나머지가 그 외 한 조각이 아니다');
-      assert.ok(Math.abs(m.segs.reduce((a, t) => a + t.pct, 0) + m.other.pct - 100) < 1e-9, '그 주 합계가 100% 가 아니다');
-      assert.deepStrictEqual(m.all.map((t) => t.name), ['a', 'g', 'b', 'c', 'd', 'e', 'f'], '그 외를 펼친 목록이 전체 과제(많은 순)가 아니다');
-      //  5% 미만은 5개 안에 들어도 그 외로(19 와 0.5: 2.6%)
+      assert.deepStrictEqual([m.total, m.scale], [40, 40]);
+      assert.deepStrictEqual(m.segs.map((t) => t.name), ['a', 'g', 'b', 'c', 'd', 'e', 'f'], '과제 전부가 많은 순 조각 하나씩이 아니다');
+      assert.ok(!('other' in m) && !('all' in m), '그 외 묶음이나 펼친 목록이 남았다');
+      assert.deepStrictEqual(m.segs.map((t) => t.left), [0, 16, 24, 30, 34, 37, 39].map((v) => v / 40 * 100), '조각 왼쪽이 정확한 누적 비율이 아니다');
+      assert.deepStrictEqual(m.segs.map((t) => t.pct), [16, 8, 6, 4, 3, 2, 1].map((v) => v / 40 * 100), '조각 폭이 시간 / 척도가 아니다');
+      //  작은 과제도 따로(19 와 0.5), 마지막 조각은 합계 / 척도 에서 끝난다
       m = X.evJSON(`awBarModel(${JSON.stringify([T('a', 19), T('b', 0.5)])})`);
-      assert.deepStrictEqual([m.segs.map((t) => t.name), m.other && m.other.n], [['a'], 1], '5% 미만 과제가 따로 그려진다');
+      assert.deepStrictEqual([m.segs.map((t) => t.name), m.scale], [['a', 'b'], 40], '작은 과제가 따로 그려지지 않는다');
+      assert.ok(near(m.segs[1].left + m.segs[1].pct, 19.5 / 40 * 100), '마지막 조각이 합계 / 척도에서 끝나지 않는다');
+      //  52시간 주: 자 끝 56, 막대는 52 에서 끝난다
+      m = X.evJSON(`awBarModel(${JSON.stringify([T('a', 30), T('b', 22)])})`);
+      assert.deepStrictEqual([m.total, m.scale, m.segs.map((t) => t.left)], [52, 56, [0, 30 / 56 * 100]]);
+      assert.ok(near(m.segs[1].left + m.segs[1].pct, 52 / 56 * 100), '52시간 주의 막대가 52 에서 끝나지 않는다');
+      //  같은 시간은 받은 순서 그대로(안정 정렬)
+      assert.deepStrictEqual(X.evJSON(`awBarModel(${JSON.stringify([T('x', 2), T('y', 5), T('z', 2)])}).segs.map(function(t){ return t.name; })`), ['y', 'x', 'z']);
       m = X.evJSON(`awBarModel(${JSON.stringify([T('a', 0), T('b', 0)])})`);
-      assert.deepStrictEqual([m.total, m.segs, m.other], [0, [], null]);
+      assert.deepStrictEqual([m.total, m.segs], [0, []], '시간 0 이 빈 막대가 아니다');
+      //  근무 시간(바탕 칸): 월~금 중 공휴일이 아닌 날 x 8. 12/25 성탄절(금) 32, 추석 9/24~25(목, 금) 24, 대체공휴일 9/28(월) 32
+      assert.deepStrictEqual(['2026-12-14', '2026-12-21', '2026-09-21', '2026-09-28'].map((d) => X.ev(`awWorkHours('${d}')`)), [40, 32, 24, 32], '근무 시간이 공휴일 뺀 평일 x 8 이 아니다');
+      //  눈금 줄: 8시간마다, 0 은 없고 끝 숫자는 오른쪽 맞춤(금은 100% - 1px)
+      const tk = (s) => X.evJSON(`(function(){ var d = document.createElement('div'); d.innerHTML = awTicksHtml(${s}); var k = d.firstChild;
+        return { hidden: k.getAttribute('aria-hidden'), nums: [].map.call(k.querySelectorAll('span'), function(x){ return x.textContent; }),
+          lefts: [].map.call(k.querySelectorAll('span'), function(x){ return x.getAttribute('style'); }), ends: [].map.call(k.querySelectorAll('span.end'), function(x){ return x.textContent; }),
+          lastI: k.querySelector('i:last-of-type').getAttribute('style') }; })()`);
+      let t = tk(40);
+      assert.deepStrictEqual([t.hidden, t.nums, t.ends, t.lastI], ['true', ['8', '16', '24', '32', '40'], ['40'], 'left:calc(100% - 1px)'], '척도 40 의 눈금이 8 16 24 32 40 이 아니다');
+      assert.deepStrictEqual(t.lefts, ['left:20.000%', 'left:40.000%', 'left:60.000%', 'left:80.000%', 'left:100.000%']);
+      t = tk(56);
+      assert.deepStrictEqual([t.nums, t.ends], [['8', '16', '24', '32', '40', '48', '56'], ['56']], '척도 56 의 눈금이 다르다');
       //  과제는 id 로 센다(이름이 같아도 따로), 이름으로만 아는 줄은 캘린더 과제 id 로 찾는다. 임시 저장이 있으면 그것(과제별은 블록 시간)
       const proj = JSON.stringify([{ key: 'c-a', name: '알파' }, { key: 'c-b', name: '베타' }]);
       assert.deepStrictEqual(X.evJSON(`awWeekTasks({ hours: [{ name: '알파', catUid: 'c-a', projectUid: '', hours: 3 }, { name: '알파', catUid: 'c-a2', projectUid: '', hours: 5 }, { name: '베타', catUid: '', projectUid: '', hours: 1 }] }, null, ${proj})`),
@@ -645,10 +691,11 @@ if (!JSDOM) {
     } finally { X.close(); }
   });
 
-  test('(W) 월별 카드: 달력 줄마다 카드(위에서 아래로), 상태와 가운데(작성, 시간 없음, 막대), 막대 규칙, 범례 그 외 펼치기, 걸친 주는 두 달에 같은 제목과 상태와 시간, 달 합계 없음', async () => {
+  test('(W) 월별 카드: 달력 줄마다 카드(위에서 아래로), 상태와 가운데(작성, 시간 없음, 막대), 막대(안 C: 40시간 자, 바탕 칸, 과제 전부, 눈금), 범례(과제 전부와 시간), 빗금, 마우스 강조, 걸친 주는 두 달에 같음, 달 합계 없음', async () => {
     const X = await bootMain();
     try {
-      stubHost(X, `{ reportWeeklyList: { ok: true, rows: ${JSON.stringify(NOV.concat([SPAN]))} }, attendOpen: { ok: true, error: '' } }`);
+      X.ev('state.categories = state.categories.concat(' + JSON.stringify(TEX_CATS) + ')');
+      stubHost(X, `{ reportWeeklyList: { ok: true, rows: ${JSON.stringify(NOV.concat([SPAN, DEC21]))} }, attendOpen: { ok: true, error: '' } }`);
       X.ev("localStorage.setItem('tc_attKind', 'week'); ATT.anchor = '2026-11-20'");
       X.$('#pcTabAttend').click(); await tick();
       //  맨 위 이동 줄은 일간처럼 ‹ 오늘 › 2026년 11월(예전: 주간은 날짜 자리를 감추고 ⚲ 보기 단추, body.at-nodate)
@@ -664,31 +711,48 @@ if (!JSDOM) {
       ], '11월 카드가 다르다');
       assert.strictEqual(X.$('#awCnt').textContent, '4주');
       assert.ok(!/합계/.test(X.$('#awList').textContent), '달 합계가 있다(걸친 주를 두 번 센다)');
-      //  막대: 많은 순 5개(이름 같은 알파 둘은 id 로 따로, 색도 id 로) + 회색 그 외 3개(6번째 5% 와 1.25% 둘), 몫의 합 100
+      //  막대: 과제 여덟 개가 조각 여덟(이름 같은 알파 둘은 id 로 따로), 많은 순, 왼쪽 = 누적 / 40, 마지막이 아니면 오른쪽을 2px 덜 그림, 마지막은 40 에서 끝
       const s16 = segsOf(X, '2026-11-16');
-      assert.deepStrictEqual(s16.map((x) => [x[0], x[1], x[4]]), [['알파', 40, false], ['알파', 20, false], ['베타', 15, false], ['감마', 10, false], ['휴가', 7.5, false], ['그 외 3개', 7.5, true]]);
-      assert.ok(Math.abs(s16.reduce((a, x) => a + x[1], 0) - 100) < 0.01, '그 주 합계가 100% 가 아니다');
-      assert.ok(/62, 91, 224|#3e5be0/i.test(s16[0][2]) && !s16[5][2], '과제 색이 달력과 같은 색이 아니거나 그 외가 회색이 아니다: ' + s16[0][2]);
-      assert.strictEqual(s16[0][3], '알파 16시간', '조각에 마우스를 올리면 이름과 시간이 아니다');
-      assert.strictEqual(s16[5][3], '기타 하나 2시간, 기타 둘 0.5시간, 기타 셋 0.5시간');
-      assert.deepStrictEqual(segsOf(X, '2026-11-23').map((x) => [x[0], x[4]]), [['알파', false], ['그 외 1개', true]], '5% 미만 과제가 그 외로 합쳐지지 않았다');
-      //  범례: 같은 5개와 그 외, 이름은 말줄임 칸(.aw-ln), 전체 이름은 title
-      const lg = X.evJSON(`[].map.call(document.querySelectorAll('#awCards .aw-card[data-awmon="2026-11-16"] .aw-li'), function(e){ return [e.textContent, e.title.split(' ')[0], e.tagName]; })`);
-      assert.deepStrictEqual(lg.map((x) => x[0]), ['알파', '알파', '베타', '감마', '휴가', '그 외 3개']);
-      assert.strictEqual(lg[5][2], 'BUTTON', '범례의 그 외가 누르는 단추가 아니다');
-      //  그 외를 누르면 그 주 과제별 시간 전체 목록이 카드 안에 펼쳐진다(다시 누르면 접힘). 편집은 열지 않는다
-      const more = () => X.$('#awCards .aw-card[data-awmon="2026-11-16"] .aw-lo');
-      more().click();
-      const all = X.evJSON(`[].map.call(document.querySelectorAll('#awCards .aw-card[data-awmon="2026-11-16"] .aw-all li'), function(l){ return l.textContent; })`);
-      assert.deepStrictEqual(all, ['알파16시간', '알파8시간', '베타6시간', '감마4시간', '휴가3시간', '기타 하나2시간', '기타 둘0.5시간', '기타 셋0.5시간']);
-      assert.strictEqual(more().getAttribute('aria-expanded'), 'true');
-      assert.strictEqual(X.evJSON("__calls.filter(function(c){ return c[0] === 'attendOpen'; })").length, 0, '그 외를 눌렀는데 편집을 열었다');
-      more().click();
-      assert.ok(!X.$('#awCards .aw-all') && more().getAttribute('aria-expanded') === 'false', '다시 누르면 접히지 않는다');
-      //  조각 안 이름은 다 들어갈 때만(그린 뒤 재기, 창 크기가 바뀌면 다시)
-      const fit = app.slice(app.indexOf('function awListFit('), app.indexOf('function awLegendFit('));
-      assert.ok(/l\.scrollWidth <= s\.clientWidth/.test(fit) && app.includes('.aw-sl{white-space:nowrap;padding:0 6px;visibility:hidden}') && app.includes('.aw-seg.fit .aw-sl{visibility:visible}'), '조각 이름을 다 들어갈 때만 보이지 않는다');
-      assert.ok(/awListFit\(\);/.test(app.slice(app.indexOf('function awListRender('), app.indexOf('function awCardHtml('))) && /addEventListener\('resize', \(\) => \{ if\(box\.offsetParent\) awListFit\(\); \}\)/.test(app), '그린 뒤와 창 크기가 바뀔 때 재지 않는다');
+      assert.strictEqual(s16.length, 8, '조각 수가 과제 수가 아니다(묶음 없음)');
+      assert.deepStrictEqual(s16.map((x) => x.title), ['알파 16시간', '알파 8시간', '베타 6시간', '감마 4시간', '휴가 3시간', '기타 하나 2시간', '기타 둘 0.5시간', '기타 셋 0.5시간'], '조각 순서나 title(이름 시간)이 다르다');
+      assert.deepStrictEqual(s16.map((x) => x.left), [0, 40, 60, 75, 85, 92.5, 97.5, 98.75], '조각 왼쪽이 정확한 누적 비율이 아니다');
+      assert.deepStrictEqual(s16.map((x) => x.width), ['max(1px, calc(40.000% - 2px))', 'max(1px, calc(20.000% - 2px))', 'max(1px, calc(15.000% - 2px))', 'max(1px, calc(10.000% - 2px))',
+        'max(1px, calc(7.500% - 2px))', 'max(1px, calc(5.000% - 2px))', 'max(1px, calc(1.250% - 2px))', '1.250%'], '조각 폭이 시간 / 척도(마지막이 아니면 2px 덜)가 아니다');
+      assert.ok(near(s16[7].left + parseFloat(s16[7].width), 100), '마지막 조각이 합계 / 척도(40 / 40)에서 끝나지 않는다');
+      assert.deepStrictEqual(s16.map((x) => [x.first, x.last]), [[true, false]].concat(Array(6).fill([false, false]), [[false, true]]), '첫 조각 왼쪽과 마지막 조각 오른쪽만 둥글지 않다');
+      assert.deepStrictEqual(s16.map((x) => x.color), ['#3e5be0', '#3e5be0', '#2e9e6b', '#d97706', '#5b6b7d', '#8a93a6', '#8a93a6', '#8a93a6'], '과제 색이 달력과 같은 색(id 먼저, 이름, 못 찾으면 회색)이 아니다');
+      assert.ok(s16.every((x) => x.text === ''), '막대 안에 글자가 있다');
+      assert.deepStrictEqual(segsOf(X, '2026-11-23').map((x) => [x.title, x.left, x.width]), [['알파 19시간', 0, 'max(1px, calc(47.500% - 2px))'], ['베타 0.5시간', 47.5, '1.250%']], '작은 과제가 따로 그려지지 않는다');
+      //  자, 바탕 칸, 눈금, aria-label: 11/16 주는 공휴일이 없어 근무 40시간(바탕 칸 100%), 눈금 8 16 24 32 40(0 없음, 끝은 오른쪽 맞춤)
+      const b16 = barOf(X, '2026-11-16');
+      assert.deepStrictEqual([b16.role, b16.track, b16.ticks, b16.tickHidden, b16.lastTick, b16.endTick], ['img', 'width:100.000%', ['8', '16', '24', '32', '40'], 'true', 'left:calc(100% - 1px)', 'end']);
+      assert.strictEqual(b16.label, '과제별 시간: 알파 16시간, 알파 8시간, 베타 6시간, 감마 4시간, 휴가 3시간, 기타 하나 2시간, 기타 둘 0.5시간, 기타 셋 0.5시간', 'aria-label 에 과제 전부와 시간이 없다');
+      //  범례: 과제 전부, 막대와 같은 순서(n번째 = n번째 조각), 점과 이름(말줄임 칸, 전체 이름 title)과 시간. 누르는 단추가 아니다
+      const l16 = lgOf(X, '2026-11-16');
+      assert.deepStrictEqual(l16.map((x) => [x.name, x.hours, x.i]), [['알파', '16시간', '0'], ['알파', '8시간', '1'], ['베타', '6시간', '2'], ['감마', '4시간', '3'], ['휴가', '3시간', '4'],
+        ['기타 하나', '2시간', '5'], ['기타 둘', '0.5시간', '6'], ['기타 셋', '0.5시간', '7']], '범례가 과제 전부와 시간(막대와 같은 순서)이 아니다');
+      assert.ok(l16.every((x) => x.tag === 'SPAN' && x.cls === 'aw-li' && x.tip === x.name), '범례 항목이 누르는 단추이거나 이름 칸에 전체 이름 title 이 없다');
+      assert.deepStrictEqual(l16.map((x) => x.color), s16.map((x) => x.color), '범례 점 색이 막대 조각과 다르다');
+      //  그 외 묶음, 펼치기, +n 은 없다
+      assert.ok(!X.$('#awCards .aw-lo, #awCards .aw-lmore, #awCards .aw-all, #awCards [data-awmore], #awCards button.aw-li, #awCards .aw-sl, #awCards .aw-seg.other'), '그 외 펼치기나 +n 요소가 남았다');
+      assert.ok(!/그 외|\+\d/.test(X.$('#awCards').textContent), '카드에 그 외나 +n 글자가 있다');
+      //  범례에 마우스를 올리면 같은 자리 조각만 진하게(.hl 막대의 .on), 범례 밖으로 나가면 풀린다. 자리와 크기는 그대로
+      const over = (el) => el.dispatchEvent(new X.w.MouseEvent('mouseover', { bubbles: true }));
+      const hl = () => X.evJSON(`(function(){ var b = document.querySelector('#awCards .aw-card[data-awmon="2026-11-16"] .aw-bar');
+        return { hl: b.classList.contains('hl'), on: [].map.call(b.querySelectorAll('.aw-seg.on'), function(s){ return s.dataset.awi; }), other: document.querySelectorAll('#awCards .aw-bar.hl').length,
+          style: [].map.call(b.querySelectorAll('.aw-seg'), function(s){ return s.getAttribute('style'); }).join('|') }; })()`);
+      const before = hl().style;
+      over(X.$('#awCards .aw-card[data-awmon="2026-11-16"] .aw-li[data-awi="2"] .aw-ln'));
+      let h = hl();
+      assert.deepStrictEqual([h.hl, h.on, h.other], [true, ['2'], 1], '범례 셋째 항목에 마우스를 올렸는데 셋째 조각만 진하지 않다');
+      assert.strictEqual(h.style, before, '강조가 조각 자리나 크기를 바꿨다');
+      assert.ok(/\.aw-bar\.hl \.aw-seg:not\(\.on\)\{opacity:\.28\}/.test(app), '강조 밖 조각을 흐리게(불투명도 .28) 하지 않는다');
+      over(X.$('#awCards .aw-card[data-awmon="2026-11-23"] .aw-li[data-awi="1"]'));
+      assert.deepStrictEqual([hl().hl, hl().other], [false, 1], '다른 카드 범례로 옮겼는데 앞 카드 강조가 남았다');
+      over(X.$('#awCards .aw-card[data-awmon="2026-11-16"] .aw-ct'));
+      assert.strictEqual(X.doc.querySelectorAll('#awCards .aw-bar.hl').length, 0, '범례 밖으로 나갔는데 강조가 풀리지 않는다');
+      //  그린 뒤 재는 일(조각 이름, +n)과 창 크기 재기는 걷었다
+      assert.ok(!/function awListFit\(|function awLegendFit\(|AW_BAR_TOP|AW_BAR_MIN|AWL\.open/.test(app) && !/\.aw-sl\{|\.aw-seg\.fit|\.aw-lmore|\.aw-all\{/.test(app), '걷은 재기, 그 외 묶음, 펼치기 코드가 남았다');
       const s30 = cardsOf(X)[4];
       //  12월로(맨 위 ›): 걸친 주(11/30~12/5)는 12월 첫 카드이고 같은 보고라 제목, 상태, 시간, 막대가 같다
       X.$('#btnNext').click(); await tick();
@@ -697,8 +761,19 @@ if (!JSDOM) {
       const dec = cardsOf(X);
       assert.deepStrictEqual(dec.map((c) => c[0]), ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28']);
       assert.deepStrictEqual(dec[0], s30, '걸친 주가 두 달에서 다르다(정책 3, 5)');
-      assert.deepStrictEqual(segsOf(X, '2026-11-30').map((x) => [x[0], x[1]]), [['알파', 62.5], ['베타', 37.5]]);
-      assert.deepStrictEqual(dec.slice(1).map((c) => [c[1], c[3]]), [['12월 둘째주', '미작성'], ['12월 셋째주', '미작성'], ['12월 넷째주', '미작성'], ['12월 다섯째주', '미작성']]);
+      assert.deepStrictEqual(segsOf(X, '2026-11-30').map((x) => [x.title, x.left, x.width]), [['알파 10시간', 0, 'max(1px, calc(25.000% - 2px))'], ['베타 6시간', 25, '15.000%']]);
+      assert.deepStrictEqual(dec.slice(1).map((c) => [c[1], c[3]]), [['12월 둘째주', '미작성'], ['12월 셋째주', '미작성'], ['12월 넷째주', '완료'], ['12월 다섯째주', '미작성']]);
+      //  12/21 주: 12/25 성탄절이라 근무 32시간(바탕 칸 32 / 40 = 80%), 다 적어 막대가 바탕 칸 끝(80%)에서 끝난다
+      const b21 = barOf(X, '2026-12-21'), s21 = segsOf(X, '2026-12-21'), l21 = lgOf(X, '2026-12-21');
+      assert.deepStrictEqual([b21.track, b21.ticks], ['width:80.000%', ['8', '16', '24', '32', '40']], '공휴일 낀 주의 바탕 칸이 근무 시간(32시간)이 아니다');
+      assert.ok(near(s21[4].left + parseFloat(s21[4].width), 80), '32시간 주 막대가 80% 에서 끝나지 않는다');
+      //  색 겹침 빗금: 과제 목록 순서에서 앞 과제와 같은 색(델타 = 베타)이거나 거리 5 미만(제타, 엡실론과 2.9)인 뒤 과제만. 이타(가장 가까운 과제와 6.05)는 아니다. 막대 조각과 범례 점 둘 다
+      assert.deepStrictEqual(s21.map((x) => [x.title, x.color, x.tex]), [['베타 8시간', '#2e9e6b', false], ['델타 8시간', '#2e9e6b', true], ['엡실론 6시간', '#0891b2', false], ['제타 6시간', '#0f9bb5', true], ['이타 4시간', '#0d9488', false]], '색이 겹치는 뒤 과제에만 빗금이 아니거나 과제 색이 바뀌었다');
+      assert.deepStrictEqual(l21.map((x) => x.tex), s21.map((x) => x.tex), '범례 점의 빗금이 막대 조각과 다르다');
+      //  범례와 막대는 누르는 것이 아니다: 카드 어디를 눌러도 그 주 편집이 열린다
+      X.$('#awCards .aw-card[data-awmon="2026-12-21"] .aw-li[data-awi="1"]').click(); await tick();
+      const ops = X.evJSON("__calls.filter(function(c){ return c[0] === 'attendOpen'; })");
+      assert.deepStrictEqual(ops.map((c) => c[1].payload.mon), ['2026-12-21'], '범례를 눌렀는데 그 주 편집이 열리지 않았다');
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
   });
@@ -1228,10 +1303,17 @@ if (!JSDOM) {
       assert.strictEqual(A.ev(`localStorage.getItem('${KEYA}')`), null, '변이가 임시 저장을 지우지 않았다(검사가 이 변이를 못 잡는다)');
     } finally { A.close(); }
   });
-  //  월별 주간보고(F23) 변이: 같은 검사(막대 규칙, 처음 쓰는 주의 제목, 맨 위 이동 줄, 걸친 주의 제목)가 잡는다
-  test('변이 F23-1: 5% 미만 합치기를 빼면 막대 규칙 검사가 잡는다', () => {
-    const bad = mutate(app, '(i < AW_BAR_TOP && t.hours / total >= AW_BAR_MIN ? segs : rest)', '(i < AW_BAR_TOP ? segs : rest)');
-    runOn(bad, (X) => assert.notDeepStrictEqual(X.evJSON("awBarModel([{ key: 'a', name: 'a', hours: 19 }, { key: 'b', name: 'b', hours: 0.5 }]).segs.length"), 1));
+  //  월별 주간보고(F23) 변이: 같은 검사(막대 척도, 색 겹침 빗금, 처음 쓰는 주의 제목, 맨 위 이동 줄, 걸친 주의 제목)가 잡는다
+  test('변이 F23-1: 자 끝을 8의 배수로 올리지 않으면(합계 그대로) 척도 검사(52시간 주는 56)가 잡는다', () => {
+    const bad = mutate(app, 'function awBarScale(total){ return total > AW_WEEK_H ? Math.ceil(total / AW_DAY_H) * AW_DAY_H : AW_WEEK_H; }',
+      'function awBarScale(total){ return total > AW_WEEK_H ? total : AW_WEEK_H; }');
+    runOn(bad, (X) => assert.notDeepStrictEqual(X.evJSON(SCALE_EXPR), SCALE_WANT, '변이가 척도를 바꾸지 않았다(검사가 이 변이를 못 잡는다)'));
+  });
+  test('변이 F23-5: 색 찾기에서 빗금을 빼면 같은 색 과제의 빗금 검사가 잡는다', () => {
+    const bad = mutate(app, "return x ? { color: x.color, tex: tex.has(String(x.key)) } : { color: validColor(''), tex: false };", "return x ? { color: x.color, tex: false } : { color: validColor(''), tex: false };");
+    const probe = "(function(){ state.categories = state.categories.concat(" + JSON.stringify(TEX_CATS) + "); var C = awCardColors(); return ['c-b', 'c-e', 'c-f', 'c-g', 'c-h'].map(function(k){ return C('', k).tex; }); })()";
+    runOn(app, (X) => assert.deepStrictEqual(X.evJSON(probe), [false, true, false, true, false], '원본이 같은 색(델타)과 거리 5 미만(제타)에만 빗금이 아니다'));
+    runOn(bad, (X) => assert.notDeepStrictEqual(X.evJSON(probe), [false, true, false, true, false], '변이가 빗금을 빼지 않았다(검사가 이 변이를 못 잡는다)'));
   });
   test('변이 F23-2: 처음 쓰는 주의 제목을 보고 있는 달 대신 월요일이 든 달로 하면 12월 카드 제목 검사가 잡는다', () => {
     const bad = mutate(app, '(has ? calWeekTitle(w.mon) : calWeekTitle(w.sun, M.y, M.m))', '(has ? calWeekTitle(w.mon) : calWeekTitle(w.mon))');

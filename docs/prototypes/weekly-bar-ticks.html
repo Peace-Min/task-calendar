@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>월별 주간보고 과제별 시간 막대 시안</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* 시안 전용(docs/WEEKLY-BAR-UX-REVIEW.md). 색과 글자 크기는 task-calendar-prototype.html 의 :root, html.dark 값을 옮겼다.
+   과제 이름과 시간은 모두 가짜다. 과제 색은 앱 PALETTE 와 기본 과제(휴가 #2e9e6b, 기타 #5b6b7d) 그대로.
+   안 C = 40시간 자(넘는 주만 그 카드 자를 늘림, 2026-12-11 확정), 안 E(기각, 비교용) = 막대 끝이 그 주 합계, 과제 경계마다 누적 시간(2026-12-11 사용자 제안).
+   두 안은 막대 끝과 숫자만 다르고 나머지(과제를 묶지 않고 모두 제 색, 범례에 모두, 색 겹침 빗금, 마우스 강조)는 같다.
+   그 외로 묶지 않는다(2026-12-11 사용자 결정): 범례가 곧 전체 목록이라 펼치기도 없다. */
+:root{
+  --bg:#f3f4f7; --panel:#ffffff; --line:#e4e7ee; --line-2:#d6dbe6; --ctl-border:#8b93a5;
+  --text:#1d2433; --muted:#5b6373; --faint:#9aa2b3; --faint-text:#6c7488;
+  --accent:#3e5be0; --accent-2:#2e44ad; --accent-soft:#eef1fd; --accent-fill:#3e5be0; --on-accent:#fff;
+  --hover-bg:#f3f5fa; --ok:#1f7a4d; --warn-text:#8a6400; --r-md:10px; --r-sm:6px;
+  --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-title:15px;
+  /* 안 C, E 에서 새로 쓰는 값 둘(앱에 넣을 때 토큰으로): 바탕 칸(안 C), 눈금 */
+  --aw-track:#eceff5; --aw-tick:#9aa2b3;
+}
+:root[data-theme="dark"]{
+  --bg:#0f1420; --panel:#1a2031; --line:#2a3245; --line-2:#3a4357; --ctl-border:#666f8a;
+  --text:#e6e9f2; --muted:#a8b0c3; --faint:#5c6578; --faint-text:#9aa3b7;
+  --accent:#6182ff; --accent-2:#9db0ff; --accent-soft:#1d2742; --accent-fill:#4f66d8;
+  --hover-bg:#222b3e; --ok:#6fd49a; --warn-text:#e3b766;
+  --aw-track:#283147; --aw-tick:#5c6578;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Segoe UI','Malgun Gothic','맑은 고딕',system-ui,sans-serif;font-size:var(--fs-body)}
+button{font-family:inherit}
+.page{padding:16px 20px 48px;min-width:1160px}
+.page-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.page-head h1{font-size:var(--fs-title);margin:0 8px 0 0;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg-b{border:0;background:none;color:var(--muted);padding:4px 12px;font-size:var(--fs-meta);cursor:pointer;line-height:1.5;border-left:1px solid var(--line-2)}
+.seg-b:first-child{border-left:0}
+.seg-b[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+h2.sec{font-size:var(--fs-emph);margin:26px 0 4px;font-weight:700}
+.cap{font-size:var(--fs-meta);color:var(--muted);margin:12px 0 6px}
+.cap b{color:var(--text)}
+.row{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.sum{margin:6px 0 0;padding:0;list-style:none;font-size:var(--fs-meta);color:var(--muted);display:grid;grid-template-columns:repeat(2,minmax(0,720px));gap:2px 20px}
+.sum li b{color:var(--text)}
+
+/* 창 흉내: 근태 창 목록 그릇(.aw-listv 여백 10px 12px)과 같은 여백. 테두리는 폭을 먹지 않게 outline.
+   앱의 700px 아래 쌓임(창 폭 기준)은 컨테이너 질의로 흉내 낸다: 창 폭 700 = 그릇 안쪽 폭 676 */
+.win{container:win / inline-size;background:var(--bg);outline:1px solid var(--line-2);border-radius:8px;padding:10px 12px 8px}
+.win-720{width:720px}.win-1100{width:1100px}.win-600{width:600px}
+
+/* ---- 지금 카드(task-calendar-prototype.html 3327~3363 줄 그대로) ---- */
+.aw-cards{display:flex;flex-direction:column;gap:8px;padding:2px}
+.aw-card{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr) minmax(84px,auto);align-items:center;gap:8px 18px;
+  padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);cursor:pointer;min-width:0}
+.aw-card:hover{border-color:var(--line-2);background:var(--hover-bg)}
+.aw-ci{display:flex;flex-direction:column;gap:4px;min-width:0}
+.aw-ct{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aw-cs{display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-meta);color:var(--muted)}
+.aw-cp{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:12ch}
+.aw-cm{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;min-height:48px}
+.aw-cm > .btn{align-self:flex-start}
+.aw-bar{display:flex;gap:1px;height:22px;border-radius:4px;overflow:hidden;min-width:0}
+.aw-seg{flex:1 1 0;min-width:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--on-accent);font-size:var(--fs-micro);font-weight:600;text-shadow:0 0 2px rgba(0,0,0,.45)}
+.aw-seg.other{background:var(--line-2);color:var(--text);text-shadow:none}
+.aw-sl{white-space:nowrap;padding:0 6px;visibility:hidden}
+.aw-seg.fit .aw-sl{visibility:visible}
+.aw-lg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;min-width:0;font-size:var(--fs-meta);color:var(--muted)}
+.aw-li{display:inline-flex;align-items:center;gap:5px;max-width:180px;min-width:0}
+.aw-li[hidden],.aw-lmore[hidden]{display:none}
+.aw-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aw-lo,.aw-lmore{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.aw-lo:hover .aw-ln,.aw-lmore:hover{color:var(--accent-2);text-decoration:underline}
+.at-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.aw-dot-o{background:var(--line-2)}
+.aw-all{grid-column:1 / -1;list-style:none;margin:2px 0 0;padding:8px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 18px;font-size:var(--fs-meta);cursor:default}
+.aw-all li{display:flex;align-items:center;gap:6px;min-width:0}
+.aw-ah{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.aw-ctot{text-align:right;white-space:nowrap;color:var(--muted);font-size:var(--fs-meta)}
+.aw-ctot b{font-size:22px;color:var(--text);font-variant-numeric:tabular-nums}
+.aw-badge{font-size:var(--fs-micro);padding:1px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+.aw-badge.done{color:var(--ok);border-color:var(--ok)}
+.aw-badge.draft{color:var(--warn-text);border-color:var(--warn-text)}
+.aw-badge.none{color:var(--faint-text)}
+.btn{display:inline-flex;align-items:center;border:1px solid var(--line-2);background:var(--panel);color:var(--text);padding:4px 10px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-body)}
+@container win (max-width:676px){
+  .aw-card{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}
+  .aw-ci{grid-row:1;grid-column:1}
+  .aw-ctot{grid-row:1;grid-column:2}
+  .aw-cm{grid-row:2;grid-column:1 / -1;min-height:22px}
+}
+
+/* ---- 막대 아래 숫자 줄(안 B, C, E 공용): 짧은 금과 숫자. 0 은 쓰지 않는다 ---- */
+.tk{position:relative;height:15px;font-size:var(--fs-micro);color:var(--faint-text);font-variant-numeric:tabular-nums;line-height:1}
+.tk i{position:absolute;top:0;width:1px;height:3px;background:var(--aw-tick)}
+.tk span{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap}
+.tk span.end{transform:translateX(-100%)}
+.tk span.start{transform:none}
+/* 안 E: 경계 누적 시간은 읽는 숫자라 눈금보다 한 단계 진하게 */
+.tk.cum{color:var(--muted)}
+
+/* ---- 안 B(메인 세션 후보안 그대로): 그 달 최대에 맞춘 척도, 모든 과제 제 색, 막대 안 글자 없음, 범례 이름 + 시간 ---- */
+.b-mid{display:flex;flex-direction:column;gap:3px;min-width:0}
+.b-bar{display:flex;gap:1px;height:16px;border-radius:4px;overflow:hidden}
+.b-seg{flex:1 1 0;min-width:2px}
+.b-lg{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;font-size:var(--fs-meta);color:var(--muted)}
+.b-li{display:inline-flex;align-items:center;gap:5px;max-width:200px;min-width:0}
+.b-h{color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---- 안 C, 안 E 공용 ---- */
+.c-mid{display:flex;flex-direction:column;gap:3px;min-width:0}
+.c-bar{position:relative;height:14px}
+.c-track{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--aw-track)}
+.c-seg{position:absolute;top:0;bottom:0;transition:opacity .12s}
+.c-seg.first{border-radius:3px 0 0 3px}
+.c-seg.last{border-radius:0 3px 3px 0}
+.c-seg.first.last{border-radius:3px}
+.c-bar.hl .c-seg:not(.on){opacity:.28}
+.c-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px 18px;margin-top:3px;font-size:var(--fs-meta);color:var(--muted)}
+.c-li{display:flex;align-items:center;gap:6px;min-width:0}
+.c-li .c-h{margin-left:auto;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.c-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+/* 색이 겹치는 과제(내 과제 목록에서 뒤에 오는 쪽)는 빗금. 범례 점도 같은 무늬 */
+.tex{background-image:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--panel) 55%,transparent) 3px 5px)}
+
+/* 색 표 */
+.ptab{border-collapse:collapse;font-size:var(--fs-meta);background:var(--panel);border:1px solid var(--line)}
+.ptab th,.ptab td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ptab th{color:var(--muted);font-weight:600}
+.ptab td.n{font-variant-numeric:tabular-nums;text-align:right}
+.sw{display:inline-block;width:28px;height:12px;border-radius:3px;vertical-align:-2px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-head">
+    <h1>월별 주간보고 과제별 시간 막대 시안</h1>
+    <span class="seg" role="group" aria-label="달">
+      <button class="seg-b" data-month="a" aria-pressed="true">2025년 12월 (48시간 주 있음)</button>
+      <button class="seg-b" data-month="b" aria-pressed="false">2025년 11월 (60시간 주 있음)</button>
+    </span>
+    <span class="seg" role="group" aria-label="테마">
+      <button class="seg-b" data-theme-b="light" aria-pressed="true">밝게</button>
+      <button class="seg-b" data-theme-b="dark" aria-pressed="false">어둡게</button>
+    </span>
+  </div>
+  <ul class="sum">
+    <li><b>안 C, 40시간 자 (확정, 2026-12-11)</b>: 막대 칸 끝이 40시간. 40을 넘는 주만 그 카드의 자를 8시간 단위로 늘린다(40 기준선은 그리지 않음, 2026-12-11). 숫자는 8시간마다(하루 단위).</li>
+    <li><b>안 E, 합계 기준 (기각, 비교용)</b>: 막대 끝이 그 주 합계(늘 꽉 참). 숫자는 과제 경계마다 누적 시간(A 8이면 8, B 2이면 10), 맨 끝은 합계.</li>
+    <li>같은 것: 과제를 묶지 않고 모두 제 색, 범례에 과제 전부(이름과 시간, 막대와 같은 순서), 색 겹침 빗금, 범례에 마우스를 올리면 그 조각 강조.</li>
+    <li>안 E 숫자 규칙: 앞에 적은 숫자나 맨 끝 숫자와 막대 폭의 7% 안이면 뺀다(창 폭과 무관한 규칙이라 창 크기를 바꿔도 그대로).</li>
+  </ul>
+
+  <h2 class="sec">두 안 비교, 창 720px</h2>
+  <div class="row">
+    <div><div class="cap" data-cap="c720"></div><div class="win win-720"><div class="aw-cards" id="vC720"></div></div></div>
+    <div><div class="cap" data-cap="e720"></div><div class="win win-720"><div class="aw-cards" id="vE720"></div></div></div>
+  </div>
+
+  <h2 class="sec">넓은 창, 1100px</h2>
+  <div class="cap" data-cap="c1100"></div>
+  <div class="win win-1100"><div class="aw-cards" id="vC1100"></div></div>
+  <div class="cap" data-cap="e1100"></div>
+  <div class="win win-1100"><div class="aw-cards" id="vE1100"></div></div>
+
+  <h2 class="sec">좁은 창, 600px (700px 아래 쌓임)</h2>
+  <div class="row">
+    <div><div class="cap" data-cap="c600"></div><div class="win win-600"><div class="aw-cards" id="vC600"></div></div></div>
+    <div><div class="cap" data-cap="e600"></div><div class="win win-600"><div class="aw-cards" id="vE600"></div></div></div>
+  </div>
+
+  <h2 class="sec">참고: 지금과 안 B, 창 720px</h2>
+  <div class="row">
+    <div>
+      <div class="cap"><b>지금</b> (0.33.0 그대로: 합계 = 100%, 많은 순 5개, 조각 안 이름, 범례 두 줄)</div>
+      <div class="win win-720"><div class="aw-cards" id="vNow"></div></div>
+    </div>
+    <div>
+      <div class="cap"><b>안 B</b> (메인 세션 후보안: 그 달 최대에 맞춘 척도, 8시간 눈금, 모든 과제 제 색)</div>
+      <div class="win win-720"><div class="aw-cards" id="vB"></div></div>
+    </div>
+  </div>
+
+  <h2 class="sec">색 겹침 판정 (내 과제 목록 순서, 앞 과제와 OKLab 거리 5 미만이면 빗금)</h2>
+  <table class="ptab" id="ptab"></table>
+</div>
+
+<script>
+'use strict';
+//  가짜 내 과제 목록(순서 = 내 과제 묶음 순서: 일반 과제, 휴가, 기타). 운영 업무와 휴가는 샘플 자료처럼 같은 색, 현장 설치 지원은 데이터 수집 모듈 개선과 거의 같은 색.
+const PROJ = [
+  { name: '관제 플랫폼 고도화', color: '#3e5be0' },
+  { name: '운영 업무', color: '#2e9e6b' },
+  { name: '데이터 수집 모듈 개선', color: '#0f9bb5' },
+  { name: '신규 제안서 작성', color: '#d6494e' },
+  { name: '현장 설치 지원', color: '#0891b2' },
+  { name: '품질 시험', color: '#e08a00' },
+  { name: '보안 점검 대응', color: '#8a4fd0' },
+  { name: '모바일 앱 개선', color: '#c43f8e' },
+  { name: '교육 자료 정리', color: '#7a9a01' },
+  { name: '레거시 이관', color: '#b05c2a' },
+  { name: '휴가', color: '#2e9e6b' },
+  { name: '기타', color: '#5b6b7d' }
+];
+const FALLBACK = '#8a93a6';   // validColor('') 와 같은 회색(목록에 없는 과제)
+
+//  OKLab 거리(×100). 앞 과제와 TEX_DE 미만이면 같은 색으로 본다.
+const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+function oklab(hex){
+  const r = lin(parseInt(hex.slice(1, 3), 16)), g = lin(parseInt(hex.slice(3, 5), 16)), b = lin(parseInt(hex.slice(5, 7), 16));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+const dE = (a, b) => { const p = oklab(a), q = oklab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * 100; };
+const TEX_DE = 5;   // PALETTE 18색에서 5 미만은 같은 색과 거의 같은 세 쌍뿐(2.9, 3.2, 3.8). 10 으로 두면 초록과 올리브(9.3)처럼 나란히 놓으면 갈리는 쌍까지 빗금이 된다
+PROJ.forEach((p, i) => {
+  let best = null;
+  for(let j = 0; j < i; j++){ const d = dE(p.color, PROJ[j].color); if(d < TEX_DE && (!best || d < best.d)) best = { d, with: PROJ[j].name }; }
+  p.tex = !!best; p.clash = best;
+});
+const P = new Map(PROJ.map(p => [p.name, p]));
+const colorOf = n => (P.get(n) || {}).color || FALLBACK;
+const texOf = n => !!(P.get(n) || {}).tex;
+
+//  두 달. exp = 그 주 근무 시간(공휴일 뺀 평일 x 8). 2025-12-25(목), 2026-01-01(목)이 공휴일.
+const MONTHS = {
+  a: [
+    { title: '12월 첫째주', per: '12/1 ~ 12/6', st: 'done', exp: 40, t: [['관제 플랫폼 고도화', 20], ['운영 업무', 12], ['교육 자료 정리', 8]] },
+    { title: '12월 둘째주', per: '12/8 ~ 12/13', st: 'done', exp: 40, t: [['관제 플랫폼 고도화', 8], ['데이터 수집 모듈 개선', 6], ['신규 제안서 작성', 5], ['운영 업무', 5], ['품질 시험', 4], ['현장 설치 지원', 4], ['보안 점검 대응', 3], ['모바일 앱 개선', 2], ['교육 자료 정리', 2], ['레거시 이관', 1]] },
+    { title: '12월 셋째주', per: '12/15 ~ 12/20', st: 'done', exp: 40, t: [['관제 플랫폼 고도화', 16], ['데이터 수집 모듈 개선', 10], ['옛 시스템 유지보수', 8], ['운영 업무', 6], ['품질 시험', 4], ['신규 제안서 작성', 2], ['기타', 2]] },
+    { title: '12월 넷째주', per: '12/22 ~ 12/27', st: 'done', exp: 32, t: [['관제 플랫폼 고도화', 10], ['휴가', 8], ['데이터 수집 모듈 개선', 6], ['운영 업무', 5], ['현장 설치 지원', 3]] },
+    { title: '12월 다섯째주', per: '12/29 ~ 1/3', st: 'draft', exp: 32, t: [['관제 플랫폼 고도화', 8], ['운영 업무', 4], ['기타', 4]] }
+  ],
+  b: [
+    { title: '11월 첫째주', per: '10/27 ~ 11/1', st: 'done', exp: 40, t: [['관제 플랫폼 고도화', 28], ['데이터 수집 모듈 개선', 16], ['품질 시험', 10], ['기타', 6]] },
+    { title: '11월 둘째주', per: '11/3 ~ 11/8', st: 'done', exp: 40, t: [['관제 플랫폼 고도화', 14], ['신규 제안서 작성', 10], ['운영 업무', 8], ['보안 점검 대응', 5], ['모바일 앱 개선', 3]] },
+    { title: '11월 셋째주', per: '11/10 ~ 11/15', st: 'draft', exp: 40, t: [['관제 플랫폼 고도화', 16], ['데이터 수집 모듈 개선', 10], ['운영 업무', 6]] },
+    { title: '11월 넷째주', per: '11/17 ~ 11/22', st: 'done', exp: 40, t: [['데이터 수집 모듈 개선', 12], ['관제 플랫폼 고도화', 10], ['품질 시험', 6], ['현장 설치 지원', 4], ['운영 업무', 4], ['교육 자료 정리', 2], ['레거시 이관', 2]] },
+    { title: '11월 다섯째주', per: '11/24 ~ 11/29', st: 'none', exp: 40, t: [] },
+    { title: '12월 첫째주', per: '12/1 ~ 12/6', st: 'done', exp: 40, t: [['관제 플랫폼 고도화', 20], ['운영 업무', 12], ['교육 자료 정리', 8]] }
+  ]
+};
+const ST = { done: '완료', draft: '작성 중', none: '미작성' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = h => String(Math.round(h * 100) / 100);   // atHoursText 와 같다
+const hr = h => num(h) + '시간';
+const sum = t => t.reduce((a, x) => a + x[1], 0);
+const sorted = t => t.map(([name, hours]) => ({ name, hours })).sort((a, b) => b.hours - a.hours);
+let OPEN = new Set();   // 그 외를 펼친 주(뷰별)
+
+//  안 B(메인 세션 후보안): 같은 달 모든 카드가 같은 척도, 40 과 그 달 가장 큰 합계(8의 배수로 올림) 중 큰 것
+const scaleOf = weeks => Math.max(40, Math.ceil(Math.max(0, ...weeks.map(w => sum(w.t))) / 8) * 8);
+//  안 C(2026-12-11 사용자 결정: 기본은 주 40시간): 척도는 늘 40. 40을 넘는 주만 그 카드의 자를 8시간 단위로 늘린다(48 이면 48, 60 이면 64).
+const AW_BASE = 40;
+const scaleCard = total => total > AW_BASE ? Math.ceil(total / 8) * 8 : AW_BASE;
+//  눈금(안 B, C): 8시간마다. 40 자리도 다른 눈금과 같은 모양(40 기준선은 2026-12-11 사용자 판단으로 뺌).
+function ticksHtml(S){
+  let h = '<div class="tk" aria-hidden="true">';
+  for(let v = 8; v <= S; v += 8){
+    const p = v / S * 100, end = v === S;
+    h += '<i style="left:' + (end ? 'calc(100% - 1px)' : p.toFixed(3) + '%') + '"></i><span' + (end ? ' class="end"' : '') + ' style="left:' + p.toFixed(3) + '%">' + v + '</span>';
+  }
+  return h + '</div>';
+}
+//  경계 누적 숫자(안 E, 2026-12-11 사용자 제안): 막대 끝 = 그 주 합계. 과제가 끝나는 자리마다 그때까지의 누적 시간, 맨 끝에 합계.
+//    앞에 적은 숫자나 끝 숫자와 막대 폭의 CUM_GAP% 안이면 뺀다(창 폭과 무관한 규칙). 작은 과제가 몰리는 끝쪽이 주로 빠진다.
+const CUM_GAP = 7;
+function cumHtml(segs, total){
+  const keep = []; let acc = 0, prev = -Infinity;
+  for(const s of segs){
+    acc += s.t.hours;
+    if(acc >= total - 1e-9) continue;
+    const p = acc / total * 100;
+    if(p - prev < CUM_GAP || 100 - p < CUM_GAP) continue;
+    keep.push([acc, p]); prev = p;
+  }
+  let h = '<div class="tk cum" aria-hidden="true">';
+  for(const [v, p] of keep) h += '<i style="left:calc(' + p.toFixed(3) + '% - 1px)"></i><span' + (p < 3 ? ' class="start"' : '') + ' style="left:' + p.toFixed(3) + '%">' + num(v) + '</span>';
+  return h + '<i style="left:calc(100% - 1px)"></i><span class="end" style="left:100%">' + num(total) + '</span></div>';
+}
+function cardShell(w, mid, tot, all){
+  return '<div class="aw-card" data-per="' + esc(w.per) + '">'
+    + '<div class="aw-ci"><b class="aw-ct">' + esc(w.title) + '</b><span class="aw-cs"><span class="aw-cp">' + w.per + '</span><span class="aw-badge ' + w.st + '">' + ST[w.st] + '</span></span></div>'
+    + '<div class="aw-cm">' + mid + '</div><div class="aw-ctot">' + (tot ? '<b>' + num(tot) + '</b> 시간' : '') + '</div>' + (all || '') + '</div>';
+}
+const writeBtn = '<button type="button" class="btn sm">작성</button>';
+function allList(list){
+  return '<ul class="aw-all">' + list.map(t => '<li><i class="at-dot" style="background:' + colorOf(t.name) + '"></i><span class="aw-ln" title="' + esc(t.name) + '">' + esc(t.name) + '</span><span class="aw-ah">' + hr(t.hours) + '</span></li>').join('') + '</ul>';
+}
+
+// ---------- 지금(awBarModel, awCardHtml 그대로) ----------
+function cardNow(w, key){
+  if(w.st === 'none') return cardShell(w, writeBtn, 0, '');
+  const all = sorted(w.t), total = sum(w.t), segs = [], rest = [];
+  all.forEach((t, i) => (i < 5 && t.hours / total >= 0.05 ? segs : rest).push(t));
+  const rh = rest.reduce((a, t) => a + t.hours, 0), open = OPEN.has(key);
+  const mid = '<div class="aw-bar">'
+    + segs.map(t => '<span class="aw-seg" style="flex-grow:' + (t.hours / total * 100).toFixed(3) + ';background:' + colorOf(t.name) + '" title="' + esc(t.name + ' ' + hr(t.hours)) + '"><span class="aw-sl">' + esc(t.name) + '</span></span>').join('')
+    + (rest.length ? '<span class="aw-seg other" style="flex-grow:' + (rh / total * 100).toFixed(3) + '"><span class="aw-sl">그 외 ' + rest.length + '개</span></span>' : '')
+    + '</div><div class="aw-lg">'
+    + segs.map(t => '<span class="aw-li" title="' + esc(t.name + ' ' + hr(t.hours)) + '"><i class="at-dot" style="background:' + colorOf(t.name) + '"></i><span class="aw-ln">' + esc(t.name) + '</span></span>').join('')
+    + (rest.length ? '<button type="button" class="aw-li aw-lo" data-more="' + key + '"><i class="at-dot aw-dot-o"></i><span class="aw-ln">그 외 ' + rest.length + '개</span></button>' : '')
+    + '<button type="button" class="aw-lmore" data-more="' + key + '" hidden></button></div>';
+  return cardShell(w, mid, total, open ? allList(all) : '');
+}
+function fitNow(root){
+  root.querySelectorAll('.aw-seg').forEach(s => { const l = s.firstElementChild; s.classList.toggle('fit', !!l && l.scrollWidth <= s.clientWidth); });
+  root.querySelectorAll('.aw-lg').forEach(lg => {
+    const items = [...lg.querySelectorAll('.aw-li')], more = lg.querySelector('.aw-lmore'); if(!more) return;
+    items.forEach(i => { i.hidden = false; }); more.hidden = true;
+    const tops = [...new Set(items.map(i => i.offsetTop))].sort((a, b) => a - b);
+    if(tops.length <= 2) return;
+    const lim = tops[1];
+    let k = items.findIndex(i => i.offsetTop > lim);
+    const hide = () => { for(let i = k; i < items.length; i++) items[i].hidden = true; more.textContent = '+' + (items.length - k); };
+    more.hidden = false; hide();
+    while(k > 1 && more.offsetTop > lim){ k--; hide(); }
+  });
+}
+
+//  범례 고르기(안 B 만): 5개 이하면 모두, 6개부터는 많은 순 4개와 그 외(늘 2개 이상). 안 C, E 는 묶지 않는다.
+const LG_MAX = 5;
+function legendSplit(all){ return all.length <= LG_MAX ? { top: all, rest: [] } : { top: all.slice(0, LG_MAX - 1), rest: all.slice(LG_MAX - 1) }; }
+
+// ---------- 안 B ----------
+function cardB(w, key, S){
+  if(w.st === 'none') return cardShell(w, writeBtn, 0, '');
+  const all = sorted(w.t), total = sum(w.t), L = legendSplit(all), rh = L.rest.reduce((a, t) => a + t.hours, 0);
+  const mid = '<div class="b-mid"><div class="b-bar" style="width:' + (total / S * 100).toFixed(3) + '%">'
+    + all.map(t => '<span class="b-seg" style="flex-grow:' + t.hours + ';background:' + colorOf(t.name) + '" title="' + esc(t.name + ' ' + hr(t.hours)) + '"></span>').join('')
+    + '</div>' + ticksHtml(S) + '<div class="b-lg">'
+    + L.top.map(t => '<span class="b-li"><i class="at-dot" style="background:' + colorOf(t.name) + '"></i><span class="aw-ln">' + esc(t.name) + '</span><span class="b-h">' + hr(t.hours) + '</span></span>').join('')
+    + (L.rest.length ? '<span class="b-li"><i class="at-dot aw-dot-o"></i><span class="aw-ln">그 외 ' + L.rest.length + '개</span><span class="b-h">' + hr(rh) + '</span></span>' : '')
+    + '</div></div>';
+  return cardShell(w, mid, total, '');
+}
+
+// ---------- 안 C, 안 E ----------
+//  mode 'c' = 40시간 자(바탕 칸 = 그 주 근무 시간, 8시간 눈금, 넘는 주만 자를 늘림)
+//  mode 'e' = 막대 끝이 그 주 합계(바탕 칸 없음, 경계 누적 숫자)
+function cardCE(w, key, mode){
+  if(w.st === 'none') return cardShell(w, writeBtn, 0, '');
+  const all = sorted(w.t), total = sum(w.t);
+  const S = mode === 'e' ? total : scaleCard(total);
+  //  조각: 과제마다 제 색(묶지 않는다). 순서는 범례와 같은 많은 순. 왼쪽 끝은 정확히 누적 시간, 오른쪽은 2px 덜 그려 틈을 만든다(마지막 조각은 정확히 합계에서 끝남).
+  const segs = all.map(t => ({ t, k: t.name, color: colorOf(t.name), tex: texOf(t.name) }));
+  let acc = 0;
+  const segHtml = segs.map((s, i) => {
+    const left = acc / S * 100, wd = s.t.hours / S * 100; acc += s.t.hours;
+    const last = i === segs.length - 1;
+    const cls = 'c-seg' + (s.tex ? ' tex' : '') + (i === 0 ? ' first' : '') + (last ? ' last' : '');
+    const width = last ? wd.toFixed(3) + '%' : 'max(1px, calc(' + wd.toFixed(3) + '% - 2px))';
+    return '<span class="' + cls + '" data-k="' + esc(s.k) + '" style="left:' + left.toFixed(3) + '%;width:' + width + ';background-color:' + s.color + '" title="' + esc(s.t.name + ' ' + hr(s.t.hours)) + '"></span>';
+  }).join('');
+  const label = all.map(t => t.name + ' ' + hr(t.hours)).join(', ');
+  const mid = '<div class="c-mid"><div class="c-bar" role="img" aria-label="' + esc('과제별 시간: ' + label) + '">'
+    + (mode === 'c' ? '<span class="c-track" style="width:' + (w.exp / S * 100).toFixed(3) + '%"></span>' : '') + segHtml
+    + '</div>'
+    + (mode === 'e' ? cumHtml(segs, total) : ticksHtml(S)) + '<div class="c-lg">'
+    + all.map(t => '<span class="c-li" data-k="' + esc(t.name) + '" title="' + esc(t.name + ' ' + hr(t.hours)) + '"><i class="c-dot' + (texOf(t.name) ? ' tex' : '') + '" style="background-color:' + colorOf(t.name) + '"></i><span class="aw-ln">' + esc(t.name) + '</span><span class="c-h">' + hr(t.hours) + '</span></span>').join('')
+    + '</div></div>';
+  return cardShell(w, mid, total, '');
+}
+const cardC = (w, key) => cardCE(w, key, 'c');
+const cardE = (w, key) => cardCE(w, key, 'e');
+
+let MONTH = 'a';
+function render(){
+  const weeks = MONTHS[MONTH], S = scaleOf(weeks);
+  const fill = (id, fn) => { const el = document.getElementById(id); el.innerHTML = weeks.map((w, i) => fn(w, id + ':' + i, S)).join(''); return el; };
+  fitNow(fill('vNow', cardNow));
+  fill('vB', cardB);
+  ['vC720', 'vC1100', 'vC600'].forEach(id => fill(id, cardC));
+  ['vE720', 'vE1100', 'vE600'].forEach(id => fill(id, cardE));
+  //  창마다 막대 폭(카드 가운데 칸)을 재어 머리글에 적는다
+  const midW = id => { const m = document.querySelector('#' + id + ' .c-mid'); return m ? Math.round(m.getBoundingClientRect().width) : 0; };
+  const cap = (k, txt) => { document.querySelector('[data-cap="' + k + '"]').innerHTML = txt; };
+  for(const [w, sfx] of [[720, '720'], [1100, '1100'], [600, '600']]){
+    cap('c' + sfx, '<b>안 C, 40시간 자 (확정)</b> (창 ' + w + 'px, 막대 ' + midW('vC' + sfx) + 'px)');
+    cap('e' + sfx, '<b>안 E, 합계 기준 (기각)</b> (창 ' + w + 'px, 막대 ' + midW('vE' + sfx) + 'px)');
+  }
+}
+function renderTable(){
+  document.getElementById('ptab').innerHTML = '<tr><th>순서</th><th>과제</th><th>색</th><th>막대</th><th>앞 과제와 가장 가까운 거리</th></tr>'
+    + PROJ.map((p, i) => {
+      let near = null;
+      for(let j = 0; j < i; j++){ const d = dE(p.color, PROJ[j].color); if(!near || d < near.d) near = { d, n: PROJ[j].name }; }
+      return '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(p.name) + '</td><td><code>' + p.color + '</code></td><td><span class="sw' + (p.tex ? ' tex' : '') + '" style="background-color:' + p.color + '"></span></td><td>'
+        + (near ? esc(near.n) + ' ' + near.d.toFixed(1) + (p.tex ? ', 빗금' : '') : '') + '</td></tr>';
+    }).join('');
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-more]');
+  if(b){ const k = b.dataset.more; if(OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); render(); return; }
+  const m = ev.target.closest('[data-month]');
+  if(m){ MONTH = m.dataset.month; OPEN = new Set(); document.querySelectorAll('[data-month]').forEach(x => x.setAttribute('aria-pressed', String(x === m))); render(); return; }
+  const t = ev.target.closest('[data-theme-b]');
+  if(t){ document.documentElement.dataset.theme = t.dataset.themeB; document.querySelectorAll('[data-theme-b]').forEach(x => x.setAttribute('aria-pressed', String(x === t))); render(); }
+});
+//  안 C, E: 범례에 마우스를 올리면 그 조각만 진하게(나머지는 흐리게). 자리와 크기는 바뀌지 않는다.
+document.addEventListener('mouseover', ev => {
+  const li = ev.target.closest('.c-li'), card = ev.target.closest('.aw-card');
+  document.querySelectorAll('.c-bar.hl').forEach(b => { if(!card || !card.contains(b) || !li){ b.classList.remove('hl'); b.querySelectorAll('.on').forEach(s => s.classList.remove('on')); } });
+  if(!li || !card) return;
+  const bar = card.querySelector('.c-bar'); if(!bar) return;
+  bar.querySelectorAll('.c-seg').forEach(s => s.classList.toggle('on', s.dataset.k === li.dataset.k));
+  bar.classList.add('hl');
+});
+window.addEventListener('resize', () => fitNow(document.getElementById('vNow')));
+renderTable();
+render();
+</script>
+</body>
+</html>

@@ -332,7 +332,7 @@ if (!JSDOM) {
 
   //  근태 주간 과제별 왼쪽 목록 이름과 목록 카드 범례 이름(소스 글자)
   const TL_NAME = '<span class="cat-nm"\' + atIdentAttr(t.name, t.catUid || awKeyOfName(t.name), t.name) + \'>\' + esc(atLabel(t.name, t.catUid)) + atGroupBadge(t.catUid || awKeyOfName(t.name)) + \'</span><small>';
-  const LG_NAME = '<span class="aw-ln">\' + esc(atLabel(t.name)) + \'</span></span>';
+  const LG_NAME = '<span class="aw-ln" title="\' + esc(atLabel(t.name)) + \'">\' + esc(atLabel(t.name)) + \'</span><span class="aw-lh">';   // 2026-12-11 범례 격자(이름, 시간)
   const HR_NAME = "atIdentAttr(n, k, n) + '>' + lb + atGroupBadge(k) + '</span>'";
   const ED_HEAD = "<span class=\"at-bn\"' + atIdentAttr(t.name, t.catUid || (x && x.key), t.name) + '>' + nm + '</span>' + atGroupBadge(t.catUid || (x && x.key))";
   //  ⑦ 이름 칸
