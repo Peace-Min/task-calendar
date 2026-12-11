@@ -1,14 +1,14 @@
 // 알림 종 호스트 계약(docs/NOTIFY-BELL.md 2~6절, 10절 "호스트" 줄, 구조 25).
 //
 // 이 파일이 지키는 것(정적, widget/NoticeRules.cs, widget/NoticeDb.cs, widget/ProjectCalendarDb.cs, widget/MainWindow.xaml.cs):
-//   ① 종류: NoticeKind 다섯, DB 글자와 바꾸는 곳은 ToDb, FromDb 둘. 모르는 글자는 null(버리지 않는다, 2.3).
+//   ① 종류: NoticeKind 여섯(새 버전 release 포함), DB 글자와 바꾸는 곳은 ToDb, FromDb 둘. 모르는 글자는 null(버리지 않는다, 2.3).
 //   ② 참여자 비교(넣음, 뺌, 그대로), 고친 사람 제외, 끝난 일정 제외(저장 전과 뒤 둘 다), 한 번 저장에 한 사람 하나.
 //   ③ 바뀐 칸은 날짜, 시각(종일 포함), 제목, 장소 넷뿐이다(메모, 결과, 반복만 바뀌면 없음). 표시 글자는 호스트가 만든다.
 //   ④ 합치기: 같은 칸 두 번은 처음 값을 둔다, 되돌아오면 칸을 빼고 다 빠지면 줄을 지운다, 다른 사람은 외 n명, hist 20.
 //   ⑤ 비활성 사용자 제외, 삭제가 안 읽은 변경을 대신한다(일정 전체 삭제만), 반복 회차(occ_date).
 //   ⑥ 트랜잭션: 알림은 저장, 칸 고치기, 삭제의 커밋 바로 앞에서 같은 트랜잭션으로 쓴다(실패하면 저장도 되돌아간다).
 //   ⑦ 전체 메시지: 관리자(edit_role admin, 활성)만, 요청마다 다시 판정. 받는 사람은 활성 사용자.
-//   ⑧ 창: 알림 일곱(읽기, 읽음, 지우기)은 메인 창 전용, 관리 창은 전체 메시지 둘만, 열람 창과 근태 창은 아홉 모두 없음.
+//   ⑧ 창: 알림 여덟(읽기, 읽음, 지우기, 새 버전 알림)은 메인 창 전용, 관리 창은 전체 메시지 둘만, 열람 창과 근태 창은 열 모두 없음.
 //   ⑨ 알림 사건 표 DELETE 는 늘 notice_id 키 조건, 받음 표 DELETE 는 늘 세션 사람(user_id=@me) 조건이다. 수 100, 목록 30, 90일, 회신의 notified.
 //   ⑯ 지우기(2026-12-09): noticeDelete 는 내 받음 줄 하나, noticeDeleteAll 은 내 받음 줄을 안 읽은 것까지 값 커서까지(커서 필수). 사건 행(cal_notice)은 지우지 않는다.
 //   ⑪ noticeCount 의 top(가장 최근 안 읽은 받음). ⑫ 목록 값 커서(beforeAt, beforeId), 모두 읽음 upToAt, upToId, 없는 알림 kind gone.
@@ -37,7 +37,7 @@ function mutate(text, find, repl) {
   assert.equal(n, 1, `변이 앵커가 ${n}번 나온다: ${find.slice(0, 80)}`);
   return text.replace(find, repl);
 }
-const NOTICE_CMDS = ['noticeCount', 'noticeList', 'noticeGet', 'noticeRead', 'noticeReadAll', 'noticeDelete', 'noticeDeleteAll', 'broadcastSend', 'broadcastList'];
+const NOTICE_CMDS = ['noticeCount', 'noticeList', 'noticeGet', 'noticeRead', 'noticeReadAll', 'noticeDelete', 'noticeDeleteAll', 'noticeReleaseEnsure', 'broadcastSend', 'broadcastList'];
 function hostSet(cs, name) {
   const m = new RegExp(`internal static readonly HashSet<string> ${name} = new\\(StringComparer\\.Ordinal\\)\\s*\\{([^}]*)\\}`).exec(code(cs));
   assert.ok(m, `${name} 목록을 찾지 못했다`);
@@ -48,9 +48,9 @@ const checks = {
   //  ① 종류
   kinds(rules) {
     const c = code(rules);
-    assert.match(c, /internal enum NoticeKind \{ PeAdded, PeRemoved, PeChanged, PeDeleted, Broadcast \}/, 'NoticeKind 가 다섯이 아니다');
+    assert.match(c, /internal enum NoticeKind \{ PeAdded, PeRemoved, PeChanged, PeDeleted, Broadcast, Release \}/, 'NoticeKind 가 여섯이 아니다');
     const to = member(rules, 'public static string ToDb(NoticeKind k)');
-    for (const [k, v] of [['PeAdded', 'pe_added'], ['PeRemoved', 'pe_removed'], ['PeChanged', 'pe_changed'], ['PeDeleted', 'pe_deleted'], ['Broadcast', 'broadcast']]) {
+    for (const [k, v] of [['PeAdded', 'pe_added'], ['PeRemoved', 'pe_removed'], ['PeChanged', 'pe_changed'], ['PeDeleted', 'pe_deleted'], ['Broadcast', 'broadcast'], ['Release', 'release']]) {
       assert.ok(to.includes(`NoticeKind.${k} => "${v}"`), `ToDb 에 ${k} → ${v} 가 없다`);
     }
     const from = member(rules, 'public static NoticeKind? FromDb(string? s)');
@@ -163,7 +163,7 @@ const checks = {
     const c = code(main);
     const m = /((?:\s*case "(?:notice\w+|broadcast\w+)":)+)\s*_ = RunNoticeAsync\(cmd, GetStr\(doc, "reqId"\), raw\);/.exec(c);
     assert.ok(m, '메인 창 스위치가 알림 명령을 RunNoticeAsync 로 보내지 않는다');
-    assert.deepStrictEqual([...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1]).sort(), [...NOTICE_CMDS].sort(), '스위치의 알림 명령이 아홉이 아니다');
+    assert.deepStrictEqual([...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1]).sort(), [...NOTICE_CMDS].sort(), '스위치의 알림 명령이 열이 아니다');
   },
 
   //  ⑨ 키 조건 DELETE, 상한
@@ -267,14 +267,14 @@ const checks = {
   },
 };
 
-test('알림① 종류: NoticeKind 다섯, ToDb, FromDb 한 곳, 모르는 글자는 null', () => checks.kinds(src.rules));
+test('알림① 종류: NoticeKind 여섯, ToDb, FromDb 한 곳, 모르는 글자는 null', () => checks.kinds(src.rules));
 test('알림② 받는 사람: 넣음, 뺌, 그대로, 고친 사람 제외, 끝난 일정 제외, 한 번 저장에 하나', () => checks.plan(src.rules));
 test('알림③ 바뀐 칸은 날짜, 시각, 제목, 장소 넷(메모만 바뀌면 없음), 글은 호스트가 만든다', () => checks.diff(src.rules));
 test('알림④ 합치기: 처음 값 유지, 되돌아오면 지움, 외 n명, hist 20', () => checks.merge(src.rules));
 test('알림⑤ 비활성 제외, 삭제가 안 읽은 변경을 대신함, 회차 날짜', () => checks.apply(src.ndb));
 test('알림⑥ 저장, 칸 고치기, 삭제의 커밋 바로 앞에서 같은 트랜잭션으로 쓴다, 회신 notified', () => checks.tx(src.pcdb));
 test('알림⑦ 전체 메시지는 관리자만, 받는 사람은 활성 사용자', () => checks.broadcast(src.ndb));
-test('알림⑧ 창: 메인 창 아홉, 관리 창 둘, 열람 창과 근태 창 없음', () => checks.windows(src.main));
+test('알림⑧ 창: 메인 창 열, 관리 창 둘, 열람 창과 근태 창 없음', () => checks.windows(src.main));
 test('알림⑨ 사건 표 DELETE 는 notice_id 키 조건, 받음 표 DELETE 는 세션 사람 조건, 30, 100, 90일, noticeGet 판정', () => checks.sql(src.ndb));
 test('알림⑯ 지우기: noticeDelete 는 내 받음 줄 하나, noticeDeleteAll 은 내 줄을 안 읽은 것까지 값 커서까지(필수), 사건 행은 그대로, 회신 n', () => checks.del(src.ndb));
 test('알림⑪ noticeCount 의 top: 가장 최근 안 읽은 받음 { id, at }(수가 그대로인 대신하기를 웹이 안다)', () => checks.countTop(src.ndb));
@@ -354,7 +354,7 @@ test('변이N26: 모두 지우기가 지운 번호를 돌려주지 않거나 new
 test('변이N25: 지우기 명령을 열람 창이나 관리 창에 넣거나 메인 창 스위치에서 빼면 ⑧ 이 실패한다', () => {
   throwsBy(() => checks.windows(mutate(src.main, '"peerWinReady", "peerSchedule", "membersGet", "peerMine",', '"peerWinReady", "peerSchedule", "membersGet", "peerMine", "noticeDelete",')), /PeerWinCommands/);
   throwsBy(() => checks.windows(mutate(src.main, '"broadcastSend", "broadcastList",   ', '"broadcastSend", "broadcastList", "noticeDeleteAll",   ')), /관리 창 허용/);
-  throwsBy(() => checks.windows(mutate(src.main, '                    case "noticeDeleteAll":\r\r\n', '')), /아홉이 아니다/);
+  throwsBy(() => checks.windows(mutate(src.main, '                    case "noticeDeleteAll":\r\r\n', '')), /열이 아니다/);
 });
 test('변이N20: 보낸 목록에서 mine 을 빼면 ⑭ 가 실패한다', () => throwsBy(() => checks.broadcastRetry(mutate(src.ndb,
   '                    ["mine"] = Convert.ToInt32(rd["actor_user_id"], CultureInfo.InvariantCulture) == me.UserId,\n', '')), /mine 이 없다/));

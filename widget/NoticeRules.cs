@@ -13,7 +13,7 @@ namespace TaskCalendarWidget
     //  - 종류 이름은 NoticeKind 하나가 정하고, DB 글자와 바꾸는 곳은 NoticeKinds.ToDb, FromDb 둘뿐이다(2.1).
     //  - 표시 글자(12/8(화), 14:00~15:30, 매주 수요일)는 여기서 한 번 만들어 detail JSON 에 넣는다. 웹은 다시 계산하지 않는다(2.2, 3절).
     //  - 누가 무엇을 받는지(Plan)와 안 읽은 변경 합치기(Merge)도 여기 있다. SQL 은 NoticeDb.cs 가 맡는다.
-    internal enum NoticeKind { PeAdded, PeRemoved, PeChanged, PeDeleted, Broadcast }
+    internal enum NoticeKind { PeAdded, PeRemoved, PeChanged, PeDeleted, Broadcast, Release }
 
     internal static class NoticeKinds
     {
@@ -24,6 +24,7 @@ namespace TaskCalendarWidget
             NoticeKind.PeChanged => "pe_changed",
             NoticeKind.PeDeleted => "pe_deleted",
             NoticeKind.Broadcast => "broadcast",
+            NoticeKind.Release => "release",   // 새 버전 알림(2.4). 받는 사람은 그 판으로 처음 켠 본인 하나
             _ => throw new ArgumentOutOfRangeException(nameof(k)),
         };
 
@@ -35,6 +36,7 @@ namespace TaskCalendarWidget
             "pe_changed" => NoticeKind.PeChanged,
             "pe_deleted" => NoticeKind.PeDeleted,
             "broadcast" => NoticeKind.Broadcast,
+            "release" => NoticeKind.Release,
             _ => null,
         };
     }
@@ -195,6 +197,10 @@ namespace TaskCalendarWidget
 
         public static string BroadcastDetail(string body) =>
             new JsonObject { ["v"] = DetailVersion, ["body"] = body }.ToJsonString(JsonOpt);
+
+        //  새 버전 알림(2.4): { v, version }. 내용(핵심과 그 외)은 웹이 앱에 든 패치노트(#patchModal)에서 그 판을 찾아 그린다
+        public static string ReleaseDetail(string version) =>
+            new JsonObject { ["v"] = DetailVersion, ["version"] = version }.ToJsonString(JsonOpt);
 
         private static JsonArray ChangesJson(List<NoticeChange> cs, bool raw)
         {

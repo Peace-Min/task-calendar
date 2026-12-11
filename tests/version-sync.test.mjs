@@ -101,8 +101,9 @@ const checks = {
     const notOld = (block.match(/<span class="pv-tag">/g) || []).length;
     assert.strictEqual(notOld, 1,
       `#patchModal 에서 old 가 아닌 pv-tag 가 ${notOld}개다 — 정확히 1개여야 한다(직전 버전을 old 로 강등하지 않았다)`);
+    // data-notice="1" 은 그 판의 새 버전 알림 스위치(docs/NOTIFY-BELL.md 2.4, 릴리스마다 사람이 켠다)
     // 그 하나가 같은 patch-ver 줄 안에 있어야 한다(최신 pv-tag 와 '· 현재' 가 다른 절로 흩어지면 안 된다).
-    const line = /<div class="patch-ver"><span class="pv-tag">v[^<]*<\/span><span class="pv-date">[^<]* \(현재\)<\/span><\/div>/.exec(block);
+    const line = /<div class="patch-ver"(?: data-notice="1")?><span class="pv-tag">v[^<]*<\/span><span class="pv-date">[^<]* \(현재\)<\/span><\/div>/.exec(block);
     assert.ok(line, "최신 절의 pv-tag 와 '(현재)' 가 같은 patch-ver 줄에 있지 않다");
   },
 };

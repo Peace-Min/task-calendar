@@ -69,6 +69,16 @@ P0 없음. 리뷰 P1 하나(주말이 낀 묶음을 그대로 저장하면 그 �
 | D | 실제 위젯(CDP, 개발 DB) | loop-text-fit 800, 1000, 1400px 여섯 화면 205/0/0(판정 불가 0, 건너뜀 12 는 가짜 사용자와 일정 묶음 머리). 측정 중 과제 탭 주간 이름 칸을 화면 폭 비례(170~240px, 세 줄)로 고침. 캡처 dist/qa-morning/text-fit/. 근태 창 탭은 실위젯을 버전 관문에서 봄(아래) |
 | F | 문서 | 패치노트 0.33.0 에 세 줄, RELEASE_NOTES, CHANGELOG, 위키 근태 보고와 근태 주간 보고, run-loops 목록에 loop-text-fit |
 
+### 12/11 저녁 더한 범위(새 버전 알림, 잔디 순서)
+| # | 항목 | 결과 |
+|---|---|---|
+| A | 릴리스 SQL | 구조 그대로 27. 알림 종류 칸(VARCHAR)에 release 를 더할 뿐, 이관 조각 없음. 권한도 그대로(cal_notice, cal_notice_recv INSERT) |
+| B | 호스트 | noticeReleaseEnsure(메인 창 전용, 인자 없음, 판 번호는 어셈블리, 세션 사람만, 사건 행 FOR UPDATE 로 확인 뒤 사건과 받음 한 줄씩 한 트랜잭션). 관리 화면 전체 메시지 목록은 kind='broadcast' 만 읽어 섞이지 않음 |
+| C | 웹 | 종류 release, 표시 "새 버전", 시간순(고정 없음), 자세히는 패치노트 그 판(핵심, 그 외, 변경사항 전체 보기). 릴리스마다 #patchModal 판 머리 data-notice="1" 로 켬(기본 꺼짐, 0.33.0 켬). 내 기록 분류 순서 개인, 과제, 근태 |
+| D | 실제 위젯(개발 DB) | 첫 실행에 사건 1, 받음 1(title v0.33.0, detail {v:1,version}), 계정 표시 tc_releaseSeen. 표시를 지우고 다시 켜도 사건 1, 받음 1 그대로(중복 없음). 캡처 captures/r1-release-notice.png |
+| E | 시험 | release-notice 새 파일, notice-host, notice-web, version-sync, text-fit, usage-grass-web 맞춤. 관련 11파일 450/0, 스위치 뒤 33/0 |
+| F | 문서 | NOTIFY-BELL.md 2.4절, NOTICE-DELIVERY.md, 위키 알림(0.33.0 부터), 패치노트와 RELEASE_NOTES, CHANGELOG 한 줄 |
+
 ### 리뷰에서 고친 것
 - P1: 기간 묶음은 두 날이 모두 일하는 날일 때만 잇고, 고치기에서 기간을 그대로 두면 묶음 날짜를 그대로 쓴다.
 - P2: 구조가 이미 27 이상이어도 휴가 표 셋과 종류 줄이 있는지 보고, 없으면 멈춘다(옛 0.33.0 빌드가 돌았던 DB 막기).
@@ -78,7 +88,16 @@ P0 없음. 리뷰 P1 하나(주말이 낀 묶음을 그대로 저장하면 그 �
 - 보고를 고쳐 [휴가]를 0시간이나 맞지 않는 시간으로 다시 보내도 이미 들어간 근태 줄은 남는다(사용자 확정 설계, 계산기에서 지운다).
 - [모두 읽음]의 늦게 온 옛 수 틈(12/09 기록 그대로, 다음 판 후보).
 
-### 버전 갱신 관문(2026-12-11 오후, 최종)
+### 버전 갱신 관문(2026-12-11 저녁, 최종)
+- 12/11 오후 산출물(Setup `433d2fe1`)은 새 버전 알림과 잔디 순서가 빠진 판이라 버렸다(아무 데도 올리지 않음).
+- 실DB 루프 40/40(`dist/rehearsal/loops-20261211-173859.txt`).
+- 빌드 전에 전체 strict 4587 pass / 0 fail / 0 skip, exit 0.
+- 빌드 한 번 성공, 산출물 뒤 다시 돌리지 않았다.
+- `TaskCalendarWidget-Setup-v0.33.0.exe` sha256 `b38f27a71d8a382b8868ecd4a31fa750a82edcba946a8d6b7ea32506db2a40a5` = latest.json sha256 = release-v0.33.0.sql 안 해시(2곳).
+- `release-v0.33.0.sql` sha256 `4499dce0…`. 처음 설치용 full exe `0756d08b…`.
+- 실제 해시로 리허설 33/0.
+
+### 버전 갱신 관문(2026-12-11 오후, 버림)
 - 12/11 오전 산출물(Setup `4622662e`)은 세 갈래 병합 전 판이라 버렸다(아무 데도 올리지 않음).
 - 실DB 루프 40/40(loop-text-fit 더함, `dist/rehearsal/loops-20261211-153915.txt`).
 - 빌드 전에 전체 strict 4566 pass / 0 fail / 0 skip, exit 0.

@@ -2611,6 +2611,7 @@ html.dark{ --aw-track:#283147; --aw-tick:#6b7588; }
 .nb-row.unread .nb-ago{color:var(--accent-2);font-weight:600}
 .nb-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:var(--fs-micro);font-weight:700;white-space:nowrap;flex:none}
 .nb-tag.k-notice{background-color:var(--nb-adm-bg);color:var(--nb-ink)}
+.nb-tag.k-release{background-color:var(--accent-fill);color:var(--on-accent)}   /* 새 버전 알림(NOTIFY-BELL 2.4): 테마의 accent 채움. 관리자(짙은 남색)와 구분된다 */
 .nb-title{flex:1;min-width:0;font-size:var(--fs-emph);font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nb-row:not(.unread) .nb-title{font-weight:600}
 .nb-row.gone .nb-title{text-decoration:line-through;color:var(--muted)}
@@ -2653,6 +2654,7 @@ html.dark{ --aw-track:#283147; --aw-tick:#6b7588; }
 .nd-hist s{color:var(--faint-text)}
 .nm-body{margin-top:14px;min-height:120px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background-color:var(--panel);font-size:var(--fs-emph);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .ns-act{display:flex;gap:8px;margin-top:16px}
+.ns-pane .patch-list,.ns-pane .patch-intro{margin-top:14px}   /* 새 버전 알림의 자세히: 패치노트 목록(핵심 상자와 그 외)을 그대로 쓴다 */
 .pc-ev.pc-hl{outline:2px solid var(--accent);outline-offset:1px;animation:pcHlBlink .5s ease-in-out 4 alternate}
 @keyframes pcHlBlink{from{outline-color:var(--accent)}to{outline-color:transparent}}
 .bc-form{max-width:640px}
@@ -4908,9 +4910,9 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
         <div class="set-lb us-h ug-head">내 기록
           <div class="seg seg-auto seg-micro" id="ugSeg" role="group" aria-label="내 기록 분류">
             <button type="button" class="seg-b active" data-ug="all" aria-pressed="true">전체</button>
-            <button type="button" class="seg-b" data-ug="att" aria-pressed="false">근태</button>
             <button type="button" class="seg-b" data-ug="per" aria-pressed="false">개인</button>
             <button type="button" class="seg-b" data-ug="prj" aria-pressed="false">과제</button>
+            <button type="button" class="seg-b" data-ug="att" aria-pressed="false">근태</button>
           </div>
         </div>
         <div class="ug-body">
@@ -5338,11 +5340,12 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
 </div>
 
 <!-- ===== 변경사항(패치노트) 모달 — 온디맨드: 도움말 푸터 '🆕 변경사항'으로만 열림(시작 시 자동 표시 없음) ===== -->
+<!-- 판 머리의 data-notice="1" 은 그 판의 새 버전 알림 스위치다(docs/NOTIFY-BELL.md 2.4). 릴리스마다 사람이 켠다. 없으면 꺼짐 -->
 <div class="overlay hidden" id="patchModal">
   <div class="modal">
     <div class="modal-head"><h2>변경사항과 새 소식</h2><button class="x" data-close>×</button></div>
     <div class="modal-body patch-body">
-      <div class="patch-ver"><span class="pv-tag">v0.33.0</span><span class="pv-date">2026-12-09 (현재)</span></div>
+      <div class="patch-ver" data-notice="1"><span class="pv-tag">v0.33.0</span><span class="pv-date">2026-12-09 (현재)</span></div>
       <p class="patch-intro">올해 휴가를 <b>휴가 계산기</b>로 보고, 알림을 더 간단하게 보고 <b>지울 수</b> 있습니다.</p>
       <ul class="patch-list">
         <li class="key"><span class="pv-key">핵심</span><b>휴가 계산기</b>: 사용자 정보 창(👤)의 휴가 줄에 올해 남은 휴가가 보이고, [휴가 계산기]로 계산기를 엽니다. 일간 보고의 [휴가] 시간이 8시간이면 연차, 4시간이면 반차로 휴가 기록에 들어갑니다. 계산기는 게이지 하나로 남은 일수와 그해 휴가를 모두 보여 주고, 기간을 골라 휴가를 넣거나 줄을 눌러 고칩니다. 전체 일수는 기본 12일이고 직접 고칠 수 있습니다.</li>
@@ -5353,6 +5356,7 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
         <li><b>근태 창 일간, 주간 탭</b>: 근태 창 맨 위의 [일간 보고 | 주간 보고] 탭으로 창을 닫지 않고 오갑니다. 쓰던 글과 스크롤은 그대로 남고, 일간의 날짜와 주간의 주는 따로 움직입니다.</li>
         <li><b>주간 보고 시간 막대</b>: 막대 끝은 40시간이고 아래에 8시간마다 눈금이 붙습니다. 옅은 바탕은 그 주 근무 시간이고, 모든 과제가 범례에 이름과 시간으로 나옵니다. 같은 색 과제는 빗금으로 가립니다.</li>
         <li><b>긴 과제 이름</b>: 과제 추가 창, 관리 공식 과제, 근태 블록 머리, 과제 탭 주간 표에서 과제 이름과 계약명이 한 줄로 잘리지 않고 두 줄로 보입니다. 창이 좁으면 날짜와 보조 칸을 먼저 줄이고, 그래도 넘치는 이름은 마우스를 올리면 전체가 보입니다.</li>
+        <li><b>새 버전 알림</b>: 새 버전으로 처음 켜면 알림(종)에 "새 버전" 알림이 한 건 옵니다. 열면 그 판의 핵심과 바뀐 것이 보이고, 다른 알림처럼 시간순으로 남아 다시 볼 수 있습니다. 관리자 메시지와는 따로입니다.</li>
       </ul>
       <div class="patch-ver"><span class="pv-tag old">v0.32.0</span><span class="pv-date">2026-12-07</span></div>
       <p class="patch-intro">과제 일정이 바뀌면 <b>알림</b>으로 알려 주고, 이름이 같은 과제를 <b>표시 이름</b>으로 가릅니다.</p>
@@ -30312,12 +30316,15 @@ const NOTICE_FIELDS = { date: '날짜', time: '시각', title: '제목', place: 
 //  act: 한 일(자세히 제목 아래 "박성봉 님이 나를 일정에 넣음", 카드 둘째 줄, 토스트 앞, 여러 건 카드의 종류별 수). 변경은 바뀐 칸 이름이 대신한다(ntDid).
 //  mark, cls, bg, fg: 관리자 메시지만 목록 제목 앞, 카드, 토스트에 다는 작은 표시 "관리자". bg, fg 는 카드와 토스트용 고정 '#rrggbb', 화면 안은 테마 변수(.nb-tag.k-notice).
 //  go: [이 일정 달력에서 찾기]를 누를 수 있는 종류(일정이 살아 있을 때만). meOut: 참여자 칩 끝에 나를 취소선으로. gone: 일정 전체를 흐리게(늘 snap). adm: 관리자가 모두에게.
+//  release(새 버전 알림, NOTIFY-BELL 2.4): frame 'release' 는 앱에 든 패치노트(#patchModal)에서 그 판을 찾아 핵심 상자와 그 외 목록을 그린다.
+//    did 는 사람 없이 고정된 한 줄, mark "새 버전" 은 테마 accent 채움(.nb-tag.k-release). 제목은 ntTitle 이 패치노트의 첫 핵심 이름을 붙인다. 시간순 그대로(고정하지 않는다)
 const NOTICE_KINDS = {
   pe_added:   { act: '나를 일정에 넣음',   frame: 'event',   go: true },
   pe_removed: { act: '나를 일정에서 뺌',   frame: 'event',   go: true,  meOut: true },
   pe_changed: { act: '일정을 바꿈',        frame: 'event',   go: true,  merged: true },
   pe_deleted: { act: '일정을 지움',        frame: 'event',   go: false, gone: true },
   broadcast:  { act: '모두에게 보냄',      frame: 'message', go: false, adm: true, mark: '관리자', cls: 'k-notice', bg: '#262c3b', fg: '#ffffff' },
+  release:    { act: '새 버전',            frame: 'release', go: false, rel: true, did: '새 버전으로 바뀌었습니다', mark: '새 버전', cls: 'k-release', bg: '#b4602a', fg: '#ffffff' },
 };
 const NOTICE_UNKNOWN = { act: '', frame: 'message', go: false };
 const NT_POLL_VIS = 60000, NT_POLL_HID = 300000;
@@ -30327,6 +30334,7 @@ const NT = {
   on: false, user: '', unread: 0, off: false, known: false, busy: false, timer: 0, lastAt: 0, toastPend: true, allBusy: false, top: null,
   rows: [], more: false, cursor: null, loaded: false, loading: false, err: false, filter: 'all', sel: null, cur: null, pick: false, pickId: 0, listGen: 0, selGen: 0,
   card: null, delBusy: false, delIds: new Set(), newest: null, cntGen: 0,
+  relBusy: false, relTries: {},   // 새 버전 알림 만들기(ntRelEnsure): 가는 중, 이번 실행의 계정별 시도 수
 };
 const ntKind = n => (n && Object.prototype.hasOwnProperty.call(NOTICE_KINDS, n.kind)) ? NOTICE_KINDS[n.kind] : NOTICE_UNKNOWN;
 const ntActor = n => String((n && n.actor) || '').trim() || '알 수 없는 사람';
@@ -30341,7 +30349,8 @@ const ntGated = () => !currentUser || __gateOn || vgBlocked() || !bootOk;
 //  누가 무엇을 했는지 한 줄(2026-12-09): "박성봉 님이 나를 일정에 넣음", 변경은 바뀐 칸 이름("박성봉 님이 시각, 장소를 바꿈", 합친 알림은 합친 칸 전부),
 //  합친 알림의 다른 고친 사람은 "박성봉 님 외 1명이". 모르는 종류는 빈 글(보낸 사람 칸이 대신한다)
 function ntDid(n){
-  const K = ntKind(n); if(!K.act) return '';
+  const K = ntKind(n); if(K.did) return K.did;   // 새 버전 알림: 사람 없이 "새 버전으로 바뀌었습니다"
+  if(!K.act) return '';
   const x = K.frame === 'event' ? (Number(n.actorExtra) || 0) : 0;
   const who = ntActor(n) + (x > 0 ? ' 님 외 ' + x + '명이 ' : ' 님이 ');
   if(K.merged){ const fs = ntFieldNames(n); if(fs.length) return who + fs.join(', ') + ntObj(fs[fs.length - 1]) + ' 바꿈'; }
@@ -30377,6 +30386,60 @@ function ntNorm(x){ const o = Object.assign({}, x); o.id = Number(x.id); return 
 function ntHm(iso){ const d = ntDateOf(iso); return d ? nt2(d.getHours()) + ':' + nt2(d.getMinutes()) : ''; }
 //  과제 화면 이름(표시 이름 규칙, catLabel 과 같은 projName). 표시 이름은 지금 값(구조 26, snap 은 통상명칭 그대로)
 function ntProjName(n){ const sn = ntSnap(n); return projName(String(n.projectName || sn.projectName || ''), n.projectIdent); }
+
+/* ── 새 버전 알림(docs/NOTIFY-BELL.md 2.4): 그 판으로 처음 켠 계정에 한 건. 호스트는 판 번호만 적고(noticeReleaseEnsure, 판은 호스트의 어셈블리),
+ *  내용은 앱에 든 패치노트(#patchModal)의 그 판 구획에서 그린다. 순서, 읽음, 지우기는 다른 알림과 같다(고정하지 않는다).
+ *  만들기는 이 PC 의 계정별 표시(localStorage tc_releaseSeen:<로그인> = APP_VERSION, 사용 영상 tc_guideSeen 과 같은 모양)가 이 판이 아닐 때 한 번.
+ *  성공해야 표시를 적는다. 그래서 지운 알림은 이 PC 에서 다시 생기지 않는다(호스트도 이 사람의 이 판 사건 행이 있으면 만들지 않는다) ── */
+const NT_REL_KEY = 'tc_releaseSeen:';
+const NT_REL_TRIES = 3;   // 실패하면 다음 확인 때 다시 부른다. 한 실행에 계정마다 세 번까지
+function ntRelSeen(me){ try{ return localStorage.getItem(NT_REL_KEY + me); }catch(_){ return null; } }
+//  알림의 판 번호: detail.version, 없으면 제목(title_snap 'v0.33.0')에서
+function ntRelVer(n){
+  const v = String(ntDetail(n).version || '').trim();
+  if(/^\d+\.\d+\.\d+$/.test(v)) return v;
+  const m = /^v?(\d+\.\d+\.\d+)$/.exec(String((n && n.title) || '').trim());
+  return m ? m[1] : '';
+}
+//  패치노트에서 그 판의 항목: { keys: 핵심 li 들, rest: 그 외 li 들 }. 그 판 구획이 없으면 null
+function ntRelNotes(ver){
+  if(!ver) return null;
+  const tag = [...document.querySelectorAll('#patchModal .patch-ver .pv-tag')].find(t => t.textContent.trim() === 'v' + ver);
+  if(!tag) return null;
+  let el = tag.closest('.patch-ver').nextElementSibling;
+  while(el && !el.classList.contains('patch-list') && !el.classList.contains('patch-ver')) el = el.nextElementSibling;
+  if(!el || !el.classList.contains('patch-list')) return null;
+  const items = [...el.children].filter(x => x.tagName === 'LI');
+  return { keys: items.filter(x => x.classList.contains('key')), rest: items.filter(x => !x.classList.contains('key')) };
+}
+//  화면 제목(목록, 자세히, 카드, 토스트). 새 버전 알림은 "v0.33.0 휴가 계산기"(첫 핵심 항목의 굵은 이름), 찾지 못하면 "v0.33.0 새 버전".
+//  다른 종류는 title_snap 그대로
+function ntTitle(n){
+  if(!ntKind(n).rel) return String((n && n.title) || '');
+  const ver = ntRelVer(n);
+  if(!ver) return String((n && n.title) || '') || '새 버전';
+  const notes = ntRelNotes(ver), b = notes && notes.keys.length ? notes.keys[0].querySelector('b') : null, name = b ? b.textContent.trim() : '';
+  return 'v' + ver + ' ' + (name || '새 버전');
+}
+//  만들기(한 번). ntCheck 가 수를 읽은 뒤 부른다(서버에 닿고 계정이 정해진 뒤). 기다리지 않는다(세기와 토스트를 막지 않는다).
+//  편집 잠금(서버 끊김, 읽기 전용)이면 부르지 않는다. 실패는 조용히(토스트 없음). 새로 만들었으면 다시 세어 다른 알림처럼 알린다
+//  스위치(2026-12-11 사용자 결정): 보낼지는 릴리스마다 사람이 정한다. 패치노트의 이 판 머리(.patch-ver)에 data-notice="1" 이 있을 때만 만든다(기본 꺼짐).
+//  꺼진 판은 부르지도 표시를 적지도 않는다(나중 판에서 켜면 그 판 기준으로 다시 본다). 이미 받은 옛 새 버전 알림은 그대로 보인다
+function ntRelOn(ver){
+  const tag = [...document.querySelectorAll('#patchModal .patch-ver .pv-tag')].find(t => t.textContent.trim() === 'v' + ver);
+  return !!tag && tag.closest('.patch-ver').getAttribute('data-notice') === '1';
+}
+async function ntRelEnsure(user){
+  if(!user || NT.relBusy || ntRelSeen(user) === APP_VERSION || !ntRelOn(APP_VERSION)) return;
+  if((NT.relTries[user] || 0) >= NT_REL_TRIES || editLocked()) return;
+  NT.relBusy = true; NT.relTries[user] = (NT.relTries[user] || 0) + 1;
+  let r = null;
+  try{ r = await hostRequest('noticeReleaseEnsure', {}, 20000); }catch(_){ r = null; }
+  NT.relBusy = false;
+  if(!r || !r.ok) return;
+  try{ localStorage.setItem(NT_REL_KEY + user, APP_VERSION); }catch(_){}
+  if(r.created === true && user === NT.user) ntRecount();
+}
 
 /* ── 알림 받는 방법(docs/NOTICE-DELIVERY.md 1, 2절): 이 PC 에만(localStorage tc_noticeDelivery), 자동 저장.
  *  { mode: 'app' | 'card', mail: false }. 앱 알림과 카드뷰는 둘 중 하나(12/09). 메일은 준비 중이라 늘 false.
@@ -30415,7 +30478,7 @@ function ntCardOf(rows, cnt){
     const n = rows[0], K = ntKind(n), sn = ntSnap(n);
     let l3 = '';
     if(K.frame === 'event'){ const when = [String(sn.date || ''), sn.allDay ? '종일' : String(sn.start || '')].filter(Boolean).join(' '); l3 = [ntProjName(n), when].filter(Boolean).join(', '); }
-    return { key: String(n.id), tag: K.mark || '', tagBg: K.bg || '', tagFg: K.fg || '', title: String(n.title || ''), line2: ntDid(n) || String(n.actor || '').trim(), line3: l3, at, multi: false };
+    return { key: String(n.id), tag: K.mark || '', tagBg: K.bg || '', tagFg: K.fg || '', title: ntTitle(n), line2: ntDid(n) || String(n.actor || '').trim(), line3: l3, at, multi: false };
   }
   //  여러 건: 한 일(act)별 수
   const by = [];
@@ -30521,6 +30584,7 @@ async function ntCheck(){
   const fresh = n > prev || (NT.known && ntNewer(top, NT.top));
   NT.off = false; NT.known = true; NT.unread = n; NT.top = top;
   ntPaintBell();
+  ntRelEnsure(user);   // 새 버전 알림(2.4): 이 PC 에서 이 계정이 이 판으로 처음이면 한 번 만든다. 기다리지 않는다
   if(ntOpen()){ if(fresh) ntRefreshOpen(); return; }          // 화면을 보고 있으면 목록이 는다(토스트도 카드도 없음)
   const how = ntHow();                                        // 상황표(NOTICE-DELIVERY 2절)
   if(how === 'pend'){ if(fresh) NT.toastPend = true; return; } // 앱 알림인데 숨어 있으면 다시 보일 때 묶어서 한 번
@@ -30559,8 +30623,9 @@ async function ntToastNew(user){
   const cnt = (r.more && fresh.length === rows.length) ? Math.max(fresh.length, NT.unread) : fresh.length, capped = cnt !== fresh.length;
   if(how === 'card'){ ntCardShow(fresh, cnt, capped); return; }
   //  토스트(3절): 한 건은 "누가 무엇을: 일정 제목"(관리자 메시지는 앞에 [관리자]), 여럿은 "새 알림 n건". 끝에 [보기]
-  const one = cnt === 1 ? fresh[0] : null, K = one ? ntKind(one) : null, did = one ? ntDid(one) : '';
-  toast(one ? (did ? did + ': ' : '') + String(one.title || '') : '새 알림 ' + cnt + '건', 'info', { label: '보기', fn: ntOpenScreen, quiet: true, icon: ICON.bell, tag: K && K.mark ? { text: K.mark, bg: K.bg, fg: K.fg } : null }, 6000);
+  //  새 버전 알림은 [새 버전] 제목만("v0.33.0 휴가 계산기"). 한 줄("새 버전으로 바뀌었습니다")은 표시와 겹쳐 붙이지 않는다
+  const one = cnt === 1 ? fresh[0] : null, K = one ? ntKind(one) : null, did = one && !K.rel ? ntDid(one) : '';
+  toast(one ? (did ? did + ': ' : '') + ntTitle(one) : '새 알림 ' + cnt + '건', 'info', { label: '보기', fn: ntOpenScreen, quiet: true, icon: ICON.bell, tag: K && K.mark ? { text: K.mark, bg: K.bg, fg: K.fg } : null }, 6000);
 }
 
 /* ── 알림 화면(8.2, 8.3) ── */
@@ -30701,9 +30766,9 @@ function ntRenderList(){
 //  목록 한 줄(2026-12-09 사용자): 일정 제목(삭제는 취소선, 말줄임)과 받은 때만. 관리자 메시지는 제목 앞에 작은 "관리자".
 //  종류, 과제, 보낸 사람은 자세히에 있다(누가 무엇을 한 줄은 aria-label 에도). 끝의 ✕ 는 내 목록에서 지운다(ntDelete)
 function ntRowHtml(n){
-  const K = ntKind(n), unread = !n.readAt, sel = NT.sel === n.id, ago = ntAgo(n.createdAt), id = esc(String(n.id));
-  const aria = [K.mark || '', String(n.title || ''), ntDid(n), ago].filter(Boolean).join(', ');
-  const l1 = '<div class="nb-l1">' + (K.mark ? '<span class="nb-tag ' + K.cls + '">' + esc(K.mark) + '</span>' : '') + '<span class="nb-title" title="' + esc(n.title || '') + '">' + esc(n.title || '') + '</span>'
+  const K = ntKind(n), unread = !n.readAt, sel = NT.sel === n.id, ago = ntAgo(n.createdAt), id = esc(String(n.id)), title = ntTitle(n);
+  const aria = [K.mark || '', title, ntDid(n), ago].filter(Boolean).join(', ');
+  const l1 = '<div class="nb-l1">' + (K.mark ? '<span class="nb-tag ' + K.cls + '">' + esc(K.mark) + '</span>' : '') + '<span class="nb-title" title="' + esc(title) + '">' + esc(title) + '</span>'
     + '<span class="nb-ago">' + esc(ago) + '</span><button type="button" class="nb-del" data-ntdel="' + id + '" aria-label="이 알림 지우기" title="지우기">✕</button></div>';
   return '<div class="nb-row' + (unread ? ' unread' : '') + (K.gone ? ' gone' : '') + (sel ? ' sel' : '') + '" role="button" tabindex="0" data-ntid="' + id + '"'
     + ' aria-label="' + esc(aria) + '"' + (sel ? ' aria-current="true"' : '') + '>' + l1 + '</div>';
@@ -30753,14 +30818,14 @@ function ntRenderPane(){
   pane.scrollTop = 0;
 }
 //  오른쪽 자세히(NOTICE-DELIVERY 3절). 틀은 둘: 일정 알림 넷은 같은 표(칸 자리와 순서 고정, 값이 없으면 "-"), 관리자 메시지와 모르는 종류는 메시지 틀
-function ntPaneHtml(n, ev, ok){ const K = ntKind(n); return K.frame === 'event' ? ntEventHtml(n, K, ev, ok) : ntMsgHtml(n, K); }
+function ntPaneHtml(n, ev, ok){ const K = ntKind(n); return K.frame === 'event' ? ntEventHtml(n, K, ev, ok) : K.frame === 'release' ? ntRelHtml(n, K) : ntMsgHtml(n, K); }
 //  표의 값 칸. 값이 없으면 칸을 지우지 않고 "-"
 const ntDd = (html, cls) => html ? '<dd' + (cls ? ' class="' + cls + '"' : '') + '>' + html + '</dd>' : '<dd class="none' + (cls ? ' ' + cls : '') + '">-</dd>';
 //  머리: (지운 일정, 볼 수 없는 일정의 회색 꼬리표) 제목, 오른쪽에 받은 시각. 바로 아래 누가 무엇을 했는지 한 줄(ntDid)
 function ntHeadHtml(n, K, gtag){
   const did = ntDid(n);
   return '<div class="nd-hh">' + (gtag ? '<span class="nd-gtag">' + esc(gtag) + '</span>' : '')
-    + '<h3' + (K.gone ? ' class="gone"' : '') + '>' + esc(n.title || '') + '</h3><span class="at">' + esc(ntAt(n.createdAt)) + '</span></div>'
+    + '<h3' + (K.gone ? ' class="gone"' : '') + '>' + esc(ntTitle(n)) + '</h3><span class="at">' + esc(ntAt(n.createdAt)) + '</span></div>'
     + (did ? '<div class="nd-did">' + esc(did) + '</div>' : '');
 }
 //  일정 틀: 과제, 일시, 장소, 참여자, 바뀐 내용(보낸 사람은 머리 아래 한 줄이 말한다). 지금 모습(noticeGet 의 event), 없으면 알림 때 모습(detail.snap)에 회색 꼬리표.
@@ -30797,6 +30862,15 @@ function ntMsgHtml(n, K){
     + '<dt>받는 사람</dt>' + ntDd(K.adm ? '모두' : '')
     + (K.act ? '' : '<dt>보낸 사람</dt>' + ntDd(esc(String(n.actor || '').trim())))
     + '</dl><div class="nm-body">' + esc(typeof b === 'string' ? b : '') + '</div>';
+}
+//  새 버전 틀(2.4): 머리(제목, 받은 시각, 아래 "새 버전으로 바뀌었습니다"), 패치노트의 그 판 항목(핵심 상자 먼저, 그 외 목록. 패치노트 창과 같은 .patch-list 와 li 를 그대로),
+//  그 아래 [변경사항 전체 보기](패치노트 창 #patchModal). 그 판 구획이 없으면 짧은 한 줄. [이 일정 달력에서 찾기]는 없다
+function ntRelHtml(n, K){
+  const notes = ntRelNotes(ntRelVer(n));
+  const body = notes && (notes.keys.length || notes.rest.length)
+    ? '<ul class="patch-list">' + notes.keys.concat(notes.rest).map(li => li.outerHTML).join('') + '</ul>'
+    : '<p class="patch-intro">이 버전의 변경사항을 찾지 못했습니다.</p>';
+  return ntHeadHtml(n, K, '') + body + '<div class="ns-act"><button type="button" class="lnk" id="nsPatch">변경사항 전체 보기</button></div>';
 }
 //  [이 일정 달력에서 찾기]: 과제 탭, 그 과제와 날짜로 옮기고 그 일정 칩을 강조한다. 화면은 닫는다(검색 결과 이동 pcsGo 와 같은 pcGoEvent)
 //  [이 일정 달력에서 찾기]가 닿을 수 있는 일정인가: 살아 있고(event), 그 과제가 과제 탭 왼쪽 목록에 있다(내 과제, 숨겨지지 않은 관심 과제).
@@ -30917,7 +30991,7 @@ function ntInit(){
     });
     list.addEventListener('scroll', () => { if(list.scrollTop + list.clientHeight >= list.scrollHeight - 60) ntLoadList(true); });
   }
-  const pane = document.getElementById('nsPane'); if(pane) pane.addEventListener('click', ev => { if(ev.target.closest('#nsGo')) ntGo(); });
+  const pane = document.getElementById('nsPane'); if(pane) pane.addEventListener('click', ev => { if(ev.target.closest('#nsGo')) ntGo(); else if(ev.target.closest('#nsPatch')) openPatch(); });   // 새 버전의 [변경사항 전체 보기]는 알림 화면 위에 패치노트 창
   const flt = document.getElementById('nsFilter');
   if(flt) flt.addEventListener('click', ev => {
     const b = ev.target.closest('[data-f]'); if(!b || b.dataset.f === NT.filter) return;
@@ -31410,7 +31484,7 @@ function lvInit(){
  *    높이는 불러오는 중, 성공, 실패, 분류, 범위에 상관없이 같다.
  *  ★ 막대 값은 고른 범위에서 그 분류를 쓴 날 수와 비율이다(건수가 아니다. 근태는 하루 1건이라 건수로 하면 늘 작다). */
 const UG_MS = 86400000, UG_STEP = 13, UG_YEAR_MIN = 2000, UG_DOW = '일월화수목금토';
-const UG_KINDS = [['att', '근태'], ['per', '개인'], ['prj', '과제']];
+const UG_KINDS = [['per', '개인'], ['prj', '과제'], ['att', '근태']];   // 화면 순서는 앱 탭과 같이 개인, 과제, 근태(12/11 사용자)
 //  range: 고른 해. shown: 칸에 그린 해. want: 읽는 중인 해, wy: 그 요청이 연도 목록도 받는가. who: 읽는 계정(loginId). gen: 읽기 차례(늦게 온 앞 해의 회신은 버린다)
 //  years: 연도 목록, yearsOk: 이 계정의 연도 목록을 받았는가(못 받았으면 다음 요청에 다시 청한다)
 //  g0: 첫 칸(일요일)의 UTC 0시 ms, n: 칸 수, lo, hi: 칠하는 날(1월 1일부터 12월 31일과 오늘 가운데 이른 날까지). cur: 오늘이 든 해인가. sel: 고른 칸 번호

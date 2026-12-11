@@ -41,16 +41,17 @@ function kindMarks(src) {
   for (const x of m[1].matchAll(/^  (\w+):\s+\{[^\n]*/gm)) {
     const a = /act: '([^']+)'/.exec(x[0]); assert.ok(a, '한 일(act)이 없다: ' + x[1]); acts.push(a[1]);
     if (x[1] === 'broadcast') assert.match(x[0], /mark: '관리자', cls: 'k-notice', bg: '#[0-9a-f]{6}', fg: '#[0-9a-f]{6}'/, '관리자 메시지의 "관리자" 표시(고정 #rrggbb 색)가 없다');
+    else if (x[1] === 'release') assert.match(x[0], /mark: '새 버전', cls: 'k-release', bg: '#[0-9a-f]{6}', fg: '#[0-9a-f]{6}'/, '새 버전 알림의 "새 버전" 표시(고정 #rrggbb 색)가 없다(tests/release-notice.test.mjs)');
     else assert.ok(!/\b(tag|mark):/.test(x[0]), '일정 알림에 종류 표시가 남았다: ' + x[1]);
   }
-  assert.deepStrictEqual(acts, ['나를 일정에 넣음', '나를 일정에서 뺌', '일정을 바꿈', '일정을 지움', '모두에게 보냄'], '한 일(act) 글이 사용자와 정한 것과 다르다');
+  assert.deepStrictEqual(acts, ['나를 일정에 넣음', '나를 일정에서 뺌', '일정을 바꿈', '일정을 지움', '모두에게 보냄', '새 버전'], '한 일(act) 글이 사용자와 정한 것과 다르다');
   assert.ok(!/\b(tag|mark):/.test(/const NOTICE_UNKNOWN = [^\n]*/.exec(src)[0]), '모르는 종류에 표시가 있다');
 }
 // ── (S) 정적 ─────────────────────────────────────────────────────────
-test('(S) 종류 표 다섯과 모르는 종류, 칸 이름 한 곳, 조회 주기 60초와 5분', () => {
+test('(S) 종류 표 여섯(새 버전 포함)과 모르는 종류, 칸 이름 한 곳, 조회 주기 60초와 5분', () => {
   const m = /const NOTICE_KINDS = \{([\s\S]*?)\n\};/.exec(app);
   assert.ok(m, 'NOTICE_KINDS 가 없다');
-  assert.deepStrictEqual([...m[1].matchAll(/^  (\w+):\s+\{/gm)].map((x) => x[1]), ['pe_added', 'pe_removed', 'pe_changed', 'pe_deleted', 'broadcast'], '종류 다섯(2.1)이 아니다');
+  assert.deepStrictEqual([...m[1].matchAll(/^  (\w+):\s+\{/gm)].map((x) => x[1]), ['pe_added', 'pe_removed', 'pe_changed', 'pe_deleted', 'broadcast', 'release'], '종류 여섯(2.1, 새 버전 2.4)이 아니다');
   assert.match(app, /const NOTICE_UNKNOWN = \{ act: '', frame: 'message', go: false \};/, '모르는 종류는 한 일 없이 메시지 틀(2.3, NOTICE-DELIVERY 3절)');
   kindMarks(app);
   assert.match(app, /const NOTICE_FIELDS = \{ date: '날짜', time: '시각', title: '제목', place: '장소' \};/);
@@ -1274,7 +1275,7 @@ if (!JSDOM) {
   test('(M) 공통 틀을 깨면(목록 줄 글, 관리자 표시, 누가 무엇을 한 줄, 보낸 사람 칸, 단추 이름, 표 칸, "-", 삭제 표시, 빠짐, 메시지 틀, 토스트) 화면과 토스트 시험이 잡는다', async () => {
     await throwsBy(() => withBoot(screen, { src: bad("+ '<span class=\"nb-ago\">' + esc(ago) + '</span>", "+ '<span class=\"nb-who\">' + esc(ntActor(n)) + '</span><span class=\"nb-ago\">' + esc(ago) + '</span>") }), /옛 틀|다른 글/);
     await throwsBy(() => withBoot(screen, { src: bad("(K.mark ? '<span class=\"nb-tag ' + K.cls + '\">' + esc(K.mark) + '</span>' : '')", "''") }), /관리자/);
-    await throwsBy(() => withBoot(screen, { src: bad("const aria = [K.mark || '', String(n.title || ''), ntDid(n), ago]", "const aria = [K.mark || '', String(n.title || ''), ago]") }), /aria-label/);
+    await throwsBy(() => withBoot(screen, { src: bad("const aria = [K.mark || '', title, ntDid(n), ago]", "const aria = [K.mark || '', title, ago]") }), /aria-label/);
     await throwsBy(() => withBoot(screen, { src: bad("+ (did ? '<div class=\"nd-did\">' + esc(did) + '</div>' : '');", "+ '';") }), /누가 무엇을/);
     await throwsBy(() => withBoot(screen, { src: bad("+ (K.act ? '' : '<dt>보낸 사람</dt>'", "+ ('<dt>보낸 사람</dt>'") }), /메시지 틀/);
     await throwsBy(() => withBoot(screen, { src: bad("    + '<dt>바뀐 내용</dt>' + ntDd(chg, 'nd-chg')", "    + '<dt>보낸 사람</dt>' + ntDd(esc(ntActor(n)))\n    + '<dt>바뀐 내용</dt>' + ntDd(chg, 'nd-chg')") }), /보낸 사람 칸이 남았다/);
@@ -1287,7 +1288,7 @@ if (!JSDOM) {
     await throwsBy(() => withBoot(screen, { src: bad("ntDd(K.adm ? '모두' : '')", "ntDd('')") }), /메시지 틀/);
     await throwsBy(() => withBoot(screen, { src: bad("  if(chg && h.length >= 2) chg += '<details class=\"nd-hist\"><summary>바꾼 기록 ' + h.length + '건</summary>", "  if(chg && h.length >= 2) chg += '<details class=\"nd-hist\" open><summary>바꾼 기록 ' + h.length + '건</summary>") }), /접힌/);
     await throwsBy(() => withBoot(startToast, { src: bad('tag: K && K.mark ? { text: K.mark, bg: K.bg, fg: K.fg } : null', 'tag: null') }), /관리자 표시/);
-    await throwsBy(() => withBoot(startToast, { src: bad("toast(one ? (did ? did + ': ' : '') + String(one.title || '')", "toast(one ? String(one.title || '')") }), /누가 무엇을: 일정 제목/);
+    await throwsBy(() => withBoot(startToast, { src: bad("toast(one ? (did ? did + ': ' : '') + ntTitle(one)", "toast(one ? ntTitle(one)") }), /누가 무엇을: 일정 제목/);
   });
   test('(M) 누가 무엇을 한 줄을 깨면(바뀐 칸 이름 무시, 조사 뒤바뀜, 외 n명 빠짐, 같은 칸 두 번) 한 줄 시험이 잡는다', async () => {
     await throwsBy(() => withBoot(didLine, { src: bad('if(K.merged){ const fs = ntFieldNames(n);', 'if(false){ const fs = ntFieldNames(n);') }), /바뀐 칸 이름/);

@@ -1087,7 +1087,7 @@ namespace TaskCalendarWidget
                         _ = RunProjectCalendarAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)
                         break;
 
-                    // ----- 알림 종(docs/NOTIFY-BELL.md 6절, 구조 25): 알림 일곱(읽기, 읽음, 지우기)은 메인 창 전용, 전체 메시지 둘은 관리 창도(관리자 판정은 호스트). 본문은 NoticeHost.cs -----
+                    // ----- 알림 종(docs/NOTIFY-BELL.md 6절, 구조 25): 알림 여덟(읽기, 읽음, 지우기, 새 버전 알림)은 메인 창 전용, 전체 메시지 둘은 관리 창도(관리자 판정은 호스트). 본문은 NoticeHost.cs -----
                     //  회신은 ReplyOnUi(reqId)로 { ok, ... } 또는 { ok: false, error: { kind, message } }. 열람 창과 근태 창 허용 목록에 넣지 않는다.
                     case "noticeCount":
                     case "noticeList":
@@ -1096,6 +1096,7 @@ namespace TaskCalendarWidget
                     case "noticeReadAll":
                     case "noticeDelete":
                     case "noticeDeleteAll":
+                    case "noticeReleaseEnsure":   // 새 버전 알림(NOTIFY-BELL 2.4). 판 번호는 호스트가 어셈블리에서 읽는다(웹이 보내지 않는다)
                     case "broadcastSend":
                     case "broadcastList":
                         _ = RunNoticeAsync(cmd, GetStr(doc, "reqId"), raw);   // 원문을 넘긴다(doc 은 이 처리 뒤에 닫힌다)

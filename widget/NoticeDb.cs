@@ -204,7 +204,7 @@ namespace TaskCalendarWidget
         }
 
         // ================================================================================
-        //  명령 아홉(6절): noticeCount, noticeList, noticeGet, noticeRead, noticeReadAll, noticeDelete, noticeDeleteAll, broadcastSend, broadcastList
+        //  명령 열(6절): noticeCount, noticeList, noticeGet, noticeRead, noticeReadAll, noticeDelete, noticeDeleteAll, noticeReleaseEnsure, broadcastSend, broadcastList
         // ================================================================================
         public async Task<Dictionary<string, object?>> HandleNoticeAsync(string cmd, string rawJson)
         {
@@ -225,6 +225,7 @@ namespace TaskCalendarWidget
                     "noticeReadAll" => await NoticeReadAllAsync(q, ct),
                     "noticeDelete" => await NoticeDeleteAsync(q, ct),
                     "noticeDeleteAll" => await NoticeDeleteAllAsync(q, ct),
+                    "noticeReleaseEnsure" => await NoticeReleaseEnsureAsync(ct),   // 인자를 읽지 않는다(판 번호는 이 실행 파일의 것)
                     "broadcastSend" => await BroadcastSendAsync(q, ct),
                     "broadcastList" => await BroadcastListAsync(ct),
                     _ => throw new PcFail(Kind.Invalid, "알 수 없는 요청입니다."),
@@ -583,6 +584,55 @@ namespace TaskCalendarWidget
                 int n = await body(conn, tx, me, now);
                 await CommitWithGateAsync(conn, tx, ct);
                 return n;
+            }
+            catch { await SafeRollbackAsync(tx); throw; }
+        }
+
+        //  이 실행 파일의 판 번호(0.33.0). csproj 의 AssemblyVersion 에서 온다. 웹이 보낸 값은 쓰지 않는다(2.4)
+        internal static string ReleaseVersion()
+        {
+            var v = typeof(ProjectCalendarDb).Assembly.GetName().Version;
+            return v == null ? "" : v.ToString(3);
+        }
+
+        //  noticeReleaseEnsure: {} → { created, id, version }. 새 버전 알림(2.4). 인자는 읽지 않는다. 판 번호는 ReleaseVersion(어셈블리)이다.
+        //  세션 사람 한 사람에게만, 한 트랜잭션에서: 이 사람의 이 판 새 버전 사건 행(actor_user_id=나, kind release, title_snap v판)이
+        //  이미 있으면 아무것도 만들지 않는다(created false). 받음 줄을 지운 뒤에도 사건 행이 남으므로 다른 PC 에서 다시 생기지 않는다.
+        //  없으면 사건 한 줄(target_type release, target_id 0, 과제 없음, detail { v, version })과 내 받음 한 줄을 쓴다.
+        //  같은 사람이 동시에 두 번 부르면 잠그는 읽기(FOR UPDATE)가 줄을 세운다(교착이면 하나가 실패하고 웹이 다음 확인 때 다시 부른다).
+        private async Task<Dictionary<string, object?>> NoticeReleaseEnsureAsync(CancellationToken ct)
+        {
+            string ver = ReleaseVersion();
+            if (ver.Length == 0) throw new PcFail(Kind.Invalid, "앱 판 번호를 읽지 못했습니다.");
+            string title = "v" + ver;
+            string login = SessionLoginId();
+            string now = NowDb();
+            await using var conn = await OpenAsync(WritePreambleSql, ct);
+            await using var tx = await conn.BeginTransactionAsync(ct);
+            try
+            {
+                var me = await IdentityAsync(conn, tx, login, ct);
+                long have = 0;
+                await using (var cmd = new MySqlCommand(
+                    "SELECT notice_id FROM cal_notice WHERE actor_user_id=@me AND kind='release' AND target_type='release' AND title_snap=@t " +
+                    "ORDER BY notice_id LIMIT 1 FOR UPDATE", conn, tx))
+                {
+                    cmd.Parameters.AddWithValue("@me", me.UserId);
+                    cmd.Parameters.AddWithValue("@t", title);
+                    var x = await cmd.ExecuteScalarAsync(ct);
+                    if (x != null && x != DBNull.Value) have = Convert.ToInt64(x, CultureInfo.InvariantCulture);
+                }
+                if (have > 0)
+                {
+                    await CommitWithGateAsync(conn, tx, ct);
+                    return new Dictionary<string, object?> { ["created"] = false, ["id"] = have, ["version"] = ver };
+                }
+                long id = await InsertNoticeRowAsync(conn, tx, NoticeKind.Release, me.UserId, "release", 0, null, null, title,
+                    NoticeRules.ReleaseDetail(ver), now, ct);
+                await InsertRecvAsync(conn, tx, id, new List<int> { me.UserId }, now, ct);
+                await CommitWithGateAsync(conn, tx, ct);
+                _log("새 버전 알림 만듦: " + title + ", 알림 " + id);
+                return new Dictionary<string, object?> { ["created"] = true, ["id"] = id, ["version"] = ver };
             }
             catch { await SafeRollbackAsync(tx); throw; }
         }

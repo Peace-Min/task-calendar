@@ -38,7 +38,7 @@ const S = {
     assert.match(md, /<div class="set-sec set-sec-top hidden" id="usGrassSec">/, '구획이 기존 구획 틀(.set-sec .set-sec-top)이 아니거나 처음부터 보인다');
     assert.match(md, /<div class="seg seg-auto seg-micro" id="ugSeg" role="group"/, '전환 단추가 기존 .seg 가 아니다');
     const btns = [...md.matchAll(/<button type="button" class="seg-b(?: active)?" data-ug="(\w+)" aria-pressed="(true|false)">([^<]+)<\/button>/g)].map((m) => [m[1], m[2], m[3]]);
-    assert.deepStrictEqual(btns, [['all', 'true', '전체'], ['att', 'false', '근태'], ['per', 'false', '개인'], ['prj', 'false', '과제']], '전환 단추 넷(전체, 근태, 개인, 과제)이 아니다');
+    assert.deepStrictEqual(btns, [['all', 'true', '전체'], ['per', 'false', '개인'], ['prj', 'false', '과제'], ['att', 'false', '근태']], '전환 단추 넷(전체, 근태, 개인, 과제)이 아니다');
     //  잔디 상자 오른쪽에 연도 목록. 해만 있고 처음은 비어 있다(열 때 올해로 채운다). 최근 1년은 없다
     const scroll = md.indexOf('<div class="ug-scroll">'), years = md.indexOf('<div class="ug-years" id="ugYears" role="group"');
     assert.ok(scroll > 0 && years > md.indexOf('id="ugGrid"') && md.indexOf('id="ugGrid"') > scroll, '연도 목록이 잔디 오른쪽에 없다');
@@ -388,7 +388,7 @@ if (!JSDOM) {
     await openOk(W);
     const seg = (k) => W.doc.querySelector(`#ugSeg [data-ug="${k}"]`);
     await W.click(seg('att'));
-    assert.deepStrictEqual(W.qa('#ugSeg .seg-b').map((b) => b.getAttribute('aria-pressed')), ['false', 'true', 'false', 'false'], '근태를 눌러도 aria-pressed 가 바뀌지 않는다');
+    assert.deepStrictEqual(W.qa('#ugSeg .seg-b').map((b) => b.getAttribute('aria-pressed')), ['false', 'false', 'false', 'true'], '근태를 눌러도 aria-pressed 가 바뀌지 않는다');
     assert.ok(seg('att').classList.contains('active'), '눌린 단추가 .active 가 아니다');
     assert.deepStrictEqual(DAYS.map((x) => W.lv(ix(x.d))), [0, 3, 3, 3, 0, 3], '근태 진하기(1건 이상이면 세 번째 단계)가 다르다');
     await W.click(seg('per'));

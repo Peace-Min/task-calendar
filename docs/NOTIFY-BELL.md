@@ -6,6 +6,8 @@
 
 2026-12-09(사용자 승인): 종류 꼬리표를 없앴다. 목록 줄은 일정 제목과 받은 때만(관리자 메시지는 제목 앞 "관리자"), 자세히 제목 아래 "누가 무엇을" 한 줄(웹 `ntDid`, 2.1 끝), 카드와 토스트도 같은 글. 단추 [달력에서 보기]는 [이 일정 달력에서 찾기]로 이름만 바꿨다. 내 목록에서 알림 지우기(줄의 ✕, [모두 지우기], 호스트 noticeDelete, noticeDeleteAll, 6절)를 더했다. 처음 넣은 [읽은 알림 지우기](noticeDeleteRead)는 같은 날 사용자 결정으로 [모두 지우기]가 되어 안 읽은 알림도 지운다. 아래 옛 절의 꼬리표 글과 목록 두 줄은 이 변경으로 바뀌었다.
 
+2026-12-11(사용자 결정, 시안 `dist/proto/release-notice/variants.html` 의 A): 세 번째 종류 **새 버전 알림**(`release`)을 더했다. 그 판으로 처음 켠 계정에 한 건, 내용은 앱에 든 패치노트다. 관리자 메시지와 따로다. 2.4 절. DB 구조는 그대로(27).
+
 2026-12-08(0.32.0 에 묶음): 알림 받는 방법(설정의 앱 알림 또는 카드뷰, 12/09 둘 중 하나로)과 화면 공통 틀은 [NOTICE-DELIVERY.md](NOTICE-DELIVERY.md)가 기준이다. 이 문서의 목록 한 줄(2.1, 8.2), 오른쪽 자세히(8.3), 받았을 때 알림(8.5)은 그 문서로 바뀌었고, 아래 해당 절에 바뀐 점만 적었다. DB 와 호스트 명령(5, 6절)은 그대로다.
 
 ## 1. 범위와 사용자 결정
@@ -29,6 +31,7 @@
 | `pe_changed` | 그대로 남은 참여자 | 김하늘 님이 일정을 바꿨습니다 | 시각 14:00 → 15:30 (바뀐 것만, 여럿이면 쉼표) |
 | `pe_deleted` | 그대로 남은 참여자 | 이도윤 님이 일정을 지웠습니다 | [과제명] 제목(흐림), 날짜 |
 | `broadcast` | 보낼 때 활성 사용자 전원 | 관리자 메시지 제목 | 본문 앞부분 |
+| `release` | 그 판으로 처음 켠 본인 하나(2.4) | v판 첫 핵심 이름 | 없음 |
 
 공통 규칙:
 - **고친 사람 자신에게는 보내지 않는다.** 내가 나를 넣거나 빼도 알림 없음.
@@ -50,6 +53,7 @@
 | `pe_changed` | `PeChanged` | 일정 변경 | 주황 | 고친 사람 첫 글자 | 일정 | 일정이 살아 있으면 | 안 읽은 줄에 합침(4절) |
 | `pe_deleted` | `PeDeleted` | 일정 삭제 | 빨강(danger-soft, danger-text) | 고친 사람 첫 글자 | 일정(흐림) | 없음 | 안 읽은 `pe_changed` 를 대신함 |
 | `broadcast` | `Broadcast` | 관리자 메시지 | 짙은 남색 | "관" | 메시지 | 없음 | 없음 |
+| `release` | `Release` | 새 버전 | 테마 accent 채움(카드, 토스트는 고정 주황) | 없음 | 새 버전(2.4) | 없음 | 없음 |
 | (모르는 값) | 없음(글자 그대로 넘김) | 알림 | 회색 | "?" 없이 빈 동그라미 | 메시지 | 없음 | 없음 |
 
 2026-12-08: 동그라미는 없앴다(목록 두 줄 틀). 웹 `NOTICE_KINDS` 는 꼬리표, 색(화면은 테마 변수 `.nb-tag.k-*`, 카드와 토스트는 종류마다 고정 `bg`, `fg` '#rrggbb'), 틀(`frame` 일정 또는 메시지), 달력 이동(`go`)을 적는다. 블록 목록(`blocks`)은 없앴다(틀이 둘로 고정).
@@ -74,6 +78,7 @@
 | `pe_changed` | 박성봉 님이 시각, 장소를 바꿈(detail.changes 의 칸 이름, 같은 칸은 한 번, 끝 칸 받침에 따라 을/를. 칸이 없으면 "일정을 바꿈". 다른 사람도 고쳤으면 "박성봉 님 외 1명이") |
 | `pe_deleted` | 박성봉 님이 일정을 지움 |
 | `broadcast` | 박성봉 님이 모두에게 보냄 |
+| `release` | 새 버전으로 바뀌었습니다(사람 없이 고정, `NOTICE_KINDS` 의 did) |
 | (모르는 값) | 없음(메시지 틀에 보낸 사람 칸을 둔다) |
 
 목록 한 줄의 구성(8.2). 2026-12-08 부터 아래 표 대신 두 줄 고정 틀(8.2 끝, NOTICE-DELIVERY.md 3절), 2026-12-09 부터 제목과 받은 때 한 줄(8.2 끝):
@@ -96,7 +101,25 @@
   - `hist: [{ at, actorId, actor, changes }]`. 한 번 고칠 때마다 한 칸, 최대 20(4절).
   - f 의 화면 글(날짜, 시각, 제목, 장소)은 웹 `NOTICE_FIELDS` 한 곳에서 정한다.
 - `broadcast`: `{ v, body }`.
+- `release`: `{ v, version }`(2.4). 항목 글은 싣지 않는다(웹이 패치노트에서 그린다).
 - 읽는 쪽은 모르는 키를 무시하고, `v` 가 더 크면 아는 키만 쓴다.
+
+### 2.4 새 버전 알림(release, 2026-12-11)
+
+사용자 결정(시안 A): 새 버전으로 처음 켰을 때 계정마다 "새 버전" 알림 한 건. 관리자 메시지(`broadcast`)와 완전히 따로다.
+
+- **만드는 곳**: 호스트 명령 `noticeReleaseEnsure`(6절, 메인 창 전용). 인자를 읽지 않는다. 판 번호는 호스트 자신의 어셈블리 판(`ReleaseVersion`, csproj AssemblyVersion 의 세 자리)이다. 웹이 판을 보내지 않으므로 다른 판 알림을 꾸며 넣을 수 없다.
+- **한 트랜잭션, 세션 사람 하나**: 이 사람이 일으킨 이 판의 사건 행(`actor_user_id` = 나, kind `release`, target_type `release`, title_snap `v<판>`)을 잠그며 읽고(FOR UPDATE), 있으면 아무것도 쓰지 않는다(created false). 없으면 사건 한 줄(target_id 0, 과제 없음, detail `{ v, version }`)과 내 받음 한 줄을 쓰고 관문 커밋. 실패하면 되돌린다.
+  - 받음 줄이 아니라 사건 행으로 본다(설계 초안은 "받음 줄이 있으면"). 사용자가 지우면 받음 줄만 없어지고 사건 행은 남으므로, 같은 계정이 다른 PC 에서 처음 켜도 지운 알림이 되살아나지 않는다.
+- **스위치(릴리스마다 사람이 켠다, 기본 꺼짐)**: 보낼지는 판마다 정한다(2026-12-11 사용자 결정). 패치노트 `#patchModal` 의 그 판 머리에 `<div class="patch-ver" data-notice="1">` 처럼 속성을 단 판만 웹이 `noticeReleaseEnsure` 를 부른다(`ntRelOn`). 없으면 부르지 않고 계정 표시도 남기지 않는다(나중 판에서 켜면 그 판 기준으로 다시 본다). 0.33.0 은 켰고 0.32.0 이하는 끈다. 꺼진 판에서도 이미 받은 옛 새 버전 알림은 목록에 그대로 보이고 자세히도 그 판 패치노트로 그린다. 릴리스 때 패치노트에 새 판 절을 넣으면서 알릴 판이면 속성을 단다.
+- **웹이 부르는 때**: 수 세기(noticeCount)가 성공한 뒤(서버에 닿고 계정이 정해진 뒤) 기다리지 않고 부른다. 이 PC 의 계정별 표시 `localStorage tc_releaseSeen:<로그인>` 가 `APP_VERSION` 이면 부르지 않는다(사용 영상 `tc_guideSeen:<로그인>` 과 같은 모양). 성공해야 표시를 적는다. 실패(끊김, 관문)는 조용히 넘기고 다음 확인 때 다시, 한 실행에 계정마다 세 번까지. 편집 잠금(서버 끊김, 저장 안 된 변경, 관문)이면 부르지 않는다. 새로 만들었으면(created true) 다시 세어 다른 알림과 같은 길로 토스트나 카드가 나간다.
+- **화면**(웹 `NOTICE_KINDS.release`, frame `release`):
+  - 목록 한 줄: 제목 앞 "새 버전" 표시(`.nb-tag.k-release`, 테마의 `--accent-fill` 위 `--on-accent`. 관리자의 짙은 남색과 다르다), 제목은 `v<판>` 뒤에 패치노트 그 판의 첫 핵심 항목 굵은 이름("v0.33.0 휴가 계산기", `ntTitle`). 그 판 구획이 없으면 "v<판> 새 버전".
+  - 순서는 다른 알림과 같은 받은 시각 순서다. 고정하거나 따로 정렬하지 않는다(시안 B 는 기각). 안 읽은 수, 빨간 숫자, 읽음, ✕, [모두 지우기]도 같다.
+  - 자세히(`ntRelHtml`): 머리(제목, 받은 시각), 아래 한 줄 "새 버전으로 바뀌었습니다", 패치노트(`#patchModal`)에서 `.pv-tag` 가 `v<판>` 인 구획의 `li.key`(핵심 상자, `.pv-key` "핵심")를 먼저, 그 외 `li` 를 뒤에 같은 `.patch-list` 로 그린다(패치노트 창과 같은 모양, 새 모양을 만들지 않는다). 그 아래 링크 모양 [변경사항 전체 보기](`.lnk`, 패치노트 창을 알림 화면 위에 연다). 구획이 없으면 "이 버전의 변경사항을 찾지 못했습니다." 한 줄. [이 일정 달력에서 찾기]는 없다.
+  - 토스트: [새 버전] 제목("v0.33.0 휴가 계산기"). 한 줄은 표시와 겹치므로 붙이지 않는다. 카드뷰: 표시 "새 버전"(고정 '#b4602a', 흰 글자), 제목, 둘째 줄 "새 버전으로 바뀌었습니다", 셋째 줄 없음. 여러 건 카드의 종류별 수는 "새 버전 1".
+- **DB**: 구조는 바뀌지 않는다(27 그대로). `cal_notice.kind`, `target_type` 은 VARCHAR(20) 글자다. 앱 계정의 두 표 SELECT, INSERT 는 0.32.0 부터 있어 권한을 더 주지 않는다. 옛 위젯은 `release` 를 모르는 종류(2.3)로 그린다.
+- 시험: `tests/release-notice.test.mjs`(호스트 정적, 웹 정적, jsdom, 변이). 실DB 루프는 아직 없다.
 
 ### 2.3 모르는 종류
 
@@ -141,9 +164,9 @@ NOTIFY.md 2.1 에 칸 둘을 더한다.
 | 칸 | 형 | 뜻 |
 |---|---|---|
 | notice_id | BIGINT UNSIGNED AI | |
-| kind | VARCHAR(20) utf8mb4_bin | pe_added, pe_removed, pe_changed, pe_deleted, broadcast |
+| kind | VARCHAR(20) utf8mb4_bin | pe_added, pe_removed, pe_changed, pe_deleted, broadcast, release(2.4, 구조 변경 없이 글자만 더함) |
 | actor_user_id | SMALLINT UNSIGNED | 일으킨 사람(전체 메시지는 보낸 관리자) |
-| target_type | VARCHAR(20) utf8mb4_bin | 'pevent', 'broadcast' |
+| target_type | VARCHAR(20) utf8mb4_bin | 'pevent', 'broadcast', 'release' |
 | target_id | INT UNSIGNED | 일정 event_id, 전체 메시지는 0 |
 | occ_date | DATE NULL | 반복 일정 회차(없으면 NULL) |
 | project_id | INT UNSIGNED NULL | |
@@ -175,12 +198,13 @@ NOTIFY.md 2.2 그대로(user_id, notice_id, read_at, created_at). 합칠 때 cre
 | noticeReadAll | { upToAt?, upToId? } | { ok, n } |
 | noticeDelete | { id } | { ok, n } 내 목록에서 하나 지우기(12/09). `DELETE FROM cal_notice_recv WHERE user_id=@me AND notice_id=@id`. 이미 없으면 n 0 |
 | noticeDeleteAll | { upToAt, upToId }(둘 다 필수) | { ok, n, ids } 모두 지우기(12/09). 내 받음 줄을 안 읽은 것까지 값 커서까지(화면을 읽은 뒤 온 줄은 그대로). 커서는 목록 첫 쪽 회신의 newest(거르기와 상관없는 가장 최근 받음)라 안 읽음 거르기여도 읽은 알림까지 지운다. ids 는 지운 알림 번호(웹은 그 줄만 뺀다). 사건 행은 지우지 않는다 |
+| noticeReleaseEnsure | 없음(판 번호는 호스트의 어셈블리) | { ok, created, id, version } 새 버전 알림(2.4). 세션 사람의 이 판 사건 행이 있으면 created false. 메인 창 전용 |
 | broadcastSend | { title, body } (관리자만) | { ok, id, n(받은 사람 수) } |
 | broadcastList | 없음 (관리자만) | { ok, rows: [{ id, title, createdAt, read, total, sender, mine }] } |
 | (기존) projectCalendarSave, Patch, Delete | 그대로 | + { notified: n } |
 
 - 알림 만들기는 일정 저장과 **같은 트랜잭션**. 알림 쓰기가 실패하면 저장도 되돌린다(알림 없이 저장되는 일이 없게).
-- 열람 창(PEER), 근태 창은 종이 없다. 관리 창은 broadcast 두 명령만. noticeDelete, noticeDeleteAll 도 메인 창 전용이다.
+- 열람 창(PEER), 근태 창은 종이 없다. 관리 창은 broadcast 두 명령만. noticeDelete, noticeDeleteAll, noticeReleaseEnsure 도 메인 창 전용이다.
 - 지우기는 사건 행(cal_notice)을 건드리지 않는다. 다른 받는 사람의 줄과 전체 메시지 원본(보낸 목록의 읽음 n/m 의 m 은 받음 줄 수라 지운 만큼 준다)은 남는다. 웹은 확인 창 없이 보내고 편집 잠금(guardEdit)이면 보내지 않는다. 지운 뒤 수(안 읽은 줄이었으면 하나 줄임), 목록, 고른 줄(지운 줄이 고른 줄이면 자세히를 비운다. 다음 줄을 골라 읽음으로 만들지 않는다)을 맞춘다.
 - top: 90일 안의 가장 최근 안 읽은 받음(받은 시각 created_at, 같으면 notice_id 큰 것). 수가 그대로여도 새로 온 것을 웹이 안다. 일정 전체 삭제가 안 읽은 변경 줄을 대신하면 수는 같고 top 이 새 삭제 줄이 된다. 웹은 top 이 더 새것이 되었을 때만 반응한다(읽어서 내려간 top 은 새 알림이 아니다).
 - 목록 커서는 앞 쪽 마지막 줄의 값(beforeAt = 그 줄의 createdAt, beforeId = id)이다. 그 줄이 그 사이 합쳐지거나 지워져도 이어 읽는다. 둘 중 하나만 오면 invalid.

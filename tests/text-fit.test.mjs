@@ -253,7 +253,7 @@ function screens(src) {
   assert.ok(/text-overflow:ellipsis/.test(body('.pk-line > .git-opt')) && /white-space:normal/.test(body('.pk-line > b')), 'S7: 사람 고르기에서 이름 대신 직급이 줄어야 한다');
   assert.ok(src.includes('\'<span class="pcm-title" title="\' + esc(u.title) + \'">\''), 'S7: 참여자 직급에 title 이 없다');
   //  S8: 프리셋, 알림, 발주처 관리 title
-  assert.ok(src.includes("if(n.title !== (l || '')) n.title = l || '';") && src.includes('\'<span class="nb-title" title="\' + esc(n.title || \'\') + \'">\'') && src.includes('<span class="cust-nm" title="${nm}">'), 'S8: 프리셋, 알림, 발주처 관리에 title 이 없다');
+  assert.ok(src.includes("if(n.title !== (l || '')) n.title = l || '';") && src.includes('\'<span class="nb-title" title="\' + esc(title) + \'">\'') && src.includes('<span class="cust-nm" title="${nm}">'), 'S8: 프리셋, 알림, 발주처 관리에 title 이 없다');
   //  원칙 5: [추가] 단추가 "✓ 내 과제" 글자로 바뀌어도 칸 높이는 단추 높이(보이지 않는 받침이 btn sm 과 같은 상자)
   const st = body('.ca-r > .ca-act::before'), bs = body('.btn.sm');
   assert.ok(/padding:4px 0/.test(st) && /border:1px solid transparent/.test(st) && /font-size:var\(--fs-body\)/.test(st) && /padding:4px 10px/.test(bs), '원칙 5: 동작 칸 받침이 단추(btn sm) 높이와 다르다');
