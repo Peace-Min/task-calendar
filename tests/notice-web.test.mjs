@@ -67,9 +67,25 @@ function rowFrameCss(css) {
   const t = /\.nb-title\{([^}]*)\}/.exec(css);
   assert.ok(t && /ellipsis/.test(t[1]) && /nowrap/.test(t[1]), '목록 제목이 한 줄 말줄임이 아니다(두 줄 고정이 깨진다)');
 }
+//  머리(2026-12-14): 왼쪽 "알림"과 "안 읽음 n", 오른쪽 [모두 읽음](accent 글자 단추) [모두 지우기](회색 글자 단추, 마우스와 초점이면 빨강) 얇은 세로 선, ×.
+//  거르기([전체] [안 읽음])는 없다(화면, 상태, unreadOnly 로 읽기, "안 읽은 알림이 없습니다")
+function headBar(src, css) {
+  assert.match(src, /<div class="ns-hl">[^\n]*<h2>알림<\/h2><span class="nb-cnt" id="nsCnt"><\/span><\/div>/, '머리 왼쪽이 "알림"과 안 읽음 수가 아니다');
+  assert.match(src, /<div class="ns-hr">\s*<button type="button" class="ns-tb" id="nsAllRead" disabled>모두 읽음<\/button>\s*<button type="button" class="ns-tb mute" id="nsDelAll" disabled>모두 지우기<\/button>\s*<span class="ns-vsep" aria-hidden="true"><\/span>\s*<button type="button" class="x" data-close aria-label="닫기">×<\/button>\s*<\/div>/,
+    '머리 오른쪽이 [모두 읽음] [모두 지우기] 세로 선 × 차례가 아니다');
+  assert.ok(!/id="nsFilter"|nb-filter|data-f="unread"/.test(src), '거르기 단추가 남았다');
+  assert.ok(!/NT\.filter|ntSyncFilter|안 읽은 알림이 없습니다/.test(src), '거르기 상태나 빈 안내가 남았다');
+  for (const f of ['ntLoadList', 'ntRefreshOpen']) assert.ok(!/unreadOnly/.test(extractFunction(src, f).replace(/\/\/[^\n]*/g, '')), `${f} 가 unreadOnly 로 읽는다(거르기는 없다)`);
+  assert.match(css, /\.ns-tb\{border:0;background-color:transparent;[^}]*color:var\(--accent-2\)/, '[모두 읽음]이 테두리 없는 accent 글자 단추가 아니다');
+  assert.match(css, /\.ns-tb\.mute\{color:var\(--muted\)/, '[모두 지우기]가 회색 글자 단추가 아니다');
+  assert.match(css, /\.ns-tb\.mute:hover:not\(:disabled\),\.ns-tb\.mute:focus-visible:not\(:disabled\)\{color:var\(--danger-text\)/, '[모두 지우기]가 마우스와 초점에서 빨강이 아니다');
+  assert.match(css, /\.ns-tb:disabled\{opacity:\.45/, '흐린 글자 단추 모양이 없다');
+  assert.match(css, /\.ns-tb:focus-visible\{outline:2px solid var\(--accent\)/, '글자 단추의 초점 링이 없다');
+  assert.match(css, /\.ns-vsep\{[^}]*width:1px[^}]*background-color:var\(--line-2\)/, '× 앞 얇은 세로 선이 없다');
+}
 test('(S) 배지는 종 안의 절대 위치(종 폭 고정), 목록 줄 높이 고정(제목 말줄임, ✕ 자리), 549px 이하 ⋯ 의 "알림 n", 720px 이하 한 칸, 머리 [모두 읽음] 다음 [모두 지우기]', () => {
   const css = styleOf(app);
-  assert.match(app, /<button type="button" class="btn sm" id="nsAllRead" disabled>모두 읽음<\/button>\s*<button type="button" class="btn sm" id="nsDelAll" disabled>모두 지우기<\/button>/, '머리의 [모두 읽음] 다음에 [모두 지우기]가 없다');
+  headBar(app, css);
   assert.match(css, /#btnBell\{position:relative\}\s*#btnBell \.nb-badge\{position:absolute;/, '배지가 절대 위치가 아니다(숫자에 따라 종 폭이 변한다)');
   rowFrameCss(css);
   assert.match(css, /@media \(max-width:549px\)\{ #btnBell\{display:none\} \}/, '549px 이하에서 종을 접는 규칙이 없다');
@@ -78,6 +94,19 @@ test('(S) 배지는 종 안의 절대 위치(종 폭 고정), 목록 줄 높이 
   assert.match(css, /#noticeModal \.ns-modal\.has-sel \.ns-back\{display:inline-flex\}/, '좁은 창의 [<] 가 없다');
   //  달력 칩 강조는 그릴 때마다 상태(PCAL.hl)를 본다. 다시 그려도 6초 동안 남는다
   assert.match(extractFunction(app, 'pcEvHtml'), /pcHlIs\(e\) \? ' pc-hl' : ''/, '칩 강조를 그리는 자리가 없다');
+});
+test('(M) 머리: 거르기를 되살리거나 단추 차례, 모양, 빨강, 흐림, 세로 선을 깨면 headBar 가 잡는다', () => {
+  const H = (src) => headBar(src, styleOf(src));
+  const nope = (fn, re) => { let e = null; try { fn(); } catch (x) { e = x; } assert.ok(e, '변이를 잡지 못했다'); assert.match(String(e.message), re); };
+  nope(() => H(mutate(app, '<button type="button" class="ns-tb" id="nsAllRead" disabled>모두 읽음</button>', '<div class="nb-filter" id="nsFilter"></div><button type="button" class="ns-tb" id="nsAllRead" disabled>모두 읽음</button>')), /차례|거르기 단추/);
+  nope(() => H(mutate(app, "  const q = {};   // 거르기 없음", "  const q = {}; if(NT.unread) q.unreadOnly = true;   // 거르기 없음")), /unreadOnly/);
+  nope(() => H(mutate(app, `<button type="button" class="ns-tb" id="nsAllRead" disabled>모두 읽음</button>
+        <button type="button" class="ns-tb mute" id="nsDelAll" disabled>모두 지우기</button>`, `<button type="button" class="ns-tb mute" id="nsDelAll" disabled>모두 지우기</button>
+        <button type="button" class="ns-tb" id="nsAllRead" disabled>모두 읽음</button>`)), /차례/);
+  nope(() => H(mutate(app, '        <span class="ns-vsep" aria-hidden="true"></span>\n', '')), /차례/);
+  nope(() => H(mutate(app, '.ns-tb.mute:hover:not(:disabled),.ns-tb.mute:focus-visible:not(:disabled){color:var(--danger-text)', '.ns-tb.mute:hover:not(:disabled){color:var(--danger-text)')), /빨강/);
+  nope(() => H(mutate(app, '.ns-tb:disabled{opacity:.45', '.ns-tb:disabled{opacity:1')), /흐린/);
+  nope(() => H(mutate(app, '.ns-tb{border:0;background-color:transparent;', '.ns-tb{border:1px solid var(--line-2);background-color:transparent;')), /accent 글자 단추/);
 });
 
 // 종(40px + 간격 8px)이 늘린 폭을 상단바 라벨 접기 경계로 갚는다(2026-12-04 실위젯 실측, 세 탭 모두 1030px 이상 한 줄).
@@ -432,24 +461,20 @@ if (!JSDOM) {
     //  바꾼 기록은 두 번 이상일 때만(한 번이면 바뀐 내용 표로 충분)
     const one = ROW(30, 'pe_changed', { detail: { snap: SNAP, changes: CHG, n: 1, hist: [{ at: ago(3), actor: '김하늘', changes: CHG }] } });
     assert.ok(!/nd-hist/.test(W.ev(`ntPaneHtml(${JSON.stringify(one)}, ${JSON.stringify(LIVE)}, true)`)), '한 번 바뀐 알림에 바꾼 기록이 나왔다');
-    //  안 읽음 거르기
-    await W.click('#nsFilter [data-f="unread"]');
-    const q = await W.reply('noticeList', { ok: true, rows: [], more: false });
-    assert.strictEqual(q.unreadOnly, true, '안 읽음 거르기가 unreadOnly 로 읽지 않는다');
-    assert.strictEqual(W.el('nsList').textContent, '안 읽은 알림이 없습니다');
-    assert.strictEqual(W.q('#nsFilter [data-f="unread"]').getAttribute('aria-pressed'), 'true');
+    //  거르기는 없다(2026-12-14)
+    assert.ok(!W.q('#nsFilter') && !W.q('#noticeModal [data-f]'), '머리에 거르기 단추가 남았다');
     //  종을 다시 누르면 닫힌다, Esc 도
     await W.click('#btnBell'); await W.tick(500);
     assert.ok(!W.open(), '종을 다시 눌러도 닫히지 않았다');
     assert.strictEqual(W.el('btnBell').getAttribute('aria-expanded'), 'false');
     await W.click('#btnBell');
-    await W.reply('noticeList', { ok: true, rows: [], more: false });
+    const q = await W.reply('noticeList', { ok: true, rows: [], more: false });
+    assert.ok(!q.unreadOnly, '목록을 unreadOnly 로 읽는다(거르기는 없다)');
     assert.strictEqual(W.el('nsList').textContent, '알림이 없습니다', '빈 목록 안내');
-    assert.strictEqual(W.q('#nsFilter [data-f="all"]').getAttribute('aria-pressed'), 'true', '다시 열면 전체로 돌아가야 한다');
     W.key('Escape'); await W.tick(500);
     assert.ok(!W.open(), 'Esc 로 닫히지 않았다');
   }
-  test('(R) 화면: 목록 줄은 제목과 받은 때(관리자 표시만), 자세히 누가 무엇을 한 줄, 가장 최근의 안 읽음 고르기, 읽음과 배지, 바뀐 내용과 바꾼 기록, 지운 일정과 회색 꼬리표, 이동은 살아 있을 때만, 거르기, 종과 Esc 로 닫기', () => withBoot(screen));
+  test('(R) 화면: 목록 줄은 제목과 받은 때(관리자 표시만), 자세히 누가 무엇을 한 줄, 가장 최근의 안 읽음 고르기, 읽음과 배지, 바뀐 내용과 바꾼 기록, 지운 일정과 회색 꼬리표, 이동은 살아 있을 때만, 거르기 없음, 종과 Esc 로 닫기', () => withBoot(screen));
 
   async function readAllPage(W) {
     await startup(W, 0);
@@ -774,8 +799,8 @@ if (!JSDOM) {
   }
   test('(R) 지운 뒤 목록이 비었는데 더 있으면 첫 쪽을 다시 읽는다', () => withBoot(deleteRefill));
 
-  //  [모두 지우기]의 범위(2026-12-09 사용자): 목록을 읽을 때까지 온 내 알림 전부, 거르기와 상관없이(안 읽음 거르기여도 읽은 것까지).
-  //  커서는 목록 첫 쪽 회신의 newest(호스트가 거르기 없이 고른 가장 최근)다. 목록에서는 호스트가 지웠다고 돌려준 번호(ids)만 뺀다:
+  //  [모두 지우기]의 범위(2026-12-09 사용자): 목록을 읽을 때까지 온 내 알림 전부(안 읽은 것까지).
+  //  커서는 목록 첫 쪽 회신의 newest(호스트가 고른 가장 최근)다. 목록에서는 호스트가 지웠다고 돌려준 번호(ids)만 뺀다:
   //  합치기로 받은 시각이 커서 뒤로 올라 서버에 남은 줄은 화면에도 남는다. ✕ 하나를 지운 뒤에도 다시 센다
   async function deleteCursor(W) {
     await startup(W, 0);
@@ -787,23 +812,23 @@ if (!JSDOM) {
     await W.reply('noticeDelete', { ok: true, n: 1 });
     assert.strictEqual(W.count('noticeCount'), c0 + 1, '✕ 로 지운 뒤 수를 다시 세지 않았다');
     await W.reply('noticeCount', { ok: true, unread: 1 });
-    //  안 읽음 거르기: 목록은 안 읽은 18 하나. 호스트 newest 는 읽은 알림 21(목록에 없음)
-    await W.click('#nsFilter [data-f="unread"]');
+    //  첫 쪽을 다시 읽음: 목록은 18 하나. 호스트 newest 는 그 사이 온 알림 21(아직 목록에 없음)
+    W.ev('ntLoadList(false)');
     const nw = { id: 21, at: ago(0.5) };
     const q = await W.reply('noticeList', { ok: true, rows: [ROW(18, 'pe_added')], more: false, newest: nw });
-    assert.ok(q.unreadOnly, '안 읽음 거르기로 읽지 않았다');
+    assert.ok(!q.unreadOnly, '목록을 unreadOnly 로 읽는다(거르기는 없다)');
     assert.ok(!W.el('nsDelAll').disabled, '[모두 지우기]가 흐리다');
     await W.click('#nsDelAll');
     const p = W.pend('noticeDeleteAll')[0];
     assert.ok(p, '[모두 지우기]가 보내지 않았다');
-    assert.deepStrictEqual([p.upToAt, p.upToId], [nw.at, nw.id], '[모두 지우기]의 커서가 거르기와 상관없이 가장 최근 받음(newest)이 아니다');
+    assert.deepStrictEqual([p.upToAt, p.upToId], [nw.at, nw.id], '[모두 지우기]의 커서가 목록에 없는 것까지 덮는 가장 최근 받음(newest)이 아니다');
     //  18 은 그 사이 합쳐져 받은 시각이 커서 뒤로 올라 서버에 남았다(ids 에 없다)
     W.ev('NT.rows.push(Object.assign({}, NT.rows[0], { id: 14, readAt: null })); ntRenderList()');
     await W.reply('noticeDeleteAll', { ok: true, n: 9, ids: [21, 14, 13] });
     assert.deepStrictEqual(W.rowIds(), [18], '지우지 않은 줄(서버에 남은 줄)을 목록에서 뺐거나 지운 줄이 남았다');
     assert.ok(W.pend('noticeCount').length >= 1, '모두 지운 뒤 다시 세지 않았다');
   }
-  test('(R) 모두 지우기: 커서는 거르기와 상관없는 newest, 목록은 호스트가 지운 번호만 뺀다, ✕ 뒤에도 다시 센다', () => withBoot(deleteCursor));
+  test('(R) 모두 지우기: 커서는 첫 쪽 회신의 newest, 목록은 호스트가 지운 번호만 뺀다, ✕ 뒤에도 다시 센다', () => withBoot(deleteCursor));
 
   // ── 다른 창 ──
   async function otherWins(src = app) {
@@ -1307,8 +1332,8 @@ if (!JSDOM) {
     await throwsBy(() => withBoot(deleting, { src: bad("hostRequest('noticeDeleteAll', { upToAt: String(up.createdAt), upToId: up.id }, 20000)", "hostRequest('noticeDeleteAll', {}, 20000)") }), /upToAt, upToId/);
     await throwsBy(() => withBoot(deleting, { src: bad('  if(guardEdit()) return;\n  NT.delIds.add(id);', '  NT.delIds.add(id);') }), /편집 잠금인데/);
     await throwsBy(() => withBoot(deleting, { src: bad('dr.disabled = !ntDelUpTo() || NT.delBusy || NT.err;', 'dr.disabled = NT.delBusy || NT.err;') }), /켜져 있다/);
-    await throwsBy(() => withBoot(deleteCursor, { src: bad('function ntDelUpTo(){ return NT.newest || ntUpTo(); }', 'function ntDelUpTo(){ return ntUpTo(); }') }), /거르기와 상관없이/);
-    await throwsBy(() => withBoot(deleteCursor, { src: bad('  if(!more) NT.newest = ntNewestOf(r);\n', '') }), /거르기와 상관없이/);
+    await throwsBy(() => withBoot(deleteCursor, { src: bad('function ntDelUpTo(){ return NT.newest || ntUpTo(); }', 'function ntDelUpTo(){ return ntUpTo(); }') }), /목록에 없는 것까지/);
+    await throwsBy(() => withBoot(deleteCursor, { src: bad('  if(!more) NT.newest = ntNewestOf(r);\n', '') }), /목록에 없는 것까지/);
     await throwsBy(() => withBoot(deleteCursor, { src: bad('const gone = Array.isArray(r.ids) ? new Set(r.ids.map(Number)) : null;', 'const gone = null;') }), /서버에 남은 줄/);
     await throwsBy(() => withBoot(deleteCursor, { src: bad('if(r && r.ok){ ntForget([id]); ntPaintBell(); ntRecount(); }', 'if(r && r.ok){ ntForget([id]); ntPaintBell(); }') }), /✕ 로 지운 뒤/);
     await throwsBy(() => withBoot(deleteRefill, { src: bad('if(!NT.rows.length && NT.more && ntOpen()) ntLoadList(false); else ntFill();', 'ntFill();') }), /첫 쪽부터/);

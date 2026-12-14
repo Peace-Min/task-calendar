@@ -79,6 +79,15 @@ P0 없음. 리뷰 P1 하나(주말이 낀 묶음을 그대로 저장하면 그 �
 | E | 시험 | release-notice 새 파일, notice-host, notice-web, version-sync, text-fit, usage-grass-web 맞춤. 관련 11파일 450/0, 스위치 뒤 33/0 |
 | F | 문서 | NOTIFY-BELL.md 2.4절, NOTICE-DELIVERY.md, 위키 알림(0.33.0 부터), 패치노트와 RELEASE_NOTES, CHANGELOG 한 줄 |
 
+### 12/14 더한 범위(새 버전 알림 짧게, 알림 머리 정리)
+| # | 항목 | 결과 |
+|---|---|---|
+| A | 릴리스 SQL | 구조 그대로 27. 웹만 바뀜 |
+| B, C | 바꾼 것 | 새 버전 알림 자세히 A+B(핵심 상자와 [열기], 그 외 넷, 외 n개). 짧은 글 data-short, [열기] data-open(leave). 줄 누름은 변경사항 창 그 줄로 굴리고 강조(창 모양은 그대로). 0.33.0 패치노트 순서 중요도 순. 알림 머리 거르기 없앰, 모두 읽음과 모두 지우기 글자 단추, 세로 선, ×. 시안 dist/proto/release-notice/prototype.html(사용자 조작 확인) |
+| D | 실제 위젯(CDP, 개발 DB) | 자세히 짧은 모양, 줄 누름으로 변경사항 창 그 줄 강조, [열기]로 알림 닫고 사용자 정보 창과 휴가 계산기. 캡처 captures/r2-compact.png, r3-patch-flash.png, r4-open-leave.png |
+| E | 시험 | release-notice 27/0, 관련 묶음 446/0, 전체 strict 4594/0/0 |
+| F | 문서 | NOTIFY-BELL.md 2.4와 8.2, 위키 알림, RELEASE_NOTES 순서, CHANGELOG |
+
 ### 리뷰에서 고친 것
 - P1: 기간 묶음은 두 날이 모두 일하는 날일 때만 잇고, 고치기에서 기간을 그대로 두면 묶음 날짜를 그대로 쓴다.
 - P2: 구조가 이미 27 이상이어도 휴가 표 셋과 종류 줄이 있는지 보고, 없으면 멈춘다(옛 0.33.0 빌드가 돌았던 DB 막기).
@@ -88,7 +97,16 @@ P0 없음. 리뷰 P1 하나(주말이 낀 묶음을 그대로 저장하면 그 �
 - 보고를 고쳐 [휴가]를 0시간이나 맞지 않는 시간으로 다시 보내도 이미 들어간 근태 줄은 남는다(사용자 확정 설계, 계산기에서 지운다).
 - [모두 읽음]의 늦게 온 옛 수 틈(12/09 기록 그대로, 다음 판 후보).
 
-### 버전 갱신 관문(2026-12-11 저녁, 최종)
+### 버전 갱신 관문(2026-12-14, 최종)
+- 12/11 저녁 산출물(Setup `b38f27a7`)은 새 버전 알림 짧게와 알림 머리 정리가 빠진 판이라 버렸다(아무 데도 올리지 않음).
+- 실DB 루프 40/40(`dist/rehearsal/loops-20261214-112943.txt`).
+- 빌드 전에 전체 strict 4594 pass / 0 fail / 0 skip, exit 0(그 뒤 앱 변경 없음).
+- 빌드 한 번 성공, 산출물 뒤 다시 돌리지 않았다.
+- `TaskCalendarWidget-Setup-v0.33.0.exe` sha256 `f4b8ebfc4c7a4049fab597fa5f9fca023227f3de1d8c8e5ce9df7f71524e7f2c` = latest.json sha256 = release-v0.33.0.sql 안 해시(2곳).
+- `release-v0.33.0.sql` sha256 `03357b89…`. 처음 설치용 full exe `f9e8cceb…`.
+- 실제 해시로 리허설 33/0.
+
+### 버전 갱신 관문(2026-12-11 저녁, 버림)
 - 12/11 오후 산출물(Setup `433d2fe1`)은 새 버전 알림과 잔디 순서가 빠진 판이라 버렸다(아무 데도 올리지 않음).
 - 실DB 루프 40/40(`dist/rehearsal/loops-20261211-173859.txt`).
 - 빌드 전에 전체 strict 4587 pass / 0 fail / 0 skip, exit 0.

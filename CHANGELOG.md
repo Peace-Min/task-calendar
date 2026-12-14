@@ -20,6 +20,7 @@ DB 구조 26 → 27(이관 조각 `db/deploy/migrations/v27-leave.sql`). 기획�
 - 주간 보고 시간 막대(12/11, [docs/TOPBAR-NAV-SEARCH.md](docs/TOPBAR-NAV-SEARCH.md) 16절, 검토 [docs/WEEKLY-BAR-UX-REVIEW.md](docs/WEEKLY-BAR-UX-REVIEW.md)): 막대 끝 40시간(넘는 주만 8시간 단위로 늘림), 8시간 눈금, 옅은 바탕은 그 주 근무 시간, 모든 과제와 범례, 같은 색은 빗금.
 - 이름 잘림 원칙(12/11, [docs/TEXT-FIT.md](docs/TEXT-FIT.md)): 이름류는 두 줄, 폭이 모자라면 이름은 마지막에 깎음. 공용 표 엔진 `kind:'name'` 열과 깎는 순서 `dtPlan`([docs/DATA-TABLE.md](docs/DATA-TABLE.md) 9절). 과제 추가 창, 관심 과제 추가, 관리 공식 과제, 근태 블록 머리, 과제 탭 주간 이름, 사람 고르기. 시험 `tests/text-fit.test.mjs`, 실위젯 루프 `tests/loop-text-fit.mjs` 를 run-loops 목록에.
 - 새 버전 알림(12/11, [docs/NOTIFY-BELL.md](docs/NOTIFY-BELL.md) 2.4절): 알림 종류 `release`(DB 구조 그대로). 새 판 첫 실행 때 웹이 호스트 `noticeReleaseEnsure` 를 부르고, 호스트가 어셈블리 판 번호로 세션 사람 몫 사건과 받음 한 줄씩을 한 트랜잭션에 넣음(이미 있으면 안 넣음, 지운 뒤에도 사건 행이 남아 되살지 않음). 자세히는 앱 안 패치노트 그 판(핵심, 그 외, 변경사항 전체 보기). 보낼지는 릴리스마다 `#patchModal` 판 머리 `data-notice="1"` 로 켬(기본 꺼짐, 0.33.0 켬). 내 기록 분류 순서를 개인, 과제, 근태로. 시험 `tests/release-notice.test.mjs`.
+- 새 버전 알림 짧게(12/14, 시안 A+B): 자세히는 핵심 상자(짧은 글과 [열기]) 아래 그 외 넷까지 이름과 한 줄, "외 n개, 변경사항 전체 보기". 짧은 글은 패치노트 li 의 `data-short`, [열기]는 핵심 li 의 `data-open`(고정 표 `NT_REL_OPEN`, 지금 leave 하나: 알림을 닫고 사용자 정보 창과 휴가 계산기). 줄을 누르면 변경사항 창 그 줄로 굴리고 1.5초 강조. 0.33.0 패치노트 순서를 중요도 순으로. 알림 창 머리: [전체 | 안 읽음] 거르기 없앰, [모두 읽음] 글자 단추, [모두 지우기] 회색 글자 단추(마우스, 초점이면 빨강), 세로 선, ×. 처음 초점은 ×.
 
 ---
 

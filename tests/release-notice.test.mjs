@@ -15,7 +15,11 @@
 //       성공해야 표시를 적고, 만들었으면 다시 세어 다른 알림처럼 [새 버전] 제목 토스트. 표시가 이 판이면 부르지 않는다.
 //       실패하면 표시를 적지 않고 다음 확인 때 다시(한 실행에 세 번까지). 편집 잠금(서버 끊김)이나 수 세기 실패면 부르지 않는다.
 //       목록: 받은 순서 그대로(새 버전 줄도 시간순), 제목 앞 "새 버전", 제목 "v판 첫 핵심 이름". 자세히: 제목 아래 "새 버전으로 바뀌었습니다",
-//       패치노트의 그 판 항목(핵심 상자 li.key 와 그 외 li, 같은 .patch-list), [변경사항 전체 보기]가 패치노트 창을 연다, [이 일정 달력에서 찾기] 없음.
+//       A+B(2026-12-14): 핵심 상자(첫 li.key 이름, "핵심", data-short, [열기]는 data-open 이 고정 표 NT_REL_OPEN 에 있을 때만),
+//       그 외 넷까지 짧은 목록(패치노트 순서, 이름과 data-short 한 줄, 짧은 글이 없으면 이름만, 글은 escape), [외 n개, 변경사항 전체 보기].
+//       줄을 누르면 알림 화면 위에 패치노트 창, 그 li 를 가운데로 굴리고 1.5초 강조. 링크는 맨 위. [열기]는 알림 화면을 닫고 사용자 정보 창과 휴가 계산기,
+//       휴가를 쓸 수 없으면(서버 끊김) 사용자 정보 창만. [이 일정 달력에서 찾기] 없음.
+//   (S) 패치노트 속성: data-notice 가 켜진 판은 모든 li 에 data-short, data-open 은 li.key 에만이고 값은 NT_REL_OPEN 의 이름.
 //       그 판 구획이 없으면 "v판 새 버전" 과 짧은 한 줄. 카드뷰: 표시 "새 버전"(고정 주황), 제목, 둘째 줄 고정 한 줄. 지우기 ✕ 도 다른 알림과 같다.
 //   (M) 변이: 위 계약을 하나씩 깨면 해당 검사가 잡는다.
 // 사람과 과제 이름은 지어낸 것이다.
@@ -52,9 +56,12 @@ function notesOf(src, ver) {
   if (a < 0) return null;
   const ul = src.indexOf('<ul class="patch-list">', a), end = src.indexOf('</ul>', ul);
   const body = src.slice(ul, end);
-  const keys = [...body.matchAll(/<li class="key"><span class="pv-key">핵심<\/span><b>([^<]+)<\/b>/g)].map((m) => m[1]);
-  const rest = (body.match(/<li>/g) || []).length;
-  return { keys, rest };
+  const keys = [...body.matchAll(/<li class="key"[^>]*><span class="pv-key">핵심<\/span><b>([^<]+)<\/b>/g)].map((m) => m[1]);
+  const items = [...body.matchAll(/<li((?: [^>]*)?)>(?:<span class="pv-key">핵심<\/span>)?<b>([^<]+)<\/b>/g)].map((m) => {
+    const a = m[1], sh = / data-short="([^"]*)"/.exec(a), op = / data-open="([^"]*)"/.exec(a);
+    return { name: m[2], key: / class="key"/.test(a), short: sh ? sh[1] : '', open: op ? op[1] : '' };
+  });
+  return { keys, rest: items.length - keys.length, items };
 }
 const NOTES = notesOf(app, VER);
 const TITLE = 'v' + VER + ' ' + (NOTES && NOTES.keys.length ? NOTES.keys[0] : '새 버전');
@@ -145,6 +152,36 @@ test('(M) 스위치를 옛 판에 켜거나 0.33.0 에서 끄거나 만들기가
   await throwsBy(() => switchMarks(app.replace('<div class="patch-ver" data-notice="1"><span class="pv-tag">v0.33.0</span>', '<div class="patch-ver"><span class="pv-tag">v0.33.0</span>')), /꺼져 있다/);
   await throwsBy(() => switchMarks(mutate(app, ' || !ntRelOn(APP_VERSION)) return;', ') return;')), /스위치를 보지 않는다/);
 });
+//  패치노트 속성(2.4, 2026-12-14): 알림을 켠 판은 모든 항목에 짧은 글(data-short), [열기]는 핵심 항목에만, 이름은 웹의 고정 표에 있는 것만.
+//  0.33.0 순서와 짧은 글은 사용자와 정한 그대로
+const ORDER_033 = [['휴가 계산기', '올해 남은 휴가를 한눈에 봅니다. 일간 보고의 휴가 8시간은 연차, 4시간은 반차로 저절로 들어갑니다.'], ['근태 창 일간, 주간 탭', '창을 닫지 않고 오가기'],
+  ['주간 보고 시간 막대', '40시간 기준, 8시간 눈금'], ['내 기록 잔디', '해마다 기록한 날 보기'], ['알림 지우기', '✕ 로 하나씩, 모두 지우기'], ['긴 과제 이름', '두 줄로 잘리지 않게'],
+  ['알림 목록', '제목과 시각만 간단히'], ['이 일정 달력에서 찾기', '단추 이름 바꿈'], ['새 버전 알림', '버전이 바뀌면 이렇게 알림']];
+function relAttrs(src) {
+  const acts = [...(/const NT_REL_OPEN = \{([^}]*)\};/.exec(src) || [, ''])[1].matchAll(/(\w+):/g)].map((m) => m[1]);
+  assert.deepStrictEqual(acts, ['leave'], '[열기] 고정 표(NT_REL_OPEN)가 휴가 계산기 하나가 아니다');
+  for (const h of src.matchAll(/<div class="patch-ver" data-notice="1"><span class="pv-tag(?: old)?">v(\d+\.\d+\.\d+)<\/span>/g)) {
+    const n = notesOf(src, h[1]);
+    for (const it of n.items) assert.ok(it.short.trim(), `알림을 켠 v${h[1]} 의 "${it.name}" 에 짧은 글(data-short)이 없다`);
+  }
+  for (const m of src.matchAll(/<li([^>]*) data-open="([^"]*)"/g)) {
+    assert.match(m[1], /class="key"/, 'data-open 이 핵심 항목이 아닌 곳에 있다');
+    assert.ok(acts.includes(m[2]), 'data-open 이름이 고정 표에 없다: ' + m[2]);
+  }
+  const n33 = notesOf(src, '0.33.0');
+  assert.deepStrictEqual(n33.items.map((x) => [x.name, x.short]), ORDER_033, '0.33.0 항목 순서나 짧은 글이 정한 것과 다르다');
+  assert.deepStrictEqual(n33.items.map((x) => x.open), ['leave', '', '', '', '', '', '', '', ''], '0.33.0 의 [열기]가 휴가 계산기에만 있지 않다');
+  //  RELEASE_NOTES 의 0.33.0 도 같은 순서
+  const rn = readText(R('RELEASE_NOTES.md')), sec = rn.slice(rn.indexOf('## v0.33.0'), rn.indexOf('## v0.32.0'));
+  assert.deepStrictEqual([...sec.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]), ORDER_033.map((x) => x[0]), 'RELEASE_NOTES 0.33.0 순서가 패치노트와 다르다');
+}
+test('(S) 패치노트 속성: 알림을 켠 판은 모든 항목에 data-short, data-open 은 핵심 항목에만이고 고정 표의 이름, 0.33.0 순서와 짧은 글, RELEASE_NOTES 순서', () => relAttrs(app));
+test('(M) 짧은 글을 빼거나 data-open 을 그 외 항목에 두거나 모르는 이름을 쓰면 (S) 가 잡는다', async () => {
+  await throwsBy(() => relAttrs(mutate(app, '<li data-short="단추 이름 바꿈">', '<li>')), /짧은 글/);
+  await throwsBy(() => relAttrs(mutate(app, '<li data-short="단추 이름 바꿈">', '<li data-short="단추 이름 바꿈" data-open="leave">')), /핵심 항목이 아닌/);
+  await throwsBy(() => relAttrs(mutate(app, ' data-open="leave">', ' data-open="evil">')), /고정 표에 없다/);
+  await throwsBy(() => relAttrs(mutate(app, 'const NT_REL_OPEN = { leave: ntRelOpenLeave };', 'const NT_REL_OPEN = { leave: ntRelOpenLeave, run: ntRelOpenLeave };')), /휴가 계산기 하나/);
+});
 function webKind(src) {
   const m = /const NOTICE_KINDS = \{([\s\S]*?)\n\};/.exec(src);
   assert.ok(m, 'NOTICE_KINDS 가 없다');
@@ -214,7 +251,8 @@ if (!JSDOM) {
       beforeParse(win) {
         win.chrome = { webview: { postMessage(m) { let o = null; try { o = JSON.parse(m); } catch (_) {} posts.push(o || {}); }, addEventListener() {}, removeEventListener() {} } };
         win.scrollTo = () => {};
-        win.HTMLElement.prototype.scrollIntoView = function () {};
+        win.__siv = [];
+        win.HTMLElement.prototype.scrollIntoView = function (o) { win.__siv.push({ el: this, o }); };
         win.setTimeout = clock.setTimeout; win.clearTimeout = clock.clearTimeout;
         win.matchMedia = (q) => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
         Object.defineProperty(win.document, 'visibilityState', { configurable: true, get: () => 'visible' });
@@ -353,26 +391,101 @@ if (!JSDOM) {
     const pane = W.el('nsPane');
     assert.strictEqual(pane.querySelector('h3').textContent, TITLE, '자세히 제목이 v판 첫 핵심 이름이 아니다');
     assert.strictEqual(pane.querySelector('.nd-did').textContent, '새 버전으로 바뀌었습니다', '제목 아래 한 줄이 "새 버전으로 바뀌었습니다" 가 아니다');
-    const ul = pane.querySelector('ul.patch-list');
-    assert.ok(ul, '패치노트 목록(.patch-list)을 쓰지 않는다');
-    const keys = [...ul.querySelectorAll('li.key')], all = [...ul.querySelectorAll(':scope > li')];
-    assert.strictEqual(keys.length, NOTES.keys.length, '핵심 상자 수가 패치노트의 그 판과 다르다');
-    assert.ok(keys.every((k) => k.querySelector('.pv-key') && k.querySelector('.pv-key').textContent === '핵심'), '핵심 상자에 "핵심" 표시가 없다');
-    assert.strictEqual(all.length - keys.length, NOTES.rest, '그 외 항목 수가 패치노트의 그 판과 다르다');
-    assert.ok(all.slice(0, keys.length).every((li) => li.classList.contains('key')), '핵심 상자가 그 외 목록보다 먼저가 아니다');
-    assert.ok(!pane.querySelector('#nsGo'), '새 버전 알림에 [이 일정 달력에서 찾기]가 있다');
-    const lnk = pane.querySelector('#nsPatch');
-    assert.ok(lnk && lnk.classList.contains('lnk') && lnk.textContent === '변경사항 전체 보기', '[변경사항 전체 보기] 링크 단추가 없다');
-    assert.ok(!W.open('patchModal'));
-    await W.click(lnk);
-    assert.ok(W.open('patchModal'), '[변경사항 전체 보기]가 패치노트 창을 열지 않았다');
-    assert.ok(W.open('noticeModal'), '패치노트를 열며 알림 화면을 닫았다');
+    await relDetail(W, pane);
     //  지우기 ✕ 는 다른 알림과 같다
     W.ev("closeModal('#patchModal')"); await W.tick(400);
     await W.click(W.q('#nsList .nb-row[data-ntid="5"] .nb-del'));
     assert.strictEqual(W.pend('noticeDelete')[0].id, 5, '새 버전 알림을 ✕ 로 지울 수 없다');
   }
-  test('(R) 목록은 받은 순서 그대로, 제목 앞 "새 버전"과 v판 첫 핵심 이름, 자세히는 고정 한 줄과 패치노트의 그 판(핵심 상자, 그 외), [변경사항 전체 보기], 달력 이동 없음, ✕ 지우기', () => withBoot(screen, { seed: { [MARK]: VER } }));
+  test('(R) 목록은 받은 순서 그대로, 제목 앞 "새 버전"과 v판 첫 핵심 이름, 자세히는 고정 한 줄과 A+B(핵심 상자와 [열기], 그 외 넷과 "외 n개", 줄은 패치노트 창의 그 항목을 가운데 1.5초 강조, 링크는 맨 위, 닫으면 알림 화면), 달력 이동 없음, ✕ 지우기', () => withBoot(screen, { seed: { [MARK]: VER } }));
+
+  //  A+B 자세히: 핵심 상자, 그 외 넷까지, 링크 글, 줄 누름(패치노트 창의 그 항목 가운데, 1.5초 강조), 링크(맨 위), 닫으면 알림 화면
+  async function relDetail(W, pane) {
+    const key = NOTES.items.find((x) => x.key), others = NOTES.items.filter((x) => x !== key), shown = others.slice(0, 4), left = others.length - shown.length;
+    assert.ok(!pane.querySelector('ul.patch-list'), '자세히에 패치노트 긴 글 목록을 통째로 넣었다');
+    assert.ok(!pane.querySelector('#nsGo'), '새 버전 알림에 [이 일정 달력에서 찾기]가 있다');
+    const core = pane.querySelector('.nr-core');
+    assert.ok(core, '핵심 상자가 없다');
+    assert.strictEqual(core.querySelector('b').firstChild.textContent, key.name, '핵심 상자 이름이 첫 핵심 항목이 아니다');
+    assert.strictEqual(core.querySelector('.nr-kt')?.textContent, '핵심', '핵심 상자에 "핵심" 표시가 없다');
+    assert.strictEqual(core.querySelector('p')?.textContent, key.short, '핵심 상자의 짧은 글이 data-short 가 아니다');
+    const op = core.querySelector('#nsRelOpen');
+    assert.ok(op && op.textContent === '열기' && op.classList.contains('primary') && op.dataset.open === 'leave', '핵심 상자에 [열기](휴가 계산기)가 없다');
+    const rows = [...pane.querySelectorAll('.nr-list .nr-item')];
+    assert.deepStrictEqual(rows.map((r) => r.querySelector('b').textContent), shown.map((x) => x.name), '그 외 목록이 패치노트 순서의 넷이 아니다');
+    assert.deepStrictEqual(rows.map((r) => r.querySelector('.d')?.textContent || ''), shown.map((x) => x.short), '그 외 목록의 짧은 글이 data-short 가 아니다');
+    assert.ok(rows.every((r) => r.tagName === 'BUTTON' && r.querySelector('.go')?.textContent === '›'), '목록 줄이 누를 수 있는 단추(끝 ›)가 아니다');
+    const lnk = pane.querySelector('#nsPatch');
+    assert.ok(lnk && lnk.classList.contains('lnk'), '[변경사항 전체 보기] 링크 단추가 없다');
+    assert.strictEqual(lnk.textContent, (left > 0 ? '외 ' + left + '개, ' : '') + '변경사항 전체 보기', '링크 글의 남은 수가 맞지 않다');
+    //  줄 누름: 둘째 줄 항목이 패치노트 창 가운데, 강조, 1.5초 뒤 강조 없음
+    const pick = shown[1];
+    W.w.__siv.length = 0;
+    assert.ok(!W.open('patchModal'));
+    await W.click(rows[1]);
+    assert.ok(W.open('patchModal'), '목록 줄이 패치노트 창을 열지 않았다');
+    assert.ok(W.open('noticeModal'), '패치노트를 열며 알림 화면을 닫았다');
+    const li = W.qa('#patchModal .patch-list li').find((x) => x.classList.contains('pn-flash'));
+    assert.ok(li, '누른 항목을 강조하지 않았다');
+    assert.strictEqual(li.querySelector('b').textContent, pick.name, '다른 항목을 강조했다');
+    assert.ok(W.w.__siv.some((c) => c.el === li && c.o && c.o.block === 'center'), '누른 항목을 가운데로 굴리지 않았다');
+    await W.tick(1400);
+    assert.ok(li.classList.contains('pn-flash'), '강조가 너무 일찍 꺼졌다');
+    await W.tick(200);
+    assert.strictEqual(W.qa('#patchModal .pn-flash').length, 0, '1.5초 뒤에도 강조가 남았다');
+    W.ev("closeModal('#patchModal')"); await W.tick(400);
+    assert.ok(!W.open('patchModal') && W.open('noticeModal'), '패치노트 창을 닫으면 알림 화면으로 돌아오지 않는다');
+    //  링크: 맨 위, 강조 없음
+    W.w.__siv.length = 0;
+    W.q('#patchModal .patch-body').scrollTop = 500;
+    await W.click(pane.querySelector('#nsPatch'));
+    assert.ok(W.open('patchModal'), '[변경사항 전체 보기]가 패치노트 창을 열지 않았다');
+    assert.strictEqual(W.q('#patchModal .patch-body').scrollTop, 0, '[변경사항 전체 보기]가 맨 위에서 열지 않는다');
+    assert.strictEqual(W.qa('#patchModal .pn-flash').length + W.w.__siv.length, 0, '[변경사항 전체 보기]가 항목을 강조하거나 굴렸다');
+  }
+  //  [열기]: 알림 화면을 닫고 사용자 정보 창, 그 안의 휴가 계산기 팝오버. 서버가 끊겼으면 사용자 정보 창만
+  async function openLeave(W, offline = false) {
+    await W.reply('noticeCount', { ok: true, unread: 1 });
+    await W.reply('noticeList', { ok: true, rows: [REL(5)], more: false });
+    await W.click('#btnBell');
+    await W.reply('noticeList', { ok: true, rows: [REL(5)], more: false });
+    await W.reply('noticeGet', { ok: true, notice: REL(5, VER, { readAt: new Date().toISOString() }), event: null });
+    if (offline) W.ev("conn = 'offline'");
+    await W.click('#nsRelOpen');
+    await W.tick(400);
+    assert.ok(!W.open('noticeModal'), '[열기]가 알림 화면을 닫지 않았다');
+    assert.ok(W.open('userModal'), '[열기]가 사용자 정보 창을 열지 않았다');
+    const pop = W.el('leavePop');
+    if (offline) assert.ok(!W.ev('LV.open') && (!pop || pop.classList.contains('hidden')), '서버가 끊겼는데 휴가 계산기를 열었다');
+    else assert.ok(W.ev('LV.open') && pop && !pop.classList.contains('hidden'), '[열기]가 휴가 계산기를 열지 않았다');
+  }
+  test('(R) [열기]: 알림 화면을 닫고 사용자 정보 창과 휴가 계산기를 연다', () => withBoot((W) => openLeave(W), { seed: { [MARK]: VER } }));
+  test('(R) [열기]: 서버가 끊겼으면 사용자 정보 창만 연다', () => withBoot((W) => openLeave(W, true), { seed: { [MARK]: VER } }));
+  //  ntRelHtml 직접: 패치노트 li 를 바꿔 그린다(고정 표에 없는 이름, 핵심 없음, 항목 수, 짧은 글 없음, escape)
+  function paneOf(W, setup) {
+    W.ev(setup);
+    const d = W.doc.createElement('div');
+    d.innerHTML = W.ev(`ntPaneHtml(${JSON.stringify(REL(5))}, null, true)`);
+    return d;
+  }
+  const LIS = `[...document.querySelectorAll('#patchModal .patch-list')[0].children]`;
+  async function relVariants(W) {
+    let d = paneOf(W, `${LIS}[0].setAttribute('data-open', 'evil')`);
+    assert.ok(d.querySelector('.nr-core') && !d.querySelector('#nsRelOpen'), '고정 표에 없는 이름인데 [열기]가 있다');
+    d = paneOf(W, `${LIS}[0].removeAttribute('data-open')`);
+    assert.ok(!d.querySelector('#nsRelOpen'), 'data-open 이 없는데 [열기]가 있다');
+    d = paneOf(W, `${LIS}[0].classList.remove('key'); ${LIS}[0].querySelector('.pv-key').remove()`);
+    assert.ok(!d.querySelector('.nr-core'), '핵심 항목이 없는데 핵심 상자가 있다');
+    assert.strictEqual(d.querySelectorAll('.nr-item').length, 4, '목록이 넷이 아니다');
+    assert.strictEqual(d.querySelector('#nsPatch').textContent, '외 5개, 변경사항 전체 보기', '핵심이 없을 때 남은 수가 맞지 않다');
+    d = paneOf(W, `const ul = document.querySelectorAll('#patchModal .patch-list')[0]; while(ul.children.length > 3) ul.lastElementChild.remove(); ul.children[0].classList.add('key'); ul.children[1].removeAttribute('data-short'); ul.children[2].setAttribute('data-short', '<i>가짜</i> & 끝')`);
+    assert.strictEqual(d.querySelectorAll('.nr-item').length, 2, '남은 항목이 둘인데 목록이 둘이 아니다');
+    assert.strictEqual(d.querySelector('#nsPatch').textContent, '변경사항 전체 보기', '남은 것이 없는데 "외 n개" 가 붙었다');
+    assert.ok(!d.querySelectorAll('.nr-item')[0].querySelector('.d') && d.querySelectorAll('.nr-item')[0].querySelector('b'), '짧은 글이 없는 항목이 이름만 보이지 않는다');
+    const t = d.querySelectorAll('.nr-item')[1].querySelector('.d');
+    assert.ok(t && t.textContent === '<i>가짜</i> & 끝' && !t.querySelector('i'), '짧은 글을 escape 하지 않았다');
+  }
+  test('(R) 고정 표에 없는 [열기] 이름은 단추 없음, 핵심 없으면 상자 없음, 넷까지와 남은 수, 짧은 글 없으면 이름만, 글은 escape', () => withBoot(relVariants, { seed: { [MARK]: VER } }));
 
   async function fallback(W) {
     await W.reply('noticeCount', { ok: true, unread: 1 });
@@ -382,7 +495,7 @@ if (!JSDOM) {
     assert.strictEqual(W.q('#nsList .nb-row .nb-title').textContent, 'v9.9.9 새 버전', '패치노트에 없는 판의 제목이 "v판 새 버전" 이 아니다');
     await W.reply('noticeGet', { ok: true, notice: REL(5, '9.9.9', { readAt: new Date().toISOString() }), event: null });
     const pane = W.el('nsPane');
-    assert.ok(!pane.querySelector('ul.patch-list'), '없는 판인데 다른 판의 항목을 그렸다');
+    assert.ok(!pane.querySelector('.nr-core, .nr-list, ul.patch-list'), '없는 판인데 다른 판의 항목을 그렸다');
     const intro = pane.querySelector('.patch-intro');
     assert.ok(intro && intro.textContent === '이 버전의 변경사항을 찾지 못했습니다.', '그 판 구획이 없을 때 짧은 한 줄이 없다');
     assert.ok(pane.querySelector('#nsPatch'), '그 판 구획이 없어도 [변경사항 전체 보기]는 있어야 한다');
@@ -412,10 +525,24 @@ if (!JSDOM) {
   });
   test('(M) 제목, 틀, 링크, 토스트를 깨면 (R) 이 잡는다', async () => {
     await throwsBy(() => withBoot(screen, { seed: { [MARK]: VER }, src: bad("  if(!ntKind(n).rel) return String((n && n.title) || '');", "  return String((n && n.title) || '');") }), /v판 첫 핵심 이름/);
-    await throwsBy(() => withBoot(screen, { seed: { [MARK]: VER }, src: bad("K.frame === 'release' ? ntRelHtml(n, K) : ntMsgHtml(n, K)", 'ntMsgHtml(n, K)') }), /패치노트 목록|한 줄/);
-    await throwsBy(() => withBoot(screen, { seed: { [MARK]: VER }, src: bad("else if(ev.target.closest('#nsPatch')) openPatch();", '') }), /패치노트 창을 열지 않았다/);
-    await throwsBy(() => withBoot(screen, { seed: { [MARK]: VER }, src: bad("notes.keys.concat(notes.rest).map(li => li.outerHTML)", "notes.rest.concat(notes.keys).map(li => li.outerHTML)") }), /먼저가 아니다/);
-    await throwsBy(() => withBoot(fallback, { seed: { [MARK]: VER }, src: bad("    : '<p class=\"patch-intro\">이 버전의 변경사항을 찾지 못했습니다.</p>';", "    : '';") }), /짧은 한 줄/);
+    await throwsBy(() => withBoot(screen, { seed: { [MARK]: VER }, src: bad("K.frame === 'release' ? ntRelHtml(n, K) : ntMsgHtml(n, K)", 'ntMsgHtml(n, K)') }), /핵심 상자가 없다|한 줄/);
+    await throwsBy(() => withBoot(screen, { seed: { [MARK]: VER }, src: bad("    if(t.closest('#nsPatch')){ openPatch(); return; }", '') }), /패치노트 창을 열지 않았다/);
+    await throwsBy(() => withBoot(fallback, { seed: { [MARK]: VER }, src: bad("ntHeadHtml(n, K, '') + '<p class=\"patch-intro\">이 버전의 변경사항을 찾지 못했습니다.</p>'", "ntHeadHtml(n, K, '') + ''") }), /짧은 한 줄/);
     await throwsBy(() => withBoot(ensureOnce, { src: bad('did = one && !K.rel ? ntDid(one) : \'\';', 'did = one ? ntDid(one) : \'\';') }), /토스트/);
+  });
+  test('(M) A+B 자세히와 [열기]를 깨면 (R) 이 잡는다', async () => {
+    const S = { seed: { [MARK]: VER } };
+    await throwsBy(() => withBoot(relVariants, Object.assign({ src: bad("(ntRelAct(act) ? '<button", "(act ? '<button") }, S)), /고정 표에 없는/);
+    await throwsBy(() => withBoot(relVariants, Object.assign({ src: bad('const NT_REL_MAX = 4;', 'const NT_REL_MAX = 5;') }, S)), /넷이 아니다/);
+    await throwsBy(() => withBoot(screen, Object.assign({ src: bad("(left > 0 ? '외 ' + left + '개, ' : '')", "''") }, S)), /남은 수/);
+    await throwsBy(() => withBoot(relVariants, Object.assign({ src: bad("(s ? '<span class=\"d\">' + esc(s) + '</span>' : '')", "(s ? '<span class=\"d\">' + s + '</span>' : '')") }, S)), /escape/);
+    await throwsBy(() => withBoot(screen, Object.assign({ src: bad('  if(li) ntRelFlash(li);', '') }, S)), /강조하지 않았다/);
+    await throwsBy(() => withBoot(screen, Object.assign({ src: bad("  try{ li.scrollIntoView({ block: 'center' }); }catch(_){ try{ li.scrollIntoView(); }catch(__){} }", '') }, S)), /가운데로/);
+    await throwsBy(() => withBoot(screen, Object.assign({ src: bad("  NT.flashT = setTimeout(() => { li.classList.remove('pn-flash');", "  NT.flashT = setTimeout(() => {") }, S)), /강조가 남았다/);
+    await throwsBy(() => withBoot(screen, Object.assign({ src: bad('}, 1500);', '}, 300);') }, S)), /너무 일찍/);
+    await throwsBy(() => withBoot(screen, Object.assign({ src: bad("const it = t.closest('.nr-item[data-pn]'); if(it){", "const it = null; if(it){") }, S)), /패치노트 창을 열지 않았다/);
+    await throwsBy(() => withBoot((W) => openLeave(W), Object.assign({ src: bad("  closeModal('#noticeModal');\n  openUserInfo();", '  openUserInfo();') }, S)), /알림 화면을 닫지 않았다/);
+    await throwsBy(() => withBoot((W) => openLeave(W), Object.assign({ src: bad('    lvOpen();\n  }, _reducedMotion()', '  }, _reducedMotion()') }, S)), /휴가 계산기를 열지 않았다/);
+    await throwsBy(() => withBoot((W) => openLeave(W, true), Object.assign({ src: bad(" || conn !== 'ok' || lvGated()) return;", ' || lvGated()) return;') }, S)), /서버가 끊겼는데/);
   });
 }

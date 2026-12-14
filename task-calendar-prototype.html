@@ -1486,6 +1486,9 @@ mark{background:var(--mark-bg);color:var(--mark-ink);border-radius:2px;padding:0
 /* 강조 항목(핵심 기능) — 좌측 액센트 바 + accent-soft 박스로 눈에 띄게 */
 .patch-list li.key{list-style:none;margin:8px 0 8px -20px;padding:9px 12px 9px 13px;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:8px;line-height:1.62}
 .pv-key{display:inline-block;font-size:var(--fs-meta);font-weight:800;color:var(--on-accent);background:var(--accent-fill);border-radius:5px;padding:0 7px;margin-right:7px;vertical-align:1px;letter-spacing:.5px}
+/* 새 버전 알림 목록 줄에서 연 항목(ntRelFlash): 1.5초 강조. 움직임 줄이기 설정이면 전역 규칙이 전환을 없앤다 */
+.patch-list li{transition:background-color .6s,outline-color .6s;border-radius:6px}
+.patch-list li.pn-flash{background-color:var(--accent-soft);outline:2px solid var(--accent);outline-offset:2px}
 
 /* ---------- toast ---------- */
 /* 토스트 스택 — 카드별 독립 타이머·Undo, 최대 3개 세로 누적(newest=하단). error는 별도 assertive 영역(상단) */
@@ -2589,10 +2592,15 @@ html.dark{ --aw-track:#283147; --aw-tick:#6b7588; }
 #noticeModal .modal-head{gap:12px}
 .ns-hl,.ns-hr{display:flex;align-items:center;gap:8px;min-width:0}
 .nb-cnt{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.nb-filter{display:flex;gap:6px}
-.nb-filter button{border:1px solid var(--line-2);background-color:transparent;border-radius:14px;padding:3px 12px;font:inherit;font-size:var(--fs-meta);color:var(--muted);cursor:pointer;white-space:nowrap}
-.nb-filter button:hover{border-color:var(--accent)}
-.nb-filter button.on{background-color:var(--accent-soft);border-color:var(--accent);color:var(--accent-2);font-weight:700}
+/* 머리 오른쪽(2026-12-14): [모두 읽음] accent 글자 단추, [모두 지우기] 회색 글자 단추(마우스, 초점이면 빨강), 얇은 세로 선, ×. 거르기는 없다 */
+.ns-hr{gap:2px}
+.ns-tb{border:0;background-color:transparent;border-radius:6px;padding:5px 8px;font:inherit;font-size:var(--fs-body);font-weight:600;color:var(--accent-2);cursor:pointer;white-space:nowrap}
+.ns-tb:hover:not(:disabled){background-color:var(--accent-soft)}
+.ns-tb.mute{color:var(--muted);font-weight:500}
+.ns-tb.mute:hover:not(:disabled),.ns-tb.mute:focus-visible:not(:disabled){color:var(--danger-text);background-color:var(--danger-soft)}
+.ns-tb:disabled{opacity:.45;cursor:default;background-color:transparent}   /* 흐림은 앱 단추와 같은 투명도(테마마다 글자색을 따로 두지 않는다) */
+.ns-tb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ns-vsep{flex:none;width:1px;height:16px;background-color:var(--line-2);margin:0 6px}
 .ns-back{display:none}
 .ns-body{display:grid;grid-template-columns:400px minmax(0,1fr);flex:1;min-height:0}
 .ns-list{border-right:1px solid var(--line);overflow-y:auto;min-height:0;scrollbar-gutter:stable}
@@ -2654,7 +2662,22 @@ html.dark{ --aw-track:#283147; --aw-tick:#6b7588; }
 .nd-hist s{color:var(--faint-text)}
 .nm-body{margin-top:14px;min-height:120px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background-color:var(--panel);font-size:var(--fs-emph);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .ns-act{display:flex;gap:8px;margin-top:16px}
-.ns-pane .patch-list,.ns-pane .patch-intro{margin-top:14px}   /* 새 버전 알림의 자세히: 패치노트 목록(핵심 상자와 그 외)을 그대로 쓴다 */
+.ns-pane .patch-intro{margin-top:14px}
+/* 새 버전 알림의 자세히(NOTIFY-BELL 2.4, 2026-12-14 A+B): 핵심 상자(이름, "핵심", 짧은 글, [열기]), 그 외 넷까지 짧은 목록(줄 전체가 단추), [외 n개, 변경사항 전체 보기] */
+.nr-core{display:flex;align-items:center;gap:14px;margin:14px 0 6px;padding:13px 16px;border:1px solid var(--line);border-radius:10px;background-color:var(--accent-soft)}
+.nr-core .tx{flex:1;min-width:0}
+.nr-core b{font-size:var(--fs-emph);color:var(--text);overflow-wrap:anywhere}
+.nr-core p{margin:4px 0 0;font-size:var(--fs-body);line-height:1.5;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
+.nr-kt{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:var(--fs-micro);font-weight:800;color:var(--on-accent);background-color:var(--accent-fill);vertical-align:2px}
+.nr-core .btn{flex:none}
+.nr-list{list-style:none;margin:0 0 12px;padding:0}
+.nr-item{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border:0;border-bottom:1px solid var(--line);border-radius:6px;background-color:transparent;font:inherit;color:var(--text);text-align:left;line-height:1.4;cursor:pointer}
+.nr-item:hover{background-color:var(--hover-bg)}
+.nr-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.nr-item .tx{flex:1;min-width:0}
+.nr-item b{display:block;font-weight:600;overflow-wrap:anywhere}
+.nr-item .d{display:block;font-size:var(--fs-meta);color:var(--muted);overflow-wrap:anywhere}
+.nr-item .go{flex:none;font-size:var(--fs-emph);color:var(--muted)}
 .pc-ev.pc-hl{outline:2px solid var(--accent);outline-offset:1px;animation:pcHlBlink .5s ease-in-out 4 alternate}
 @keyframes pcHlBlink{from{outline-color:var(--accent)}to{outline-color:transparent}}
 .bc-form{max-width:640px}
@@ -4639,9 +4662,9 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
     <div class="modal-head">
       <div class="ns-hl"><button type="button" class="btn icon ns-back" id="nsBack" aria-label="목록으로"></button><h2>알림</h2><span class="nb-cnt" id="nsCnt"></span></div>
       <div class="ns-hr">
-        <div class="nb-filter" id="nsFilter" role="group" aria-label="거르기"><button type="button" data-f="all" class="on" aria-pressed="true">전체</button><button type="button" data-f="unread" aria-pressed="false">안 읽음</button></div>
-        <button type="button" class="btn sm" id="nsAllRead" disabled>모두 읽음</button>
-        <button type="button" class="btn sm" id="nsDelAll" disabled>모두 지우기</button>
+        <button type="button" class="ns-tb" id="nsAllRead" disabled>모두 읽음</button>
+        <button type="button" class="ns-tb mute" id="nsDelAll" disabled>모두 지우기</button>
+        <span class="ns-vsep" aria-hidden="true"></span>
         <button type="button" class="x" data-close aria-label="닫기">×</button>
       </div>
     </div>
@@ -5348,15 +5371,15 @@ kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border
       <div class="patch-ver" data-notice="1"><span class="pv-tag">v0.33.0</span><span class="pv-date">2026-12-09 (현재)</span></div>
       <p class="patch-intro">올해 휴가를 <b>휴가 계산기</b>로 보고, 알림을 더 간단하게 보고 <b>지울 수</b> 있습니다.</p>
       <ul class="patch-list">
-        <li class="key"><span class="pv-key">핵심</span><b>휴가 계산기</b>: 사용자 정보 창(👤)의 휴가 줄에 올해 남은 휴가가 보이고, [휴가 계산기]로 계산기를 엽니다. 일간 보고의 [휴가] 시간이 8시간이면 연차, 4시간이면 반차로 휴가 기록에 들어갑니다. 계산기는 게이지 하나로 남은 일수와 그해 휴가를 모두 보여 주고, 기간을 골라 휴가를 넣거나 줄을 눌러 고칩니다. 전체 일수는 기본 12일이고 직접 고칠 수 있습니다.</li>
-        <li><b>내 기록 잔디</b>: 사용자 정보 창에 GitHub 잔디처럼 해마다 기록 칸이 생겼습니다. 처음은 올해 1월부터 12월까지 보이고, 오른쪽 연도 목록에서 다른 해를 고릅니다. 기록한 날이 진하게 칠해지고 근태, 개인, 과제로 나눠 봅니다.</li>
-        <li><b>알림 목록</b>: 왼쪽 목록은 일정 제목과 받은 때만 보이고, 누가 무엇을 했는지는 오른쪽 제목 아래에 한 줄로 나옵니다.</li>
-        <li><b>알림 지우기</b>: 목록 줄에 마우스를 올리면 나오는 ✕ 로 하나씩, [모두 지우기]로 한 번에 지웁니다. 안 읽은 알림도 지워지고, 내 목록에서만 사라집니다.</li>
-        <li><b>이 일정 달력에서 찾기</b>: 알림의 [달력에서 보기] 단추 이름을 바꿨습니다. 누르면 과제 달력의 그 일정으로 갑니다.</li>
-        <li><b>근태 창 일간, 주간 탭</b>: 근태 창 맨 위의 [일간 보고 | 주간 보고] 탭으로 창을 닫지 않고 오갑니다. 쓰던 글과 스크롤은 그대로 남고, 일간의 날짜와 주간의 주는 따로 움직입니다.</li>
-        <li><b>주간 보고 시간 막대</b>: 막대 끝은 40시간이고 아래에 8시간마다 눈금이 붙습니다. 옅은 바탕은 그 주 근무 시간이고, 모든 과제가 범례에 이름과 시간으로 나옵니다. 같은 색 과제는 빗금으로 가립니다.</li>
-        <li><b>긴 과제 이름</b>: 과제 추가 창, 관리 공식 과제, 근태 블록 머리, 과제 탭 주간 표에서 과제 이름과 계약명이 한 줄로 잘리지 않고 두 줄로 보입니다. 창이 좁으면 날짜와 보조 칸을 먼저 줄이고, 그래도 넘치는 이름은 마우스를 올리면 전체가 보입니다.</li>
-        <li><b>새 버전 알림</b>: 새 버전으로 처음 켜면 알림(종)에 "새 버전" 알림이 한 건 옵니다. 열면 그 판의 핵심과 바뀐 것이 보이고, 다른 알림처럼 시간순으로 남아 다시 볼 수 있습니다. 관리자 메시지와는 따로입니다.</li>
+        <li class="key" data-short="올해 남은 휴가를 한눈에 봅니다. 일간 보고의 휴가 8시간은 연차, 4시간은 반차로 저절로 들어갑니다." data-open="leave"><span class="pv-key">핵심</span><b>휴가 계산기</b>: 사용자 정보 창(👤)의 휴가 줄에 올해 남은 휴가가 보이고, [휴가 계산기]로 계산기를 엽니다. 일간 보고의 [휴가] 시간이 8시간이면 연차, 4시간이면 반차로 휴가 기록에 들어갑니다. 계산기는 게이지 하나로 남은 일수와 그해 휴가를 모두 보여 주고, 기간을 골라 휴가를 넣거나 줄을 눌러 고칩니다. 전체 일수는 기본 12일이고 직접 고칠 수 있습니다.</li>
+        <li data-short="창을 닫지 않고 오가기"><b>근태 창 일간, 주간 탭</b>: 근태 창 맨 위의 [일간 보고 | 주간 보고] 탭으로 창을 닫지 않고 오갑니다. 쓰던 글과 스크롤은 그대로 남고, 일간의 날짜와 주간의 주는 따로 움직입니다.</li>
+        <li data-short="40시간 기준, 8시간 눈금"><b>주간 보고 시간 막대</b>: 막대 끝은 40시간이고 아래에 8시간마다 눈금이 붙습니다. 옅은 바탕은 그 주 근무 시간이고, 모든 과제가 범례에 이름과 시간으로 나옵니다. 같은 색 과제는 빗금으로 가립니다.</li>
+        <li data-short="해마다 기록한 날 보기"><b>내 기록 잔디</b>: 사용자 정보 창에 GitHub 잔디처럼 해마다 기록 칸이 생겼습니다. 처음은 올해 1월부터 12월까지 보이고, 오른쪽 연도 목록에서 다른 해를 고릅니다. 기록한 날이 진하게 칠해지고 근태, 개인, 과제로 나눠 봅니다.</li>
+        <li data-short="✕ 로 하나씩, 모두 지우기"><b>알림 지우기</b>: 목록 줄에 마우스를 올리면 나오는 ✕ 로 하나씩, [모두 지우기]로 한 번에 지웁니다. 안 읽은 알림도 지워지고, 내 목록에서만 사라집니다.</li>
+        <li data-short="두 줄로 잘리지 않게"><b>긴 과제 이름</b>: 과제 추가 창, 관리 공식 과제, 근태 블록 머리, 과제 탭 주간 표에서 과제 이름과 계약명이 한 줄로 잘리지 않고 두 줄로 보입니다. 창이 좁으면 날짜와 보조 칸을 먼저 줄이고, 그래도 넘치는 이름은 마우스를 올리면 전체가 보입니다.</li>
+        <li data-short="제목과 시각만 간단히"><b>알림 목록</b>: 왼쪽 목록은 일정 제목과 받은 때만 보이고, 누가 무엇을 했는지는 오른쪽 제목 아래에 한 줄로 나옵니다.</li>
+        <li data-short="단추 이름 바꿈"><b>이 일정 달력에서 찾기</b>: 알림의 [달력에서 보기] 단추 이름을 바꿨습니다. 누르면 과제 달력의 그 일정으로 갑니다.</li>
+        <li data-short="버전이 바뀌면 이렇게 알림"><b>새 버전 알림</b>: 새 버전으로 처음 켜면 알림(종)에 "새 버전" 알림이 한 건 옵니다. 열면 그 판의 핵심과 바뀐 것이 보이고, 다른 알림처럼 시간순으로 남아 다시 볼 수 있습니다. 관리자 메시지와는 따로입니다.</li>
       </ul>
       <div class="patch-ver"><span class="pv-tag old">v0.32.0</span><span class="pv-date">2026-12-07</span></div>
       <p class="patch-intro">과제 일정이 바뀌면 <b>알림</b>으로 알려 주고, 이름이 같은 과제를 <b>표시 이름</b>으로 가릅니다.</p>
@@ -30329,12 +30352,13 @@ const NOTICE_KINDS = {
 const NOTICE_UNKNOWN = { act: '', frame: 'message', go: false };
 const NT_POLL_VIS = 60000, NT_POLL_HID = 300000;
 //  top: noticeCount 의 가장 최근 안 읽은 받음 { id, at }(수가 그대로여도 새로 온 것을 안다). cursor: 다음 쪽 커서(앞 쪽 마지막 줄의 받은 시각과 id)
-//  newest: 목록 첫 쪽 회신의 newest(거르기와 상관없이 내 받음 가운데 가장 최근 { id, at }), [모두 지우기]의 커서. cntGen: 수 세기 차례(지운 뒤 올린다. 그 전에 나간 세기는 버린다)
+//  newest: 목록 첫 쪽 회신의 newest(내 받음 가운데 가장 최근 { id, at }), [모두 지우기]의 커서. cntGen: 수 세기 차례(지운 뒤 올린다. 그 전에 나간 세기는 버린다)
 const NT = {
   on: false, user: '', unread: 0, off: false, known: false, busy: false, timer: 0, lastAt: 0, toastPend: true, allBusy: false, top: null,
-  rows: [], more: false, cursor: null, loaded: false, loading: false, err: false, filter: 'all', sel: null, cur: null, pick: false, pickId: 0, listGen: 0, selGen: 0,
+  rows: [], more: false, cursor: null, loaded: false, loading: false, err: false, sel: null, cur: null, pick: false, pickId: 0, listGen: 0, selGen: 0,
   card: null, delBusy: false, delIds: new Set(), newest: null, cntGen: 0,
   relBusy: false, relTries: {},   // 새 버전 알림 만들기(ntRelEnsure): 가는 중, 이번 실행의 계정별 시도 수
+  flashLi: null, flashT: 0,       // 새 버전 목록 줄로 연 패치노트 항목의 강조(ntRelFlash)
 };
 const ntKind = n => (n && Object.prototype.hasOwnProperty.call(NOTICE_KINDS, n.kind)) ? NOTICE_KINDS[n.kind] : NOTICE_UNKNOWN;
 const ntActor = n => String((n && n.actor) || '').trim() || '알 수 없는 사람';
@@ -30401,7 +30425,7 @@ function ntRelVer(n){
   const m = /^v?(\d+\.\d+\.\d+)$/.exec(String((n && n.title) || '').trim());
   return m ? m[1] : '';
 }
-//  패치노트에서 그 판의 항목: { keys: 핵심 li 들, rest: 그 외 li 들 }. 그 판 구획이 없으면 null
+//  패치노트에서 그 판의 항목: { items: 모든 li(패치노트 순서), keys: 핵심 li 들, rest: 그 외 li 들 }. 그 판 구획이 없으면 null
 function ntRelNotes(ver){
   if(!ver) return null;
   const tag = [...document.querySelectorAll('#patchModal .patch-ver .pv-tag')].find(t => t.textContent.trim() === 'v' + ver);
@@ -30410,7 +30434,7 @@ function ntRelNotes(ver){
   while(el && !el.classList.contains('patch-list') && !el.classList.contains('patch-ver')) el = el.nextElementSibling;
   if(!el || !el.classList.contains('patch-list')) return null;
   const items = [...el.children].filter(x => x.tagName === 'LI');
-  return { keys: items.filter(x => x.classList.contains('key')), rest: items.filter(x => !x.classList.contains('key')) };
+  return { items, keys: items.filter(x => x.classList.contains('key')), rest: items.filter(x => !x.classList.contains('key')) };
 }
 //  화면 제목(목록, 자세히, 카드, 토스트). 새 버전 알림은 "v0.33.0 휴가 계산기"(첫 핵심 항목의 굵은 이름), 찾지 못하면 "v0.33.0 새 버전".
 //  다른 종류는 title_snap 그대로
@@ -30520,7 +30544,7 @@ function ntPaintBell(){
   const f = document.getElementById('btnBellFold'); if(f) f.textContent = '알림' + (m > 0 ? ' ' + t : '');
   const c = document.getElementById('nsCnt'); if(c) c.textContent = n > 0 ? '안 읽음 ' + n : '';
   const a = document.getElementById('nsAllRead'); if(a) a.disabled = !(n > 0) || NT.allBusy || NT.err;
-  const dr = document.getElementById('nsDelAll'); if(dr) dr.disabled = !ntDelUpTo() || NT.delBusy || NT.err;   // 지울 것이 없으면 흐림(안 읽음 거르기로 목록이 비어도 읽은 알림이 있으면 켜짐)
+  const dr = document.getElementById('nsDelAll'); if(dr) dr.disabled = !ntDelUpTo() || NT.delBusy || NT.err;   // 지울 것이 없으면(목록이 비면) 흐림
 }
 //  계정이 바뀌었으면(로그인, 로그아웃) 상태를 비운다. 지금 계정이 있으면 true
 function ntSyncUser(){
@@ -30635,9 +30659,9 @@ function ntOpenScreen(pick){
   if(!NT.on || ntGated()) return;
   const ov = document.getElementById('noticeModal'); if(!ov || isOverlayOpen(ov)) return;
   ntCardClose();   // 화면을 열면 카드는 닫는다(이미 보고 있다)
-  NT.filter = 'all'; NT.rows = []; NT.more = false; NT.cursor = null; NT.loaded = false; NT.err = false; NT.sel = null; NT.cur = null; NT.pick = true; NT.selGen++; NT.newest = null;
+  NT.rows = []; NT.more = false; NT.cursor = null; NT.loaded = false; NT.err = false; NT.sel = null; NT.cur = null; NT.pick = true; NT.selGen++; NT.newest = null;
   NT.pickId = (typeof pick === 'number' && pick > 0) ? pick : 0;
-  ntSyncFilter(); ntRenderList(); ntRenderPane(); ntSyncSel();
+  ntRenderList(); ntRenderPane(); ntSyncSel();
   const bell = document.getElementById('btnBell');
   let shown = !!bell; try{ shown = !!bell && getComputedStyle(bell).display !== 'none'; }catch(_){}
   ov.__returnTo = shown ? bell : document.getElementById('btnMore');   // 좁은 창(⋯ 의 알림)이면 ⋯ 로 돌아간다
@@ -30649,7 +30673,6 @@ function ntOnClosed(){
   NT.selGen++; NT.listGen++; NT.cur = null; NT.sel = null; NT.loading = false;
   const bell = document.getElementById('btnBell'); if(bell){ bell.classList.remove('on'); bell.setAttribute('aria-expanded', 'false'); }
 }
-function ntSyncFilter(){ document.querySelectorAll('#nsFilter [data-f]').forEach(b => { const on = b.dataset.f === NT.filter; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
 function ntSyncSel(){ const m = document.querySelector('#noticeModal .ns-modal'); if(m) m.classList.toggle('has-sel', NT.sel != null); }
 //  목록 읽기. more = 끝에 닿아 다음 30건. 첫 쪽이면 목록을 새로 그리고, 처음 열 때(pick)는 가장 최근의 안 읽은 알림(없으면 맨 위)을 고른다. 좁은 창은 목록부터
 //  다음 쪽 커서는 앞 쪽 마지막 줄의 값(받은 시각과 id)이다. 그 줄이 그 사이 합쳐지거나 지워져도 이어 읽는다(서버가 id 로 찾지 않는다).
@@ -30658,8 +30681,7 @@ async function ntLoadList(more){
   if(more && (NT.loading || !NT.more || !NT.cursor)) return;
   const g = more ? NT.listGen : ++NT.listGen;
   NT.loading = true;
-  const q = {};
-  if(NT.filter === 'unread') q.unreadOnly = true;
+  const q = {};   // 거르기 없음(2026-12-14). 호스트는 옛 unreadOnly 도 받지만 화면은 늘 전체를 읽는다
   if(more){ q.beforeAt = NT.cursor.at; q.beforeId = NT.cursor.id; }
   let r = null;
   try{ r = await hostRequest('noticeList', q, 20000); }catch(_){ r = null; }
@@ -30725,18 +30747,18 @@ function ntDropRows(ids, keep = true){
 }
 const ntKey = x => { const d = ntDateOf(x && x.createdAt); return { id: Number(x && x.id) || 0, ms: d ? d.getTime() : 0 }; };
 //  화면이 열린 채 새 알림이 왔다(ntCheck). 첫 쪽을 다시 읽어 새 줄은 위에 끼우고, 이미 있는 줄은 그 자리에서 고친다(스크롤 자리 유지).
-//  전체 거르기면 첫 쪽이 덮는 범위 안에서 회신에 없는 줄은 서버에서 없어진 것이라 뺀다(고른 줄이면 다음 줄을 고른다)
+//  첫 쪽이 덮는 범위 안에서 회신에 없는 줄은 서버에서 없어진 것이라 뺀다(고른 줄이면 다음 줄을 고른다)
 async function ntRefreshOpen(){
   if(!NT.loaded || NT.err || NT.loading){ if(!NT.loading) ntLoadList(false); return; }
   const g = NT.listGen;
   let r = null;
-  try{ r = await hostRequest('noticeList', NT.filter === 'unread' ? { unreadOnly: true } : {}, 20000); }catch(_){ r = null; }
+  try{ r = await hostRequest('noticeList', {}, 20000); }catch(_){ r = null; }
   if(g !== NT.listGen || !ntOpen() || !r || !r.ok) return;
   const rows = (Array.isArray(r.rows) ? r.rows : []).filter(x => x && x.id != null).map(ntNorm);
   ntNoteSeen(rows);
   const nw = ntNewestOf(r); if(nw && (!NT.newest || ntNewer(ntKey({ id: nw.id, createdAt: nw.createdAt }), ntKey(NT.newest)))) NT.newest = nw;   // 새로 보인 것까지가 지울 범위
   const box = document.getElementById('nsList'); if(!box) return;
-  if(NT.filter === 'all'){
+  {
     const got = new Set(rows.map(x => x.id)), edge = r.more === true && rows.length ? ntKey(rows[rows.length - 1]) : null;
     ntDropRows(NT.rows.filter(x => !got.has(x.id) && (!edge || !ntNewer(edge, ntKey(x)))).map(x => x.id));
   }
@@ -30760,7 +30782,7 @@ function ntRenderList(){
   const box = document.getElementById('nsList'); if(!box) return;
   if(NT.err) box.innerHTML = '<div class="nb-msg">서버에 닿지 않아 알림을 읽지 못했습니다</div>';
   else if(!NT.loaded) box.innerHTML = '';
-  else if(!NT.rows.length) box.innerHTML = '<div class="nb-msg">' + (NT.filter === 'unread' ? '안 읽은 알림이 없습니다' : '알림이 없습니다') + '</div>';
+  else if(!NT.rows.length) box.innerHTML = '<div class="nb-msg">알림이 없습니다</div>';
   else box.innerHTML = NT.rows.map(ntRowHtml).join('');
 }
 //  목록 한 줄(2026-12-09 사용자): 일정 제목(삭제는 취소선, 말줄임)과 받은 때만. 관리자 메시지는 제목 앞에 작은 "관리자".
@@ -30863,14 +30885,57 @@ function ntMsgHtml(n, K){
     + (K.act ? '' : '<dt>보낸 사람</dt>' + ntDd(esc(String(n.actor || '').trim())))
     + '</dl><div class="nm-body">' + esc(typeof b === 'string' ? b : '') + '</div>';
 }
-//  새 버전 틀(2.4): 머리(제목, 받은 시각, 아래 "새 버전으로 바뀌었습니다"), 패치노트의 그 판 항목(핵심 상자 먼저, 그 외 목록. 패치노트 창과 같은 .patch-list 와 li 를 그대로),
-//  그 아래 [변경사항 전체 보기](패치노트 창 #patchModal). 그 판 구획이 없으면 짧은 한 줄. [이 일정 달력에서 찾기]는 없다
+//  새 버전 틀(2.4, 2026-12-14 사용자 승인 시안 dist/proto/release-notice/prototype.html 의 A+B): 머리(제목, 받은 시각, 아래 "새 버전으로 바뀌었습니다"),
+//  핵심 상자(첫 li.key 의 굵은 이름, "핵심", data-short 짧은 글, 오른쪽 [열기]는 data-open 이 NT_REL_OPEN 에 있을 때만),
+//  그 외 항목 넷까지(패치노트 순서, 줄 = 굵은 이름 + data-short 한 줄 + ›, 짧은 글이 없으면 이름만, 줄을 누르면 패치노트 창의 그 항목),
+//  그 아래 [외 n개, 변경사항 전체 보기](남은 것이 없으면 "변경사항 전체 보기", 패치노트 창 맨 위). 그 판 구획이 없으면 짧은 한 줄. [이 일정 달력에서 찾기]는 없다
+const NT_REL_MAX = 4;
+const ntRelName = li => { const b = li && li.querySelector('b'); return b ? b.textContent.trim() : ''; };
+const ntRelShort = li => String((li && li.getAttribute('data-short')) || '').trim();
 function ntRelHtml(n, K){
-  const notes = ntRelNotes(ntRelVer(n));
-  const body = notes && (notes.keys.length || notes.rest.length)
-    ? '<ul class="patch-list">' + notes.keys.concat(notes.rest).map(li => li.outerHTML).join('') + '</ul>'
-    : '<p class="patch-intro">이 버전의 변경사항을 찾지 못했습니다.</p>';
-  return ntHeadHtml(n, K, '') + body + '<div class="ns-act"><button type="button" class="lnk" id="nsPatch">변경사항 전체 보기</button></div>';
+  const ver = ntRelVer(n), notes = ntRelNotes(ver);
+  if(!notes || !notes.items.length) return ntHeadHtml(n, K, '') + '<p class="patch-intro">이 버전의 변경사항을 찾지 못했습니다.</p>'
+    + '<div class="ns-act"><button type="button" class="lnk" id="nsPatch">변경사항 전체 보기</button></div>';
+  const key = notes.keys[0] || null, others = notes.items.filter(li => li !== key), shown = others.slice(0, NT_REL_MAX), left = others.length - shown.length;
+  let h = '';
+  if(key){
+    const s = ntRelShort(key), act = String(key.getAttribute('data-open') || '');
+    h += '<div class="nr-core"><div class="tx"><b>' + esc(ntRelName(key)) + '<span class="nr-kt">핵심</span></b>' + (s ? '<p>' + esc(s) + '</p>' : '') + '</div>'
+      + (ntRelAct(act) ? '<button type="button" class="btn primary" id="nsRelOpen" data-open="' + esc(act) + '">열기</button>' : '') + '</div>';
+  }
+  if(shown.length) h += '<ul class="nr-list">' + shown.map(li => { const s = ntRelShort(li);
+    return '<li><button type="button" class="nr-item" data-pn="' + notes.items.indexOf(li) + '"><span class="tx"><b>' + esc(ntRelName(li)) + '</b>' + (s ? '<span class="d">' + esc(s) + '</span>' : '') + '</span><span class="go" aria-hidden="true">›</span></button></li>'; }).join('') + '</ul>';
+  return ntHeadHtml(n, K, '') + '<div class="nr-rel" data-relver="' + esc(ver) + '">' + h
+    + '<div class="ns-act"><button type="button" class="lnk" id="nsPatch">' + (left > 0 ? '외 ' + left + '개, ' : '') + '변경사항 전체 보기</button></div></div>';
+}
+//  [열기]가 할 수 있는 일(고정 표). 패치노트 li 의 data-open 이 이 표에 없으면 단추를 두지 않는다. 지금은 휴가 계산기 하나
+const NT_REL_OPEN = { leave: ntRelOpenLeave };
+const ntRelAct = a => (a && Object.prototype.hasOwnProperty.call(NT_REL_OPEN, a)) ? NT_REL_OPEN[a] : null;
+function ntRelOpen(a){ const f = ntRelAct(a); if(f) f(); }
+//  휴가 계산기: 알림 화면을 닫고 사용자 정보 창을 연 뒤 그 안의 [휴가 계산기] 팝오버를 연다(단추가 하는 일과 같다, lvOpen).
+//  휴가를 쓸 수 없으면(메인 창이 아님, 구획이나 단추가 숨거나 흐림, 서버 끊김) 사용자 정보 창만 연다. 팝오버는 창이 다 열린 뒤 단추에 붙인다
+function ntRelOpenLeave(){
+  closeModal('#noticeModal');
+  openUserInfo();
+  setTimeout(() => {
+    if(!isOverlayOpen(document.getElementById('userModal')) || LV.open) return;
+    const b = document.getElementById('usLeaveCalc');
+    if(!LV.on || !b || b.disabled || b.closest('.hidden') || conn !== 'ok' || lvGated()) return;
+    lvOpen();
+  }, _reducedMotion() ? 0 : 160);
+}
+//  목록 줄: 패치노트 창을 알림 화면 위에 열고 그 항목을 가운데로 굴려 잠깐(1.5초) 강조한다. 창을 닫으면 알림 화면이 그대로 있다
+function ntRelGoItem(box, i){
+  const notes = box ? ntRelNotes(box.getAttribute('data-relver')) : null, li = notes ? notes.items[i] : null;
+  openPatch();
+  if(li) ntRelFlash(li);
+}
+function ntRelFlash(li){
+  if(NT.flashLi){ NT.flashLi.classList.remove('pn-flash'); clearTimeout(NT.flashT); }
+  try{ li.scrollIntoView({ block: 'center' }); }catch(_){ try{ li.scrollIntoView(); }catch(__){} }
+  li.classList.add('pn-flash');
+  NT.flashLi = li;
+  NT.flashT = setTimeout(() => { li.classList.remove('pn-flash'); if(NT.flashLi === li) NT.flashLi = null; }, 1500);
 }
 //  [이 일정 달력에서 찾기]: 과제 탭, 그 과제와 날짜로 옮기고 그 일정 칩을 강조한다. 화면은 닫는다(검색 결과 이동 pcsGo 와 같은 pcGoEvent)
 //  [이 일정 달력에서 찾기]가 닿을 수 있는 일정인가: 살아 있고(event), 그 과제가 과제 탭 왼쪽 목록에 있다(내 과제, 숨겨지지 않은 관심 과제).
@@ -30906,7 +30971,7 @@ async function ntGo(){
 function ntUpTo(){ return NT.rows.reduce((a, x) => { const k = ntKey(x); return (x.createdAt && ntNewer(k, a && ntKey(a))) ? x : a; }, null); }
 //  목록 회신의 newest 를 줄과 같은 모양 { id, createdAt } 으로. 없거나 틀리면 null
 function ntNewestOf(r){ const t = r && r.newest; if(!t || typeof t !== 'object') return null; const id = Number(t.id); return (id > 0 && ntDateOf(t.at)) ? { id, createdAt: String(t.at) } : null; }
-//  [모두 지우기]의 커서: 목록을 읽을 때까지 온 내 알림 전부(거르기와 상관없이, 안 읽은 것까지. NOTIFY-BELL 8.2). 호스트가 준 newest, 없으면 읽어 둔 줄의 가장 최근
+//  [모두 지우기]의 커서: 목록을 읽을 때까지 온 내 알림 전부(안 읽은 것까지. NOTIFY-BELL 8.2). 호스트가 준 newest, 없으면 읽어 둔 줄의 가장 최근
 function ntDelUpTo(){ return NT.newest || ntUpTo(); }
 async function ntReadAll(){
   if(NT.allBusy || !(NT.unread > 0)) return;
@@ -30942,7 +31007,7 @@ async function ntDelete(id){
   if(r && r.ok){ ntForget([id]); ntPaintBell(); ntRecount(); }
   else if(!(r && r.error && r.error.kind === 'gate')) toast((r && r.error && r.error.message) || '알림을 지우지 못했습니다', 'error');
 }
-//  [모두 지우기]: 목록을 읽을 때까지 온 내 알림을 거르기와 상관없이 안 읽은 것까지 지운다(ntDelUpTo, 그 뒤에 온 것은 그대로, 확인 창 없음).
+//  [모두 지우기]: 목록을 읽을 때까지 온 내 알림을 안 읽은 것까지 지운다(ntDelUpTo, 그 뒤에 온 것은 그대로, 확인 창 없음).
 //  목록에서는 호스트가 지웠다고 돌려준 번호(ids)의 줄만 뺀다. 합치기로 받은 시각이 커서 뒤로 올라 서버에 남은 줄은 화면에도 남는다.
 //  목록에 다 읽어 오지 않은 옛 안 읽은 줄도 지워지므로 안 읽은 수는 서버에서 다시 센다(지우기 전에 나간 세기는 버린다)
 async function ntDeleteAll(){
@@ -30974,7 +31039,7 @@ function ntInit(){
   const ov = document.getElementById('noticeModal');
   if(ov){
     new MutationObserver(() => { if(!isOverlayOpen(ov)) ntOnClosed(); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
-    ov.__focusFirst = () => ov.querySelector('#nsFilter [data-f].on');
+    ov.__focusFirst = () => ov.querySelector('.modal-head .x[data-close]');   // 처음 초점은 × (모두 읽음, 모두 지우기에 두지 않는다. Enter 한 번에 바뀌지 않게)
   }
   const list = document.getElementById('nsList');
   if(list){
@@ -30991,13 +31056,13 @@ function ntInit(){
     });
     list.addEventListener('scroll', () => { if(list.scrollTop + list.clientHeight >= list.scrollHeight - 60) ntLoadList(true); });
   }
-  const pane = document.getElementById('nsPane'); if(pane) pane.addEventListener('click', ev => { if(ev.target.closest('#nsGo')) ntGo(); else if(ev.target.closest('#nsPatch')) openPatch(); });   // 새 버전의 [변경사항 전체 보기]는 알림 화면 위에 패치노트 창
-  const flt = document.getElementById('nsFilter');
-  if(flt) flt.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-f]'); if(!b || b.dataset.f === NT.filter) return;
-    NT.filter = b.dataset.f === 'unread' ? 'unread' : 'all';
-    ntSyncFilter();
-    ntLoadList(false);
+  const pane = document.getElementById('nsPane');
+  if(pane) pane.addEventListener('click', ev => {
+    const t = ev.target;
+    if(t.closest('#nsGo')){ ntGo(); return; }
+    if(t.closest('#nsPatch')){ openPatch(); return; }   // 새 버전의 [변경사항 전체 보기]는 알림 화면 위에 패치노트 창(맨 위)
+    const it = t.closest('.nr-item[data-pn]'); if(it){ ntRelGoItem(it.closest('[data-relver]'), Number(it.dataset.pn)); return; }
+    const op = t.closest('#nsRelOpen[data-open]'); if(op) ntRelOpen(op.dataset.open);
   });
   const all = document.getElementById('nsAllRead'); if(all) all.addEventListener('click', ntReadAll);
   const dr = document.getElementById('nsDelAll'); if(dr) dr.addEventListener('click', ntDeleteAll);
