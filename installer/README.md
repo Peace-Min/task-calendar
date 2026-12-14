@@ -40,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 > 순서 = **① `build-portable.cmd`(exe 굽기) → ② Inno로 `.iss` 컴파일(포장).** `build-installer.ps1`은 이 두 단계를 순서대로 자동 수행하므로 이 함정이 없다.
 
 ## 버전 올리기
-버전 단일 소스는 **`widget\TaskCalendarWidget.csproj`의 `<Version>`**. 여기만 올리면 인스톨러 파일명과 표시 버전이 따라온다. (앱 화면 버전은 `task-calendar-prototype.html`의 `APP_VERSION` + 패치노트 모달을 함께 갱신. `docs`/README의 릴리스 규칙 참고.)
+버전 단일 소스는 **`widget\TaskCalendarWidget.csproj`의 `<Version>`**. 여기만 올리면 인스톨러 파일명과 표시 버전이 따라온다. (앱 화면 버전은 `web/app.js`의 `APP_VERSION` + `task-calendar-prototype.html`의 패치노트 모달을 함께 갱신. `docs`/README의 릴리스 규칙 참고.)
 
 ## 파일
 - `task-calendar.iss`: 두 설치기가 공유하는 정본입니다. AppId와 설치 경로는 같게 유지합니다. Inno 직접 컴파일은 기본 업데이트용이며 `/DFullInstaller=1`이면 Full을 만듭니다. Full 직접 컴파일도 런타임 누락을 거부합니다.

@@ -1,6 +1,6 @@
 ﻿; ============================================================================
 ;  수행과제 캘린더 — Inno Setup 인스톨러 (installer/에서 단일 관리)
-;  담기는 것: ① 위젯 exe(자체포함) ② 브라우저용 단일 HTML ③ Full에만 오프라인 WebView2 런타임 포함
+;  담기는 것: ① 위젯 exe(자체포함) ② 브라우저용 HTML 과 그것이 읽는 web\ ③ Full에만 오프라인 WebView2 런타임 포함
 ;
 ;  빌드(권장): installer\build-installer.ps1  — csproj <Version>을 읽어 /DMyAppVersion 주입
 ;  수동:        ISCC.exe /DMyAppVersion=0.6.0 task-calendar.iss
@@ -19,6 +19,8 @@
 #define MyAppHtmlName "수행과제캘린더-브라우저.html"
 #define SourceExe "..\dist\portable\TaskCalendarWidget.exe"
 #define SourceHtml "..\task-calendar-prototype.html"
+; 브라우저용 HTML 이 상대 경로(web/app.css 등)로 읽는 폴더(docs/WEB-SPLIT.md). 위젯 exe 는 같은 파일을 안에 품는다.
+#define SourceWebDir "..\web"
 #define WebView2SetupName "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
 #define WebView2SetupSource "..\redist\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
 ; 기본은 공유폴더 업데이트용. 빌드 스크립트가 Full도 함께 만든다.
@@ -73,12 +75,18 @@ Name: "desktophtml"; Description: "바탕화면에 브라우저용 바로가기 
 [Files]
 ; ① 위젯 exe (자체포함 단일파일) — 빌드명 → 한글명으로 rename 설치
 Source: "{#SourceExe}";  DestDir: "{app}"; DestName: "{#MyAppExeName}";  Flags: ignoreversion
-; ② 브라우저용 단일 HTML (file://로 그대로 실행 — 위젯 없이/외부용. 데이터는 위젯과 별개, XML로 이동)
+; ② 브라우저용 HTML (file://로 그대로 실행 — 위젯 없이/외부용. 데이터는 위젯과 별개, XML로 이동)
 Source: "{#SourceHtml}"; DestDir: "{app}"; DestName: "{#MyAppHtmlName}"; Flags: ignoreversion
+;    그 HTML 이 읽는 web\ 전부(파일이 늘어도 여기는 고치지 않는다). 옛 판의 남은 파일은 [InstallDelete] 가 먼저 지운다.
+Source: "{#SourceWebDir}\*"; DestDir: "{app}\web"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; ③ 처음 설치용에만 런타임을 포함한다.
 #if FullInstaller == "1"
 Source: "{#WebView2SetupSource}"; DestDir: "{tmp}"; DestName: "{#WebView2SetupName}"; Flags: deleteafterinstall
 #endif
+
+[InstallDelete]
+; 브라우저용 HTML 의 web\ 는 매번 새로 깐다(판이 바뀌며 없어진 파일이 남아 섞이지 않게). 사용자 데이터는 여기 없다.
+Type: filesandordirs; Name: "{app}\web"
 
 [Icons]
 Name: "{group}\{#MyAppName}";            Filename: "{app}\{#MyAppExeName}"

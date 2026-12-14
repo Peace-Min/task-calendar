@@ -23,7 +23,7 @@
 //      사람의 집합은 참여자 수와 같은 규칙(source='db', 활성)이고, SQL 은 login_id 와 이메일을 고르지 않으며 회신 키는 이름, 소속,
 //      직급, 나뿐이다. 순서는 "다른 사람 일정" 명부(ProjectDb.cs)의 조직 트리 ORDER BY 와 소속 안 ORDER BY 를 글자로 따른다.
 //   그리고 변이: 위 검사들이 실제로 무는지 원본을 고쳐 본다.
-import { test, assert, readText, extractCsMember, stripCsComments } from './harness.mjs';
+import { test, assert, readText, loadAppSource, extractCsMember, stripCsComments } from './harness.mjs';
 import { mutate } from './ps-guard-lib.mjs';
 import { defOf } from './release-sql-sim.mjs';
 
@@ -39,7 +39,7 @@ const src = {
   frag: readText(R('db/deploy/migrations/v16-project-calendar.sql')),
   grants: readText(R('db/deploy/grants-calendar.sql')),
   server: readText(R('db/deploy/server-app-account.sql')),
-  html: readText(R('task-calendar-prototype.html')),
+  html: loadAppSource(),
 };
 
 const TABLES = ['cal_project_event', 'cal_project_change'];

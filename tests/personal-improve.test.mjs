@@ -35,7 +35,7 @@ function rule(text, anchor) {
   return text.slice(s, text.indexOf('}', s) + 1);
 }
 //  마크업 부분(스크립트 앞). 시각 칸, 폼 칸을 셀 때 스크립트의 문자열(주석의 예시 등)을 세지 않게 한다.
-const markupOf = (app) => app.slice(0, app.indexOf('<script'));
+const markupOf = (app) => app.slice(0, app.indexOf('<script>'));   // 앱 본체 스크립트 앞까지(<head> 의 창 구분 스크립트 <script id="tcWinMark"> 는 건너뛴다, docs/WEB-SPLIT.md)
 
 /* ── (P) 순수 계산 ───────────────────────────────────────────────────── */
 const PURE = ['pmMonthCap', 'pmLayoutWeek', 'pmFitWeek', 'shiftByGrab'];

@@ -581,7 +581,9 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
 - `countTestsBelow(fileUrl, marker)`: marker 뒤의 `test(` **자리 수**를 정적으로 센다(주석·문자열 제외).
   skip 줄에 사라진 규모를 붙이는 용도다. 루프 등록분을 못 세므로 정확한 건수가 아니다.
 - `assert`: Node `node:assert` 재수출(편의).
-- `loadAppSource()`: `../task-calendar-prototype.html`을 UTF-8 텍스트로 반환(줄끝은 LF 로 맞춘다).
+- `loadAppSource()`: `../task-calendar-prototype.html`과 그것이 가리키는 `web/` 파일(`web/app.css`, `web/app.js`)을 **한 문서로 합쳐** 반환(줄끝은 LF 로 맞춘다).
+  `<link rel="stylesheet" href="web/X">` 자리에 `<style>`, `<script src="web/X"></script>` 자리에 `<script>` 로 내용을 넣는다(`inlineWebAssets`).
+  위젯의 NavigateToString 폴백도 같은 규칙이고 `web-split.test.mjs` 가 맞춰 본다(docs/WEB-SPLIT.md).
 - `readText(path)`, `toLf(text)`: 저장소 소스를 읽을 때 `readFileSync(path, 'utf8')` 대신 쓴다. CRLF 를 LF 로 맞춰
   autocrlf 체크아웃(git checkout, 병합, 새 워크트리)에서도 LF 앵커와 변이가 그대로 잡힌다. 그래서 앵커는 `\n` 으로 쓴다.
   `\r\r\n` 이 든 파일(`widget/MainWindow.xaml.cs`, `-text`)은 원문 그대로 돌려준다. 시험이 만든 임시 출력처럼

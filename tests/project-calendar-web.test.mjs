@@ -1431,7 +1431,7 @@ if (!JSDOM) {
 
 //  창 복귀 새로고침(pcLoad)과 목록 열기가 겹치면 다시 그리기가 목록을 닫았다(2026-10-22 실제 앱). 열려 있던 날짜 목록은 다시 연다.
 test('다시 읽기가 끝나도 열려 있던 그날 일정 목록을 다시 연다', () => {
-  const html = readText(R('task-calendar-prototype.html'));
+  const html = loadAppSource();
   assert.ok(/PCAL\.pop\.day = \{ ds, projectUid/.test(html), '목록이 날짜를 기억한다(다시 열 때 같은 날짜와 과제 힌트)');
   assert.ok(/const keepDay = PCAL\.pop && PCAL\.pop\.day;\n\s+if\(pcOn\(\)\)\{ pcRender\(\); if\(keepDay\) pcReopenDay\(keepDay\); \}/.test(html), 'pcLoad 가 그린 뒤 목록을 다시 연다');
 });

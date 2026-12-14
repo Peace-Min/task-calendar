@@ -7,6 +7,8 @@
 
 # 앱 본체 단일 HTML: 언어 통계 제외
 task-calendar-prototype.html linguist-detectable=false
+# 그 html 에서 떼어 낸 스타일과 스크립트(docs/WEB-SPLIT.md)도 같은 이유로 제외
+web/** linguist-detectable=false
 
 # docs/ 는 조사 보고서·프로토타입 산출물(제품 코드 아님) → 문서로 분류해 통계 제외
 docs/** linguist-documentation

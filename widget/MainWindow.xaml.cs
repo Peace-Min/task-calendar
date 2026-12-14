@@ -280,6 +280,7 @@ namespace TaskCalendarWidget
                     string appDir = Path.Combine(appRoot, "v" + DateTime.Now.ToString("yyyyMMddHHmmssfff"));
                     Directory.CreateDirectory(appDir);
                     File.WriteAllText(Path.Combine(appDir, "index.html"), html, new UTF8Encoding(false));
+                    WriteWebAssets(appDir);   // index.html 이 읽는 web/ 을 옆에 푼다(docs/WEB-SPLIT.md). 따로 뜨는 창도 같은 폴더를 매핑하므로 같이 읽는다
                     web.CoreWebView2.SetVirtualHostNameToFolderMapping("tcapp.local", appDir, CoreWebView2HostResourceAccessKind.Allow);
                     GuideMapInit(web.CoreWebView2);   // 사용 영상: guide.tcapp.local 을 캐시 루트에 한 번(첫 Navigate 전이어야 이 문서에 적용된다, GuideHost.cs)
                     _appDir = appDir;   // 따로 뜨는 창(AppWindow)도 같은 폴더를 같은 이름으로 매핑한다(같은 출처라 localStorage 가 하나)
@@ -292,7 +293,8 @@ namespace TaskCalendarWidget
                     Log("가상 호스트 실패 → NavigateToString 폴백: " + nx.Message);
                     // 여기서 내리지 않는다 — 폴백 내비게이션 동안 로딩 표시를 유지(빈 화면 방지).
                     // 완료 시 NavigationCompleted가, 그마저 안 오면 4초 폴백 타이머가 내려준다.
-                    web.CoreWebView2.NavigateToString(html);
+                    // 문자열로 연 문서는 바깥 파일(web/)을 읽지 못하므로 한 문서로 합쳐 넘긴다.
+                    web.CoreWebView2.NavigateToString(InlineWebAssets(html));
                 }
             }
             catch (Exception ex)
@@ -322,15 +324,68 @@ namespace TaskCalendarWidget
             UpdateInit();   // 자동 업데이트: 시작 후 지연 1회 + 주기(30분) 백그라운드 확인(전부 무음). 시작 차단 없음.
         }
 
+        //  앱 화면 리소스(csproj 의 LogicalName, docs/WEB-SPLIT.md). 메인 html 은 tcapp/index.html, 그것이 읽는 파일은 tcapp/web/ 아래 상대 경로다.
+        private const string AppResourcePrefix = "tcapp/";
+        private const string AppIndexResource = AppResourcePrefix + "index.html";
+
         private static string LoadHtml()
         {
             var asm = Assembly.GetExecutingAssembly();
-            string? name = asm.GetManifestResourceNames()
-                .FirstOrDefault(n => n.EndsWith("index.html", StringComparison.OrdinalIgnoreCase));
-            if (name == null) throw new InvalidOperationException("임베디드 HTML 리소스(index.html)를 찾을 수 없습니다.");
-            using var stream = asm.GetManifestResourceStream(name)!;
+            using var stream = asm.GetManifestResourceStream(AppIndexResource)
+                ?? throw new InvalidOperationException("임베디드 HTML 리소스(" + AppIndexResource + ")를 찾을 수 없습니다.");
             using var reader = new StreamReader(stream, Encoding.UTF8);
             return reader.ReadToEnd();
+        }
+
+        //  tcapp/web/ 아래 리소스 전부: 상대 경로(web/..., / 로 맞춤) → 리소스 이름. csproj 의 RecursiveDir 는 \ 를 쓰므로 / 로 바꿔 본다.
+        //  web/ 에 파일이 늘어도(admin.html 등) 여기와 csproj 는 고치지 않는다.
+        private static Dictionary<string, string> WebAssetResources()
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var name in Assembly.GetExecutingAssembly().GetManifestResourceNames())
+            {
+                string rel = name.Replace('\\', '/');
+                if (!rel.StartsWith(AppResourcePrefix + "web/", StringComparison.Ordinal)) continue;
+                map[rel.Substring(AppResourcePrefix.Length)] = name;
+            }
+            return map;
+        }
+
+        //  index.html 옆에 web/ 을 바이트 그대로 푼다. 하나라도 못 쓰면 던진다(부른 쪽이 NavigateToString 폴백으로 간다).
+        private static void WriteWebAssets(string appDir)
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            string root = Path.GetFullPath(appDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            foreach (var kv in WebAssetResources())
+            {
+                string path = Path.GetFullPath(Path.Combine(appDir, kv.Key.Replace('/', Path.DirectorySeparatorChar)));
+                if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("앱 리소스 경로가 폴더 밖이다: " + kv.Key);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                using var src = asm.GetManifestResourceStream(kv.Value)!;
+                using var dst = File.Create(path);
+                src.CopyTo(dst);
+            }
+        }
+
+        //  NavigateToString 폴백용 한 문서. web/ 참조를 그 내용으로 바꿔 넣는다. 규칙은 시험 도우미(tests/harness.mjs 의 inlineWebAssets)와 같다:
+        //    <link rel="stylesheet" href="web/X"> 자리에 <style>\n + X + </style>,  <script src="web/X"></script> 자리에 <script>\n + X + </script>
+        //  tests/web-split.test.mjs 가 아래 두 정규식을 그대로 가져와 시험 도우미의 결과와 같은지 본다.
+        private const string WebLinkPattern = @"<link rel=""stylesheet"" href=""(web/[^""]+)"">";
+        private const string WebScriptPattern = @"<script src=""(web/[^""]+)""></script>";
+
+        private static string InlineWebAssets(string html)
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            var map = WebAssetResources();
+            string Read(string rel)
+            {
+                if (!map.TryGetValue(rel, out var name)) throw new InvalidOperationException("임베디드 앱 리소스가 없다: " + rel);
+                using var stream = asm.GetManifestResourceStream(name)!;
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+                return reader.ReadToEnd();
+            }
+            html = System.Text.RegularExpressions.Regex.Replace(html, WebLinkPattern, m => "<style>\n" + Read(m.Groups[1].Value) + "</style>");
+            return System.Text.RegularExpressions.Regex.Replace(html, WebScriptPattern, m => "<script>\n" + Read(m.Groups[1].Value) + "</script>");
         }
 
         // 로그 회전 — 시작 시 truncate하면 "이상해서 재시작해봤어요" 뒤에 제보가 오는 순간 증거가 이미 없다.

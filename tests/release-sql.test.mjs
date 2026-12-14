@@ -24,7 +24,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, assert, readText } from './harness.mjs';
+import { test, assert, readText, loadAppSource } from './harness.mjs';
 import { mutate, exitCodeTable, exitCodesInTable, maskPs } from './ps-guard-lib.mjs';
 import { FakeDb, splitStatements, defShape, PROJECT_V16, PROJECT_V17, PROJECT_V19, PROJECT_V26, VCS_V17, VCS_V18, PREF_COMMENT_V18, CODES_V18, CODES_V19, V19_FILL, WEEKLY_V19, WEEKLY_V20, WEEKLY_V24,
   RH_V21, RH_V22, RH_OLD_TABLES, CLAUSE_GE0, CRH_COMMENT_V22, V22_FILL_DB, V22_FILL_LOCAL, LEAVE_KIND_SEED } from './release-sql-sim.mjs';
@@ -1674,7 +1674,7 @@ test('데이터 단계f: 0.29.0 과제 묶음 SQL 은 같은 순서식 둘, rev 
 });
 test('데이터 단계g: 0.29.0 SQL 의 순서는 앱의 부팅 정리(catGroupNormalize)와 같은 결과다(같은 이름 중복, 앞뒤 공백, 공식 이름 휴가 포함)', () => {
   //  앱 쪽: 부팅 조회 순서(sort_order, uid)로 받은 배열에 catGroupNormalize. SQL 쪽: CASE 묶음, sort_order, uid
-  const app = readText(join(ROOT, 'task-calendar-prototype.html'));
+  const app = loadAppSource();
   const fx = (n) => {
     const m = new RegExp('function ' + n + '\\(').exec(app); assert.ok(m, `앱에 ${n} 가 없다`);
     let d = 0;

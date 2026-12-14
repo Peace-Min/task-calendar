@@ -224,9 +224,31 @@ export function readText(path) {
 }
 
 // ── 앱 소스 로드 ────────────────────────────────────────────────────
-// task-calendar-prototype.html을 UTF-8 텍스트로 읽어 반환(줄끝은 LF 로 맞춘다). 경로는 tests/ 기준 상위 폴더.
+// 앱은 메인 html(task-calendar-prototype.html)과 그것이 가리키는 web/ 아래 파일로 나뉘어 있다(docs/WEB-SPLIT.md).
+// 시험은 그 둘을 **한 문서로 합친 글**을 본다. 합치는 규칙은 아래 둘뿐이고, 위젯의 폴백(MainWindow.InlineWebAssets)도 같은 규칙이다
+// (tests/web-split.test.mjs 가 C# 쪽 정규식을 그대로 가져와 이 결과와 같은지 본다).
+//   <link rel="stylesheet" href="web/X">  자리에  <style>\n + X 내용 + </style>
+//   <script src="web/X"></script>        자리에  <script>\n + X 내용 + </script>
+// 합치는 순서는 html 에 적힌 순서 그대로다(순서를 정하는 곳은 html 하나).
+export const APP_HTML_FILE = 'task-calendar-prototype.html';
+export const WEB_LINK_RE = /<link rel="stylesheet" href="(web\/[^"]+)">/g;
+export const WEB_SCRIPT_RE = /<script src="(web\/[^"]+)"><\/script>/g;
+// html 의 web/ 참조를 read(상대 경로) 로 읽은 글로 바꿔 넣는다. 함수로 바꿔 넣으므로 내용의 $ 가 치환 기호로 읽히지 않는다.
+export function inlineWebAssets(html, read) {
+  return html
+    .replace(WEB_LINK_RE, (_, rel) => '<style>\n' + read(rel) + '</style>')
+    .replace(WEB_SCRIPT_RE, (_, rel) => '<script>\n' + read(rel) + '</script>');
+}
+// 메인 html 이 가리키는 web/ 파일의 상대 경로(적힌 순서).
+export function appWebFiles(html) {
+  const out = [];
+  for (const re of [WEB_LINK_RE, WEB_SCRIPT_RE]) for (const m of html.matchAll(re)) out.push({ at: m.index, rel: m[1] });
+  return out.sort((x, y) => x.at - y.at).map((x) => x.rel);
+}
+// 메인 html 을 web/ 파일과 합친 한 문서(줄끝은 LF 로 맞춘다). 경로는 tests/ 기준 상위 폴더.
 export function loadAppSource() {
-  return readText(new URL('../task-calendar-prototype.html', import.meta.url));
+  const root = new URL('../', import.meta.url);
+  return inlineWebAssets(readText(new URL(APP_HTML_FILE, root)), (rel) => readText(new URL(rel, root)));
 }
 
 // ── 공용 달력(docs/CALENDAR-COMMON.md) ────────────────────────────────

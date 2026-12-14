@@ -11,6 +11,8 @@ H = sys.argv[3] if len(sys.argv) > 3 else '640'
 inject_file = sys.argv[4] if len(sys.argv) > 4 else None
 
 tpl = open(proto, encoding='utf-8').read()
+# 사본은 TEMP 에 쓰므로 web/app.css, web/app.js 를 저장소에서 찾게 기준 주소를 단다(docs/WEB-SPLIT.md)
+tpl = tpl.replace('<head>', '<head>\n<base href="file:///' + ROOT.replace(chr(92), '/') + '/">', 1)
 if inject_file:
     js = open(inject_file, encoding='utf-8').read()
     snippet = ('<script>try{' + js +

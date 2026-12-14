@@ -63,7 +63,10 @@ const statics = {
       const lines = sec[1].split('\n').filter((l) => /^\s*Source\s*:/i.test(l));
       assert.ok(lines.length >= 2, `${f.name}: Source 줄을 읽지 못했다`);
       for (const l of lines) {
-        assert.ok(!/\.mp4|\.srt|guide\.json|guide[\\/]|guide-video|\*/i.test(l), `${f.name}: 설치 파일 목록에 사용 영상 또는 와일드카드가 있다: ${l.trim()}`);
+        //  앱 화면의 web\ 폴더 한 줄(docs/WEB-SPLIT.md)만 와일드카드를 허용한다. 그 폴더 정의가 web 이 아니면 허용하지 않는다(tests/web-split.test.mjs 도 본다).
+        const webOk = /#define SourceWebDir "\.\.\\web"/.test(f.text) && /^\s*Source: "\{#SourceWebDir\}\\\*"; DestDir: "\{app\}\\web";/.test(l);
+        const seen = webOk ? l.replace('{#SourceWebDir}\\*', '{#SourceWebDir}') : l;
+        assert.ok(!/\.mp4|\.srt|guide\.json|guide[\\/]|guide-video|\*/i.test(seen), `${f.name}: 설치 파일 목록에 사용 영상 또는 와일드카드가 있다: ${l.trim()}`);
       }
       assert.ok(!/\.mp4|guide\.json/i.test(f.text), `${f.name}: 설치 스크립트에 영상이나 guide.json 이 있다(영상은 Setup 에 넣지 않는다, §1)`);
     }

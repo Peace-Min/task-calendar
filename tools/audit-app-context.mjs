@@ -15,6 +15,8 @@ import { spawnSync } from 'node:child_process';
 const R = 'C:/Users/CEO/Desktop/console/task-calendar-db/';
 const TMP = 'C:/Users/CEO/AppData/Local/Temp/appctx-';
 const H = 'task-calendar-prototype.html';
+//  앱은 메인 html 과 web/ 아래 파일로 나뉜다(docs/WEB-SPLIT.md). 변이는 앵커가 든 파일 하나에 건다.
+const APP_FILES = [H, 'web/app.css', 'web/app.js'];
 const ONLY = process.argv[2] || '';
 
 //  [이름, 찾을것, 바꿀것, 무엇이 깨지는가]
@@ -99,6 +101,7 @@ const mkCopy = (tag) => {
   cpSync(R + 'tests', d + '/tests', { recursive: true });
   cpSync(R + 'db', d + '/db', { recursive: true });
   cpSync(R + H, d + '/' + H);
+  cpSync(R + 'web', d + '/web', { recursive: true });
   //  ★ 파일 목록을 손으로 적지 말 것 — Reminders.cs 를 빠뜨려 기준선이 ENOENT 로 죽었다(실측).
   //    최상위 파일을 **전부** 가져온다(bin/obj 는 디렉터리라 안 딸려온다).
   for (const e of readdirSync(R + 'widget', { withFileTypes: true }))
@@ -130,9 +133,11 @@ let caught = 0, missed = 0, bad = 0;
 const results = await Promise.all(list.map(async ([name, find, repl, why], i) => {
   const d = mkCopy('m' + i);
   try {
-    const p = d + '/' + H;
+    const hits = APP_FILES.filter((f) => existsSync(d + '/' + f) && readFileSync(d + '/' + f, 'utf8').includes(find));
+    if (hits.length === 0) return { name, why, verdict: 'bad', note: '앵커 없음' };
+    if (hits.length > 1) return { name, why, verdict: 'bad', note: '앵커가 여러 파일에' };
+    const p = d + '/' + hits[0];
     const s = readFileSync(p, 'utf8');
-    if (!s.includes(find)) return { name, why, verdict: 'bad', note: '앵커 없음' };
     if (s.indexOf(find) !== s.lastIndexOf(find)) return { name, why, verdict: 'bad', note: '앵커가 여러 곳' };
     writeFileSync(p, s.split(find).join(repl), 'utf8');
     const r = run(d);

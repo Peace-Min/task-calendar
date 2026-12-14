@@ -122,10 +122,11 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { loadAppSource } from './harness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..');
-const APP_HTML = join(REPO, 'task-calendar-prototype.html');
+const APP_HTML = join(REPO, 'task-calendar-prototype.html');   // 메인 html. 부팅은 web/ 을 합친 글로 한다(loadAppSource, docs/WEB-SPLIT.md)
 const CALENDARDB_CS = join(REPO, 'widget', 'CalendarDb.cs');
 const WIDGET_DIR = join(REPO, 'widget');
 
@@ -689,7 +690,7 @@ async function openOracle() {
     try {
       const { JSDOM } = await import('jsdom');
       if (!existsSync(APP_HTML)) throw new Error('앱 소스가 없다: ' + APP_HTML);
-      const dom = new JSDOM(readFileSync(APP_HTML, 'utf8'), {
+      const dom = new JSDOM(loadAppSource(), {
         runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/',
         beforeParse(window) {
           if (typeof window.crypto === 'undefined') {
