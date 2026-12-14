@@ -430,6 +430,19 @@ if (!JSDOM) {
     assert.deepStrictEqual(W.widths(), ['100%', '33%', '0%'], '막대 길이가 가장 큰 분류에 맞춘 비율이 아니다');
   }
   test('(R) 막대는 건수가 아니라 쓴 날 수다', () => run(barsUneven));
+  //  마우스가 잔디 밖으로 나가면 고른 칸이 처음 칸(오늘)으로 돌아온다(12/14 사용자 지적: 벗어나도 고른 날이 남았다)
+  async function leaveReset(W) {
+    await openOk(W);
+    W.cells()[4].dispatchEvent(new W.w.MouseEvent('mouseover', { bubbles: true })); await settle();
+    assert.strictEqual(W.info(), '2026년 1월 1일 (목) 기록 없음');
+    W.el('ugGrid').dispatchEvent(new W.w.MouseEvent('mouseleave')); await settle();
+    assert.strictEqual(W.info(), '2026년 12월 10일 (목) 근태 1건, 개인 2건, 과제 3건', '잔디 밖으로 나가도 고른 날이 처음(오늘)으로 돌아오지 않는다');
+    assert.ok(W.cells()[T].classList.contains('sel') && !W.cells()[4].classList.contains('sel'), '나간 뒤 오늘 칸만 골라져 있지 않다');
+  }
+  test('(R) 마우스가 잔디 밖으로 나가면 오늘로 돌아온다', () => run(leaveReset));
+  test('(M) 잔디 밖으로 나갈 때 되돌리기를 없애면 검사가 잡는다', async () => {
+    await fails(leaveReset, mutate(app, "  if(grid) grid.addEventListener('mouseleave', () => { if(UG.state === 'ok' && UG.sel0 >= 0) ugSelect(UG.sel0); });\n", ''), /처음\(오늘\)/);
+  });
   test('(M) 고정 줄 글자, 막대 기준을 깨면 검사가 잡는다', async () => {
     await fails(infoBars, mutate(app, "  if(!ugVal(o, 'all')) return s + ' 기록 없음';\n", ''), /기록 없음/);
     await fails(barsUneven, mutate(app, '    for(const [c] of UG_KINDS) if(o[c] > 0) st[c]++;', '    for(const [c] of UG_KINDS) st[c] += o[c];'), /쓴 날 수/);
