@@ -19,7 +19,7 @@
 //   ★ 앱 전체를 부팅하지 않는다 — 그리는 함수만 떼어 내 빈 문서에 심는다. 부팅하면 호스트 브리지·
 //     세션·타이머가 딸려 와 이 계약과 무관한 이유로 깨진다.
 //   ★ 검사와 변이가 **같은 함수**를 쓴다. 변이로 안 깨지는 검사는 장식이다.
-import { test, skip, assert, loadAppSource, extractFunction, extractCodeIdsBlock, importOptional, useJsdom, runInJsdom, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractBindAll, extractCodeIdsBlock, importOptional, useJsdom, runInJsdom, SKIP_NO_JSDOM } from './harness.mjs';
 
 const app = loadAppSource();
 
@@ -129,7 +129,7 @@ const checks = {
       "offSyncExportBtn 이 #offTrash 의 노출을 동기화하지 않는다 — 브라우저에서 열어도 위젯 전용 문이 서 있게 된다");
     assert.ok(/HOST \? '' : 'none'/.test(ex),
       '#offTrash 의 노출 규칙이 위젯 여부(HOST)가 아니다 — ＋발주처 관리와 같은 한 규칙이어야 한다');
-    const bind = extractFunction(web, 'bind');
+    const bind = extractBindAll(web);
     assert.ok(/\$\('#offTrash'\)/.test(bind), '#offTrash 가 배선되지 않았다 — 눌러도 아무 일이 없다');
     assert.ok(/offEditGuard\(\(\) => openTrash\('project'\)\)/.test(bind),
       "#offTrash 가 같은 관문(offEditGuard: 위젯·온라인)을 지나 openTrash('project') 를 열지 않는다 — 과제 쪽 조작과 다른 길이 생긴다");

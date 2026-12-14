@@ -144,8 +144,9 @@ const checks = {
   // ⑥ 닫기 부수효과는 **닫기 경로 한 곳**(closeOverlay)에 있다. 그리고 그 뒤처리는 「구성원 편집」이
   //    열려 있을 때만 한다 — 닫혀 있는 화면을 위해 호스트 왕복을 만들지 않는다.
   closeReloadsMembers(web) {
-    const co = extractFunction(web, 'closeOverlay');
-    assert.ok(/if\(ov\.id === 'orgTitleModal'\) otAfterClose\(\);/.test(co),
+    //  closeOverlay 의 관리 화면 몫은 closeOverlayAdmin 이다(docs/WEB-SPLIT.md 3.B 첫 걸음). closeOverlay 가 그것을 부르고, 거기에 뒤처리가 있어야 한다.
+    const co = extractFunction(web, 'closeOverlay'), coa = extractFunction(web, 'closeOverlayAdmin');
+    assert.ok(/closeOverlayAdmin\(ov\)/.test(co) && /if\(ov\.id === 'orgTitleModal'\) otAfterClose\(\);/.test(coa),
       'closeOverlay 가 #orgTitleModal 의 뒤처리를 부르지 않는다 — 고친 직급·소속이 편집 폼 드롭다운에 닿지 않는다');
     const ac = extractFunction(web, 'otAfterClose');
     assert.ok(/getElementById\('userAdminModal'\)/.test(ac) && /uaReload\(\)/.test(ac),

@@ -512,7 +512,7 @@ if (!JSDOM) {
     const noSeal = mutate(app, "  if(ADMINWIN && !ADMINWIN_CMD.has(String((o && o.cmd) || ''))) return;\n", '');
     assert.ok(sealedOut(noSeal).includes('saveState'), '봉인을 뺐는데 저장이 나가지 않았다(변이가 닿지 않았다)');
     assert.throws(() => checkBoot(noSeal), /다른 것을 보냈다/);
-    const inMain = mutate(app, '  if(!ADMINWIN){ adminWinOpen(item); return; }\n', '');
+    const inMain = mutate(app, "  if(!ADMINWIN){ if(typeof adminWinOpen === 'function') adminWinOpen(item); return; }\n", '');
     await assert.rejects(() => checkMainEntry(inMain), /adminOpen\) 하나만 보내지 않는다|메인 창 안에 관리 화면이 열렸다/);
     const noDirty = mutate(app, "  if(!ov) return 'close';\n  __awAsking = true;", "  return 'close';\n  __awAsking = true;");
     await assert.rejects(() => closeAsk(noDirty), /묻지 않았다/);

@@ -200,6 +200,18 @@ try 로 감싼 곳에서 삼켜지는 ReferenceError 는 세지 못했다.
 
 확인하지 못한 것: 실위젯 동작, 캡처 대조, 감속 측정, try 안에서 삼켜지는 참조 오류, 메뉴마다 쓰기 흐름(저장, 삭제, 순서 바꾸기)의 관리 창 단독 동작, 동적으로 만든 class 의 스타일 분류(84개를 core 로 보류), 기존 시험을 새 문서로 돌린 결과.
 
+#### 3.B.7 첫 걸음 결과(2026-12-14, 가르기 전 정리, 커밋 전)
+
+`web/app.js` 한 파일 안에서 풀었다. 파일은 아직 가르지 않았다. 화면별 갈래는 공통 함수가 `typeof 이름 === 'function'` 으로 묻는 함수로 뗐다(한 파일에서는 늘 참이라 동작이 같다).
+
+- 푼 곳: #1, #14 bind 를 `bindHead`, `bindMain`, `bindAdmin`, `bindTail` 네 함수로(bind 는 이 넷을 차례로 부른다. 문장 글은 그대로 옮겼고 document 처리기 등록 순서는 그대로다. ⋯ 순서 메뉴의 바깥 누름(pointerdown)은 관리 몫으로 옮겼다). 전역 keydown 의 모달 없는 Esc 는 `keyEscapeMain`, 방향키는 `keyNavMain`. #5 `applyProjectsMain`. #7 applyTheme 의 pushReminders 가드. #8, #12 `applyCodesMain`, `applyCodesAdmin`. #9, #13 `refreshDbUiMain`, `refreshDbUiAdmin`. #10 openModal 의 ahRouteOpen 가드. #11 `AH_ITEMS`(제목, 창, 탭)와 `AH_OPEN`(여는 함수). 그 밖에 `vgRecoverMain`, `closeOverlayAdmin`, `closeOverlayMain`, openAdminHub 의 관리 창 몫 `ahOpenHub`, 그리고 `_onModalClosed`, `__winCloseRequest`, `__applyCustomers`, `offStToggle`, `offSubscribeFromCatalog` 등의 다른 화면 함수 부름에 가드.
+- 지운 것: #6 `__projectSaved` 의 `__pendingAutoSub` 줄(이 처리기는 보낸 창만 받고 메인 창은 세대 가드에서 끝난다. 관리 창에서 넣은 대상은 관리 창의 빈 state 에만 편입되어 저장되지 않고, 그 표시(✓, 왼쪽 막대, 추가됨)는 도킹 CSS 가 숨긴다. 자동 편입은 호스트가 메인 창에 `__autoSubNext` 로 따로 알린다). 부르는 곳이 없던 `offToggleGroup`(앱, 시험, 문서 어디에도 부름이 없다).
+- 남긴 것: #2, #3, #4(상세의 편입 칸, 편입 단추 배선, 목록의 ✓)는 지우지 않고 가드로 남겼다. 앱에서 단독 공식 과제 창을 여는 길은 없지만, 시험(admin-hub R3 의 단독 찾아보기, app-context, admin-hub-3)과 실DB 루프(loop-trash 의 `offSubscribeFromCatalog`, loop-ui-visual 의 `officialModal.subbed`)가 메인 창에서 쓴다. 지우는 것은 셋째 걸음(시험과 루프 이전)에서 함께 정한다. #17 의 허용 목록(`*_CMD`, `__peerToldAt`)은 이미 파일 앞에 모여 있어 글은 그대로 두고 지도에서 core 로 고정했다. 부팅의 `else if(ADMINWIN) adminWinBoot();`(#15)는 둘째 걸음에서 지운다. 죽은 갈래에서 메인 변수를 읽는 곳 셋(`connNoteCatalog`, `vgUnsaved`, `vgShow`, 관리 창에서는 SUBWIN, bootOk 로 끝난다)은 정적 교차 검사의 예외로 둔다.
+- 시험: 소스 모양에 묶인 시험 파일 10개를 뜻 그대로 고쳤다(AH_ITEMS 와 AH_OPEN 두 표를 함께 본다, 가드 꼴, 변이 앵커, closeOverlay 의 뒤처리는 closeOverlayAdmin 까지 본다). admin-hub, admin-hub-3, admin-hub-4, admin-window, user-admin, trash-web, personal-improve, org-title-web, pc-event-inline, shared-rooms. 도우미에 `extractConstTable`, `extractBindAll`(bind 와 네 묶음을 이은 글)을 더하고 bind 의 배선을 보던 시험 셋이 이것을 본다.
+- 다시 만든 지도(스크래치패드 `split2\`): 끊은 참조(cut)는 비었다. typeof 가드로 부르는 이름은 `config.mjs` 의 `hooks`(창별로 따라갈 갈래 함수)로만 따라간다. 부팅 구역은 줄 번호 대신 글로 찾는다. 걸리는 곳 다시 뽑기(`handwork.mjs`): 가드 없이 창에 없는 이름을 부르는 곳 0, 죽은 갈래 글 교차 3문장(위), 가드로 부르는 교차 19문장. 크기: core.js 170,863, admin.js 291,755, main.js 2,260,502, 관리 창 첫 파일 합계 598,766.
+- dry-run(jsdom, 빈 함수 대역 없음): 관리 창 가른 뒤 오류 0, 보낸 명령 넷 같음, 11개 메뉴 도킹, Esc, 관문, 닫기 확인까지 단계 오류 0. 메인(위젯, 브라우저), 근태 창, 열람 창, 열람 프레임은 정리 전(0aee317), 정리 뒤, 가른 뒤 셋이 같다(오류 0, 첫 명령 같음). 로드 순서 검사(`check.mjs`)도 걸리는 것 없음.
+- 다음 걸음이 쓸 것: `split2\` 의 `config.mjs`, `graph.mjs`, `split.mjs`, `apply-dryrun.mjs`, `handwork.mjs`, `map.json`. 스타일 분류는 글 이동으로 조금 바뀌었다(규칙 core 450, admin 169, main 1,984). 캡처 대조로 본다.
+
 ## 4. 위험과 막는 법
 
 | 위험 | 막는 법 |

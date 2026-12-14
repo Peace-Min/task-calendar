@@ -274,6 +274,20 @@ export function extractCodeIdsBlock(source) {
   return source.slice(a, e < 0 ? source.length : e);
 }
 
+// 최상위 `const NAME = {` 표 하나를 닫는 `\n};` 까지 잘라 돌려준다(예: AH_ITEMS, AH_OPEN). 못 찾으면 에러.
+export function extractConstTable(source, name) {
+  const a = source.indexOf('\nconst ' + name + ' = {');
+  const b = a < 0 ? -1 : source.indexOf('\n};', a);
+  if (a < 0 || b < 0) throw new Error(`extractConstTable: '${name}' 표를 찾지 못함`);
+  return source.slice(a + 1, b + 3);
+}
+// bind() 와 그것이 부르는 묶음(bindHead, bindMain, bindAdmin, bindTail)을 이어 붙인 글.
+// 단계 B 첫 걸음(docs/WEB-SPLIT.md 3.B)에서 bind 의 몸을 화면별 묶음으로 나눴다. 배선이 "bind 안에 있다"를 보는 시험은 이 글을 본다.
+export const BIND_PARTS = ['bind', 'bindHead', 'bindMain', 'bindAdmin', 'bindTail'];
+export function extractBindAll(source) {
+  return BIND_PARTS.map((n) => extractFunction(source, n)).join('\n');
+}
+
 // ── 함수 추출 ───────────────────────────────────────────────────────
 // 소스 문자열에서 `function fnName(...){...}` 선언을 중괄호 짝을 맞춰 잘라 문자열로 반환.
 // 문자열/템플릿 리터럴('...' "..." `...`) 내부의 중괄호는 카운트에서 제외해 오탐 방지.

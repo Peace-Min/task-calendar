@@ -157,7 +157,7 @@ const S = {
     }
     //  문 버튼 배선은 그대로다(H9 의 경로 바꾸기는 openModal 의 ahRouteOpen 한 곳) — 관문 호출을 늘리지 않는다.
     assert.ok(/\{ const b = \$\('#offTrash'\); if\(b\) b\.addEventListener\('click', \(\) => \{ offEditGuard\(\(\) => openTrash\('project'\)\); \}\); \}/.test(src));
-    assert.ok(/if\(ahRouteOpen\(ov\)\) return;/.test(extractFunction(src, 'openModal')), 'openModal 이 도킹 판정을 하지 않는다(H4)');
+    assert.ok(/if\(typeof ahRouteOpen === 'function' && ahRouteOpen\(ov\)\) return;/.test(extractFunction(src, 'openModal')), 'openModal 이 도킹 판정을 하지 않는다(H4)');
   },
 };
 test('(정적) H1·H2: 관리 화면 마크업 — 머리 · 묶음 버튼 둘(tablist) · 항목 4+5 · 고르기 상자 · 위치 줄 · 빈 오른쪽 칸', () => S.structure(app));
@@ -806,7 +806,7 @@ if (!JSDOM) {
     } finally { M.close(); }
   });
   test('(M) 변이: openModal 의 도킹 판정을 빼면 항목 창이 관리 화면 위에 겹쳐 뜬다(R3 이 잡는다)', async () => {
-    const bad = mutate(app, '  if(ahRouteOpen(ov)) return;\n', '');
+    const bad = mutate(app, "  if(typeof ahRouteOpen === 'function' && ahRouteOpen(ov)) return;\n", '');
     const M = boot(bad);
     try {
       await reset(M); await openHub(M, 'cust');

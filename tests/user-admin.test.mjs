@@ -23,7 +23,7 @@
 //     못 읽으면 통과가 아니라 실패다(판정 불가 ≠ 통과).
 import { readdirSync } from 'node:fs';
 import {
-  test, assert, loadAppSource, extractFunction, importOptional, SKIP_NO_JSDOM,
+  test, assert, loadAppSource, extractFunction, extractConstTable, extractBindAll, importOptional, SKIP_NO_JSDOM,
   stripCsComments, extractCsMember, useJsdom, runInJsdom, readText } from './harness.mjs';
 import { canonSchemaVersion, stripSqlComments } from './canon-schema.mjs';
 
@@ -628,10 +628,10 @@ const checks = {
     }
     assert.ok(!/id="usAdminBtns"/.test(web), '#usAdminBtns(옛 「관리」 줄)가 되살아났다');
     assert.ok(!/usAdminBtnSync/.test(web), 'usAdminBtnSync 가 되살아났다 — 문을 만들었다 없앴다 하지 않는다');
-    assert.ok(!/\$\('#usUserAdmin'\)/.test(extractFunction(web, 'bind')), 'bind 가 없앤 #usUserAdmin 을 아직 묶는다');
+    assert.ok(!/\$\('#usUserAdmin'\)/.test(extractBindAll(web)), 'bind 가 없앤 #usUserAdmin 을 아직 묶는다');
     //  ★ 입구는 「⚙ 관리」의 구성원 항목 — 같은 화면(openUserAdmin)을 그대로 부른다.
     assert.ok(/function openUserAdmin\(/.test(web), 'openUserAdmin 이 사라졌다 — 「구성원 편집」 화면은 남는다');
-    assert.ok(/members:\s*\{[^}]*ov: 'userAdminModal', open: \(\) => openUserAdmin\(\)/.test(web),
+    assert.ok(/members:\s*\{[^}]*ov: 'userAdminModal' \}/.test(extractConstTable(web, 'AH_ITEMS')) && /members:\s+\(\) => openUserAdmin\(\),/.test(extractConstTable(web, 'AH_OPEN')),
       '「⚙ 관리」의 구성원 항목이 openUserAdmin 을 부르지 않는다 — 「구성원 편집」으로 가는 입구가 없다');
   },
 
@@ -2173,7 +2173,7 @@ test('변이⑦-e: 옛 「관리」 줄(#usAdminBtns)을 도로 두면 계약⑦
 });
 
 test('변이⑦-e2: 「⚙ 관리」의 구성원 항목이 openUserAdmin 을 부르지 않으면 계약⑦-c 가 실패한다(입구가 사라진다)', () => {
-  const bad = mutate(app, "ov: 'userAdminModal', open: () => openUserAdmin() },", "ov: 'userAdminModal', open: () => {} },");
+  const bad = mutate(app, '  members:   () => openUserAdmin(),', '  members:   () => {},');
   assert.throws(() => checks.adminEntryLivesInHub(bad), /구성원 항목이 openUserAdmin 을 부르지 않는다/);
   assert.doesNotThrow(() => checks.adminEntryLivesInHub(app));   // 통제군
 });

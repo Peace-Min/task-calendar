@@ -17,7 +17,7 @@
 //
 // 검사 함수를 시험과 변이 시험이 공유한다. 변이는 '되돌아가면 안 되는 판'을 만들고, 같은 검사가 그것을 잡는지 본다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractBindAll, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const src = loadAppSource();
 
@@ -113,7 +113,7 @@ const statics = {
     const inputs = mk.match(/<input[^>]*\sdata-time-field[^>]*>/g) || [];
     assert.strictEqual(inputs.length, TIME_IDS.length, '앱 시각 칸(data-time-field) 수가 다르다: ' + inputs.length);
     for (const id of TIME_IDS) assert.ok(inputs.some((t) => t.includes(`id="${id}"`) && /type="text"/.test(t)), `시각 칸 #${id} 가 앱 시각 칸(data-time-field)이 아니다`);
-    assert.ok(/\n  timeFieldAll\(\);/.test(extractFunction(app, 'bind')), 'bind 가 시각 칸을 앱 고르기로 바꾸지 않는다(timeFieldAll)');
+    assert.ok(/\n  timeFieldAll\(\);/.test(extractBindAll(app)), 'bind 가 시각 칸을 앱 고르기로 바꾸지 않는다(timeFieldAll)');
     assert.ok(/\nconst TF_STEP = 10;/.test(app), '분 목록이 10분 단위(TF_STEP = 10)가 아니다');
     assert.ok(!/id="(qa|f)(Start|End)[HM]"/.test(mk) && !/class="timepick"/.test(mk), '예전 시/분 고르기(select)가 남아 있다');
     assert.ok(!/\.(checkValidity|reportValidity)\(/.test(app), '앱이 폼 검증을 부른다: step 어긋남(11:35)이 저장을 막을 수 있다');

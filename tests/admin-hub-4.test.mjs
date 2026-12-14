@@ -9,7 +9,7 @@
 //       숨기면 직급·소속과 같은 토스트 · 아랫줄 안내는 지금 칸의 문장만(직급 · 소속 · 구분 · 상태).
 //   (M) 변이 — 도킹 탭 숨김 CSS 빼기 · 별칭 빼기 · 머리 제목 되돌림 빼기 · 숨긴 값 다시 그리기 · 안내 칸 고르기 빼기 — 각각 잡힌다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractConstTable, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const app = loadAppSource();
 
@@ -32,11 +32,14 @@ const statics = {
     assert.ok(/\{ id: 'proj', t: '회사 과제', items: \['projects', 'cust', 'section', 'status', 'trash'\] \},/.test(src), '회사 과제 = 공식 과제 · 발주처 · 구분 · 상태 · 휴지통이 아니다(N4)');
     assert.ok(/\{ id: 'sched', t: '일정',\s+items: \['rooms'\] \},/.test(src), '일정 = 회의실이 아니다(SHARED-ROOMS 가안)');
     assert.ok(!/\bic: '/.test(src.slice(src.indexOf('const AH_GROUPS'), src.indexOf('const AH_ALIAS'))), '관리 묶음이나 항목에 장식 이모지(ic)가 남았다');
-    assert.ok(/rooms:\s+\{ t: '회의실',\s+ov: 'roomAdminModal', open: \(\) => openRoomAdmin\(\) \},/.test(src), "'회의실' 항목이 회의실 관리 창(#roomAdminModal)을 열지 않는다");
-    assert.ok(/title:\s+\{ t: '직급',\s+ov: 'orgTitleModal',\s+open: \(\) => openOrgTitle\('title'\), tab: 'title' \},/.test(src), '「직급」 항목이 직급·소속 화면을 직급 탭으로 열지 않는다(N4)');
-    assert.ok(/unit:\s+\{ t: '소속',\s+ov: 'orgTitleModal',\s+open: \(\) => openOrgTitle\('unit'\),\s+tab: 'unit' \},/.test(src), '「소속」 항목이 직급·소속 화면을 소속 탭으로 열지 않는다(N4)');
-    assert.ok(/section:\s+\{[^}]*ov: 'codeModal',\s+open: \(\) => ahPress\('offCodeMgr'\), tab: 'section' \},/.test(src), '「구분」 항목이 지금 문(#offCodeMgr · 구분 탭)을 지나지 않는다(N4)');
-    assert.ok(/status:\s+\{[^}]*ov: 'codeModal',\s+open: \(\) => offEditGuard\(\(\) => openCodeModal\('status'\)\), tab: 'status' \},/.test(src), '「상태」 항목이 같은 관문(offEditGuard)을 지나 상태 탭으로 열지 않는다(N4)');
+    //  항목 메타(AH_ITEMS: 제목, 도킹할 창, 탭)와 여는 길(AH_OPEN)은 두 표다(docs/WEB-SPLIT.md 3.B). 한 항목의 메타와 여는 길을 함께 본다.
+    const items = extractConstTable(src, 'AH_ITEMS'), opens = extractConstTable(src, 'AH_OPEN');
+    const item = (k, meta, open) => meta.test(items) && open.test(opens);
+    assert.ok(item('rooms', /rooms:\s+\{ t: '회의실',\s+ov: 'roomAdminModal' \},/, /rooms:\s+\(\) => openRoomAdmin\(\),/), "'회의실' 항목이 회의실 관리 창(#roomAdminModal)을 열지 않는다");
+    assert.ok(item('title', /title:\s+\{ t: '직급',\s+ov: 'orgTitleModal', tab: 'title' \},/, /title:\s+\(\) => openOrgTitle\('title'\),/), '「직급」 항목이 직급·소속 화면을 직급 탭으로 열지 않는다(N4)');
+    assert.ok(item('unit', /unit:\s+\{ t: '소속',\s+ov: 'orgTitleModal', tab: 'unit' \},/, /unit:\s+\(\) => openOrgTitle\('unit'\),/), '「소속」 항목이 직급·소속 화면을 소속 탭으로 열지 않는다(N4)');
+    assert.ok(item('section', /section:\s+\{[^}]*ov: 'codeModal', tab: 'section' \},/, /section:\s+\(\) => ahPress\('offCodeMgr'\),/), '「구분」 항목이 지금 문(#offCodeMgr · 구분 탭)을 지나지 않는다(N4)');
+    assert.ok(item('status', /status:\s+\{[^}]*ov: 'codeModal', tab: 'status' \},/, /status:\s+\(\) => offEditGuard\(\(\) => openCodeModal\('status'\)\),/), '「상태」 항목이 같은 관문(offEditGuard)을 지나 상태 탭으로 열지 않는다(N4)');
     assert.ok(!/^\s*(orgtitle|codes):\s*\{/m.test(src), '옛 합친 항목(orgtitle · codes)이 남았다(N4)');
     const io = extractFunction(src, 'ahItemOfOv');
     assert.ok(/if\(id === 'orgTitleModal'\) return \(__otTab === 'unit'\) \? 'unit' : 'title';/.test(io) && /if\(id === 'codeModal'\) return \(codeKind === 'status'\) \? 'status' : 'section';/.test(io),
@@ -53,7 +56,7 @@ const statics = {
     assert.ok(src.includes("const AH_ALIAS = { orgtitle: 'title', codes: 'section' };"), '옛 항목 id 별칭 표가 없다(N5)');
     assert.ok(/return ahHasItem\(v\) \? ahItemId\(v\) : 'members';/.test(extractFunction(src, 'ahLast')), '마지막 항목 기억의 옛 값을 별칭으로 읽지 않는다(N5)');
     assert.ok(/v = ahItemId\(v\);/.test(extractFunction(src, 'ahLastIn')), '묶음별 기억의 옛 값을 별칭으로 읽지 않는다(N5)');
-    assert.ok(/ahHasItem\(item\) \? ahItemId\(item\) : ahLast\(\)/.test(extractFunction(src, 'openAdminHub')), "openAdminHub('orgtitle'|'codes') 를 받지 않는다(N5)");
+    assert.ok(/ahHasItem\(item\) \? ahItemId\(item\) : ahLast\(\)/.test(extractFunction(src, 'ahOpenHub')), "openAdminHub('orgtitle'|'codes') 를 받지 않는다(N5)");
     assert.ok(/item = ahHasItem\(item\) \? ahItemId\(item\) : 'members';/.test(extractFunction(src, 'ahSelect')), 'ahSelect 가 옛 id 를 받지 않는다(N5)');
   },
   counts(src) {

@@ -313,7 +313,7 @@ test('결과W④c: 변이: 과제를 참여자 위로, 시작일을 참여자 �
 //  2026-11-26 사용자: 메모, 결과를 열면 다른 데를 눌러도 빠져나가지 못했다. 초점을 잃으면 저장하고 닫는다(docs/PC-EVENT-INLINE.md 3.3)
 test('결과W⑤: 상세 창 닫기가 고친 글 저장을 먼저 하고(closeOverlay 의 바쁨 검사보다 앞), 다른 연필을 흐리게 막지 않는다', () => {
   const co = extractFunction(src, 'closeOverlay');
-  const iHook = co.indexOf("if(ov.id === 'pcDetailModal'){ let wait = false; try{ wait = pcDeBeforeClose(); }catch(_){} if(wait) return; }"), iBusy = co.indexOf("if(ov.dataset.busy === '1') return;");
+  const iHook = co.indexOf("if(ov.id === 'pcDetailModal' && typeof pcDeBeforeClose === 'function'){ let wait = false; try{ wait = pcDeBeforeClose(); }catch(_){} if(wait) return; }"), iBusy = co.indexOf("if(ov.dataset.busy === '1') return;");
   assert.ok(iHook > 0 && iBusy > iHook, '상세 창 닫기 전 저장(pcDeBeforeClose)이 없거나 바쁨 검사 뒤에 있다(보내는 중 x 가 조용히 막힌다)');
   assert.ok(!/disabled/.test(extractFunction(src, 'pcDeTextSec').replace(/D\.busy \? ' disabled' : ''/, '')) && !/disabled/.test(extractFunction(src, 'pcDePeopleSec')), '다른 칸의 연필이나 몸을 흐리게 막는다');
   const bc = extractFunction(src, 'pcDeBeforeClose');

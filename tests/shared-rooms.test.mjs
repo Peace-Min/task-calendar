@@ -14,7 +14,7 @@
 //     - 이관 조각 v15: 머리, 건너뛰기, 닫힘 확인, db_updating 쓰지 않음, INSERT IGNORE 로 모으기, 검증, 지우기, 15 올리기, 순서.
 //   (R) jsdom: 장소 칸 걸러 보기(강조), ↑↓ Enter Esc, 직접 입력 저장, 옛 장소 그대로, 빠른 추가, 관리 화면 조작 명령.
 //   (M) 변이: 진입점을 되살리거나, 관문을 내리거나, 조각의 검증, 순서, db_updating 을 건드리면 잡힌다.
-import { test, skip, assert, loadAppSource, extractFunction, stripCsComments, listCsMembers, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractConstTable, stripCsComments, listCsMembers, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
 const R = (p) => readText(new URL('../' + p, import.meta.url)).replace(/\r+\n/g, '\n');
 const app = loadAppSource();
@@ -93,7 +93,8 @@ const checks = {
   //  관리 화면: 묶음 일정 › 회의실, 도킹, 명령 다섯
   adminPanel(src, mw) {
     assert.ok(src.includes("{ id: 'sched', t: '일정',      items: ['rooms'] },"), "관리 화면에 묶음 '일정'(회의실)이 없다(가안)");
-    assert.ok(/rooms:\s+\{ t: '회의실',\s+ov: 'roomAdminModal', open: \(\) => openRoomAdmin\(\) \},/.test(src), '회의실 항목이 #roomAdminModal 을 열지 않는다');
+    //  항목 메타(AH_ITEMS)와 여는 길(AH_OPEN)은 두 표다(docs/WEB-SPLIT.md 3.B)
+    assert.ok(/rooms:\s+\{ t: '회의실',\s+ov: 'roomAdminModal' \},/.test(extractConstTable(src, 'AH_ITEMS')) && /rooms:\s+\(\) => openRoomAdmin\(\),/.test(extractConstTable(src, 'AH_OPEN')), '회의실 항목이 #roomAdminModal 을 열지 않는다');
     assert.ok(/const AH_DOCK_OV  = new Set\(\[[^\]]*'roomAdminModal'[^\]]*\]\);/.test(src), '#roomAdminModal 이 도킹 대상이 아니다');
     const hubAt = src.indexOf('<div class="overlay hidden" id="adminHub">'), ovAt = src.indexOf('<div class="overlay hidden" id="roomAdminModal">');
     assert.ok(hubAt > 0 && ovAt > hubAt, '#roomAdminModal 이 #adminHub 뒤에 없다(안에서 뜬 확인창이 아래에 깔린다)');

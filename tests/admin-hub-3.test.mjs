@@ -13,7 +13,7 @@
 //
 // ★ 실 DB 왕복(zz 소속 숨김 → 사람 휴지통에서 복구 · 원복)은 tests/loop-org-title.mjs(수동 · 실 위젯)가 본다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractConstTable, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const app = loadAppSource();
 
@@ -46,8 +46,12 @@ const statics = {
       '사람 묶음의 휴지통 항목이 「🗑 휴지통」(id gone)이 아니다(M3)');
     assert.match(src, /<button type="button" data-ahitem="trash" tabindex="-1">휴지통<span class="ah-n" id="ahNtrash"><\/span><\/button>/,
       '회사 과제 묶음의 휴지통 항목이 「🗑 휴지통」(id trash)이 아니다(M2)');
-    assert.match(src, /^\s*gone:\s*\{ t: '휴지통',\s+ov: 'trashModal',\s+open: \(\) => openTrash\('user'\) \},$/m, "AH_ITEMS.gone 이 「🗑 휴지통」 · openTrash('user') 가 아니다(위치 줄·고르기 상자가 이 이름을 쓴다)");
-    assert.match(src, /^\s*trash:\s*\{ t: '휴지통',\s+ov: 'trashModal',\s+open: \(\) => ahPress\('offTrash'\) \},$/m, 'AH_ITEMS.trash 가 「🗑 휴지통」 · #offTrash 문이 아니다');
+    //  항목 메타(AH_ITEMS: 제목, 창)와 여는 길(AH_OPEN)은 두 표다(docs/WEB-SPLIT.md 3.B, 메타는 공통이고 여는 함수는 관리 화면 몫)
+    const items = extractConstTable(src, 'AH_ITEMS'), opens = extractConstTable(src, 'AH_OPEN');
+    assert.match(items, /^\s*gone:\s*\{ t: '휴지통',\s+ov: 'trashModal' \},$/m, 'AH_ITEMS.gone 이 「🗑 휴지통」(#trashModal)이 아니다(위치 줄·고르기 상자가 이 이름을 쓴다)');
+    assert.match(opens, /^\s*gone:\s+\(\) => openTrash\('user'\),$/m, "AH_OPEN.gone 이 openTrash('user') 가 아니다");
+    assert.match(items, /^\s*trash:\s*\{ t: '휴지통',\s+ov: 'trashModal' \},$/m, 'AH_ITEMS.trash 가 「🗑 휴지통」(#trashModal)이 아니다');
+    assert.match(opens, /^\s*trash:\s+\(\) => ahPress\('offTrash'\),$/m, 'AH_OPEN.trash 가 #offTrash 문이 아니다');
   },
   //  M1 — 도킹된 공식 과제(관리 화면)에서만 내 캘린더 표시·동작을 숨긴다. 단독(찾아보기)의 규칙은 그대로 남는다.
   dockedOfficialCss(src) {
@@ -58,7 +62,8 @@ const statics = {
       '관리 화면(도킹)의 공식 과제에서 내 캘린더에 든 줄의 왼쪽 accent 막대를 걷지 않는다(M1)');
     assert.ok(/\n\.off-row\.subbed\{box-shadow:inset 3px 0 0 var\(--accent\)\}/.test(css), '단독(찾아보기)의 왼쪽 막대 규칙이 사라졌다 — 거기서는 이 표시가 주인공이다(M1)');
     //  노드·배선은 그대로(display 만) — 상세 렌더가 편입 줄을 계속 만든다
-    assert.ok(/\+\s+offSubHtml\(c\)/.test(extractFunction(src, 'renderOfficialDetail')), '상세 렌더가 편입 줄을 만들지 않는다 — 단독 찾아보기의 주인공이 사라진다');
+    //  (편입 칸 함수는 메인 화면 몫이라 typeof 로 묻는다. docs/WEB-SPLIT.md 3.B 첫 걸음)
+    assert.ok(/\+\s+\(typeof offSubHtml === 'function' \? offSubHtml\(c\) : ''\)/.test(extractFunction(src, 'renderOfficialDetail')), '상세 렌더가 편입 줄을 만들지 않는다 — 단독 찾아보기의 주인공이 사라진다');
   },
   //  M3 — 사람 휴지통 탭 표: 구성원 · 소속 · 직급(소속·직급은 org · 안내 note) · 과제 쪽 넷은 그대로
   trashTabs(src) {

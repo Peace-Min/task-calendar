@@ -1943,10 +1943,14 @@ function vgRecover(){
   document.body.classList.remove('vg-on');
   if(wasOn) vgInert(false);
   if(!was) return;
+  //  관리 창: 목록을 다시 받고 보던 항목을 다시 연다(그 화면이 호스트에 다시 묻는다). 열람 창 판정이 먼저다(PEERWIN 이면 아래 메인 몫).
+  if(ADMINWIN && !PEERWIN){ if(typeof adminWinReload === 'function') adminWinReload(); return; }
+  if(typeof vgRecoverMain === 'function') vgRecoverMain();
+}
+//  vgRecover 의 메인 화면 몫(열람 창, 근태 창, 메인 창). 관리 창은 위에서 끝난다.
+function vgRecoverMain(){
   //  열람 창: 보던 사람을 다시 연다(보던 달을 잇는다).
   if(PEERWIN){ if(__pv && __pv.loginId != null) openPeerSchedule(__pv.loginId, __pv.name, { carry: pvFrameView() }); return; }
-  //  관리 창: 목록을 다시 받고 보던 항목을 다시 연다(그 화면이 호스트에 다시 묻는다).
-  if(ADMINWIN){ adminWinReload(); return; }
   //  근태 창: 보던 날짜의 불러오기 출처를 메인 창에 다시 청한다(왼쪽 글은 건드리지 않는다).
   if(ATTENDWIN){ atWinRefresh(); return; }
   if(!HOST || PEER) return;
@@ -2055,6 +2059,13 @@ window.__applyProjects = function(jsonStr){
       dbOnline = false;
     }
   }catch(_){}
+  //  내 캘린더 쪽 맞추기(편입 동기화, 새 과제 자동 편입, 저장)는 메인 화면 몫이다(applyProjectsMain). 관리 창은 목록만 쓴다.
+  if(typeof applyProjectsMain === 'function') applyProjectsMain();
+  refreshDbUi();
+  try{ connNoteCatalog(dbOnline); }catch(_){}   // 목록 실패 → 연결 문제인지 한 번 확인(§5)
+};
+//  __applyProjects 의 메인 화면 몫. 단일 목록(state.categories)의 DB 과제를 카탈로그 기준으로 맞추고, 고아 db-* 태그와 새 과제를 편입한다.
+function applyProjectsMain(){
   // 단일 목록 동기화 — 상태가 로드된(=__xmlApplied) 뒤에만 편입/저장(부팅 시드 오염·조기 저장 방지)
   let changed = false;
   try{ changed = syncSubscribedDbMeta() || changed; }catch(_){}
@@ -2069,11 +2080,25 @@ window.__applyProjects = function(jsonStr){
   }catch(_){}
   //  ★ 잠겨 있으면 저장하지 않는다 — 부팅 실패 중의 동기화는 사용자의 편집이 아니다(마지막 방어가 토스트를 띄운다).
   try{ if(changed && __xmlApplied && !editLocked()) save(); }catch(_){}
-  refreshDbUi();
-  try{ connNoteCatalog(dbOnline); }catch(_){}   // 목록 실패 → 연결 문제인지 한 번 확인(§5)
-};
+}
 // 카탈로그/구독 변경 후 화면 반영 — 데이터가 이미 적용된 뒤면 재렌더(공식 과제 색/이름 반영) + 열린 선택기·설정·과제관리 상태 갱신
 function refreshDbUi(){
+  //  열린 화면 다시 그리기는 화면마다 자기 몫이다. 메인 화면(달력, 입력 폼, 과제 관리, 과제 추가 창)은 refreshDbUiMain, 관리 화면(공식 과제)은 refreshDbUiAdmin.
+  if(typeof refreshDbUiMain === 'function') refreshDbUiMain();
+  try{ updateDbStatusLine(); }catch(_){}
+  // '지금 새로고침' 진행 표시가 남아 있으면 결과로 치환(성공=연결됨·N건 / 실패=연결 안 됨 — 캐시가 없어 목록도 비어 있다)
+  try{
+    const m = document.getElementById('dbMsg');
+    if(m && m.textContent){
+      m.innerHTML = dbOnline ? (ICON.check + ' 연결됨 (' + dbCatalog.length + '건)')
+                             : (ICON.alert + ' 서버에 연결되지 않아 목록을 불러오지 못했습니다');
+      m.style.color = dbOnline ? 'var(--accent-2)' : 'var(--danger)';
+    }
+  }catch(_){}
+  if(typeof refreshDbUiAdmin === 'function') refreshDbUiAdmin();
+}
+//  refreshDbUi 의 메인 화면 몫.
+function refreshDbUiMain(){
   try{ if(__xmlApplied) renderAll(); }catch(_){}
   // 열려 있는 입력 폼의 과제 선택 보존, 재조회로 목록이 바뀌어도 현재 선택이 무음으로 다른 과제가 되지 않게
   // (선택값이 새 목록에 없으면 ensureCatOption으로 보존 옵션을 주입 — P3.1의 취지를 단일 스토어에 맞춰 유지).
@@ -2088,22 +2113,14 @@ function refreshDbUi(){
   }catch(_){}
   // 과제 관리 모달이 열려 있으면 단일 목록도 다시 그린다(편입/동기화 반영)
   try{ const cm = document.getElementById('categoryModal'); if(cm && !cm.classList.contains('hidden')) renderCatModal(); }catch(_){}
-  try{ updateDbStatusLine(); }catch(_){}
-  // '지금 새로고침' 진행 표시가 남아 있으면 결과로 치환(성공=연결됨·N건 / 실패=연결 안 됨 — 캐시가 없어 목록도 비어 있다)
-  try{
-    const m = document.getElementById('dbMsg');
-    if(m && m.textContent){
-      m.innerHTML = dbOnline ? (ICON.check + ' 연결됨 (' + dbCatalog.length + '건)')
-                             : (ICON.alert + ' 서버에 연결되지 않아 목록을 불러오지 못했습니다');
-      m.style.color = dbOnline ? 'var(--accent-2)' : 'var(--danger)';
-    }
-  }catch(_){}
-  // 공식 과제 화면 — 진입 카드 요약은 항상, 열려 있으면 목록·상세까지 다시 그린다(같은 결과 규약)
   //  과제 추가 창(공식 탭)이 열려 있으면 거르기 상자와 표도 새 목록으로(표는 스크롤 자리를 지킨다)
   try{
     const am = document.getElementById('catAddModal');
     if(am && !am.classList.contains('hidden')){ fillCatalogFilterSelects('caCustomer', 'caSection'); caFillStatus(); renderCaList(true); }
   }catch(_){}
+}
+//  refreshDbUi 의 관리 화면 몫. 공식 과제 화면이 열려 있으면 목록과 상세까지 다시 그리고, 새로고침 진행 표시를 결과로 바꾼다(같은 결과 규약)
+function refreshDbUiAdmin(){
   try{
     const om = document.getElementById('officialModal');
     if(om && !om.classList.contains('hidden')) renderOfficial();
@@ -7583,26 +7600,41 @@ const AH_GROUPS = [
   //  알림 = 관리자 전체 메시지(docs/NOTIFY-BELL.md 8.4)
   { id: 'notice', t: '알림',      items: ['broadcast'] },
 ];
-//  항목 → 도킹할 오버레이 · 여는 길. 여는 길은 **지금 그 화면으로 가는 문 그대로**다 — 발주처·구분·상태·휴지통(회사 과제)은
+//  항목 → 도킹할 오버레이 · 여는 길(여는 함수는 아래 AH_OPEN). 여는 길은 **지금 그 화면으로 가는 문 그대로**다 — 발주처·구분·상태·휴지통(회사 과제)은
 //  공식 과제 화면 하단 줄의 버튼(#offCustMgr · #offCodeMgr · #offTrash)을 **누른다**(위젯에서만 보이는 버튼이라 숨어 있어도
 //  click() 은 같은 배선을 탄다). 그래서 관문(위젯·온라인)·인자·뒤처리가 한 벌이다 — 관문 호출을 새로 늘리지 않는다.
 const AH_ITEMS = {
-  members:  { t: '구성원',      ov: 'userAdminModal', open: () => openUserAdmin() },
-  title:    { t: '직급',        ov: 'orgTitleModal',  open: () => openOrgTitle('title'), tab: 'title' },
-  unit:     { t: '소속',        ov: 'orgTitleModal',  open: () => openOrgTitle('unit'),  tab: 'unit' },
+  members:  { t: '구성원',      ov: 'userAdminModal' },
+  title:    { t: '직급',        ov: 'orgTitleModal', tab: 'title' },
+  unit:     { t: '소속',        ov: 'orgTitleModal', tab: 'unit' },
   //  ★ 두 휴지통은 이름이 같다(ADMIN-HUB-3 M2·M3 — 「퇴사자」·「삭제된 항목」→「🗑 휴지통」). 위치 줄의 묶음(👥 사람 › / 📁 회사 과제 ›)이 가른다.
   //    항목 id(gone · trash)는 그대로 둔다 — 기억(tc_adminLast)·시험·루프가 그 id 로 고른다.
-  gone:     { t: '휴지통',      ov: 'trashModal',     open: () => openTrash('user') },
-  projects: { t: '공식 과제',   ov: 'officialModal',  open: () => openOfficialModal() },
-  cust:     { t: '발주처',      ov: 'customerModal',  open: () => ahPress('offCustMgr') },
+  gone:     { t: '휴지통',      ov: 'trashModal' },
+  projects: { t: '공식 과제',   ov: 'officialModal' },
+  cust:     { t: '발주처',      ov: 'customerModal' },
   //  구분 = 지금 문(#offCodeMgr · 구분 탭으로 연다) 그대로 · 상태 = 같은 관문(offEditGuard: 위젯·온라인)을 지나 상태 탭으로 연다.
-  section:  { t: '구분',        ov: 'codeModal',      open: () => ahPress('offCodeMgr'), tab: 'section' },
-  status:   { t: '상태',        ov: 'codeModal',      open: () => offEditGuard(() => openCodeModal('status')), tab: 'status' },
-  trash:    { t: '휴지통',      ov: 'trashModal',     open: () => ahPress('offTrash') },
+  section:  { t: '구분',        ov: 'codeModal', tab: 'section' },
+  status:   { t: '상태',        ov: 'codeModal', tab: 'status' },
+  trash:    { t: '휴지통',      ov: 'trashModal' },
   //  회의실 = 회사 공용 회의실 목록(#roomAdminModal). 이 화면에만 문이 있다(일반 사용자 화면의 회의실 관리는 없앴다).
-  rooms:    { t: '회의실',      ov: 'roomAdminModal', open: () => openRoomAdmin() },
+  rooms:    { t: '회의실',      ov: 'roomAdminModal' },
   //  전체 메시지 = 활성 사용자 전원에게 보내는 글과 보낸 목록(#bcModal). 이 화면에만 문이 있다
-  broadcast: { t: '전체 메시지', ov: 'bcModal',      open: () => openBroadcast() },
+  broadcast: { t: '전체 메시지', ov: 'bcModal' },
+};
+//  항목 → 여는 길(관리 화면 몫). 항목 메타(AH_ITEMS: 제목, 도킹할 창, 탭)는 메인 창의 adminWinOpen 도 읽어 공통이고,
+//    여는 함수는 관리 화면에만 있다(docs/WEB-SPLIT.md 3.B). 고르기(ahSelect)와 관문 회복(adminWinReload)이 이 표로 연다.
+const AH_OPEN = {
+  members:   () => openUserAdmin(),
+  title:     () => openOrgTitle('title'),
+  unit:      () => openOrgTitle('unit'),
+  gone:      () => openTrash('user'),
+  projects:  () => openOfficialModal(),
+  cust:      () => ahPress('offCustMgr'),
+  section:   () => ahPress('offCodeMgr'),
+  status:    () => offEditGuard(() => openCodeModal('status')),
+  trash:     () => ahPress('offTrash'),
+  rooms:     () => openRoomAdmin(),
+  broadcast: () => openBroadcast(),
 };
 //  옛 항목 id 별칭(N5) — 기억(tc_adminLast)에 남은 값 · 루프·시험의 openAdminHub('orgtitle'|'codes') 를 새 항목으로 읽는다.
 const AH_ALIAS = { orgtitle: 'title', codes: 'section' };
@@ -7852,7 +7884,11 @@ function openAdminHub(item, opt){
   if(PEER) return;
   //  ★ ADMIN-WINDOW(2026-10-22). 관리 화면은 **따로 뜨는 관리 창**에서만 연다. 메인 창의 입구는 호스트에 adminOpen 만 보낸다
   //    (호스트가 세션의 사람이 관리자인지 보고 창을 열거나 앞으로 가져온다). 아래 흐름(관문, 틀, 도킹)은 관리 창(ADMINWIN)에서만 돈다.
-  if(!ADMINWIN){ adminWinOpen(item); return; }
+  if(!ADMINWIN){ if(typeof adminWinOpen === 'function') adminWinOpen(item); return; }
+  if(typeof ahOpenHub === 'function') ahOpenHub(item, opt);
+}
+//  openAdminHub 의 관리 창 몫: 관문, 틀, 도킹.
+function ahOpenHub(item, opt){
   const hub = ahHub(); if(!hub) return;
   //  ★ 관문(2026-10-06 사용자 지적) — 관리자가 아니면 관리 화면의 **틀조차** 열지 않는다. 예전엔 관리자 판정을 입구(⋯ · 내 과제)의
   //    표시에만 걸어, 함수를 직접 부르면 비관리자에게도 틀(왼쪽 목록 · 개수 · 검색칸)이 서고 칸 안에 「관리자만…」이 두 번 찍혔다.
@@ -7907,7 +7943,7 @@ function ahSelect(item){
   const focusWasIn = !!(__ah.docked && ae && __ah.docked.contains(ae));
   ahUndock();
   ahMark(item);
-  try{ AH_ITEMS[item].open(); }catch(_){}   // 여는 길이 관문·재진입 가드에서 멈추면(안내 토스트) 칸이 비고 #ahEmpty 가 그 자리를 말한다
+  try{ AH_OPEN[item](); }catch(_){}   // 여는 길이 관문·재진입 가드에서 멈추면(안내 토스트) 칸이 비고 #ahEmpty 가 그 자리를 말한다
   ahSyncEmpty();
   if(focusWasIn) ahFocusNav();
   ahCounts();
@@ -7968,7 +8004,7 @@ function adminWinReload(){
   const it = __ah.item;
   if(!it || !AH_ITEMS[it] || !isOverlayOpen(ahHub())) return;
   ahUndock(); ahMark(it);
-  try{ AH_ITEMS[it].open(); }catch(_){}
+  try{ AH_OPEN[it](); }catch(_){}
   ahSyncEmpty(); ahCounts();
 }
 //  닫아도 되는가. 'close' 닫아도 된다, 'ask' 확인 창을 띄웠다([닫기]면 창을 닫는다), 'busy' 저장 중이라 닫지 않는다.
@@ -7991,7 +8027,7 @@ function adminWinCloseNow(){
 }
 function adminWinRequestClose(){ if(adminWinCloseCheck() === 'close') adminWinCloseNow(); }
 //  호스트가 창 테두리의 ✕(Alt+F4, 작업 표시줄의 닫기)를 받으면 먼저 이것을 묻는다(AppWindow.AskCloseAsync).
-window.__winCloseRequest = function(){ return ADMINWIN ? adminWinCloseCheck() : ATTENDWIN ? atWinCloseCheck() : 'close'; };   // 근태 창은 쓰던 글을 먼저 지킨다(ATTENDANCE-PLAN §2.4)
+window.__winCloseRequest = function(){ return (ADMINWIN && typeof adminWinCloseCheck === 'function') ? adminWinCloseCheck() : (ATTENDWIN && typeof atWinCloseCheck === 'function') ? atWinCloseCheck() : 'close'; };   // 근태 창은 쓰던 글을 먼저 지킨다(ATTENDANCE-PLAN §2.4)
 
 /* ── 배선 — bind() 가 한 번 부른다 ── */
 function setupAdminHub(){
@@ -8057,25 +8093,35 @@ function closeOverlay(ov){
   // 실행 중 잠금 — 닫기 경로가 하나로 모였으므로 배경클릭·Esc·×·취소가 전부 여기서 함께 막힌다.
   // (닫아도 호스트 작업은 계속되는데 결과를 알릴 곳만 사라지는 상황을 방지)
   //  과제 일정 상세 창: 글 칸에 고친 글이 있거나 칸을 보내는 중이면 저장이 끝난 뒤 닫는다(docs/PC-EVENT-INLINE.md 3.3, 2026-11-26)
-  if(ov.id === 'pcDetailModal'){ let wait = false; try{ wait = pcDeBeforeClose(); }catch(_){} if(wait) return; }
+  if(ov.id === 'pcDetailModal' && typeof pcDeBeforeClose === 'function'){ let wait = false; try{ wait = pcDeBeforeClose(); }catch(_){} if(wait) return; }
   if(ov.dataset.busy === '1') return;
+  //  관리 화면의 닫기 갈래(도킹 창, 허브, 직급·소속 뒤처리)는 closeOverlayAdmin, 메인 화면의 뒤처리는 closeOverlayMain 이 한다.
+  if(typeof closeOverlayAdmin === 'function' && closeOverlayAdmin(ov)) return;
+  if(typeof closeOverlayMain === 'function') closeOverlayMain(ov);
+  tfCloseIn(ov);   // 열려 있던 시각 목록(창에 붙어 있다)도 닫는다. 다시 열 때 예전 목록이 떠 있지 않게
+  const done = () => { ov.__closeTimer = null; ov.classList.remove('closing'); ov.classList.add('hidden'); if(ov.id === 'adminHub' && typeof ahAfterClose === 'function') ahAfterClose(); };
+  if(_reducedMotion()){ done(); return; }
+  ov.classList.add('closing');
+  ov.__closeTimer = setTimeout(done, MD_OUT);
+}
+//  closeOverlay 의 관리 화면 몫. true 면 여기서 끝났다(닫지 않거나 다른 길로 닫았다).
+function closeOverlayAdmin(ov){
   //  ★ 「⚙ 관리」 안에 도킹된 창을 닫는 길(그 창의 [닫기]·× · 배경 · Esc · closeModal)은 전부 **관리 화면 닫기**로 간다(H4·H12) —
   //    도킹 창만 닫히면 오른쪽 칸이 빈 채로 남는다. 관리 화면은 도킹 창이 왕복 중(busy)이면 닫히지 않는다(같은 이유 · 아래 줄).
-  if(ov.classList.contains('docked')){ const hub = document.getElementById('adminHub'); if(hub && hub.contains(ov)){ closeOverlay(hub); return; } }
-  if(ov.id === 'adminHub' && __ah.docked && __ah.docked.dataset.busy === '1') return;
+  if(ov.classList.contains('docked')){ const hub = document.getElementById('adminHub'); if(hub && hub.contains(ov)){ closeOverlay(hub); return true; } }
+  if(ov.id === 'adminHub' && __ah.docked && __ah.docked.dataset.busy === '1') return true;
   //  관리 창(ADMIN-WINDOW): 허브 닫기는 창 닫기다. 저장 안 한 입력이 있으면 먼저 묻는다(adminWinCloseCheck).
-  if(ADMINWIN && ov.id === 'adminHub'){ adminWinRequestClose(); return; }
+  if(ADMINWIN && ov.id === 'adminHub'){ adminWinRequestClose(); return true; }
   if(ov.id === 'orgTitleModal') otAfterClose();     // 직급·소속을 고쳤으면 「구성원 편집」이 드롭다운·명부를 다시 받는다
+  return false;
+}
+//  closeOverlay 의 메인 화면 몫(닫기 뒤처리).
+function closeOverlayMain(ov){
   if(ov.id === 'gvModal' || ov.id === 'gvAskModal') gvAfterClose(ov.id);   // 보기 창은 재생을 멈추고 늦은 회신을 버린다. 묻는 창의 ×, Esc 는 [나중에] 와 같다
   //  ★ 여기에 「구성원 편집」·편집 폼의 뒤처리가 있었다(폼 표 비우기 · 기다리던 푸시 끄기 · R2-W1/R6-W2).
   //    둘 다 사라졌다(2026-09-14): 쓰기가 왕복이 되면서 회신은 보낸 클로저에게만 가고, 갱신 명부는
   //    그 회신에 실려 온다 — 닫힌 화면이 남길 '빚'이 없다. 게다가 왕복 중에는 dataset.busy 가 닫기를 막는다.
   if(ov.id === 'userModal'){ try{ if(LV.open) lvClose(false); }catch(_){} }   // 휴가 계산기 팝오버는 사용자 정보 창에 붙어 있다. 창과 함께 닫는다
-  tfCloseIn(ov);   // 열려 있던 시각 목록(창에 붙어 있다)도 닫는다. 다시 열 때 예전 목록이 떠 있지 않게
-  const done = () => { ov.__closeTimer = null; ov.classList.remove('closing'); ov.classList.add('hidden'); if(ov.id === 'adminHub') ahAfterClose(); };
-  if(_reducedMotion()){ done(); return; }
-  ov.classList.add('closing');
-  ov.__closeTimer = setTimeout(done, MD_OUT);
 }
 function openModal(sel){
   const ov = typeof sel === 'string' ? $(sel) : sel; if(!ov) return;
@@ -8083,7 +8129,7 @@ function openModal(sel){
   //  ★ 「⚙ 관리」(H4) — 관리 화면이 열려 있으면 그 항목의 모달은 **오른쪽 칸에 도킹**된다(창 위에 창을 띄우지 않는다).
   //    열기 함수(openUserAdmin · openOrgTitle · openTrash · openOfficialModal · openCustomerModal · openCodeModal)는 그대로다 —
   //    판정은 여기 한 곳이다(ahRouteOpen). 관리 화면이 닫혀 있으면 지금처럼 단독으로 뜬다(시험·루프의 직접 호출 호환).
-  if(ahRouteOpen(ov)) return;
+  if(typeof ahRouteOpen === 'function' && ahRouteOpen(ov)) return;
   if(ov.__closeTimer){ clearTimeout(ov.__closeTimer); ov.__closeTimer = null; }   // 닫는 중 재오픈 → 페이드아웃 취소
   ov.classList.remove('closing');
   ov.classList.remove('hidden');
@@ -8162,7 +8208,7 @@ function _onModalClosed(ov){
   let opener = null;
   if(idx >= 0){ opener = _modalStack[idx].opener; _modalStack.splice(idx, 1); }
   //  「⚙ 관리」가 어떤 길로 닫혔든(closeOverlay 가 아니라 .hidden 만 붙여도) 도킹 창은 제자리로 — closeOverlay 의 뒤처리와 같은 함수(멱등).
-  if(ov.id === 'adminHub') ahAfterClose();
+  if(ov.id === 'adminHub' && typeof ahAfterClose === 'function') ahAfterClose();
   _updateInert();
   // 닫기에 페이드(MD_OUT)가 생기면서 '닫고 곧바로 다른 모달 열기'(보고서 → 설정 등)의 순서가 뒤집힌다:
   // 새 모달이 먼저 포커스를 잡은 뒤에 이 콜백이 도착한다. 이미 다른 열린 모달이 포커스를 쥐고 있으면 빼앗지 않는다.
@@ -9653,8 +9699,8 @@ function offStToggle(k, on){
   if(on) off.delete(key); else off.add(key);
   offStSave();
   offStSyncChecks();
-  try{ const om = document.getElementById('officialModal'); if(om && !om.classList.contains('hidden')) offRefilter(); }catch(_){}
-  try{ const rp = document.getElementById('relinkPickModal'); if(rp && !rp.classList.contains('hidden')) renderRlpList(); }catch(_){}
+  try{ const om = document.getElementById('officialModal'); if(om && !om.classList.contains('hidden') && typeof offRefilter === 'function') offRefilter(); }catch(_){}
+  try{ const rp = document.getElementById('relinkPickModal'); if(rp && !rp.classList.contains('hidden') && typeof renderRlpList === 'function') renderRlpList(); }catch(_){}
 }
 // 초기화 = 모두 켬(기억도 비운다)
 function offStReset(){ offStOffSet().clear(); offStSave(); offStSyncChecks(); }
@@ -9834,6 +9880,8 @@ function offMoreHtml(c){
   return `<button type="button" class="off-more-btn" data-offmore="${esc(c.id)}" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(catLabel(c))} 순서 옮기기" title="순서 옮기기">⋯</button>`;
 }
 const offGroupHead = (k, n) => `<span role="cell">${esc(k)}</span><span class="off-grp-n">${n}건</span>`;
+//  내 캘린더에 든 과제인가(목록의 ✓ 와 왼쪽 막대). 내 캘린더는 메인 화면 몫이라 가드로 묻는다(관리 허브에서는 두 표시가 CSS 로 숨는다).
+const offSubbed = id => typeof catIsSubscribed === 'function' && catIsSubscribed(id);
 function offTable(ord){
   const k = ord ? 1 : 0;
   if(__offT[k]) return __offT[k];
@@ -9845,7 +9893,7 @@ function offTable(ord){
       fit: { values: () => [...__offNo.values()].map(String) }, sort: { key: c => { const n = __offNo.get(c.id); return n == null ? Infinity : n; } }, sortFirst: 'desc' },   // No 오름 = 기본 순서라 첫 클릭은 내림
     { key: 'nm', label: '통상명칭', headHtml: '<span class="off-h-narrow"> / 발주처</span>', w: { fr: 1.6 }, grow: true, cls: 'off-nm', sort: 'text',
       text: c => offTrim(c.name),
-      cell: c => `<span class="dt-l2">${esc(c.name)}${catIsSubscribed(c.id) ? `<span class="off-subtick" title="캘린더에 추가됨">✓</span>` : ''}</span><span class="off-sub-cust" title="${esc(offTrim(c.customer))}">${esc(offTrim(c.customer) || '-')}</span>` },
+      cell: c => `<span class="dt-l2">${esc(c.name)}${offSubbed(c.id) ? `<span class="off-subtick" title="캘린더에 추가됨">✓</span>` : ''}</span><span class="off-sub-cust" title="${esc(offTrim(c.customer))}">${esc(offTrim(c.customer) || '-')}</span>` },
     //  표시 이름(구조 26, SAME-NAME-IDENT 7절). 비었고 같은 이름 묶음에서 화면 이름이 겹치면 '비어 있음'(관리 화면에서만)
     //  머리 정렬은 두지 않는다(결정 8: 정렬은 통상명칭 기준, 표시 이름은 같은 이름끼리 둘째 열쇠일 뿐)
     { key: 'idn', label: '표시 이름', w: 'fit', kind: 'name', tiny: 'hide', cls: 'off-idn', fit: { sample: '가나다라마바사아' },
@@ -9867,7 +9915,7 @@ function offTable(ord){
     root: document.getElementById('offList'), label: '공식 과제 목록', headCls: 'off-hrow', sortable: true,
     rows: () => __offRows, id: c => c.id, match: c => offMatches(c, __offF || offFilters()),
     group: { of: c => __offSec.get(c) || offSectionOf(c), head: offGroupHead, fold: offCollapsed, cls: 'off-grp', attrs: s => `data-sec="${esc(s)}"` },
-    rowClass: c => 'off-row' + (offSelId === c.id ? ' on' : '') + (catIsSubscribed(c.id) ? ' subbed' : ''),
+    rowClass: c => 'off-row' + (offSelId === c.id ? ' on' : '') + (offSubbed(c.id) ? ' subbed' : ''),
     rowAttrs: c => { const sid = codeIdOf(c.sectionId); return `tabindex="-1" aria-selected="${offSelId === c.id ? 'true' : 'false'}"${sid != null ? ` data-sid="${sid}"` : ''}`; },
     //  0건: 걸러서 없을 때만 표 안의 빈 줄(머리와 열 폭은 그대로). 카탈로그가 비면 표 대신 글(renderOfficialList)
     empty: () => !dbOnline
@@ -9947,7 +9995,7 @@ function renderOfficialDetail(){
     // 액션 한 줄 — 왼쪽 편입(주 동작) / 오른쪽 관리(편집·숨김). 포커스 순서도 이 DOM 순서 그대로다.
     + `<div class="off-d-bar">`
     // 편입(구독) — 캘린더에 추가/제거. 편입된 것만 단일 목록·필터·피커·보고서에 나타난다.
-    +   offSubHtml(c)
+    +   (typeof offSubHtml === 'function' ? offSubHtml(c) : '')   // 편입 칸은 메인 화면 몫(관리 허브에서는 CSS 로 숨는다)
     // 편집/숨김은 늘 보인다 — 화면은 권한을 모르기 때문이다(USER-LOGIN §3.3).
     // 눌러서 호스트가 거절하면 사유(편집 권한 없음/비활성 계정/로그인 필요)가 그대로 표시된다.
     // '숨겨서 없는 것처럼' 보이면 권한을 어디서 얻는지 알 수 없고, 미리 숨기려면 낡은 캐시를 믿어야 한다.
@@ -9977,14 +10025,14 @@ function offSubscribeFromCatalog(id){
   const src = dbCatalogById(id); if(!src){ toast('대상 과제를 찾을 수 없습니다', 'error'); return; }
   subscribeDbCat(src); save();
   renderAll(); try{ renderCatModal(); }catch(_){}
-  renderOfficial();
+  if(typeof renderOfficial === 'function') renderOfficial();   // 공식 과제 화면은 관리 화면 몫
   toast(`'${catLabel(src)}'을(를) 캘린더에 추가했습니다`, 'success');
 }
 function offUnsubscribeFromCatalog(id){
   if(guardEdit()) return;
   const src = dbCatalogById(id), nm = src ? catLabel(src) : '공식 과제';
   if(!catRemovable(catById(id))){ toast('사용 중인 과제는 제거할 수 없습니다', 'warn'); return; }
-  if(unsubscribeDbCat(id)){ save(); renderAll(); try{ renderCatModal(); }catch(_){} renderOfficial(); toast(`'${nm}'을(를) 캘린더에서 제거했습니다`, 'success'); }
+  if(unsubscribeDbCat(id)){ save(); renderAll(); try{ renderCatModal(); }catch(_){} if(typeof renderOfficial === 'function') renderOfficial(); toast(`'${nm}'을(를) 캘린더에서 제거했습니다`, 'success'); }
 }
 function updateOfficialBadge(){
   const b = document.getElementById('offBadge'); if(!b) return;
@@ -10222,13 +10270,6 @@ function offSelect(id){
     r.classList.toggle('on', on); r.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   renderOfficialDetail();
-}
-//  구분 접기(묶음 머리 누름, Enter, Space 는 공용 표가 받는다. 접힘 집합은 같은 offCollapsed). 줄을 다시 그리지 않고 숨기기만 한다
-function offToggleGroup(sec){
-  if(offCollapsed.has(sec)) offCollapsed.delete(sec); else offCollapsed.add(sec);
-  if(__offShown) offTable(__offShown === 'ord').refilter(); else renderOfficialList();
-  const g = offNavItems().find(el => el.classList.contains('off-grp') && el.dataset.sec === sec);
-  if(g){ offFocusItem(offNavItems().indexOf(g)); }
 }
 function offResetFilters(){
   const set = (id, v) => { const e = document.getElementById(id); if(e) e.value = v; };
@@ -10540,7 +10581,7 @@ window.__applyCustomers = function(jsonStr){
   try{
     const sel = document.getElementById('offEdCustomer');
     const ed = document.getElementById('officialEditModal');
-    if(sel && ed && !ed.classList.contains('hidden')) offEdFillCustomers(sel.value);   // 열려 있는 폼만 갱신(선택값 보존)
+    if(sel && ed && !ed.classList.contains('hidden') && typeof offEdFillCustomers === 'function') offEdFillCustomers(sel.value);   // 열려 있는 폼만 갱신(선택값 보존)
   }catch(_){}
 };
 // 호스트가 읽어 온 구분/상태 코드목록(활성) 주입. 인자 = sections/statuses 각각의 JSON 배열 문자열('' 또는 파싱실패면 유지).
@@ -10557,8 +10598,19 @@ window.__applyCodes = function(sectionsJson, statusesJson, roomsJson){
   offSections = parse(sectionsJson, offSections);
   offStatuses = parse(statusesJson, offStatuses);
   sharedRooms = parse(roomsJson, sharedRooms);
+  //  열린 화면 다시 그리기는 화면마다 자기 몫이다(메인 화면 applyCodesMain, 관리 화면 applyCodesAdmin).
+  if(typeof applyCodesMain === 'function') applyCodesMain();
+  if(typeof applyCodesAdmin === 'function') applyCodesAdmin();
+};
+//  __applyCodes 의 메인 화면 몫: 장소 칸 목록, 재연결 팝업 거르기, 과제 추가 창.
+function applyCodesMain(){
   try{ locRefreshOpen(); }catch(_){}   // 펼쳐 둔 장소 칸 목록만 다시 그린다(칸의 글자는 그대로)
-  // 열려 있는 화면 갱신 — 카탈로그 필터 셀렉트·목록, 편집 폼 드롭다운, 재연결 팝업 필터.
+  try{ const rp = document.getElementById('relinkPickModal'); if(rp && !rp.classList.contains('hidden')){ rlpFillSelects(); renderRlpList(); } }catch(_){}
+  //  과제 추가 창: 상태 이름이 바뀌면 상태 체크와 표를 다시(상태 칸 폭을 코드표로 다시 잰다)
+  try{ const am = document.getElementById('catAddModal'); if(am && !am.classList.contains('hidden')){ fillCatalogFilterSelects('caCustomer', 'caSection'); caFillStatus(); renderCaList(true); } }catch(_){}
+}
+//  __applyCodes 의 관리 화면 몫: 공식 과제 화면의 거르기 상자와 목록, 편집 폼 드롭다운.
+function applyCodesAdmin(){
   try{
     const om = document.getElementById('officialModal');
     if(om && !om.classList.contains('hidden')){ offFillSelects(); renderOfficialList(); }
@@ -10571,10 +10623,7 @@ window.__applyCodes = function(sectionsJson, statusesJson, roomsJson){
       offEdFillEnums(s ? s.value : '', st ? st.value : '', lbl(s), lbl(st));   // 현재 선택(번호와 글자) 보존하며 다시 채움
     }
   }catch(_){}
-  try{ const rp = document.getElementById('relinkPickModal'); if(rp && !rp.classList.contains('hidden')){ rlpFillSelects(); renderRlpList(); } }catch(_){}
-  //  과제 추가 창: 상태 이름이 바뀌면 상태 체크와 표를 다시(상태 칸 폭을 코드표로 다시 잰다)
-  try{ const am = document.getElementById('catAddModal'); if(am && !am.classList.contains('hidden')){ fillCatalogFilterSelects('caCustomer', 'caSection'); caFillStatus(); renderCaList(true); } }catch(_){}
-};
+}
 // 발주처 = 마스터 + 현재 목록에 실제로 쓰인 값 + 편집 중인 값의 합집합(FK가 살아 있는 값이 사라지지 않게)
 //   ★ 옵션 값은 발주처 번호, 글자는 이름이다(CODE-TABLE-IDS §4). cur 는 번호다.
 function offEdFillCustomers(cur){
@@ -10799,8 +10848,7 @@ window.__projectSaved = function(ok, msg, needConfirm){
     return;
   }
   if(ok){
-    // 신규 등록이면 재조회 결과에서 자동 편입(만든 사람은 쓸 것) — __applyProjects가 customer+projectName로 매칭
-    if(__offEdSubmit && __offEdSubmit.isNew) __pendingAutoSub = { customerId: __offEdSubmit.customerId, projectName: __offEdSubmit.projectName };
+    //  신규 등록의 자동 편입(만든 사람의 캘린더)은 호스트가 메인 창에 __autoSubNext 로 알린다(MainWindow). 이 창(관리 창)의 상태에는 넣지 않는다.
     if(edOpen){ offEdMsgSet(''); closeModal('#officialEditModal'); }
     toast(msg || '저장했습니다', 'success');
   }else{
@@ -14724,7 +14772,7 @@ function applyTheme(theme){
   root.classList.toggle('dark', effectiveDark(theme));
   try{ localStorage.setItem('tc_theme', theme); }catch(_){}
   $$('#themeMenu [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === theme));
-  pushReminders();   // 알림 카드도 테마 따라가므로 호스트에 재통지
+  if(typeof pushReminders === 'function') pushReminders();   // 알림 카드도 테마 따라가므로 호스트에 재통지(관리 창에는 알림 목록이 없다)
 }
 function initTheme(){
   let t = 'system';
@@ -15178,9 +15226,21 @@ function openPatch(){
 }
 
 /* ---------- 이벤트 바인딩 ---------- */
+//  ★ bind 는 네 묶음을 차례로 부른다(docs/WEB-SPLIT.md 3.B, 단계 B 첫 걸음). 공통 머리(bindHead), 메인 화면 몫(bindMain), 관리 화면 몫(bindAdmin), 공통 꼬리(bindTail).
+//    가른 뒤에는 화면마다 자기 몫 하나만 있어 typeof 로 묻는다. document 처리기의 등록 순서는 이 차례가 지킨다:
+//    사진 보기의 Esc 와 과제 메뉴의 Esc(stopImmediatePropagation)는 bindMain 안에 있어 bindTail 의 전역 keydown 보다 먼저 붙는다.
 function bind(){
+  bindHead();
+  if(typeof bindMain === 'function') bindMain();
+  if(typeof bindAdmin === 'function') bindAdmin();
+  bindTail();
+}
+function bindHead(){
   applyIcons();
   initTheme();
+}
+//  메인 화면(달력, 과제, 근태, 설정 등)의 배선.
+function bindMain(){
   /* 상단 내비 */
   //  공유 이동 줄: 개인 탭과 과제 탭이 같은 단추를 쓰고, nav* 가 지금 탭의 달력으로 보낸다(docs/TOPBAR-NAV-SEARCH.md)
   $('#btnPrev').addEventListener('click', navPrev);
@@ -15306,7 +15366,6 @@ function bind(){
   ntInit();   // 알림 종(NOTIFY-BELL): 메인 창이 아니면 종과 ⋯ 의 알림을 지운다. 위 접기 배선(btnBellFold)보다 뒤
   lvInit();   // 휴가 계산기(LEAVE-CALC): 메인 창이 아니면 사용자 정보 창의 휴가 구획을 지운다
   ugInit();   // 내 기록 잔디(USAGE-GRASS): 메인 창이 아니면 사용자 정보 창의 구획을 지운다
-  bcInit();   // 관리 화면의 전체 메시지 폼(관리 창)
   //  K1·K9·K10(docs/PEER-PICKER.md) — 👥 다른 사람 일정 · 열람 창 「▾ 사람 바꾸기」 · ☆/★.
   //  ★ 열람 창(PEER) 안에서는 입구를 **DOM 에서 지운다** — CSS 로 감추는 것(allowlist)에 더해, 그 창에는 「다른 사람」이 없다.
   //  ★ ⋯ 접기 항목은 위 위임 맵에 넣지 않는다 — 이 폭에서 원본 버튼은 숨어 있어 자리를 잴 수 없으므로 ⋯ 버튼 아래에 띄우고,
@@ -15344,22 +15403,7 @@ function bind(){
   { const q = $('#lgQuit'); if(q) q.addEventListener('click', () => hpost({ cmd: 'close' })); }
   { const b = $('#usLogout'); if(b) b.addEventListener('click', submitLogout); }
   { const b = $('#usPermReload'); if(b) b.addEventListener('click', loadUserPerm); }   // 관리자가 방금 역할을 바꿨을 때의 재조회 경로
-  //  ★ 「구성원 보기」(openMembers)·「구성원 편집」(openUserAdmin)의 사용자 정보 입구는 없앴다(J5 · docs/ADMIN-HUB-2.md) — 두 함수는 남는다:
-  //    구성원 편집은 「⚙ 관리」의 구성원 항목이 부르고, 구성원 보기 창은 다음 정리 때 시험과 함께 걷는다.
-  //  「⚙ 관리」 — 입구는 ⋯ 메뉴 하나다(내 과제 창의 지름길은 2026-10-30 에 없앴다).
-  setupAdminHub();
   { const b = $('#mbSearch'); if(b) b.addEventListener('input', filterMembers); }
-  //  ★ 검색은 **디바운스**한다(#sInput 과 같은 180ms · 2026-09-18) — 한 글자마다 목록을 통째로 다시
-  //    만들면 빠른 타이핑에서 자리·포커스 되돌리기가 매 키마다 돈다(규칙⑦: 키 입력에서 전체 재빌드 금지).
-  { const b = $('#uaSearch'); if(b){ let t = null; b.addEventListener('input', () => { clearTimeout(t); t = setTimeout(uaFilter, 180); }); } }
-  //  직원 편집 폼의 [저장]·[퇴사 처리] — 편집 화면의 관리자 컨트롤은 uaAdminBar·uaRowActions 가 만들면서
-  //  그 자리에서 배선한다(동적 생성이라 여기서 배선할 수 없다). 이 둘만 마크업에 상주하므로 여기서 한 번 묶는다.
-  { const b = $('#userEdSave'); if(b) b.addEventListener('click', userEdSaveNow); }
-  //  ★ 이름은 **저장된 명부**에서 읽는다(uaMemberName) — 입력칸의 값은 아직 저장되지 않은 편집일 수 있고,
-  //    그러면 확인창이 "'새 이름' 님을 퇴사 처리합니다"라고 말하면서 실제로는 DB 의 다른 이름을 끈다(2026-09-10).
-  //    대상은 dataset 이 아니라 __ueId 다(폼이 연 사람 하나뿐이다. dataset.uid 는 시험이 잡는 손잡이).
-  { const b = $('#userEdActive'); if(b) b.addEventListener('click', () => {
-      uaSetActive(__ueId, uaMemberName(__ueId), b.dataset.uop === 'on'); }); }
   { const _pb = $('#ncProbe'); if(_pb) _pb.addEventListener('click', () => { hpost({ cmd: 'netcusProbe' }); const m = $('#ncProbeMsg'); if(m){ m.textContent = '창 여는 중…'; m.style.color = ''; } }); }
   // ── 자동 업데이트: 설정 필드(저장/지금 확인) + 상단 배너 버튼 ──
   { const b = $('#updSrcSave'); if(b) b.addEventListener('click', () => {
@@ -15724,6 +15768,99 @@ function bind(){
     if(ev.isComposing || ev.keyCode === 229) return;
     if(ev.key === 'Enter'){ ev.preventDefault(); catAddOwn(); }
   }));
+
+  /* 기존 과제 재연결(P3.4) — 로컬 전용(DB 쓰기 없음). 입구는 내 과제 줄 ⋯ 메뉴의 '공식 과제로 연결…'(일반 과제) 하나다 */
+  // 재연결 목록: [공식 과제 선택…] → 팝업 / [해제] → 개인으로 유지
+  { const box = $('#rlList'); if(box) box.addEventListener('click', ev => {
+      const pk = ev.target.closest('[data-rlpick]'); if(pk){ openRelinkPick(pk.dataset.rlpick); return; }
+      const cl = ev.target.closest('[data-rlclear]'); if(cl){ rlClearPick(cl.dataset.rlclear); return; }
+    }); }
+  { const b = $('#rlRun'); if(b) b.addEventListener('click', runRelink); }
+
+  /* 재연결 대상 선택 팝업 — 카탈로그와 같은 검색/필터 상호작용(자체 DOM·상태) */
+  { const s = $('#rlpSearch'); if(s){
+      s.addEventListener('input', renderRlpList);
+      s.addEventListener('keydown', ev => { if(ev.key === 'ArrowDown'){ ev.preventDefault(); const f = document.querySelector('#rlpList .off-grp,#rlpList .off-row'); if(f){ f.tabIndex = 0; f.focus(); } } });
+  } }
+  ['#rlpCustomer', '#rlpSection'].forEach(sel => { const e = $(sel); if(e) e.addEventListener('change', renderRlpList); });
+  { const r = $('#rlpReset'); if(r) r.addEventListener('click', rlpResetFilters); }
+  { const box = $('#rlpList'); if(box){
+      box.addEventListener('click', ev => {
+        if(ev.target.closest('#rlpResetIn')){ rlpResetFilters(); return; }
+        const g = ev.target.closest('.off-grp'); if(g){ rlpToggleGroup(g.dataset.sec || ''); return; }
+        const row = ev.target.closest('.off-row'); if(row) rlpChoose(row.dataset.rlpid);
+      });
+      box.addEventListener('keydown', ev => {
+        const el = ev.target.closest ? ev.target.closest('.off-grp,.off-row') : null; if(!el) return;
+        const items = [...box.querySelectorAll('.off-grp,.off-row')], i = items.indexOf(el);
+        const focus = j => { const t = items[Math.max(0, Math.min(items.length - 1, j))]; if(t){ t.tabIndex = 0; t.focus(); } };
+        if(ev.key === 'ArrowDown'){ ev.preventDefault(); focus(i + 1); }
+        else if(ev.key === 'ArrowUp'){ ev.preventDefault(); if(i <= 0){ const s = $('#rlpSearch'); if(s) s.focus(); } else focus(i - 1); }
+        else if(ev.key === 'Home'){ ev.preventDefault(); focus(0); }
+        else if(ev.key === 'End'){ ev.preventDefault(); focus(items.length - 1); }
+        else if(ev.key === 'Enter' || ev.key === ' '){
+          ev.preventDefault();
+          if(el.classList.contains('off-grp')) rlpToggleGroup(el.dataset.sec || '');
+          else rlpChoose(el.dataset.rlpid);
+        }
+      });
+  } }
+
+  /* 검색 모달 */
+  $('#tabKeyword').addEventListener('click', () => setSearchMode('keyword'));
+  $('#tabCategory').addEventListener('click', () => setSearchMode('category'));
+  // ARIA 탭 roving — dpTabs와 같은 규약(←/→/Home/End 이동+자동 활성화)
+  tablistRoving('#sTabs', '.tab', b => setSearchMode(b.id === 'tabKeyword' ? 'keyword' : 'category'));
+  let debounce = null;
+  $('#sInput').addEventListener('input', () => {
+    clearTimeout(debounce);
+    if(searchScope === 'project'){ pcsSchedule(); return; }   // 과제 일정 검색: 300ms 쉬고 호스트에 묻는다
+    debounce = setTimeout(runSearch, 180);
+  });
+  $('#sCatSelect').addEventListener('change', runSearch);
+  $('#sProjSelect').addEventListener('change', () => { pcsRun(); });
+  $('#sResults').addEventListener('click', ev => {
+    const row = ev.target.closest('.s-row');
+    if(!row) return;
+    if(row.dataset.pcev) pcsGo(row.dataset.pcev, row.dataset.proj || '', row.dataset.occ || '', row.dataset.goto);   // 과제 일정: 과제 달력의 그 날짜와 상세 창
+    else if(row.dataset.atsk) atsGo(row.dataset.atsk, row.dataset.goto);   // 근태 보고: 그날 일간 보고나 그 주 주간 보고 편집
+    else goto(row.dataset.goto, row.dataset.id);
+  });
+
+  /* 근태 탭 취합(진입: 근태 탭 머리의 [취합]). 글 만들기와 월간 보고 함수는 보고서 창에 있던 그대로다 */
+  $('#rptFrom').addEventListener('change', atSumPeriod);
+  $('#rptTo').addEventListener('change', atSumPeriod);
+  $('#asLoad').addEventListener('click', atSumLoad);
+  $('#rptmWeekHead').addEventListener('change', ev => asWeekHeadSet(ev.target.checked));   // 주간보고 제목 넣기(v6 결정 23)
+  //  글자 단추 + 띄움 칸(공용 부품): 월간 실적, 작성, 계획 단추가 연다. 같은 단추를 다시 누르면 닫는다.
+  //  칸과 단추 밖을 누르거나 Esc 면 닫는다(Esc 는 연 단추로 포커스를 돌린다). 전역 Esc 처리기보다 먼저 건다.
+  asPopBind();
+  $('#atSum').addEventListener('click', ev => { const k = ev.target.closest('[data-atkind]'); if(k) atKindSet(k.dataset.atkind); });   // 탭 머리 [일간][주간][취합]
+  // 내용 출처 세그먼트 — 캘린더 기록(cal) / 인트라넷 주간(week). state.reportSource 는 인메모리(XML 미영속). 누르는 것만으로는 회사로 요청이 나가지 않는다.
+  { const _seg = $('#rptSrcSeg');
+    if(_seg) _seg.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-rsrc]'); if(!b || b.disabled) return;
+      atSumSource(b.dataset.rsrc);
+    }); }
+}
+//  관리 화면(관리 허브와 거기 도킹되는 창)의 배선. 관리 창 요소에만 붙고 document 처리기는 ⋯ 순서 메뉴의 바깥 누름 하나다(멈춤 없음).
+function bindAdmin(){
+  bcInit();   // 관리 화면의 전체 메시지 폼(관리 창)
+  //  ★ 「구성원 보기」(openMembers)·「구성원 편집」(openUserAdmin)의 사용자 정보 입구는 없앴다(J5 · docs/ADMIN-HUB-2.md) — 두 함수는 남는다:
+  //    구성원 편집은 「⚙ 관리」의 구성원 항목이 부르고, 구성원 보기 창은 다음 정리 때 시험과 함께 걷는다.
+  //  「⚙ 관리」 — 입구는 ⋯ 메뉴 하나다(내 과제 창의 지름길은 2026-10-30 에 없앴다).
+  setupAdminHub();
+  //  ★ 검색은 **디바운스**한다(#sInput 과 같은 180ms · 2026-09-18) — 한 글자마다 목록을 통째로 다시
+  //    만들면 빠른 타이핑에서 자리·포커스 되돌리기가 매 키마다 돈다(규칙⑦: 키 입력에서 전체 재빌드 금지).
+  { const b = $('#uaSearch'); if(b){ let t = null; b.addEventListener('input', () => { clearTimeout(t); t = setTimeout(uaFilter, 180); }); } }
+  //  직원 편집 폼의 [저장]·[퇴사 처리] — 편집 화면의 관리자 컨트롤은 uaAdminBar·uaRowActions 가 만들면서
+  //  그 자리에서 배선한다(동적 생성이라 여기서 배선할 수 없다). 이 둘만 마크업에 상주하므로 여기서 한 번 묶는다.
+  { const b = $('#userEdSave'); if(b) b.addEventListener('click', userEdSaveNow); }
+  //  ★ 이름은 **저장된 명부**에서 읽는다(uaMemberName) — 입력칸의 값은 아직 저장되지 않은 편집일 수 있고,
+  //    그러면 확인창이 "'새 이름' 님을 퇴사 처리합니다"라고 말하면서 실제로는 DB 의 다른 이름을 끈다(2026-09-10).
+  //    대상은 dataset 이 아니라 __ueId 다(폼이 연 사람 하나뿐이다. dataset.uid 는 시험이 잡는 손잡이).
+  { const b = $('#userEdActive'); if(b) b.addEventListener('click', () => {
+      uaSetActive(__ueId, uaMemberName(__ueId), b.dataset.uop === 'on'); }); }
   /* 공식 과제(DB) 전용 화면 — 조회만(쓰기 없음) */
   { const s = $('#offSearch'); if(s){
       s.addEventListener('input', offRefilter);
@@ -15731,10 +15868,6 @@ function bind(){
       s.addEventListener('keydown', ev => { if(ev.key === 'ArrowDown'){ ev.preventDefault(); offFocusItem(0); } });
   } }
   ['#offCustomer', '#offSection'].forEach(sel => { const e = $(sel); if(e) e.addEventListener('change', offRefilter); });
-  //  상태 체크박스(두 화면 공용, 한 벌의 기억): 바꾸면 열린 목록을 다시 그린다(offStToggle)
-  ['#offStChecks', '#rlpStChecks'].forEach(sel => { const b = $(sel); if(b) b.addEventListener('change', ev => {
-      const i = ev.target.closest && ev.target.closest('[data-offst]'); if(i) offStToggle(i.dataset.offst, i.checked);
-    }); });
   { const r = $('#offReset'); if(r) r.addEventListener('click', offResetFilters); }
   { const d = $('#offDup'); if(d) d.addEventListener('change', () => offDupToggle(d.checked)); }   // 같은 이름(구조 26)
   { const box = $('#offList'); if(box){
@@ -15841,9 +15974,9 @@ function bind(){
     }); }
   { const box = $('#offDetail'); if(box) box.addEventListener('click', ev => {
       const ab = ev.target.closest('[data-offadd]');
-      if(ab){ offSubscribeFromCatalog(ab.dataset.offadd); return; }   // 편입(구독) — 인증 불필요(로컬 데이터)
+      if(ab){ if(typeof offSubscribeFromCatalog === 'function') offSubscribeFromCatalog(ab.dataset.offadd); return; }   // 편입(구독) — 인증 불필요(로컬 데이터). 편입은 메인 화면 몫(관리 허브에서는 이 단추가 숨어 있다)
       const rb = ev.target.closest('[data-offremove]');
-      if(rb){ offUnsubscribeFromCatalog(rb.dataset.offremove); return; }
+      if(rb){ if(typeof offUnsubscribeFromCatalog === 'function') offUnsubscribeFromCatalog(rb.dataset.offremove); return; }
       const eb = ev.target.closest('[data-offedit]');
       if(eb){ const id = eb.dataset.offedit; offEditGuard(() => offEditOpen(id)); return; }
       const hb = ev.target.closest('[data-offhide]');
@@ -15903,84 +16036,17 @@ function bind(){
   //  상위를 고르는 순간 [추가]가 켜진다 — 목록을 다시 그리지 않는다(고르던 자리가 날아가지 않게)
   { const sel = $('#otNewParent'); if(sel) sel.addEventListener('change', () => { const b = $('#otAddBtn'); if(b) b.disabled = otAddDisabled(); }); }
   { const box = $('#otList'); if(box) box.addEventListener('click', otListClick); }
-
-  /* 기존 과제 재연결(P3.4) — 로컬 전용(DB 쓰기 없음). 입구는 내 과제 줄 ⋯ 메뉴의 '공식 과제로 연결…'(일반 과제) 하나다 */
-  // 재연결 목록: [공식 과제 선택…] → 팝업 / [해제] → 개인으로 유지
-  { const box = $('#rlList'); if(box) box.addEventListener('click', ev => {
-      const pk = ev.target.closest('[data-rlpick]'); if(pk){ openRelinkPick(pk.dataset.rlpick); return; }
-      const cl = ev.target.closest('[data-rlclear]'); if(cl){ rlClearPick(cl.dataset.rlclear); return; }
-    }); }
-  { const b = $('#rlRun'); if(b) b.addEventListener('click', runRelink); }
-
-  /* 재연결 대상 선택 팝업 — 카탈로그와 같은 검색/필터 상호작용(자체 DOM·상태) */
-  { const s = $('#rlpSearch'); if(s){
-      s.addEventListener('input', renderRlpList);
-      s.addEventListener('keydown', ev => { if(ev.key === 'ArrowDown'){ ev.preventDefault(); const f = document.querySelector('#rlpList .off-grp,#rlpList .off-row'); if(f){ f.tabIndex = 0; f.focus(); } } });
-  } }
-  ['#rlpCustomer', '#rlpSection'].forEach(sel => { const e = $(sel); if(e) e.addEventListener('change', renderRlpList); });
-  { const r = $('#rlpReset'); if(r) r.addEventListener('click', rlpResetFilters); }
-  { const box = $('#rlpList'); if(box){
-      box.addEventListener('click', ev => {
-        if(ev.target.closest('#rlpResetIn')){ rlpResetFilters(); return; }
-        const g = ev.target.closest('.off-grp'); if(g){ rlpToggleGroup(g.dataset.sec || ''); return; }
-        const row = ev.target.closest('.off-row'); if(row) rlpChoose(row.dataset.rlpid);
-      });
-      box.addEventListener('keydown', ev => {
-        const el = ev.target.closest ? ev.target.closest('.off-grp,.off-row') : null; if(!el) return;
-        const items = [...box.querySelectorAll('.off-grp,.off-row')], i = items.indexOf(el);
-        const focus = j => { const t = items[Math.max(0, Math.min(items.length - 1, j))]; if(t){ t.tabIndex = 0; t.focus(); } };
-        if(ev.key === 'ArrowDown'){ ev.preventDefault(); focus(i + 1); }
-        else if(ev.key === 'ArrowUp'){ ev.preventDefault(); if(i <= 0){ const s = $('#rlpSearch'); if(s) s.focus(); } else focus(i - 1); }
-        else if(ev.key === 'Home'){ ev.preventDefault(); focus(0); }
-        else if(ev.key === 'End'){ ev.preventDefault(); focus(items.length - 1); }
-        else if(ev.key === 'Enter' || ev.key === ' '){
-          ev.preventDefault();
-          if(el.classList.contains('off-grp')) rlpToggleGroup(el.dataset.sec || '');
-          else rlpChoose(el.dataset.rlpid);
-        }
-      });
-  } }
-
-  /* 검색 모달 */
-  $('#tabKeyword').addEventListener('click', () => setSearchMode('keyword'));
-  $('#tabCategory').addEventListener('click', () => setSearchMode('category'));
-  // ARIA 탭 roving — dpTabs와 같은 규약(←/→/Home/End 이동+자동 활성화)
-  tablistRoving('#sTabs', '.tab', b => setSearchMode(b.id === 'tabKeyword' ? 'keyword' : 'category'));
   //  휴지통 탭(과제 쪽 넷 · 퇴사자 쪽은 탭 줄이 없다) — 검색 탭과 **같은 규약**을 쓴다(←/→/Home/End + 자동
   //  활성화). 버튼은 trRender 가 매번 다시 만들지만 컨테이너(#trTabs)는 그대로라 여기 한 번의 배선으로 충분하다.
   //  ★ 화살표키로 옮기는 것도 **탭 전환**이다 — 마우스와 같은 규칙으로 맨 위에서 연다(2026-09-14 W2).
   tablistRoving('#trTabs', '.tab', b => { __trTab = b.dataset.trtab; trRender(); trListTop(); });
-  let debounce = null;
-  $('#sInput').addEventListener('input', () => {
-    clearTimeout(debounce);
-    if(searchScope === 'project'){ pcsSchedule(); return; }   // 과제 일정 검색: 300ms 쉬고 호스트에 묻는다
-    debounce = setTimeout(runSearch, 180);
-  });
-  $('#sCatSelect').addEventListener('change', runSearch);
-  $('#sProjSelect').addEventListener('change', () => { pcsRun(); });
-  $('#sResults').addEventListener('click', ev => {
-    const row = ev.target.closest('.s-row');
-    if(!row) return;
-    if(row.dataset.pcev) pcsGo(row.dataset.pcev, row.dataset.proj || '', row.dataset.occ || '', row.dataset.goto);   // 과제 일정: 과제 달력의 그 날짜와 상세 창
-    else if(row.dataset.atsk) atsGo(row.dataset.atsk, row.dataset.goto);   // 근태 보고: 그날 일간 보고나 그 주 주간 보고 편집
-    else goto(row.dataset.goto, row.dataset.id);
-  });
-
-  /* 근태 탭 취합(진입: 근태 탭 머리의 [취합]). 글 만들기와 월간 보고 함수는 보고서 창에 있던 그대로다 */
-  $('#rptFrom').addEventListener('change', atSumPeriod);
-  $('#rptTo').addEventListener('change', atSumPeriod);
-  $('#asLoad').addEventListener('click', atSumLoad);
-  $('#rptmWeekHead').addEventListener('change', ev => asWeekHeadSet(ev.target.checked));   // 주간보고 제목 넣기(v6 결정 23)
-  //  글자 단추 + 띄움 칸(공용 부품): 월간 실적, 작성, 계획 단추가 연다. 같은 단추를 다시 누르면 닫는다.
-  //  칸과 단추 밖을 누르거나 Esc 면 닫는다(Esc 는 연 단추로 포커스를 돌린다). 전역 Esc 처리기보다 먼저 건다.
-  asPopBind();
-  $('#atSum').addEventListener('click', ev => { const k = ev.target.closest('[data-atkind]'); if(k) atKindSet(k.dataset.atkind); });   // 탭 머리 [일간][주간][취합]
-  // 내용 출처 세그먼트 — 캘린더 기록(cal) / 인트라넷 주간(week). state.reportSource 는 인메모리(XML 미영속). 누르는 것만으로는 회사로 요청이 나가지 않는다.
-  { const _seg = $('#rptSrcSeg');
-    if(_seg) _seg.addEventListener('click', ev => {
-      const b = ev.target.closest('[data-rsrc]'); if(!b || b.disabled) return;
-      atSumSource(b.dataset.rsrc);
-    }); }
+}
+//  두 화면이 함께 쓰는 꼬리: 상태 체크(두 화면 공용), 모달 공통 닫기, 전역 키보드. 등록 순서 때문에 맨 끝에 부른다.
+function bindTail(){
+  //  상태 체크박스(두 화면 공용, 한 벌의 기억): 바꾸면 열린 목록을 다시 그린다(offStToggle)
+  ['#offStChecks', '#rlpStChecks'].forEach(sel => { const b = $(sel); if(b) b.addEventListener('change', ev => {
+      const i = ev.target.closest && ev.target.closest('[data-offst]'); if(i) offStToggle(i.dataset.offst, i.checked);
+    }); });
   /* 모달 공통: × / 취소 / 배경 클릭 */
   $$('.overlay').forEach(ov => {
     ov.addEventListener('click', ev => {
@@ -16007,7 +16073,7 @@ function bind(){
       //    안에서 뜬 확인 창과 편집 폼은 지금처럼 Esc 로 닫힌다(맨 위가 그것이다).
       if(ADMINWIN && _top && (_top.id === 'adminHub' || _top.classList.contains('docked'))){ ev.preventDefault(); return; }
       //  과제 일정 상세 창과 등록, 수정 창: 참여자 고르기 창 닫기(저장)와 열린 글 칸 취소가 창 닫기보다 먼저다(docs/PC-EVENT-INLINE.md 6장)
-      if(_top && (_top.id === 'pcDetailModal' || _top.id === 'pcFormModal') && pcPeopleEscape(ev, _top.id)){ ev.preventDefault(); return; }
+      if(_top && (_top.id === 'pcDetailModal' || _top.id === 'pcFormModal') && typeof pcPeopleEscape === 'function' && pcPeopleEscape(ev, _top.id)){ ev.preventDefault(); return; }
       //  ★ 맨 위가 「⚙ 관리」에 도킹된 창이면 관리 화면을 닫는다(H12 · closeOverlay 가 관리 화면으로 돌린다).
       //    안에서 뜬 확인창·편집 폼은 body 의 뒤쪽 형제라 openOverlays 의 맨 끝 = 그것부터 닫힌다.
       if(_top && _top.classList.contains('docked')){ ev.preventDefault(); closeOverlay(_top); return; }
@@ -16017,27 +16083,36 @@ function bind(){
         return;
       }
       if(closeTopModal()) return;                          // 인앱 모달(일정/카테고리/검색/보고서) 우선
-      let closedMenu = false;
-      // 열려 있을 수 있는 비-오버레이 팝업 전부. 하나라도 빠지면 Esc가 그 팝업을 통과해
-      // 뒤의 시트/맨 앞에 띄우기를 닫아버린다(사용자가 의도한 대상이 아님).
-      for(const sel of ['#moreMenu','#themeMenu','#jumpMonth']){
-        const el = $(sel);
-        if(el && !el.classList.contains('hidden')){ el.classList.add('hidden'); closedMenu = true; }
-      }
-      if(closedMenu) return;
-      if(pcEscape()){ ev.preventDefault(); return; }   // 과제 탭의 그날 일정 목록과 좁은 창 과제 목록
-      if(atEscape()){ ev.preventDefault(); return; }   // 근태 보고 화면: 묻는 창을 닫거나, 닫기와 같다(쓰던 글이 있으면 묻는다, §2.4)
-      if(panelSheetOpen){ closeSheet(); ev.preventDefault(); return; }          // 좁은 폭 하단 시트 먼저
-      if(window.__big){ hpost({cmd:'focus'}); ev.preventDefault(); return; }   // 마지막에 맨 앞에 띄우기 해제
+      //  모달이 없을 때의 Esc 와 방향키는 메인 화면 몫이다(keyEscapeMain, keyNavMain). 관리 창에는 허브가 늘 열려 있어 위에서 끝난다.
+      if(typeof keyEscapeMain === 'function') keyEscapeMain(ev);
       return;
     }
     const modalOpen = $$('.overlay').some(o => !o.classList.contains('hidden'));
     if(modalOpen) return;
     if(/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
-    if(pcOn()){ pcKeyNav(ev.key); return; }   // 과제 탭: 같은 단축키가 과제 달력을 움직인다
-    if(atOn()){ atKeyNav(ev.key); return; }   // 근태 탭: 같은 단축키가 근태 달력을 움직인다(보고 화면이면 아무것도 하지 않는다)
-    navKey(ev.key);   // 개인 탭: 공유 이동 줄의 단추와 같은 디스패치
+    if(typeof keyNavMain === 'function') keyNavMain(ev);
   });
+}
+//  전역 keydown(bindTail)의 메인 화면 몫: 모달이 하나도 없을 때의 Esc.
+function keyEscapeMain(ev){
+  let closedMenu = false;
+  // 열려 있을 수 있는 비-오버레이 팝업 전부. 하나라도 빠지면 Esc가 그 팝업을 통과해
+  // 뒤의 시트/맨 앞에 띄우기를 닫아버린다(사용자가 의도한 대상이 아님).
+  for(const sel of ['#moreMenu','#themeMenu','#jumpMonth']){
+    const el = $(sel);
+    if(el && !el.classList.contains('hidden')){ el.classList.add('hidden'); closedMenu = true; }
+  }
+  if(closedMenu) return;
+  if(pcEscape()){ ev.preventDefault(); return; }   // 과제 탭의 그날 일정 목록과 좁은 창 과제 목록
+  if(atEscape()){ ev.preventDefault(); return; }   // 근태 보고 화면: 묻는 창을 닫거나, 닫기와 같다(쓰던 글이 있으면 묻는다, §2.4)
+  if(panelSheetOpen){ closeSheet(); ev.preventDefault(); return; }          // 좁은 폭 하단 시트 먼저
+  if(window.__big){ hpost({cmd:'focus'}); ev.preventDefault(); return; }   // 마지막에 맨 앞에 띄우기 해제
+}
+//  전역 keydown(bindTail)의 메인 화면 몫: 모달도 입력 칸도 아닐 때의 방향키 등 단축키.
+function keyNavMain(ev){
+  if(pcOn()){ pcKeyNav(ev.key); return; }   // 과제 탭: 같은 단축키가 과제 달력을 움직인다
+  if(atOn()){ atKeyNav(ev.key); return; }   // 근태 탭: 같은 단축키가 근태 달력을 움직인다(보고 화면이면 아무것도 하지 않는다)
+  navKey(ev.key);   // 개인 탭: 공유 이동 줄의 단추와 같은 디스패치
 }
 
 /* ---------- 검증 훅 (자체 테스트용 — 동작에 영향 없음) ---------- */
