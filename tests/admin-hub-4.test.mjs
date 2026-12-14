@@ -9,7 +9,7 @@
 //       숨기면 직급·소속과 같은 토스트 · 아랫줄 안내는 지금 칸의 문장만(직급 · 소속 · 구분 · 상태).
 //   (M) 변이 — 도킹 탭 숨김 CSS 빼기 · 별칭 빼기 · 머리 제목 되돌림 빼기 · 숨긴 값 다시 그리기 · 안내 칸 고르기 빼기 — 각각 잡힌다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, extractConstTable, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractFunction, extractConstTable, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const app = loadAppSource();
 
@@ -118,6 +118,9 @@ if (!JSDOM) {
   skip('admin-hub-4: jsdom 미설치 — 관리 4차 행동 시험을 돌리지 못했다', SKIP_NO_JSDOM,
        `이 파일의 test( 호출 ${countTestsBelow(import.meta.url, 'if (!JSDOM) {')}곳이 등록되지 않았다(정적 계수)`);
 } else {
+  //  (단계 B, docs/WEB-SPLIT.md) 이 구역의 시험은 모두 관리 창에서 돈다. 관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일)를 쓴다.
+  //  바깥의 app(모든 화면을 합친 글)은 위의 정적 시험이 쓴다.
+  const app = loadPageSource('admin');
   const ME = { loginId: 'phmin', name: '박현민', title: '수석연구원', orgUnit: 'SW 3팀' };
   const EMPTY = { categories: [], entries: [], todos: [], rooms: [], taskHours: {}, attendance: {}, gitAuthor: '', svnAuthor: '' };
   const settle = (ms = 30) => new Promise((r) => setTimeout(r, ms));
@@ -131,7 +134,7 @@ if (!JSDOM) {
     : [{ id: 1, name: 'zz일반계약', active: true, sort: 1 }, { id: 4, name: 'zz연구과제', active: true, sort: 2 }]) });
   //  ★ 2026-10-22(docs/ADMIN-WINDOW.md) — 관리 화면은 관리 창(?win=admin)에서만 열린다. 이 파일의 시험은 그 창에서 돈다.
   //    관리 창에서 허브를 닫는 것은 창 닫기(window.close)라, 시험에서는 횟수만 세고 다시 열기는 허브를 내린 뒤 다시 연다(closeHub).
-  function boot(src, url = 'https://tcapp.local/?win=admin') {
+  function boot(src, url = PAGES.admin.url) {   // 관리 창 = web/admin.html?win=admin(단계 B)
     const posted = [], errors = [];
     const vc = new jsdomMod.VirtualConsole();
     vc.on('jsdomError', (e) => errors.push(String(e && (e.stack || e.message) || e)));
@@ -159,7 +162,7 @@ if (!JSDOM) {
     const sess = posted.map((s) => { try { return JSON.parse(s); } catch (_) { return null; } }).find((m) => m && m.cmd === 'userSessionGet');
     if (sess) w.eval('__hostReply(' + JSON.stringify(sess.reqId) + ', ' + JSON.stringify({ ok: true, user: ME }) + ')');
     w.eval('currentUser = ' + JSON.stringify(ME));
-    w.__applyState(JSON.stringify(EMPTY), {});
+    if (typeof w.__applyState === 'function') w.__applyState(JSON.stringify(EMPTY), {});   // 관리 창 문서에는 없다(호스트도 관리 창에 내 달력을 밀지 않는다)
     w.eval('dbOnline = true; offSections = [{id:1,name:"zz일반계약"},{id:4,name:"zz연구과제"}]; offStatuses = [{id:1,name:"zz진행중"},{id:2,name:"zz종료"},{id:3,name:"zz보류"}];');
     w.eval('window.__toasts = []; (function(){ var t = toast; toast = function(m, k, a, ms){ __toasts.push(String(m)); return t(m, k, a, ms); }; })();');
     w.eval('ahNoteRole(true)');
@@ -282,7 +285,8 @@ if (!JSDOM) {
         //  다른 입구도 같은 관문을 지난다 — 옛 id 별칭 · ⋯ · 도킹 길(H9)
         B.ev("__toasts.length = 0; ahNoteRole(false)");
         B.ev("openAdminHub('orgtitle')"); await settle(60);
-        B.ev("ahOpenFromMore()"); await settle(60);
+        //  ⋯ 메뉴(ahOpenFromMore)는 메인 화면 몫이라 관리 창 문서에는 없다. 그 입구가 부르는 길(openAdminHub(null))을 대신 지난다
+        B.ev("typeof ahOpenFromMore === 'function' ? ahOpenFromMore() : openAdminHub(null)"); await settle(60);
         B.ev("openAdminHub(null, { dock: document.getElementById('customerModal') })"); await settle(60);
         B.ev("ahSelect('members')"); await settle(60);
         assert.strictEqual(hubShown(B), false, '다른 입구(별칭 · ⋯ · 도킹 · ahSelect)로 관리 화면이 열렸다');

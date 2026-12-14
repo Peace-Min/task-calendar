@@ -15,7 +15,7 @@ namespace TaskCalendarWidget
     // ============ 따로 뜨는 창의 종류(WINDOW-UI §4, ADMIN-WINDOW §3) ============
     //  메인 창 밖에 따로 뜨는 창은 종류마다 하나다(MainWindow._wins). 지금 종류는 셋이다.
     //    열람 창(Peer): 다른 사람 일정 보기. 같은 HTML 을 ?peerwin=1 로 띄운다.
-    //    관리 창(Admin): ⚙ 관리 허브. 같은 HTML 을 ?win=admin 으로 띄운다.
+    //    관리 창(Admin): ⚙ 관리 허브. 관리 창 문서 web/admin.html 을 ?win=admin 으로 띄운다(docs/WEB-SPLIT.md 단계 B, core 와 admin 파일만 읽는다).
     //    근태 창(Attend): 근태 보고 작성(ATTENDANCE-PLAN §3.1). 같은 HTML 을 ?win=attend 로 띄운다.
     //  종류가 정하는 것: 웹 주소(같은 HTML 의 모드), 창 제목, 최소 크기, 처음 크기, 크기 기억 자리(widget.settings.json),
     //  명령 허용 목록(웹과 호스트 양쪽에서 거른다. 판정은 호스트의 MainWindow.OnWebMessage), 회신 번호 머리,
@@ -56,7 +56,7 @@ namespace TaskCalendarWidget
         };
         public static readonly WinKind Admin = new()
         {
-            Id = "admin", Name = "관리 창", Url = "https://tcapp.local/index.html?win=admin", Title = "수행과제 캘린더 관리",
+            Id = "admin", Name = "관리 창", Url = "https://tcapp.local/web/admin.html?win=admin", Title = "수행과제 캘린더 관리",
             TitleFollowsDocument = false, MinWidth = 720, MinHeight = 520, DefaultWidth = 1200, DefaultHeight = 800,
             ReqPrefix = MainWindow.AdminReqPrefix, ReadyCmd = "adminWinReady", AnyCmdWithoutReq = true,
             Commands = MainWindow.AdminWinCommands, OpenFn = "__adminWinOpen", ActivatedFn = "",
@@ -92,7 +92,8 @@ namespace TaskCalendarWidget
     //  - 종류마다 창은 하나다. 메인 창의 입구가 다시 부르면 MainWindow.ShowWin 이 이 창을 앞으로 가져와 대상만 바꾼다.
     //  - WebView2 는 메인 창과 **같은 환경**(같은 사용자 데이터 폴더)과 같은 가상 호스트(tcapp.local)를 쓴다.
     //    그래서 localStorage(즐겨찾기, 최근 본 사람, 테마, 관리 화면의 마지막 항목 등)가 창들에 하나다.
-    //  - 같은 HTML 을 종류의 모드(?peerwin=1, ?win=admin)로 띄운다. 그 모드는 자기 화면만 그리고 내 달력을 부팅하지 않는다.
+    //  - 열람 창과 근태 창은 메인 HTML 을 종류의 모드(?peerwin=1, ?win=attend)로 띄운다. 그 모드는 자기 화면만 그리고 내 달력을 부팅하지 않는다.
+    //    관리 창은 자기 문서(web/admin.html?win=admin)를 띄운다. ?win=admin 은 창 구분 판정(web/winmark.js)이 읽는다. 두 문서 모두 index.html 과 같은 폴더(tcapp.local)에 있다.
     //  - 웹 메시지는 메인 창과 같은 처리기(MainWindow.OnWebMessage)로 간다. 거기서 그 종류의 허용 목록만 받는다.
     //    사람(보는 사람, 관리자)은 그 처리기가 요청마다 호스트 세션에서 읽는다(웹이 정하지 않는다).
     //  - 크기와 위치는 종류마다 PC 에 하나 기억한다(widget.settings.json 의 Peer, Admin, Attend). 닫을 때 MainWindow.RememberWinBounds 로 넘긴다.

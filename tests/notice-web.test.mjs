@@ -23,9 +23,10 @@
 //       바꾼 기록 두 번 기준, [이 일정 달력에서 찾기]의 살아 있는 일정 조건, 칩 강조, 다른 창의 종, 보낸 뒤 입력 비우기를 하나씩 깨면 위 시험이 잡는다.
 // 사람과 과제 이름은 지어낸 것이다.
 // 생략 규약: jsdom 이 없으면 (R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
 
 const app = loadAppSource();
+const appAdmin = loadPageSource('admin');   // 관리 창이 실제로 여는 문서(단계 B)
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 80));
@@ -831,14 +832,17 @@ if (!JSDOM) {
   test('(R) 모두 지우기: 커서는 첫 쪽 회신의 newest, 목록은 호스트가 지운 번호만 뺀다, ✕ 뒤에도 다시 센다', () => withBoot(deleteCursor));
 
   // ── 다른 창 ──
-  async function otherWins(src = app) {
+  //  관리 창은 관리 창이 실제로 여는 문서(web/admin.html, 단계 B)로 띄운다. 그 문서에는 알림 코드(NT, ntCardOk, 메인 화면 몫)가 아예 없으므로
+  //  "없거나 꺼져 있다"로 본다. 알림 코드를 바꾸는 변이는 나머지 창(열람, 근태, 브라우저)이 잡는다.
+  async function otherWins(src = app, adminSrc = loadPageSource('admin')) {
     for (const u of ['?peer=1', '?peerwin=1', '?win=admin', '?win=attend']) {
-      const W = await boot({ url: 'https://tcapp.local/' + u, src, full: false });
+      const admin = u === '?win=admin';
+      const W = await boot({ url: admin ? PAGES.admin.url : 'https://tcapp.local/' + u, src: admin ? adminSrc : src, full: false });
       try {
         assert.ok(!W.el('btnBell') && !W.el('btnBellFold'), `${u}: 종이 있다(메인 창에만)`);
-        assert.strictEqual(W.ev('NT.on'), false, `${u}: 알림 조회가 켜져 있다`);
+        assert.strictEqual(W.ev("typeof NT === 'undefined' ? false : NT.on"), false, `${u}: 알림 조회가 켜져 있다`);
         assert.ok(!W.el('ntDelivSec'), `${u}: 설정에 "알림 받는 방법" 칸이 있다(알림이 없는 창)`);
-        assert.strictEqual(W.ev('ntCardOk()'), false, `${u}: 카드를 보낼 수 있다`);
+        assert.strictEqual(W.ev("typeof ntCardOk === 'undefined' ? false : ntCardOk()"), false, `${u}: 카드를 보낼 수 있다`);
         await W.tick(61000);
         assert.strictEqual(W.count('noticeCount'), 0, `${u}: 알림을 셌다`);
       } finally { W.close(); }
@@ -854,10 +858,11 @@ if (!JSDOM) {
 
   // ── 관리 창: 전체 메시지 ──
   const realSettle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
-  async function broadcast(src = app) {
+  //  관리 창이 실제로 여는 문서(web/admin.html, 단계 B)로 띄운다
+  async function broadcast(src = appAdmin) {
     const vc = new jsdomMod.VirtualConsole();
     const dom = new JSDOM(src, {
-      runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/?win=admin', virtualConsole: vc,
+      runScripts: 'dangerously', pretendToBeVisual: true, url: PAGES.admin.url, virtualConsole: vc,
       beforeParse(win) {
         win.chrome = { webview: { postMessage() {}, addEventListener() {}, removeEventListener() {} } };
         win.scrollTo = () => {}; win.HTMLElement.prototype.scrollIntoView = function () {};
@@ -919,9 +924,9 @@ if (!JSDOM) {
   test('(R) 관리 창 전체 메시지: 받는 사람 읽기 전용, 제목 없으면 꺼짐, 보내는 동안 단추만 흐림(확인 창 없음, 두 번 안 감), 보내면 토스트와 비움과 목록 다시 읽기', () => broadcast());
 
   //  보내기가 시간 초과로 끝났다: 보낸 목록을 읽어 방금(2분 안) 내가 같은 제목으로 보낸 줄이 있으면 보낸 것으로 친다(다시 눌러 두 번 가지 않게)
-  async function broadcastTimeout(src = app) {
+  async function broadcastTimeout(src = appAdmin) {
     const dom = new JSDOM(src, {
-      runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/?win=admin', virtualConsole: new jsdomMod.VirtualConsole(),
+      runScripts: 'dangerously', pretendToBeVisual: true, url: PAGES.admin.url, virtualConsole: new jsdomMod.VirtualConsole(),
       beforeParse(win) {
         win.chrome = { webview: { postMessage() {}, addEventListener() {}, removeEventListener() {} } };
         win.scrollTo = () => {}; win.HTMLElement.prototype.scrollIntoView = function () {};
@@ -1154,6 +1159,7 @@ if (!JSDOM) {
 
   // ── (M) 변이 ────────────────────────────────────────────────────────
   const bad = (a, b) => mutate(app, a, b);
+  const badAdmin = (a, b) => mutate(appAdmin, a, b);   // 관리 창 문서에 거는 변이(전체 메시지)
   test('(M) 토스트 중복 막기를 빼면(알린 번호를 적지 않음) 한 건 문장 단언이 잡는다', async () => {
     const src = bad("  ntNoteSeen(fresh);\n  const cnt", "  const cnt");
     await assert.rejects(() => withBoot(startToast, { src }), /새 알림 한 건이|알린 번호들/);
@@ -1222,13 +1228,13 @@ if (!JSDOM) {
     await assert.rejects(() => withBoot(goShown, { src: bad('  return !!p && !p.hidden;\n}', '  return true;\n}') }), /읽은 과제 목록에 없는 과제/);
   });
   test('(M) 시간 초과 뒤 보낸 목록을 보지 않거나 아무 줄이나 믿으면 시간 초과 시험이 잡는다', async () => {
-    await assert.rejects(() => broadcastTimeout(bad('    const s = await bcSentJustNow(title);\n    if(s) r = { ok: true, id: s.id, n: Number(s.total) || 0 };\n', '')), /보낸 것으로 치지 않았다/);
-    await assert.rejects(() => broadcastTimeout(bad("String(x.title || '') === title && Math.abs(Date.now() - d.getTime()) <= BC_RECENT_MS", 'true')), /실패로 알리지 않았다/);
-    await assert.rejects(() => broadcastTimeout(bad('const x = r.rows.find(y => y && y.mine === true);', 'const x = r.rows[0];')), /실패로 알리지 않았다/);
-    await assert.rejects(() => broadcastTimeout(bad("hostRequest('broadcastSend', { title, body }, 60000)", "hostRequest('broadcastSend', { title, body }, 30000)")), /60초/);
+    await assert.rejects(() => broadcastTimeout(badAdmin('    const s = await bcSentJustNow(title);\n    if(s) r = { ok: true, id: s.id, n: Number(s.total) || 0 };\n', '')), /보낸 것으로 치지 않았다/);
+    await assert.rejects(() => broadcastTimeout(badAdmin("String(x.title || '') === title && Math.abs(Date.now() - d.getTime()) <= BC_RECENT_MS", 'true')), /실패로 알리지 않았다/);
+    await assert.rejects(() => broadcastTimeout(badAdmin('const x = r.rows.find(y => y && y.mine === true);', 'const x = r.rows[0];')), /실패로 알리지 않았다/);
+    await assert.rejects(() => broadcastTimeout(badAdmin("hostRequest('broadcastSend', { title, body }, 60000)", "hostRequest('broadcastSend', { title, body }, 30000)")), /60초/);
   });
   test('(M) 보낸 뒤 입력을 비우지 않으면 전체 메시지 시험이 잡는다', async () => {
-    await assert.rejects(() => broadcast(bad("if(t) t.value = ''; if(b) b.value = '';", '')), /제목이 남았다/);
+    await assert.rejects(() => broadcast(badAdmin("if(t) t.value = ''; if(b) b.value = '';", '')), /제목이 남았다/);
   });
   // ── (M) 알림 받는 방법과 공통 틀 변이(mutate 와 throwsBy 짝) ──
   const throwsBy = async (fn, re) => {

@@ -24,7 +24,7 @@ $edge = $edgeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $edge) { throw "msedge.exe 를 찾을 수 없습니다." }
 
 $tpl = Get-Content $proto -Raw -Encoding UTF8   # CP949 오디코드 방지
-# 사본은 TEMP 에 쓰므로 web/app.css, web/app.js 를 저장소에서 찾게 기준 주소를 단다(docs/WEB-SPLIT.md)
+# 사본은 TEMP 에 쓰므로 web/ 아래 파일(core, main 스타일과 스크립트)을 저장소에서 찾게 기준 주소를 단다(docs/WEB-SPLIT.md)
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $tpl = $tpl.Replace('<head>', ('<head>' + "`n" + '<base href="file:///' + ($root -replace '\\','/') + '/">'))
 

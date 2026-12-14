@@ -23,7 +23,7 @@
 //   (M) 변이: 위 단언마다 앱을 하나씩 깨면 같은 검사가 실패한다(검사 함수를 깬 앱으로 다시 돌려 실패를 확인).
 // 사람과 과제 이름은 지어낸 것이다.
 // 생략 규약: jsdom 이 없으면 (R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, readText, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, readText, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
 
 const app = loadAppSource();
 const leaveCs = readText(new URL('../widget/LeaveDb.cs', import.meta.url));
@@ -931,13 +931,16 @@ if (!JSDOM) {
   });
 
   // ── 다른 창 ──
-  async function otherWins(src = app) {
+  //  관리 창은 관리 창이 실제로 여는 문서(web/admin.html, 단계 B)로 띄운다. 그 문서에는 이 기능 코드(메인 화면 몫)가 아예 없으므로
+  //  "없거나 꺼져 있다"로 본다. 기능 코드를 바꾸는 변이는 나머지 창(열람, 근태, 브라우저)이 잡는다.
+  async function otherWins(src = app, adminSrc = loadPageSource('admin')) {
     for (const u of ['?peer=1', '?peerwin=1', '?win=admin', '?win=attend']) {
-      const W = await boot({ url: 'https://tcapp.local/' + u, src, full: false });
+      const admin = u === '?win=admin';
+      const W = await boot({ url: admin ? PAGES.admin.url : 'https://tcapp.local/' + u, src: admin ? adminSrc : src, full: false });
       try {
         assert.ok(!W.el('usLeaveSec') && !W.el('usLeaveCalc'), `${u}: 휴가 구획이 있다(메인 창에만)`);
-        assert.strictEqual(W.ev('LV.on'), false, `${u}: 휴가 계산기가 켜져 있다`);
-        W.ev('lvOnBootApplied(); lvRefreshCount()'); await settle();
+        assert.strictEqual(W.ev("typeof LV === 'undefined' ? false : LV.on"), false, `${u}: 휴가 계산기가 켜져 있다`);
+        W.ev("if(typeof lvOnBootApplied === 'function'){ lvOnBootApplied(); lvRefreshCount(); }"); await settle();
         assert.strictEqual(W.count('leaveGet'), 0, `${u}: 휴가를 읽었다`);
       } finally { W.close(); }
     }

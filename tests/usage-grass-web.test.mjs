@@ -18,7 +18,7 @@
 //   (M) 변이: 위 단언마다 앱을 하나씩 깨면 같은 검사가 실패한다.
 // 사람 이름은 지어낸 것이다.
 // 생략 규약: jsdom 이 없으면 (R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
 
 const app = loadAppSource();
 function mutate(text, find, repl) {
@@ -627,14 +627,17 @@ if (!JSDOM) {
     assert.strictEqual(W.count('usageGrassGet'), 0, '로그인 전인데 읽었다');
   }
   test('(R) 로그인 전에는 숨고 읽지 않는다', () => run(loggedOut));
-  async function otherWins(src = app) {
+  //  관리 창은 관리 창이 실제로 여는 문서(web/admin.html, 단계 B)로 띄운다. 그 문서에는 이 기능 코드(메인 화면 몫)가 아예 없으므로
+  //  "없거나 꺼져 있다"로 본다. 기능 코드를 바꾸는 변이는 나머지 창(열람, 근태, 브라우저)이 잡는다.
+  async function otherWins(src = app, adminSrc = loadPageSource('admin')) {
     for (const u of ['?peer=1', '?peerwin=1', '?win=admin', '?win=attend']) {
-      const W = await boot({ url: 'https://tcapp.local/' + u, src, full: false });
+      const admin = u === '?win=admin';
+      const W = await boot({ url: admin ? PAGES.admin.url : 'https://tcapp.local/' + u, src: admin ? adminSrc : src, full: false });
       try {
         assert.ok(!W.el('usGrassSec'), `${u}: 내 기록 구획이 있다(메인 창에만)`);
         assert.ok(!W.doc.querySelector('#userModal > .modal.ug-wide'), `${u}: 잔디가 없는데 사용자 정보 창이 넓다`);
-        assert.strictEqual(W.ev('UG.on'), false, `${u}: 잔디가 켜져 있다`);
-        W.ev('ugLoad()'); await settle();
+        assert.strictEqual(W.ev("typeof UG === 'undefined' ? false : UG.on"), false, `${u}: 잔디가 켜져 있다`);
+        W.ev("if(typeof ugLoad === 'function') ugLoad()"); await settle();
         assert.strictEqual(W.count('usageGrassGet'), 0, `${u}: 내 기록을 읽었다`);
       } finally { W.close(); }
     }

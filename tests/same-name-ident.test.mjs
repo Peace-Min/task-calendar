@@ -13,7 +13,7 @@
 //   (S)⑥ 0.32.0: 과제 탭 과제 추가 창(caColsCommon) 첫 열 제목은 '과제'(칸이 표시 이름), 관리 화면 공식 과제 목록과 편집 창은 '통상명칭' 그대로.
 //   (M) 변이, 위 계약이 각각 한 줄 변이로 깨진다.
 // 생략 규약: jsdom 이 없으면 (R)과 그 변이는 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, pagePair, pickPageSrc, mutatePair, PAGES } from './harness.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -303,10 +303,13 @@ if (!JSDOM) {
   skip('same-name-ident: jsdom 미설치, 관리 화면 같은 이름 체크와 표시 이름 열 시험을 돌리지 못했다', SKIP_NO_JSDOM,
        `이 파일의 test( 호출 ${countTestsBelow(import.meta.url, 'if (!JSDOM) {')}곳이 등록되지 않았다(정적 계수)`);
 } else {
+  //  (단계 B, docs/WEB-SPLIT.md) 관리 창 주소로 띄우는 창은 관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일)로,
+  //  메인 주소는 합친 글로 띄운다. 변이는 그 글이 들어 있는 쪽에 건다(tests/harness.mjs 의 pagePair, pickPageSrc, mutatePair).
+  const PAIR = pagePair();
   const ME = { loginId: 'zzuser', name: '가상 사용자', title: '연구원', orgUnit: 'zz팀' };
   const EMPTY = { categories: [], entries: [], todos: [], rooms: [], taskHours: {}, attendance: {}, gitAuthor: '', svnAuthor: '' };
   const settle = (ms = 30) => new Promise((r) => setTimeout(r, ms));
-  const ADMIN_URL = 'https://tcapp.local/?win=admin', MAIN_URL = 'https://tcapp.local/';
+  const ADMIN_URL = PAGES.admin.url, MAIN_URL = 'https://tcapp.local/';
   const SECTIONS = [{ id: 1, name: '일반계약' }];
   const STATUSES = [{ id: 1, name: '진행중' }];
   const C = (uid, name, ident, sortNo) => ({ id: 'db-' + uid, name, ident, color: '#3e5be0', source: 'db', customer: 'zzC', customerId: 7,
@@ -319,7 +322,7 @@ if (!JSDOM) {
     const posted = [], errors = [];
     const vc = new jsdomMod.VirtualConsole();
     vc.on('jsdomError', (e) => errors.push(String(e && (e.stack || e.message) || e)));
-    const dom = new JSDOM(src, {
+    const dom = new JSDOM(pickPageSrc(src, url), {
       runScripts: 'dangerously', pretendToBeVisual: true, url, virtualConsole: vc,
       beforeParse(win) {
         win.chrome = { webview: { postMessage: (s) => posted.push(String(s)), addEventListener() {}, removeEventListener() {} } };
@@ -339,7 +342,7 @@ if (!JSDOM) {
     const sess = posted.map((s) => { try { return JSON.parse(s); } catch (_) { return null; } }).find((m) => m && m.cmd === 'userSessionGet');
     if (sess) w.eval('__hostReply(' + JSON.stringify(sess.reqId) + ', ' + JSON.stringify({ ok: true, user: ME }) + ')');
     w.eval('currentUser = ' + JSON.stringify(ME));
-    w.__applyState(JSON.stringify(EMPTY), {});
+    if (typeof w.__applyState === 'function') w.__applyState(JSON.stringify(EMPTY), {});   // 관리 창 문서에는 없다(호스트도 관리 창에 내 달력을 밀지 않는다)
     w.eval('dbOnline = true;');
     w.__applyCodes(JSON.stringify(SECTIONS), JSON.stringify(STATUSES));
     B.ev(`dbCatalog = ${JSON.stringify(CATALOG)}; ahNoteRole(true); 1`);
@@ -405,21 +408,21 @@ if (!JSDOM) {
       });
     },
   };
-  test('표시 이름(R)①: 관리 화면 같은 통상명칭 체크(이름과 수 풍선)와 수, 표시 이름 열과 빈 표시, 기억 안 함, 표시 이름 찾기', () => dom.adminDup(app));
-  test('표시 이름(R)②: 단독 찾아보기에는 같은 이름 체크가 없다', () => dom.viewOnly(app));
-  test('표시 이름(R)③: 편집 창 표시 이름 칸(30자, 안내 글)과 저장 payload', () => dom.editField(app));
+  test('표시 이름(R)①: 관리 화면 같은 통상명칭 체크(이름과 수 풍선)와 수, 표시 이름 열과 빈 표시, 기억 안 함, 표시 이름 찾기', () => dom.adminDup(PAIR));
+  test('표시 이름(R)②: 단독 찾아보기에는 같은 이름 체크가 없다', () => dom.viewOnly(PAIR));
+  test('표시 이름(R)③: 편집 창 표시 이름 칸(30자, 안내 글)과 저장 payload', () => dom.editField(PAIR));
   test('변이(R)①: 수를 같은 이름 전체로 세면 (R)① 이 잡는다', () => assert.rejects(() => dom.adminDup(
-    mutate(app, 'function offDupClashCount(list){ return offDupClashIds(list).size; }', 'function offDupClashCount(list){ const n = offDupNames(list); return (list || []).filter(c => n.has(catNameKey(c))).length; }')), /같은 이름 수/));
+    mutatePair(PAIR, 'function offDupClashCount(list){ return offDupClashIds(list).size; }', 'function offDupClashCount(list){ const n = offDupNames(list); return (list || []).filter(c => n.has(catNameKey(c))).length; }')), /같은 이름 수/));
   test('변이(R)③b: 편집 창 칸 폭이 옛 6 이면 (R)③ 이 잡는다', () => assert.rejects(() => dom.editField(
-    mutate(app, '<input type="text" id="offEdIdent" maxlength="30"', '<input type="text" id="offEdIdent" maxlength="6"')), /maxlength 30/));
+    mutatePair(PAIR, '<input type="text" id="offEdIdent" maxlength="30"', '<input type="text" id="offEdIdent" maxlength="6"')), /maxlength 30/));
   test('변이(R)①b: 체크 이름이 같은 이름으로 돌아가면 (R)① 이 잡는다', () => assert.rejects(() => dom.adminDup(
-    mutate(app, '<input type="checkbox" id="offDup"> 같은 통상명칭 <span', '<input type="checkbox" id="offDup"> 같은 이름 <span')), /같은 통상명칭'이 아니다/));
+    mutatePair(PAIR, '<input type="checkbox" id="offDup"> 같은 통상명칭 <span', '<input type="checkbox" id="offDup"> 같은 이름 <span')), /같은 통상명칭'이 아니다/));
   test('변이(R)①c: 수 풍선이 같은 이름으로 돌아가면 (R)① 이 잡는다', () => assert.rejects(() => dom.adminDup(
-    mutate(app, '`화면 이름이 겹치는 같은 통상명칭 과제 ${n}건`', '`화면 이름이 겹치는 같은 이름 과제 ${n}건`')), /수 풍선/));
+    mutatePair(PAIR, '`화면 이름이 겹치는 같은 통상명칭 과제 ${n}건`', '`화면 이름이 겹치는 같은 이름 과제 ${n}건`')), /수 풍선/));
   test('변이(R)③c: 편집 창 안내 글이 옛 문구로 돌아가면 (R)③ 이 잡는다', () => assert.rejects(() => dom.editField(
-    mutate(app, '비우면 통상명칭이 보입니다. 회사로 나가는 보고는 통상명칭입니다.', '비워 두면 통상명칭이 보입니다. 근태 보고에는 통상명칭으로 나갑니다.')), /안내 글/));
+    mutatePair(PAIR, '비우면 통상명칭이 보입니다. 회사로 나가는 보고는 통상명칭입니다.', '비워 두면 통상명칭이 보입니다. 근태 보고에는 통상명칭으로 나갑니다.')), /안내 글/));
   test('변이(R)②: 체크를 늘 세우면 (R)② 가 잡는다', () => assert.rejects(() => dom.viewOnly(
-    mutate(app, "  wrap.classList.toggle('hidden', !on);", "  wrap.classList.toggle('hidden', false);")), /단독 찾아보기/));
+    mutatePair(PAIR, "  wrap.classList.toggle('hidden', !on);", "  wrap.classList.toggle('hidden', false);")), /단독 찾아보기/));
   test('변이(R)③: 저장 payload 에서 표시 이름을 빼면 (R)③ 이 잡는다', () => assert.rejects(() => dom.editField(
-    mutate(app, "    identName: identNorm(val('offEdIdent')),", '')), /payload/));
+    mutatePair(PAIR, "    identName: identNorm(val('offEdIdent')),", '')), /payload/));
 }

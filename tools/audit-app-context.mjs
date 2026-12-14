@@ -15,8 +15,8 @@ import { spawnSync } from 'node:child_process';
 const R = 'C:/Users/CEO/Desktop/console/task-calendar-db/';
 const TMP = 'C:/Users/CEO/AppData/Local/Temp/appctx-';
 const H = 'task-calendar-prototype.html';
-//  앱은 메인 html 과 web/ 아래 파일로 나뉜다(docs/WEB-SPLIT.md). 변이는 앵커가 든 파일 하나에 건다.
-const APP_FILES = [H, 'web/app.css', 'web/app.js'];
+//  앱은 화면별 html 과 web/ 아래 파일로 나뉜다(docs/WEB-SPLIT.md 단계 A, B). 변이는 앵커가 든 파일 하나에 건다.
+const APP_FILES = [H, 'web/admin.html', 'web/winmark.js', 'web/core.css', 'web/main.css', 'web/admin.css', 'web/core.js', 'web/main.js', 'web/admin.js'];
 const ONLY = process.argv[2] || '';
 
 //  [이름, 찾을것, 바꿀것, 무엇이 깨지는가]

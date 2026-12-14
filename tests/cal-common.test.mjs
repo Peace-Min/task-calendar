@@ -12,7 +12,7 @@
 // ★ 회사 사이트에는 아무것도 보내지 않는다(주 고르기 화면만 연다).
 // 생략 규약: jsdom 이 없으면 (B)(M 의 화면 변이)는 등록되지 않고 skip(판정 없음)으로 계수된다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractCalCommon, calCommonRanges, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const app = loadAppSource();
 function mutate(text, find, repl) {
@@ -118,10 +118,11 @@ test('(R) 칸 클래스: 다른 달 dim, 오늘, 고른 날, 주말 틴트, 날�
 
 // ══ (S) 정적 ══════════════════════════════════════════════════════════
 //  공용 구간을 뺀 나머지 소스. 주 계산 식과 요일 배열은 여기에 없어야 한다.
+//  단계 B 부터 구간은 두 조각(core.js 의 머리와 CAL_DOW, main.js 의 나머지)이다. 두 조각을 다 뺀다(calCommonRanges).
 function outsideCommon(src) {
-  const a = src.indexOf('/* ---------- 공용 달력'), b = src.indexOf('/* ---------- /공용 달력', a);
-  assert.ok(a > 0 && b > a, '공용 달력 구간을 찾지 못했다');
-  return src.slice(0, a) + src.slice(src.indexOf('\n', b));
+  const [[a1, b1], [a2, b2]] = calCommonRanges(src);
+  assert.ok(a1 > 0 && b1 > a1 && a2 > b1 && b2 > a2, '공용 달력 구간을 찾지 못했다');
+  return src.slice(0, a1) + src.slice(b1, a2) + src.slice(b2);
 }
 const fnText = (src, name) => extractFunction(src, name);
 const statics = {

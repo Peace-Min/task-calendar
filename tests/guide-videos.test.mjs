@@ -16,7 +16,7 @@
 //   (M) 변이: 핵심 줄을 바꾸면 위 검사가 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
 import { readdirSync } from 'node:fs';
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, stripCsComments } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, stripCsComments, loadPageSource, PAGES } from './harness.mjs';
 
 const src = loadAppSource();
 const W_DIR = new URL('../widget/', import.meta.url);
@@ -263,12 +263,14 @@ if (!JSDOM) {
   };
   const SRT = '﻿1\r\n00:00:01,000 --> 00:00:02,500\r\n첫 줄 & <i>기울임</i>\r\n둘째 줄\r\n\r\n2\r\n0:01:02,05 --> 00:01:04,000 X1:10\r\n다음 --> 끝\r\n';
 
+  //  query 가 '?win=admin' 이면 관리 창이 실제로 여는 문서(web/admin.html, 단계 B)로 띄운다
   async function boot({ query = '', login = 'hjlee', host = true, store = null } = {}) {
     const clock = fakeClock();
     const posts = [];
-    const dom = new JSDOM(src, {
+    const admin = query === '?win=admin';
+    const dom = new JSDOM(admin ? loadPageSource('admin') : src, {
       runScripts: 'dangerously', pretendToBeVisual: true,
-      url: 'https://tcapp.local/' + query,
+      url: admin ? PAGES.admin.url : 'https://tcapp.local/' + query,
       virtualConsole: quietConsole(),
       beforeParse(win) {
         if (host) win.chrome = { webview: {
@@ -521,6 +523,14 @@ if (!JSDOM) {
   test('열람 창(?peerwin=1)과 관리 창(?win=admin)은 묻지 않고 보기 창도 호스트에 묻지 않는다', async () => {
     for (const q of ['?peerwin=1', '?win=admin']) {
       await withBoot({ query: q }, async (W) => {
+        //  관리 창 문서에는 영상 코드(메인 화면 몫)가 아예 없다. 없어야 하고, 목록을 읽거나 묻지 않는다
+        if (q === '?win=admin') {
+          assert.strictEqual(W.ev('typeof gvOnBootApplied + typeof gvOpenViewer'), 'undefinedundefined', '관리 창 문서에 영상 코드가 있다');
+          await settle(); W.clock && W.clock.advance && W.clock.advance(5000); await settle();
+          assert.strictEqual(W.cmds('guideManifest').length, 0, q + ' 에서 목록을 읽었다');
+          assert.ok(!W.open('gvAskModal'), q + ' 에서 물었다');
+          return;
+        }
         W.ev("applyUser({ loginId:'hjlee' })");
         W.ev('__xmlApplied = true; gvOnBootApplied()'); await settle();
         W.ev('gvOpenViewer()'); await settle();

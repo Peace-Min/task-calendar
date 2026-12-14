@@ -19,7 +19,7 @@
 //   (M) 변이: 핵심 줄을 빼면 위 검사가 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, loadPageSource } from './harness.mjs';
 
 const src = loadAppSource();
 const R = (p) => new URL('../' + p, import.meta.url);
@@ -31,10 +31,11 @@ function mutate(from, to, base = src) {
   assert.notStrictEqual(out, base, `변이가 원본을 바꾸지 못했다(대상 문자열 없음): ${from.slice(0, 80)}`);
   return out;
 }
-//  과제 탭 모듈 구역(상수부터 호스트 다리 앞까지).
+//  과제 탭 모듈 구역(상수부터 알림 종 구역 앞까지). 단계 B(docs/WEB-SPLIT.md) 전에는 끝이 호스트 다리(hostRequest)였는데
+//  호스트 다리는 web/core.js 로 갔고, web/main.js 에서 과제 탭 모듈 바로 뒤는 알림 종 구역이다(가운데 글은 그대로).
 function moduleOf(app) {
-  const a = app.indexOf('const PCAL_LIMITS = '), b = app.indexOf('/* 호스트(WPF) 비동기 요청/응답 브리지');
-  assert.ok(a > 0 && b > a, '과제 탭 모듈 구역(PCAL_LIMITS ~ 호스트 다리)을 찾지 못했다');
+  const a = app.indexOf('const PCAL_LIMITS = '), b = app.indexOf('/* ── 알림 종(docs/NOTIFY-BELL.md', a);
+  assert.ok(a > 0 && b > a, '과제 탭 모듈 구역(PCAL_LIMITS ~ 알림 종 구역)을 찾지 못했다');
   return app.slice(a, b);
 }
 const PUNCT = [[/—/, '엠 대시'], [/–/, 'en 대시'], [/「|」/, '낫표'], [/(^|\s)·|·(\s|$)/, '띄어 쓴 가운데 점']];
@@ -1161,10 +1162,13 @@ if (!JSDOM) {
   }));
 
   test('화면⑮: 관리 창, 열람 창 껍데기, 브라우저에서는 과제 명령을 보내지 않는다(탭 줄 없음, 브라우저는 안내 한 장)', async () => {
-    await withBoot({ url: '?win=admin' }, async (W) => {
+    //  관리 창은 관리 창이 실제로 여는 문서(web/admin.html, 단계 B)로 띄운다. 과제 탭 코드(pcReq)가 아예 없어야 하고, 있다면(합친 글) 명령을 막아야 한다.
+    await withBoot({ url: 'web/admin.html?win=admin', source: loadPageSource('admin') }, async (W) => {
       assert.ok(!W.el('pcTabs'), '관리 창에 탭 줄이 있다');
-      const r = await W.ev("pcReq('projectCalendarLoad', { projectUids: [], from: '2026-10-01', to: '2026-10-31' })");
-      assert.strictEqual(r.error.kind, 'host');
+      if (W.ev("typeof pcReq === 'function'")) {
+        const r = await W.ev("pcReq('projectCalendarLoad', { projectUids: [], from: '2026-10-01', to: '2026-10-31' })");
+        assert.strictEqual(r.error.kind, 'host');
+      }
       assert.strictEqual(W.posts.filter((p) => /^projectCalendar/.test(p.cmd)).length, 0, '관리 창이 과제 명령을 보냈다');
     });
     await withBoot({ url: '?peerwin=1' }, async (W) => {

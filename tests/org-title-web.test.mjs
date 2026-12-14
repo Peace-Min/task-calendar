@@ -42,8 +42,9 @@ const otModalMarkup = (web) =>
   slice(web, '<div class="overlay hidden" id="orgTitleModal">', '<!-- ===== 휴지통(TRASH-DELETE §5.1)', '#orgTitleModal 마크업')
     .replace(/<!--[\s\S]*?-->/g, '');
 //  ot* 구역 통째 — 함수를 하나씩 이름으로 떼어 오면 새로 생긴 ot 함수가 하네스에서 조용히 빠진다.
+//  (단계 B) 구역은 web/admin.js 에 있고, 그 파일에서 바로 뒤 구역은 이름 입력형 확인 모달이다(가르기 전 끝 표시이던 '기존 과제 재연결'은 main.js 로 갔다).
 const otRegion = (web) =>
-  slice(web, '/* ---------- 직급·소속 관리 — title_code/org_unit 마스터', '/* ---------- 기존 과제 재연결(P3.4)', 'ot* 구역');
+  slice(web, '/* ---------- 직급·소속 관리 — title_code/org_unit 마스터', '/* ---------- 이름 입력형 확인 모달', 'ot* 구역');
 
 //  ★ async 함수는 extractFunction 이 'function 이름(' 부터 오려 내므로 **async 가 떨어진다**(trash-web 과 같은 함정).
 //    여기서는 구역을 통째로 싣기 때문에 그 문제가 없지만, 형태 검사용으로 하나씩 떼어 올 때는 필요하다.

@@ -14,9 +14,11 @@
 //   tests/loop-admin-hub.mjs(수동 · 실 위젯) + 실 위젯 캡처. jsdom 은 @media 와 var() 를 계산하지 않는다 —
 //   그래서 R2 는 '계산된 선언값이 어떤 토큰인가'를 보고, 토큰 값은 이 파일이 CSS 원문에서 테마별로 풀어 대비를 잰다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
 const app = loadAppSource();
+//  관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일, docs/WEB-SPLIT.md 단계 B). 관리 창 부팅은 이 문서로 한다.
+const appAdmin = loadPageSource('admin');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -241,7 +243,7 @@ if (!JSDOM) {
   //  ★ 2026-10-22(docs/ADMIN-WINDOW.md) — 관리 화면은 따로 뜨는 **관리 창**(?win=admin)에서만 열린다. 허브와 도킹 시험은 그 창(B)에서,
   //    입구(⋯ 메뉴, 내 과제, ☰, 사용자 정보, 찾아보기)는 메인 창(M)에서 본다. 메인 창의 입구는 호스트에 adminOpen 하나만 보낸다.
   //    관리 창의 window.close() 는 호스트가 창을 닫는 길이다. 시험에서는 횟수만 센다(__closeCalls).
-  const ADMIN_URL = 'https://tcapp.local/?win=admin', MAIN_URL = 'https://tcapp.local/';
+  const ADMIN_URL = PAGES.admin.url, MAIN_URL = 'https://tcapp.local/';   // 관리 창 = web/admin.html?win=admin(단계 B)
   function boot(src, url = ADMIN_URL) {
     const posted = [], errors = [];
     const vc = new jsdomMod.VirtualConsole();
@@ -273,7 +275,7 @@ if (!JSDOM) {
     const sess = posted.map((s) => { try { return JSON.parse(s); } catch (_) { return null; } }).find((m) => m && m.cmd === 'userSessionGet');
     if (sess) w.eval('__hostReply(' + JSON.stringify(sess.reqId) + ', ' + JSON.stringify({ ok: true, user: ME }) + ')');
     w.eval('currentUser = ' + JSON.stringify(ME));
-    w.__applyState(JSON.stringify(EMPTY), {});
+    if (typeof w.__applyState === 'function') w.__applyState(JSON.stringify(EMPTY), {});   // 관리 창 문서에는 없다(호스트도 관리 창에 내 달력을 밀지 않는다)
     w.eval('dbOnline = true;');   // 관문(offEditGuard: 위젯·온라인)을 지나게 — 지금 그 문들과 같은 조건
     return B;
   }
@@ -327,7 +329,7 @@ if (!JSDOM) {
 
   let B = null, M = null;
   test('(R) 부팅: 관리 창(?win=admin)과 메인 창(위젯 · 로그인 phmin)이 오류 없이 뜨고 관리 화면은 닫혀 있다 · 도킹된 창이 없다', () => {
-    B = boot(app);
+    B = boot(appAdmin);
     M = boot(app, MAIN_URL);
     assert.strictEqual(B.ev('HOST'), true);
     assert.strictEqual(B.ev('ADMINWIN'), true, '관리 창 모드가 아니다');
@@ -724,9 +726,11 @@ if (!JSDOM) {
     $(B, '#ahGrpProj').click(); await settle(60);
     assert.strictEqual(segOn(B), 'proj');
     //  달력 단축키(←/→ 월 이동)가 관리 화면 뒤에서 돌지 않는다
-    const v0 = B.evJSON('view');
+    //  (단계 B) 관리 창 문서에는 달력(view)이 없다. 있으면 그대로인지, 없으면 없는 채인지 본다
+    const viewNow = () => B.ev("typeof view === 'undefined' ? '(달력 없음)' : JSON.stringify(view)");
+    const v0 = viewNow();
     key(B, $(B, '#ahGrpProj'), 'ArrowLeft');
-    assert.deepStrictEqual(B.evJSON('view'), v0, '관리 화면의 ← 가 달력을 움직였다');
+    assert.strictEqual(viewNow(), v0, '관리 화면의 ← 가 달력을 움직였다');
   });
 
   test('(R9) 도킹 창 안의 문(#uaOrgTitle · #uaTrash)은 항목을 바꾸고, 포커스는 그 항목 버튼으로 온다(사라진 버튼에 남지 않는다)', async () => {
@@ -748,7 +752,9 @@ if (!JSDOM) {
 
   test('(R9) Esc: 안에 뜬 확인창을 닫는다 · 관리 창에서는 허브와 도킹 창이 맨 위면 Esc 로 창을 닫지 않는다 · 칸 안 요소는 inert 를 물려받지 않는다', async () => {
     await reset(B); await openHub(B, 'members');
-    assert.ok($(B, '#appSurface').hasAttribute('inert'), '관리 화면이 열렸는데 배경(#appSurface)이 잠기지 않았다');
+    //  (단계 B) 관리 창 문서에는 메인 화면(#appSurface)이 없다. 있으면(합친 문서) 잠겨야 한다
+    const surf = $(B, '#appSurface');
+    assert.ok(!surf || surf.hasAttribute('inert'), '관리 화면이 열렸는데 배경(#appSurface)이 잠기지 않았다');
     for (const sel of ['#adminHub', '#ahNav', '#userAdminModal', '#uaSearch', '#ahSeg']) {
       assert.strictEqual(B.ev(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); return !!(e && e.closest('[inert]')); })()`), false, `${sel} 가 inert 를 물려받았다`);
     }
@@ -798,7 +804,7 @@ if (!JSDOM) {
 
   // ── (M) 변이 ──
   test('(M) 변이: 도킹 창을 스택에 올리면(감시의 .docked 건너뛰기 제거) R3 의 「스택엔 관리 화면 하나」가 잡는다', async () => {
-    const bad = mutate(app, "      if(ov.classList.contains('docked')) return;\n      const open = !ov.classList.contains('hidden');", "      const open = !ov.classList.contains('hidden');");
+    const bad = mutate(appAdmin, "      if(ov.classList.contains('docked')) return;\n      const open = !ov.classList.contains('hidden');", "      const open = !ov.classList.contains('hidden');");
     const M = boot(bad);
     try {
       await reset(M); await openHub(M, 'cust');
@@ -806,7 +812,7 @@ if (!JSDOM) {
     } finally { M.close(); }
   });
   test('(M) 변이: openModal 의 도킹 판정을 빼면 항목 창이 관리 화면 위에 겹쳐 뜬다(R3 이 잡는다)', async () => {
-    const bad = mutate(app, "  if(typeof ahRouteOpen === 'function' && ahRouteOpen(ov)) return;\n", '');
+    const bad = mutate(appAdmin, "  if(typeof ahRouteOpen === 'function' && ahRouteOpen(ov)) return;\n", '');
     const M = boot(bad);
     try {
       await reset(M); await openHub(M, 'cust');

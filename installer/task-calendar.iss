@@ -19,7 +19,7 @@
 #define MyAppHtmlName "수행과제캘린더-브라우저.html"
 #define SourceExe "..\dist\portable\TaskCalendarWidget.exe"
 #define SourceHtml "..\task-calendar-prototype.html"
-; 브라우저용 HTML 이 상대 경로(web/app.css 등)로 읽는 폴더(docs/WEB-SPLIT.md). 위젯 exe 는 같은 파일을 안에 품는다.
+; 브라우저용 HTML 이 상대 경로(web/core.css 등)로 읽는 폴더(docs/WEB-SPLIT.md). 위젯 exe 는 같은 파일을 안에 품는다.
 #define SourceWebDir "..\web"
 #define WebView2SetupName "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
 #define WebView2SetupSource "..\redist\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"

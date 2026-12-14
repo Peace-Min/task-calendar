@@ -5,9 +5,11 @@
 // 휠을 막지 않고, 스크롤 위치를 저장했다 되돌리지 않는다. 확정용 blur 와 재포커스 동안 locBind 의 blur, focus 처리기는 건너뛴다.
 //   (I) 정적 계약  (J) jsdom 행동  (M) 변이(핵심 줄을 되돌리면 실패)
 // jsdom 은 실제 IME, 스크롤, reveal 을 흉내 내지 못한다. 실제 입력기 확인은 문서 11.8 을 손으로 한다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, importOptional, SKIP_NO_JSDOM } from './harness.mjs';
 
 const src = loadAppSource();
+//  창마다 실제로 읽는 문서(단계 B). 설치 호출은 창마다 하나다(메인은 main.js 의 시작 절, 관리 창은 admin.js 의 시작 절).
+const pageMain = loadPageSource('main'), pageAdmin = loadPageSource('admin');
 
 function mutate(from, to, base = src) {
   const out = base.replace(from, to);
@@ -47,6 +49,15 @@ const I = {
     const iStart = s.indexOf('/* ---------- 시작 ---------- */'), iCall = s.indexOf('imeGuardInstall();', iStart);
     const iNext = s.indexOf('renderWeekdays();', iStart);
     assert.ok(iStart >= 0 && iCall > iStart && iCall < iNext, '설치 호출이 시작 절의 renderWeekdays(); 앞에 있지 않다');
+  },
+  //  관리 창 문서: 설치 함수 하나, 정의 밖 호출 하나, 관리 창 시작 절의 bind(); 앞
+  I1admin(s) {
+    assert.strictEqual(count(s, 'function imeGuardInstall('), 1, 'imeGuardInstall 정의가 하나가 아니다');
+    const rest = s.replace(extractFn(s, 'imeGuardInstall'), '');
+    assert.strictEqual(count(rest, 'imeGuardInstall();'), 1, '관리 창 문서에서 정의 밖 imeGuardInstall(); 호출이 하나가 아니다');
+    const iStart = s.indexOf('/* ---------- 시작(관리 창) ---------- */'), iCall = s.indexOf('imeGuardInstall();', iStart);
+    const iNext = s.indexOf('\nbind();', iStart);
+    assert.ok(iStart >= 0 && iCall > iStart && iCall < iNext, '관리 창의 설치 호출이 시작 절의 bind(); 앞에 있지 않다');
   },
   I2(s) {
     const f = noComments(extractFn(s, 'imeGuardInstall'));
@@ -93,7 +104,8 @@ const I = {
     for (const [re, name] of PUNCT) assert.ok(!re.test(block), `장치 코드와 주석에 ${name}가 있다`);
   },
 };
-test('IME I1: 설치 함수는 하나, 정의 밖 호출도 하나이고 시작 절 renderWeekdays 앞이다', () => I.I1(src));
+test('IME I1: 설치 함수는 하나, 정의 밖 호출도 하나이고 시작 절 renderWeekdays 앞이다(메인 문서)', () => I.I1(pageMain));
+test('IME I1: 관리 창 문서도 설치 함수 하나, 정의 밖 호출 하나이고 시작 절 bind 앞이다', () => I.I1admin(pageAdmin));
 test('IME I2: wheel 은 window 에 capture, passive false, 조합 둘은 document capture', () => I.I2(src));
 test('IME I3: 설치 함수와 휠 처리기에 scroll, touch, pointerdown, mousedown, keydown 이 없다', () => I.I3(src));
 test('IME I4: 휠 처리기에 preventDefault, scrollTop, scrollTo, scrollIntoView, setTimeout 이 없다', () => I.I4(src));
@@ -325,7 +337,8 @@ if (!JSDOM) {
     ['M15 locBind blur 건너뛰기 지우기', () => mutateFn(src, 'locBind', "inp.addEventListener('blur', () => { if(imeFlushing()) return; ", "inp.addEventListener('blur', () => { "), [['I6', I.I6], ['J11', j11]]],
     ['M16 locBind focus 건너뛰기 지우기', () => mutateFn(src, 'locBind', "inp.addEventListener('focus', () => { if(imeFlushing()) return; ", "inp.addEventListener('focus', () => { "), [['I6', I.I6], ['J11', j11]]],
     ['M17 ev.preventDefault() 더하기', () => mutateFn(src, W, 'function imeOnWheel(){', 'function imeOnWheel(ev){ ev.preventDefault();'), [['I4', I.I4], ['J1', j1]]],
-    ['M18 설치 호출 지우기', () => mutate(/\nimeGuardInstall\(\);[^\n]*/, ''), [['I1', I.I1]]],
+    ['M18 설치 호출 지우기', () => mutate(/\nimeGuardInstall\(\);[^\n]*/, '', pageMain), [['I1', I.I1]]],
+    ['M18b 관리 창 설치 호출 지우기', () => mutate(/\nimeGuardInstall\(\);[^\n]*/, '', pageAdmin), [['I1admin', I.I1admin]]],
   ];
   for (const [name, make, checks] of M) {
     test(`IME ${name}: ${checks.map((c) => c[0]).join(', ')} 가 실패한다`, async () => {

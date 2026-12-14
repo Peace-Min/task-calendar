@@ -13,9 +13,11 @@
 //
 // ★ 실 DB 왕복(zz 소속 숨김 → 사람 휴지통에서 복구 · 원복)은 tests/loop-org-title.mjs(수동 · 실 위젯)가 본다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, extractConstTable, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractFunction, extractConstTable, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const app = loadAppSource();
+//  관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일, docs/WEB-SPLIT.md 단계 B). 관리 창 부팅은 이 문서로 한다.
+const appAdmin = loadPageSource('admin');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -188,7 +190,8 @@ if (!JSDOM) {
 
   //  ★ 2026-10-22(docs/ADMIN-WINDOW.md) — 관리 화면은 관리 창(?win=admin)에서만 열린다. 허브 시험은 그 창에서, 단독 찾아보기는 메인 창에서 본다.
   //    관리 창의 window.close() 는 호스트가 창을 닫는 길이라 시험에서는 횟수만 센다.
-  const ADMIN_URL = 'https://tcapp.local/?win=admin', MAIN_URL = 'https://tcapp.local/';
+  const ADMIN_URL = PAGES.admin.url, MAIN_URL = 'https://tcapp.local/';   // 관리 창 = web/admin.html?win=admin(단계 B)
+  const MERGED_ADMIN_URL = 'https://tcapp.local/?win=admin';   // 모든 화면을 합친 글(app)을 관리 창 모드로 띄울 때
   function boot(src, url = ADMIN_URL) {
     const posted = [], errors = [];
     const vc = new jsdomMod.VirtualConsole();
@@ -222,7 +225,7 @@ if (!JSDOM) {
     const sess = posted.map((s) => { try { return JSON.parse(s); } catch (_) { return null; } }).find((m) => m && m.cmd === 'userSessionGet');
     if (sess) w.eval('__hostReply(' + JSON.stringify(sess.reqId) + ', ' + JSON.stringify({ ok: true, user: ME }) + ')');
     w.eval('currentUser = ' + JSON.stringify(ME));
-    w.__applyState(JSON.stringify(EMPTY), {});
+    if (typeof w.__applyState === 'function') w.__applyState(JSON.stringify(EMPTY), {});   // 관리 창 문서에는 없다(호스트도 관리 창에 내 달력을 밀지 않는다)
     w.eval('dbOnline = true;');
     return B;
   }
@@ -256,40 +259,46 @@ if (!JSDOM) {
   //  확인창 [확인] — confirmBox 는 닫힘 뒤(페이드)에 해소된다
   const confirmOk = async (B) => { await settle(40); assert.strictEqual(isOpen(B, 'confirmModal'), true, '확인창이 뜨지 않았다'); $(B, '#cfOk').click(); await settle(FADE + 60); };
   //  공식 과제 본보기 — 하나는 내 캘린더에 들어 있다(db-701 · 편입), 하나는 아니다
+  //  관리 창 문서에는 내 캘린더(state)가 없다. 있을 때만(합친 글, 메인 창) 편입을 심는다
   const seedCatalog = (B) => B.ev(`dbCatalog = ${JSON.stringify(CATALOG)};
-    state.categories = [{ id: 'db-701', name: 'zz공식 하나', color: '#3e5be0', source: 'db', desc: '', gitRepo: '', svnRepo: '', createdAt: '2026-10-01T00:00:00Z' }]; 1`);
+    if(typeof state !== 'undefined') state.categories = [{ id: 'db-701', name: 'zz공식 하나', color: '#3e5be0', source: 'db', desc: '', gitRepo: '', svnRepo: '', createdAt: '2026-10-01T00:00:00Z' }]; 1`);
 
   //  R1 — 도킹(관리 화면) vs 단독(찾아보기)의 내 캘린더 표시
   const officialProbe = (B) => ({
-    sub: cs(B, '#offDetail .off-d-sub', 'display'),
+    sub: $(B, '#offDetail .off-d-sub') ? cs(B, '#offDetail .off-d-sub', 'display') : '(없음)',
     act: cs(B, '#offDetail .off-d-act', 'display'),
     tick: $(B, '#offList .off-row[data-id="db-701"] .off-subtick') ? cs(B, '#offList .off-row[data-id="db-701"] .off-subtick', 'display') : '(없음)',
     bar: cs(B, '#offList .off-row[data-id="db-701"]', 'boxShadow'),
     btns: $$(B, '#offDetail button').filter((b) => B.w.getComputedStyle(b.closest('.off-d-sub') || b).display !== 'none' && !(b.closest('.off-d-sub') && B.w.getComputedStyle(b.closest('.off-d-sub')).display === 'none')).map((b) => b.textContent.trim()),
   });
   const dom = {
-    async dockedOfficial(src) {
-      let B = boot(src);
+    //  url: 관리 창 주소(관리 창 문서) 또는 MERGED_ADMIN_URL(합친 글). mainSrc: 단독 찾아보기(메인 창)를 띄울 글.
+    //  (단계 B) 관리 창 문서는 편입 칸 함수(offSubHtml, 메인 화면 몫)를 읽지 않아 편입 칸과 ✓ 노드가 아예 없다(숨김이 아니라 부재).
+    //  합친 글에서는 예전처럼 노드는 그리고 도킹 CSS 가 숨긴다. 둘 다 "관리 화면에 편입 표시가 보이지 않는다"는 같은 뜻이다.
+    async dockedOfficial(src, url = ADMIN_URL, mainSrc = src) {
+      let B = boot(src, url);
       try {
         await reset(B); seedCatalog(B);
         await openHub(B, 'projects');
         assert.strictEqual(docked(B), 'officialModal', '전제: 공식 과제가 관리 화면 칸에 도킹되지 않았다');
         B.ev("offSelect('db-701')"); await settle(20);
         const d = officialProbe(B);
-        assert.strictEqual(d.sub, 'none', `관리 화면의 공식 과제 상세에 「✓ 추가됨 · 제거」가 보인다(display=${d.sub}) — 편집 화면은 편집만(R1)`);
-        assert.strictEqual(d.tick, 'none', `관리 화면의 공식 과제 목록에 ✓(내 캘린더에 있음)가 보인다(display=${d.tick})(R1)`);
-        assert.strictEqual(d.bar, 'none', `관리 화면의 공식 과제 목록에 왼쪽 accent 막대가 남았다(box-shadow=${d.bar})(R1)`);
+        const hasSub = B.ev("typeof offSubHtml === 'function'");
+        assert.ok(hasSub ? d.sub === 'none' : d.sub === '(없음)', `관리 화면의 공식 과제 상세에 「✓ 추가됨 · 제거」가 보인다(display=${d.sub}) — 편집 화면은 편집만(R1)`);
+        assert.ok(['none', '(없음)'].includes(d.tick), `관리 화면의 공식 과제 목록에 ✓(내 캘린더에 있음)가 보인다(display=${d.tick})(R1)`);
+        assert.ok(!/inset/.test(d.bar), `관리 화면의 공식 과제 목록에 왼쪽 accent 막대가 남았다(box-shadow=${d.bar})(R1)`);
         assert.notStrictEqual(d.act, 'none', '관리 화면의 공식 과제 상세에 편집·숨김이 사라졌다 — 남는 것: 편집 · 숨김(R1)');
         assert.deepStrictEqual(d.btns, ['편집', '숨김'], `관리 화면 상세에 보이는 버튼이 편집·숨김 둘이 아니다: ${JSON.stringify(d.btns)}`);
         //  미편입 과제도 — 「＋ 캘린더에 추가」가 보이지 않는다
         B.ev("offSelect('db-702')"); await settle(20);
-        assert.strictEqual(cs(B, '#offDetail .off-d-sub', 'display'), 'none', '관리 화면에 「＋ 캘린더에 추가」가 보인다(R1)');
-        assert.ok($(B, '#offDetail [data-offadd="db-702"]'), '「＋ 캘린더에 추가」 노드가 사라졌다 — 숨김은 display 만이다(단독과 같은 렌더)');
+        assert.strictEqual(officialProbe(B).sub, hasSub ? 'none' : '(없음)', '관리 화면에 「＋ 캘린더에 추가」가 보인다(R1)');
+        if (hasSub) assert.ok($(B, '#offDetail [data-offadd="db-702"]'), '「＋ 캘린더에 추가」 노드가 사라졌다 — 숨김은 display 만이다(단독과 같은 렌더)');
+        else assert.ok(!$(B, '#offDetail [data-offadd]'), '관리 창 문서에 캘린더 추가 단추 노드가 있다(편입 칸 함수를 읽지 않는 문서다)');
         assert.notStrictEqual(cs(B, '#offNew', 'display'), 'none', '관리 화면에 「＋ 새 공식 과제」가 사라졌다(R1 — 남는 것)');
         assert.deepStrictEqual(B.errors, [], '페이지 오류');
         B.close();
         //  단독(찾아보기, 메인 창) — 그대로다(이 표시들이 주인공)
-        B = boot(src, MAIN_URL);
+        B = boot(mainSrc, MAIN_URL);
         await reset(B); seedCatalog(B);
         B.ev('openOfficialModal()'); await settle(60);
         assert.ok(!$(B, '#officialModal').classList.contains('docked'), '전제: 단독으로 열리지 않았다');
@@ -428,26 +437,27 @@ if (!JSDOM) {
     },
   };
 
-  test('(R1) 도킹 공식 과제: 추가/추가됨/제거 · ✓ · 왼쪽 막대 0 · 편집·숨김·새 과제는 남는다 — 단독 찾아보기엔 그대로', () => dom.dockedOfficial(app));
-  test('(R2) 왼쪽 항목·고르기 상자·위치 줄 = 「👥 사람 › 🗑 휴지통」 · 「📁 회사 과제 › 🗑 휴지통」 · 머리말 「휴지통」 · 회사 과제 휴지통 안은 그대로', () => dom.names(app));
-  test('(R3) 사람 휴지통: 탭 셋 · 구성원 기존 동작 + 안내 · 소속/직급 복구(상위 숨김 = 끔 + 보이는 이유) · 영구 삭제 없음 + 안내 · 새 명령 없음', () => dom.peopleTrash(app));
-  test('(R3) 소속·직급을 받기 전엔 — 와 「불러오는 중…」 · 못 읽으면 사유(빈 목록으로 말하지 않는다)', () => dom.orgPendingFail(app));
-  test('(R4) 직급·소속 화면: 숨긴 항목 없음 · 숨김 → 휴지통 토스트 → 사람 휴지통 직급 탭에 나타난다', () => dom.orgTitleHide(app));
+  test('(R1) 도킹 공식 과제: 추가/추가됨/제거 · ✓ · 왼쪽 막대 0 · 편집·숨김·새 과제는 남는다 — 단독 찾아보기엔 그대로', () => dom.dockedOfficial(appAdmin, ADMIN_URL, app));
+  test('(R1) 합친 글을 관리 창 모드로: 편입 노드는 그리고 도킹 CSS 가 숨긴다(셋째 걸음에서 편입 칸을 정리할 때까지 같은 뜻을 지킨다)', () => dom.dockedOfficial(app, MERGED_ADMIN_URL, app));
+  test('(R2) 왼쪽 항목·고르기 상자·위치 줄 = 「👥 사람 › 🗑 휴지통」 · 「📁 회사 과제 › 🗑 휴지통」 · 머리말 「휴지통」 · 회사 과제 휴지통 안은 그대로', () => dom.names(appAdmin));
+  test('(R3) 사람 휴지통: 탭 셋 · 구성원 기존 동작 + 안내 · 소속/직급 복구(상위 숨김 = 끔 + 보이는 이유) · 영구 삭제 없음 + 안내 · 새 명령 없음', () => dom.peopleTrash(appAdmin));
+  test('(R3) 소속·직급을 받기 전엔 — 와 「불러오는 중…」 · 못 읽으면 사유(빈 목록으로 말하지 않는다)', () => dom.orgPendingFail(appAdmin));
+  test('(R4) 직급·소속 화면: 숨긴 항목 없음 · 숨김 → 휴지통 토스트 → 사람 휴지통 직급 탭에 나타난다', () => dom.orgTitleHide(appAdmin));
 
   test('변이(R)①: 도킹 공식 과제 CSS 를 빼면 (R1) 이 실패한다', async () => {
     const bad = mutate(app, '#adminHub .ah-slot > .overlay.docked .off-d-sub,#adminHub .ah-slot > .overlay.docked .off-subtick{display:none !important}', '');
-    await assert.rejects(() => dom.dockedOfficial(bad), /관리 화면의 공식 과제 상세에 「✓ 추가됨 · 제거」가 보인다|목록에 ✓/);
+    await assert.rejects(() => dom.dockedOfficial(bad, MERGED_ADMIN_URL, bad), /관리 화면의 공식 과제 상세에 「✓ 추가됨 · 제거」가 보인다|목록에 ✓/);
   });
   test('변이(R)②: 상위 숨김 규칙을 빼면 (R3) 이 실패한다', async () => {
-    const bad = mutate(app, "why: (p && p.active === false) ? '상위 조직을 먼저 복구하세요' : ''", "why: ''");
+    const bad = mutate(appAdmin, "why: (p && p.active === false) ? '상위 조직을 먼저 복구하세요' : ''", "why: ''");
     await assert.rejects(() => dom.peopleTrash(bad), /상위가 숨김인 소속의 \[복구\]가 켜져 있다/);
   });
   test('변이(R)③: 직급·소속 화면이 숨긴 값을 다시 그리면 (R4) 가 실패한다', async () => {
-    const bad = mutate(app, '  const rows = (unit ? otUnits() : otTitles()).filter(x => x && x.active !== false);', '  const rows = (unit ? otUnits() : otTitles()).filter(x => x);');
+    const bad = mutate(appAdmin, '  const rows = (unit ? otUnits() : otTitles()).filter(x => x && x.active !== false);', '  const rows = (unit ? otUnits() : otTitles()).filter(x => x);');
     await assert.rejects(() => dom.orgTitleHide(bad), /숨긴 직급이 섰다/);
   });
   test('변이(R)④: 받기 전 건수를 0 으로 쓰면 (R3) 받기 전 계약이 실패한다', async () => {
-    const bad = mutate(app, "n.textContent = (t.org && !trOrgReady()) ? '-' : String(trRows(t.kind).length);", 'n.textContent = String(trRows(t.kind).length);');
+    const bad = mutate(appAdmin, "n.textContent = (t.org && !trOrgReady()) ? '-' : String(trRows(t.kind).length);", 'n.textContent = String(trRows(t.kind).length);');
     await assert.rejects(() => dom.orgPendingFail(bad), /받기 전 소속·직급 건수가 — 가 아니다/);
   });
 }

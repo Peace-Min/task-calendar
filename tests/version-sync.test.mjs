@@ -18,12 +18,12 @@
 //
 // 검사 함수(checks)를 테스트와 변이 주입이 공유한다 — 검사가 실제로 잡는지 증명하기 위해서다
 // (이 저장소의 관례. restore-guards · schema-guards · holiday 와 같은 꼴).
-import { test, assert, readText, loadAppSource } from './harness.mjs';
+import { test, assert, readText, loadPageSource } from './harness.mjs';
 
 const read = (rel) => readText(new URL('../' + rel, import.meta.url));
 
 const csproj  = read('widget/TaskCalendarWidget.csproj');
-const html    = loadAppSource();   // 메인 html 과 web/ 을 합친 글(APP_VERSION 은 web/app.js, #patchModal 은 메인 html)
+const html    = loadPageSource('main');   // 메인 창 문서(APP_VERSION 은 web/core.js 라 관리 창도 같은 값을 쓴다, #patchModal 은 메인 html)
 const iss     = read('installer/task-calendar.iss');
 const relNote = read('RELEASE_NOTES.md');
 const changes = read('CHANGELOG.md');
@@ -70,7 +70,7 @@ const sources = {
   'csproj <Version>':         (s) => pick(s.csproj, new RegExp(`<Version>(${SEMVER})</Version>`), 'csproj <Version>'),
   'csproj <AssemblyVersion>': (s) => three(pick(s.csproj, new RegExp(`<AssemblyVersion>(${SEMVER}(?:\\.\\d+)?)</AssemblyVersion>`), 'csproj <AssemblyVersion>')),
   'csproj <FileVersion>':     (s) => three(pick(s.csproj, new RegExp(`<FileVersion>(${SEMVER}(?:\\.\\d+)?)</FileVersion>`), 'csproj <FileVersion>')),
-  'html APP_VERSION':         (s) => pick(s.html, new RegExp(`const APP_VERSION = '(${SEMVER})'`), 'web/app.js 의 APP_VERSION'),
+  'html APP_VERSION':         (s) => pick(s.html, new RegExp(`const APP_VERSION = '(${SEMVER})'`), 'web/core.js 의 APP_VERSION'),
   'iss MyAppVersion':         (s) => pick(s.iss, new RegExp(`#define MyAppVersion "(${SEMVER})"`), 'installer/task-calendar.iss 의 MyAppVersion 기본값'),
   'RELEASE_NOTES 최상단':     (s) => pick(s.relNote, new RegExp(`^## v(${SEMVER})`, 'm'), 'RELEASE_NOTES.md 의 최상단 버전 절'),
   'CHANGELOG 최상단':         (s) => pick(s.changes, new RegExp(`^## [^\\n]*?\\bv(${SEMVER})`, 'm'), 'CHANGELOG.md 의 최상단 버전 절'),

@@ -58,7 +58,7 @@
 - 🗂️ **개방형 반출 포맷**: `taskCalendar` XML v1. **저장 형식이 아니라 가져오기(이관) 형식**입니다. 옛 `data.xml`을 서버로 올리는 문이 이것입니다(XML 내보내기 메뉴는 2026-11 에 지웠습니다).
 - ♿ **접근성(WCAG AA)**: 월 그리드 키보드 내비, 모달 포커스 트랩과 복원, ARIA 탭/그리드, 가시 포커스 링.
 
-> 단일 HTML(`task-calendar-prototype.html`)을 **그대로 본체로 임베드**해 WPF + WebView2 위젯으로 패키징합니다. 브라우저에서 HTML만 열어도 도메인 기능은 동일하게 동작합니다. 단, 브라우저에는 호스트가 없어 **서버 DB에 붙지 않고 그 브라우저의 localStorage에만** 저장되며, 로그인, 회사 보고 전송, 알림도 빠집니다.
+> 웹 화면(`task-calendar-prototype.html` 과 화면별 파일 `web/`)을 **그대로 본체로 임베드**해 WPF + WebView2 위젯으로 패키징합니다. 브라우저에서 HTML만 열어도 도메인 기능은 동일하게 동작합니다. 단, 브라우저에는 호스트가 없어 **서버 DB에 붙지 않고 그 브라우저의 localStorage에만** 저장되며, 로그인, 회사 보고 전송, 알림도 빠집니다.
 
 > - 📖 **사용 방법**: [USAGE.md (사용 설명서)](USAGE.md)
 > - 📄 **개발 이력**: [CHANGELOG.md](CHANGELOG.md)
@@ -115,7 +115,7 @@ dotnet publish widget\TaskCalendarWidget.csproj -c Release -r win-x64 --self-con
 - 결과물을 실행하면 바탕화면 위젯이 시작됩니다. 배포/시작프로그램/단일 exe 상세는 **[DEPLOY.md](DEPLOY.md)**.
 
 ### ② 브라우저로 바로 써보기 (빌드 없이)
-- `task-calendar-prototype.html`을 더블클릭해 Edge로 열면 캘린더·근태 보고 등 도메인 기능은 그대로 동작합니다. 단 **서버 DB에 붙지 않고 그 브라우저의 localStorage에만** 저장되며(위젯과 데이터가 공유되지 않습니다), 로그인, 회사 보고 전송, 시작 알림 등 **호스트 기능은 위젯(앱)에서만** 동작합니다.
+- `task-calendar-prototype.html`을 더블클릭해 Edge로 열면(옆의 `web/` 폴더가 함께 있어야 합니다) 캘린더·근태 보고 등 도메인 기능은 그대로 동작합니다. 단 **서버 DB에 붙지 않고 그 브라우저의 localStorage에만** 저장되며(위젯과 데이터가 공유되지 않습니다), 로그인, 회사 보고 전송, 시작 알림 등 **호스트 기능은 위젯(앱)에서만** 동작합니다.
 
 ## 📖 사용법
 
@@ -179,7 +179,7 @@ v0.17.0부터 **회사 계정(netcus)으로 로그인**합니다. 위젯(앱) �
 
 ## 🏗️ 아키텍처 / 구조
 
-UI·로직은 **의존성 0의 단일 HTML**(`task-calendar-prototype.html`)에 들어 있고, WPF 호스트가 이를 **WebView2로 창 100% 호스팅**합니다. HTML↔호스트는 **postMessage 브리지**로만 통신하며, 영속화, 창 관리, 회사 보고 전송, 알림은 호스트가 담당합니다.
+UI·로직은 **의존성 0의 웹 화면**(`task-calendar-prototype.html` 과 화면별 파일 `web/`, [docs/WEB-SPLIT.md](docs/WEB-SPLIT.md))에 들어 있고, WPF 호스트가 이를 **WebView2로 창 100% 호스팅**합니다. HTML↔호스트는 **postMessage 브리지**로만 통신하며, 영속화, 창 관리, 회사 보고 전송, 알림은 호스트가 담당합니다.
 
 > 🧱 **계층 구조, 로직 배치 원칙, 위젯↔브라우저 능력 차이, 확장(어댑터) 설계**는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 정리돼 있습니다. `.NET → WPF → WebView2 → (HTML+CSS+JS)` 계층, "도메인=JS / 능력=C# / 공유=서버" 배치 규칙, HOST 능력 매트릭스가 들어 있습니다.
 > 🗺 **현재 수준과 최종 그림(같은 origin 배포 + 서버 DB + 투클라이언트), 단계별 승격 경로, 착수 트리거**는 [docs/ROADMAP.md](docs/ROADMAP.md)에 정리돼 있습니다.
@@ -211,7 +211,7 @@ flowchart TB
 
 | 구성요소 | 위치 | 역할 |
 |---|---|---|
-| **임베드 HTML 앱** | `task-calendar-prototype.html` | 전체 UI, 렌더, 로직(일정, 할 일, 반복, 보고서, 테마, 알림 UI). 단일 ICON 맵(currentColor SVG), 디자인 토큰 |
+| **임베드 HTML 앱** | `task-calendar-prototype.html`, `web/` | 전체 UI, 렌더, 로직(일정, 할 일, 반복, 보고서, 테마, 알림 UI). 단일 ICON 맵(currentColor SVG), 디자인 토큰 |
 | **WPF 호스트(본체)** | `widget/MainWindow.xaml.cs` | WebView2 호스팅, 창 모드(위젯↔앱창/트레이), 8방향 리사이즈, 자동시작, 우아한 자기교체 |
 | **회사 보고** | `widget/NetcusService.cs` | 보조 WebView2로 netcus 자동 로그인·작성·전송, DPAPI 자격증명 |
 | **로그인, 세션** | `widget/UserSession.cs` | 로그인 세션 4필드 DPAPI 보관, 복원, 삭제(`user.session`) |

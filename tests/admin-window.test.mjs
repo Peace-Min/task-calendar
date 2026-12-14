@@ -15,7 +15,7 @@
 //   (M) 변이: 관리 창 봉인 빼기, 메인 창의 허브 우회 빼기, 호스트 목록에 쓰기 명령 넣기, 목록 알림을 메인 창 하나로, 닫기 전 확인 빼기,
 //       웹의 저장 안 한 입력 판정 빼기, C# 관리자 판정의 비활성 갈래 빼기를 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다. dotnet 이 없으면 (P)가 그렇다.
-import { test, skip, assert, loadAppSource, extractCsMember, stripCsComments,
+import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractCsMember, stripCsComments,
          importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -23,6 +23,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const app = loadAppSource();
+//  관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일, docs/WEB-SPLIT.md 단계 B). 관리 창 부팅은 이 문서로 한다.
+const appAdmin = loadPageSource('admin');
 const CS = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url)).replace(/\r/g, '');
 const AW = readText(new URL('../widget/AppWindow.cs', import.meta.url)).replace(/\r/g, '');
 const GH = readText(new URL('../widget/GateHost.cs', import.meta.url)).replace(/\r/g, '');
@@ -73,7 +75,7 @@ function kindBody(aw, name) {
 const S = {
   registry(aw, cs) {
     const k = kindBody(aw, 'Admin');
-    assert.match(k, /Id = "admin", Name = "관리 창", Url = "https:\/\/tcapp\.local\/index\.html\?win=admin", Title = "수행과제 캘린더 관리",/, '관리 창의 주소나 제목이 기획(§2.4)과 다르다');
+    assert.match(k, /Id = "admin", Name = "관리 창", Url = "https:\/\/tcapp\.local\/web\/admin\.html\?win=admin", Title = "수행과제 캘린더 관리",/, '관리 창의 주소나 제목이 기획(§2.4)과 다르다');
     assert.match(k, /TitleFollowsDocument = false, MinWidth = 720, MinHeight = 520, DefaultWidth = 1200, DefaultHeight = 800,/, '관리 창의 크기 규칙이 기획(§2.1)과 다르다');
     assert.match(k, /ReqPrefix = MainWindow\.AdminReqPrefix, ReadyCmd = "adminWinReady", AnyCmdWithoutReq = true,/);
     assert.match(k, /Commands = MainWindow\.AdminWinCommands, OpenFn = "__adminWinOpen",/);
@@ -276,7 +278,7 @@ if (!JSDOM) {
   const ME = { loginId: 'phmin', name: '박현민', title: '수석연구원', orgUnit: 'SW 3팀' };
   const settle = (ms = 30) => new Promise((r) => setTimeout(r, ms));
   const FADE = 200;
-  const MAIN_URL = 'https://tcapp.local/', ADMIN_URL = 'https://tcapp.local/?win=admin';
+  const MAIN_URL = 'https://tcapp.local/', ADMIN_URL = PAGES.admin.url;   // 관리 창 = web/admin.html?win=admin(단계 B)
   const ROSTER = { found: true, admin: true, includeInactive: false, units: [], titles: [],
     members: [{ userId: 11, loginId: 'zzA', name: 'zzA_가', title: '선임', orgUnit: 'SW 1팀', isActive: true }] };
   const INFO_R = (role) => ({ ok: true, info: { name: ME.name, edit_role: role, is_active: 1 } });
@@ -337,7 +339,7 @@ if (!JSDOM) {
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
   }
-  test('(R) ?win=admin: 내 달력을 부팅하지 않는다(준비 알림과 목록 읽기 셋만) · 메인 화면, 호스트바, 로그인 화면이 없다', () => checkBoot(app));
+  test('(R) ?win=admin: 내 달력을 부팅하지 않는다(준비 알림과 목록 읽기 셋만) · 메인 화면, 호스트바, 로그인 화면이 없다', () => checkBoot(appAdmin));
 
   function sealedOut(src) {
     const A = boot(src, ADMIN_URL);
@@ -348,10 +350,10 @@ if (!JSDOM) {
     } finally { A.close(); }
   }
   test('(R) 관리 창의 봉인: 목록 밖 명령(저장, 부팅, 알림 동기화, 창 조작)은 나가지 않는다 · 번호는 aw:<창 소금>: · 메인 창 번호에는 머리가 없다', async () => {
-    assert.deepStrictEqual(sealedOut(app), [], '관리 창에서 목록 밖 명령이 나갔다');
+    assert.deepStrictEqual(sealedOut(appAdmin), [], '관리 창에서 목록 밖 명령이 나갔다');
     const ids = [];
     for (let k = 0; k < 2; k++) {
-      const A = boot(app, ADMIN_URL);
+      const A = boot(appAdmin, ADMIN_URL);
       try { A.posted.length = 0; A.ev("hostRequest('trashGet', {}, 50)"); ids.push(A.msgs().pop().reqId); } finally { A.close(); }
     }
     assert.ok(ids.every((id) => /^aw:[0-9a-z]{6,}:trashGet-1$/.test(id)), '관리 창 번호 모양이 다르다: ' + ids.join(' / '));
@@ -361,10 +363,10 @@ if (!JSDOM) {
     await settle(80);
   });
 
-  function checkOpenFill(src) {
+  function checkOpenFill(src, mainSrc = app) {
     return (async () => {
       const A = boot(src, ADMIN_URL, { stub: true });
-      const M = boot(src, MAIN_URL);
+      const M = boot(mainSrc, MAIN_URL);
       try {
         await openAdmin(A, 'members');
         assert.strictEqual(A.ev('currentUser && currentUser.loginId'), 'phmin', '호스트가 준 내 신원을 쓰지 않는다');
@@ -396,7 +398,7 @@ if (!JSDOM) {
       } finally { A.close(); M.close(); }
     })();
   }
-  test('(R) 관리 창: __adminWinOpen 이 허브를 그 항목으로 연다 · 허브가 창을 채운다 · 허브와 그 위 창만 보인다 · 다시 받으면 항목만 옮긴다', () => checkOpenFill(app));
+  test('(R) 관리 창: __adminWinOpen 이 허브를 그 항목으로 연다 · 허브가 창을 채운다 · 허브와 그 위 창만 보인다 · 다시 받으면 항목만 옮긴다', () => checkOpenFill(appAdmin));
 
   function checkMainEntry(src) {
     return (async () => {
@@ -425,7 +427,7 @@ if (!JSDOM) {
   test('(R) 메인 창: ⋯ 의 ⚙ 관리와 내 과제 링크는 adminOpen 만 보낸다(허브를 열지 않는다) · 거절이면 토스트와 입구 숨김 · 찾아보기는 메인 창 그대로', () => checkMainEntry(app));
 
   test('(R) 관리자가 아니면(확인 회신 viewer) 관리 창의 틀이 열리지 않고 토스트 뒤 창을 닫는다 · 권한이 내려가면 열린 틀도 내린다', async () => {
-    const A = boot(app, ADMIN_URL, { stub: true });
+    const A = boot(appAdmin, ADMIN_URL, { stub: true });
     try {
       A.ev(`__rep.userInfoGet = ${JSON.stringify(INFO_R('viewer'))}`);
       await openAdmin(A, 'members');
@@ -474,10 +476,10 @@ if (!JSDOM) {
       assert.deepStrictEqual(A.errors, []);
     } finally { A.close(); }
   }
-  test('(R) 닫기 전 확인: 저장 안 한 입력이 있으면 같은 확인(ask), [취소]는 남고 [닫기]는 닫는다, 허브 닫기도 같은 길, 저장 중이면 busy, Esc 로 닫지 않는다', () => closeAsk(app));
+  test('(R) 닫기 전 확인: 저장 안 한 입력이 있으면 같은 확인(ask), [취소]는 남고 [닫기]는 닫는다, 허브 닫기도 같은 길, 저장 중이면 busy, Esc 로 닫지 않는다', () => closeAsk(appAdmin));
 
   test('(R) 목록 알림: 관리 창에도 반영된다(공식 과제 개수) · 메인 창은 새 과제 자동 편입 대상을 받는다(관리 창은 받지 않는다)', async () => {
-    const A = boot(app, ADMIN_URL, { stub: true }), M = boot(app, MAIN_URL);
+    const A = boot(appAdmin, ADMIN_URL, { stub: true }), M = boot(app, MAIN_URL);
     try {
       await openAdmin(A, 'projects');
       A.w.__applyProjects(JSON.stringify([{ uid: 'U1', project_name: 'zz과제', customer: 'zzC', customerId: 7, sectionId: 1 }]));
@@ -486,13 +488,14 @@ if (!JSDOM) {
       assert.strictEqual($(A, '#ahNprojects').textContent, '1건', '관리 창의 공식 과제 개수가 목록 알림을 따르지 않는다');
       M.ev(`__autoSubNext({ customerId: 7, projectName: ' zz과제 ' })`);
       assert.deepStrictEqual(M.evJSON('__pendingAutoSub'), { customerId: 7, projectName: 'zz과제' }, '메인 창이 자동 편입 대상을 받지 않았다');
-      A.ev(`__autoSubNext({ customerId: 7, projectName: 'zz과제' })`);
-      assert.strictEqual(A.ev('__pendingAutoSub'), null, '관리 창이 자동 편입 대상을 받았다(편입은 메인 창의 캘린더다)');
+      //  관리 창 문서에는 자동 편입(메인 화면 몫)이 없다. 호스트가 잘못 보내도(window.__autoSubNext && ...) 받을 곳이 없다
+      A.ev(`window.__autoSubNext && window.__autoSubNext({ customerId: 7, projectName: 'zz과제' })`);
+      assert.strictEqual(A.ev("typeof __pendingAutoSub === 'undefined' ? null : __pendingAutoSub"), null, '관리 창이 자동 편입 대상을 받았다(편입은 메인 창의 캘린더다)');
     } finally { A.close(); M.close(); }
   });
 
   test('(R) 버전 관문: 관리 창은 작은 카드("메인 창에서 업데이트해 주세요", [이 창 닫기] 하나) · 허브가 열려 있어도 카드는 잠기지 않는다', async () => {
-    const A = boot(app, ADMIN_URL, { stub: true });
+    const A = boot(appAdmin, ADMIN_URL, { stub: true });
     try {
       await openAdmin(A, 'members');
       A.ev("__versionGate({ state:'needUpdate', appVersion:'0.30.0', appStructure:'15', dbStructure:'16', latestVersion:'0.31.0', installerPath:'' })"); await settle(40);
@@ -509,12 +512,14 @@ if (!JSDOM) {
 
   // ── (M) 웹 변이 ──
   test('(M) 웹: 관리 창 봉인을 빼면, 메인 창의 허브 우회를 빼면, 저장 안 한 입력 판정을 빼면 각각 잡는다', async () => {
-    const noSeal = mutate(app, "  if(ADMINWIN && !ADMINWIN_CMD.has(String((o && o.cmd) || ''))) return;\n", '');
+    const noSeal = mutate(appAdmin, "  if(ADMINWIN && !ADMINWIN_CMD.has(String((o && o.cmd) || ''))) return;\n", '');
     assert.ok(sealedOut(noSeal).includes('saveState'), '봉인을 뺐는데 저장이 나가지 않았다(변이가 닿지 않았다)');
-    assert.throws(() => checkBoot(noSeal), /다른 것을 보냈다/);
+    //  (단계 B) 관리 창 문서에는 메인 부팅 코드(main.js)가 없어 봉인을 빼도 부팅 명령은 넷 그대로다. 그래서 checkBoot 로는 잡지 않는다.
+    //  봉인은 위 sealedOut 이, 부팅 명령은 checkBoot 와 web-split(9)가 따로 지킨다.
+    checkBoot(noSeal);
     const inMain = mutate(app, "  if(!ADMINWIN){ if(typeof adminWinOpen === 'function') adminWinOpen(item); return; }\n", '');
     await assert.rejects(() => checkMainEntry(inMain), /adminOpen\) 하나만 보내지 않는다|메인 창 안에 관리 화면이 열렸다/);
-    const noDirty = mutate(app, "  if(!ov) return 'close';\n  __awAsking = true;", "  return 'close';\n  __awAsking = true;");
+    const noDirty = mutate(appAdmin, "  if(!ov) return 'close';\n  __awAsking = true;", "  return 'close';\n  __awAsking = true;");
     await assert.rejects(() => closeAsk(noDirty), /묻지 않았다/);
     await settle(80);
   });

@@ -224,16 +224,19 @@ export function readText(path) {
 }
 
 // ── 앱 소스 로드 ────────────────────────────────────────────────────
-// 앱은 메인 html(task-calendar-prototype.html)과 그것이 가리키는 web/ 아래 파일로 나뉘어 있다(docs/WEB-SPLIT.md).
-// 시험은 그 둘을 **한 문서로 합친 글**을 본다. 합치는 규칙은 아래 둘뿐이고, 위젯의 폴백(MainWindow.InlineWebAssets)도 같은 규칙이다
-// (tests/web-split.test.mjs 가 C# 쪽 정규식을 그대로 가져와 이 결과와 같은지 본다).
-//   <link rel="stylesheet" href="web/X">  자리에  <style>\n + X 내용 + </style>
-//   <script src="web/X"></script>        자리에  <script>\n + X 내용 + </script>
-// 합치는 순서는 html 에 적힌 순서 그대로다(순서를 정하는 곳은 html 하나).
+// 앱은 화면별 문서와 그것이 읽는 web/ 아래 파일로 나뉘어 있다(docs/WEB-SPLIT.md 단계 A, B).
+//   메인 화면  task-calendar-prototype.html → web/winmark.js, web/core.css, web/main.css, web/core.js, web/main.js
+//   관리 창    web/admin.html               → winmark.js, core.css, admin.css, core.js, admin.js (web/ 안 상대 경로)
+// 바깥 파일을 넣는 규칙은 아래 둘뿐이고, 위젯의 메인 폴백(MainWindow.InlineWebAssets)도 같은 규칙이다
+// (tests/web-split.test.mjs 가 C# 쪽 정규식을 그대로 가져와 메인 문서의 결과와 같은지 본다).
+//   <link rel="stylesheet" href="X">  자리에  <style>\n + X 내용 + </style>
+//   <script src="X"></script>        자리에  <script>\n + X 내용 + </script>
+// 넣는 순서는 html 에 적힌 순서 그대로다(창마다 순서를 정하는 곳은 그 html 하나).
 export const APP_HTML_FILE = 'task-calendar-prototype.html';
 export const WEB_LINK_RE = /<link rel="stylesheet" href="(web\/[^"]+)">/g;
 export const WEB_SCRIPT_RE = /<script src="(web\/[^"]+)"><\/script>/g;
-// html 의 web/ 참조를 read(상대 경로) 로 읽은 글로 바꿔 넣는다. 함수로 바꿔 넣으므로 내용의 $ 가 치환 기호로 읽히지 않는다.
+// html 의 web/ 참조를 read(상대 경로) 로 읽은 글로 바꿔 넣는다(메인 html 전용, C# 폴백과 같은 식).
+// 함수로 바꿔 넣으므로 내용의 $ 가 치환 기호로 읽히지 않는다.
 export function inlineWebAssets(html, read) {
   return html
     .replace(WEB_LINK_RE, (_, rel) => '<style>\n' + read(rel) + '</style>')
@@ -245,21 +248,161 @@ export function appWebFiles(html) {
   for (const re of [WEB_LINK_RE, WEB_SCRIPT_RE]) for (const m of html.matchAll(re)) out.push({ at: m.index, rel: m[1] });
   return out.sort((x, y) => x.at - y.at).map((x) => x.rel);
 }
-// 메인 html 을 web/ 파일과 합친 한 문서(줄끝은 LF 로 맞춘다). 경로는 tests/ 기준 상위 폴더.
+
+// 화면별 문서. dir 은 그 html 이 있는 폴더(저장소 기준)다. 위젯은 둘 다 https://tcapp.local/ 아래 같은 배치로 연다.
+export const PAGES = {
+  main: { html: APP_HTML_FILE, dir: '', url: 'https://tcapp.local/index.html' },
+  admin: { html: 'web/admin.html', dir: 'web/', url: 'https://tcapp.local/web/admin.html?win=admin' },
+};
+const PAGE_LINK_RE = /<link rel="stylesheet" href="([^":]+)">/g;
+const PAGE_SCRIPT_RE = /<script src="([^":]+)"><\/script>/g;
+function pageOf(page) {
+  const p = PAGES[page];
+  if (!p) throw new Error(`알 수 없는 화면: ${page} (main, admin 중 하나)`);
+  return p;
+}
+const repoRoot = () => new URL('../', import.meta.url);
+const readRepo = (rel) => readText(new URL(rel, repoRoot()));
+// 화면 html 의 바깥 참조(저장소 기준 경로, 적힌 순서). 같은 html 의 link, script 모두.
+export function pageFiles(page, html = readRepo(pageOf(page).html)) {
+  const { dir } = pageOf(page), out = [];
+  for (const re of [PAGE_LINK_RE, PAGE_SCRIPT_RE]) for (const m of html.matchAll(re)) out.push({ at: m.index, rel: dir + m[1] });
+  return out.sort((x, y) => x.at - y.at).map((x) => x.rel);
+}
+// 화면 html 의 바깥 참조를 그 내용으로 바꿔 넣는다(read 는 저장소 기준 경로를 받는다).
+export function inlinePageAssets(html, read, dir = '') {
+  return html
+    .replace(PAGE_LINK_RE, (_, rel) => '<style>\n' + read(dir + rel) + '</style>')
+    .replace(PAGE_SCRIPT_RE, (_, rel) => '<script>\n' + read(dir + rel) + '</script>');
+}
+// 그 창이 실제로 읽는 파일만 합친 문서(위젯이 그 창에 여는 것과 같은 내용). page: 'main' | 'admin'.
+export function loadPageSource(page) {
+  const { html, dir } = pageOf(page);
+  return inlinePageAssets(readRepo(html), readRepo, dir);
+}
+
+// ── 모든 화면을 한 문서로(loadAppSource) ─────────────────────────────
+// 시험 다수가 이 글을 '<style>' 하나, '<script>' 하나로 잘라 쓰고, 메인 주소로 띄워 관리 함수를 부르거나
+// 같은 글을 ?win=admin 으로 띄운다(단계 B 셋째 걸음에서 관리 창 문서로 옮긴다). 그래서 이 문서는 가르기 전 한 파일과 같은 모양이다.
+//   head  메인 html 의 head. 스타일 참조 자리에 <style> 하나(메인 html 의 스타일 다음 관리 창 문서에만 있는 스타일),
+//         창 구분 스크립트(web/winmark.js) 자리에 <script id="tcWinMark"> 하나.
+//   body  메인 html 의 본문. '관리 창 요소 묶음 N 자리' 주석 줄을 관리 창 문서의 '관리 창 요소 묶음 N' 글(다음 묶음 표시나
+//         같은 글 요소 표시 ADMIN_SHARED_MARK 앞까지)로 바꾼다. 묶음은 가르기 전 자리 그대로라 본문은 가르기 전 한 파일의 본문과 같다
+//         (쌓임 순서와 마크업 잘라 보기가 그대로다). 확인 창 같은 같은 글 요소는 메인 html 에 이미 있다.
+//   script <script> 하나: core.js, main.js 의 부팅 구역 앞, admin.js 의 부팅 구역 앞, 부팅 구역 둘, main.js 의 부팅 구역 뒤.
+//         admin.js 를 main.js 부팅 앞에 넣는 것은 부팅(bind 가 bindAdmin 까지 부른다)이 관리 쪽 const 를 초기화 전에 읽지 않게 하려는 것이다
+//         (가르기 전 한 파일에서도 관리 쪽 선언은 부팅보다 앞에 있었다). 각 파일 안 순서는 그대로다.
+//         부팅 구역은 한 창 몫만 돈다: main.js 의 부팅 구역('/* ---------- 시작 ---------- */' 줄부터 'dayInstall();' 줄까지)은
+//         if(!ADMINWIN){ } 로, admin.js 의 부팅 구역('/* ---------- 시작(관리 창) ---------- */' 줄부터 끝)은 if(ADMINWIN){ } 로 감싼다.
+//         그래서 ?win=admin 으로 띄우면 관리 창 문서와 같은 부팅을 하고, 그 밖의 주소는 메인 문서와 같은 부팅을 한다.
+export const WINMARK_FILE = 'web/winmark.js';
+export const ADMIN_SLOT_RE = /<!-- 관리 창 요소 묶음 (\d+) 자리\([^\n]*-->\n/g;
+export const ADMIN_GROUP_RE = /<!-- 관리 창 요소 묶음 (\d+) -->\n/g;
+export const ADMIN_SHARED_MARK = '<!-- ===== 여기부터는 메인 html(task-calendar-prototype.html)에도 같은 글로 있는 요소다';
+export const MAIN_BOOT_START = '/* ---------- 시작 ---------- */\n';
+export const MAIN_BOOT_END = '\ndayInstall();\n';
+export const ADMIN_BOOT_START = '/* ---------- 시작(관리 창) ---------- */\n';
+function onlyOnce(text, needle, what) {
+  const at = text.indexOf(needle);
+  if (at < 0 || at !== text.lastIndexOf(needle)) throw new Error(`loadAppSource: ${what} 를 한 곳에서 찾지 못함`);
+  return at;
+}
+// 관리 창 문서 본문의 관리 요소 묶음들: { N: 글 }. 묶음 글은 표시 줄 다음부터 다음 묶음 표시나 같은 글 요소 표시 앞까지다.
+export function adminGroups(adminHtml) {
+  const end = onlyOnce(adminHtml, ADMIN_SHARED_MARK, 'admin.html 의 같은 글 요소 표시');
+  const marks = [...adminHtml.matchAll(ADMIN_GROUP_RE)].filter((m) => m.index < end);
+  if (!marks.length) throw new Error('loadAppSource: admin.html 에 관리 창 요소 묶음 표시가 없다');
+  const out = {};
+  marks.forEach((m, i) => {
+    if (out[m[1]] !== undefined) throw new Error(`loadAppSource: admin.html 의 묶음 ${m[1]} 표시가 둘이다`);
+    out[m[1]] = adminHtml.slice(m.index + m[0].length, i + 1 < marks.length ? marks[i + 1].index : end);
+  });
+  return out;
+}
+// 부팅 구역의 [시작, 끝). 구역 안에 최상위 선언이 있으면 감싸면 뜻이 바뀌므로 던진다.
+function bootRange(js, start, end, what) {
+  const a = onlyOnce(js, start, what + ' 부팅 구역 시작');
+  const b = end ? onlyOnce(js, end, what + ' 부팅 구역 끝') + end.length : js.length;
+  if (b <= a) throw new Error(`loadAppSource: ${what} 부팅 구역이 거꾸로다`);
+  if (/^(?:async\s+)?(?:function|const|let|var|class)\b/m.test(js.slice(a, b))) throw new Error(`loadAppSource: ${what} 부팅 구역에 최상위 선언이 있다`);
+  return [a, b];
+}
+const wrapIf = (cond, body) => 'if(' + cond + '){\n' + body + '}\n';
+export const MAIN_PAGE_FILES = ['web/core.css', 'web/main.css', WINMARK_FILE, 'web/core.js', 'web/main.js'];
+export const ADMIN_PAGE_FILES = ['web/core.css', 'web/admin.css', WINMARK_FILE, 'web/core.js', 'web/admin.js'];
+export function buildAppSource(read) {
+  const mainHtml = read(PAGES.main.html), adminHtml = read(PAGES.admin.html);
+  const same = (x, y) => x.length === y.length && x.every((v, i) => v === y[i]);
+  if (!same(pageFiles('main', mainHtml), MAIN_PAGE_FILES) || !same(pageFiles('admin', adminHtml), ADMIN_PAGE_FILES))
+    throw new Error('loadAppSource: 화면 html 이 읽는 파일이 합치는 규칙이 아는 목록과 다르다(MAIN_PAGE_FILES, ADMIN_PAGE_FILES 를 같이 고친다)');
+  const core = read('web/core.js'), main = read('web/main.js'), admin = read('web/admin.js');
+  const [ma, mb] = bootRange(main, MAIN_BOOT_START, MAIN_BOOT_END, 'main.js');
+  const [aa] = bootRange(admin, ADMIN_BOOT_START, '', 'admin.js');
+  const script = core + main.slice(0, ma) + admin.slice(0, aa)
+    + wrapIf('!ADMINWIN', main.slice(ma, mb)) + wrapIf('ADMINWIN', admin.slice(aa)) + main.slice(mb);
+  const css = ['web/core.css', 'web/main.css', 'web/admin.css'].map(read).join('');
+  let doc = mainHtml;
+  let first = true;
+  doc = doc.replace(PAGE_LINK_RE, () => { if (!first) return '\u0000'; first = false; return '<style>\n' + css + '</style>'; });
+  doc = doc.replace(/\u0000\n?/g, '');
+  doc = doc.replace('<script src="' + WINMARK_FILE + '"></script>', () => '<script id="tcWinMark">\n' + read(WINMARK_FILE) + '</script>');
+  first = true;
+  doc = doc.replace(PAGE_SCRIPT_RE, () => { if (!first) return '\u0000'; first = false; return '<script>\n' + script + '</script>'; });
+  doc = doc.replace(/\u0000\n?/g, '');
+  const groups = adminGroups(adminHtml), used = new Set();
+  doc = doc.replace(ADMIN_SLOT_RE, (_, n) => {
+    if (groups[n] === undefined || used.has(n)) throw new Error(`loadAppSource: 메인 html 의 관리 요소 묶음 ${n} 자리에 맞는 admin.html 묶음이 없다(또는 자리가 둘이다)`);
+    used.add(n);
+    return groups[n];
+  });
+  const left = Object.keys(groups).filter((n) => !used.has(n));
+  if (left.length) throw new Error(`loadAppSource: admin.html 의 관리 요소 묶음 ${left.join(', ')} 의 자리가 메인 html 에 없다`);
+  return doc;
+}
+// 모든 화면의 소스를 합친 한 문서(줄끝은 LF 로 맞춘다). 창별 실제 문서는 loadPageSource.
 export function loadAppSource() {
-  const root = new URL('../', import.meta.url);
-  return inlineWebAssets(readText(new URL(APP_HTML_FILE, root)), (rel) => readText(new URL(rel, root)));
+  return buildAppSource(readRepo);
+}
+
+// ── 관리 창과 메인 창을 함께 띄우는 시험의 글 한 쌍(단계 B) ──────────────
+// 관리 창 주소(?win=admin)로 띄울 때는 관리 창이 실제로 여는 문서(loadPageSource('admin')), 그 밖의 주소는 합친 글(loadAppSource())을 쓴다.
+//   pagePair()            { main: 합친 글, admin: 관리 창 문서 }
+//   pickPageSrc(src, url) src 가 쌍이면 url 에 맞는 쪽을, 글이면 그대로 돌려준다
+//   mutatePair(pair, from, to)  from 이 들어 있는 쪽마다 바꾼다. 어느 쪽에도 없거나 한 글에 여러 곳이면 실패(변이가 아무것도 안 바꾼 채 통과하지 않게)
+export function pagePair() { return { main: loadAppSource(), admin: loadPageSource('admin') }; }
+export function pickPageSrc(src, url) {
+  if (typeof src === 'string') return src;
+  return /[?&]win=admin(&|$)/.test(String(url || '')) ? src.admin : src.main;
+}
+export function mutatePair(pair, from, to) {
+  let hit = 0;
+  const one = (s) => {
+    if (typeof from === 'string' && s.indexOf(from) !== s.lastIndexOf(from)) assert.fail(`변이 앵커가 한 글에 여러 곳 있다: ${from.slice(0, 80)}`);
+    const t = s.replace(from, to); if (t !== s) hit++; return t;
+  };
+  const out = { main: one(pair.main), admin: one(pair.admin) };
+  assert.ok(hit > 0, `변이 앵커를 어느 글에서도 찾지 못했다: ${String(from).slice(0, 80)}`);
+  return out;
 }
 
 // ── 공용 달력(docs/CALENDAR-COMMON.md) ────────────────────────────────
 // 웹의 공용 달력 구간('/* ---------- 공용 달력' ~ '/* ---------- /공용 달력')을 그대로 떼어 준다.
 //   주 계산을 시험하는 파일이 앱과 같은 글자의 CAL_DOW, calRowWeek, calViewWeek, calReportPeriod, calMonthGrid, calWeekTitle 을 갖게 한다.
 //   ymd, parseYmd, addDays, diffDays, holidayOn 은 호출하는 쪽이 먼저 준다(holidayOn 은 calTone, calAria 를 부를 때만 쓴다).
-export function extractCalCommon(source) {
+//   단계 B(docs/WEB-SPLIT.md)에서 이 구간은 두 조각이 되었다. 머리('/* ---------- 공용 달력' 주석과 CAL_DOW 줄)는 web/core.js 에
+//   (관리 창도 쓰는 날짜 표시가 CAL_DOW 를 읽는다), 나머지('const CAL_ORD = ' 부터 '/* ---------- /공용 달력' 줄)는 web/main.js 에 있다.
+//   calCommonRanges 가 두 조각의 [시작, 끝)을 주고, extractCalCommon 은 두 조각을 줄바꿈 하나로 이어 준다(한 파일이던 때와 같은 글).
+export function calCommonRanges(source) {
   const a = source.indexOf('/* ---------- 공용 달력');
-  const b = a < 0 ? -1 : source.indexOf('/* ---------- /공용 달력', a);
-  if (a < 0 || b < 0) throw new Error('extractCalCommon: 공용 달력 구간을 찾지 못함');
-  return source.slice(a, source.indexOf('\n', b));
+  const dow = a < 0 ? -1 : source.indexOf('\nconst CAL_DOW = ', a);
+  const c = source.indexOf('\nconst CAL_ORD = ');
+  const b = c < 0 ? -1 : source.indexOf('/* ---------- /공용 달력', c);
+  if (a < 0 || dow < 0 || c < 0 || b < 0) throw new Error('extractCalCommon: 공용 달력 구간(머리와 CAL_DOW, CAL_ORD 부터 끝 표시)을 찾지 못함');
+  const headEnd = source.indexOf('\n', dow + 1), end = source.indexOf('\n', b);
+  return [[a, headEnd], [c + 1, end < 0 ? source.length : end]];
+}
+export function extractCalCommon(source) {
+  return calCommonRanges(source).map(([x, y]) => source.slice(x, y)).join('\n');
 }
 
 // ── 코드값 고정 번호 머리(CODE-TABLE-IDS §3) ─────────────────────────

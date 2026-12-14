@@ -1,0 +1,263 @@
+
+
+/* ---------- 회색 배지(퇴사 표시, 휴지통 건수). 이름은 옛 작업일지 배지에서 왔다 ---------- */
+/* badge-git: 이름만 옛 Git 표시에서 왔다. 지금은 퇴사, 휴지통 개수 같은 공용 회색 배지다(지우지 말 것) */
+.badge-git{background:#eef1f6;color:#5b6b7d;border:1px solid var(--line-2)}
+/* minmax(0,…) — 내용 폭이 칼럼을 밀어 셀렉트가 잘리는 것 방지. 윗여백은 두지 않는다 — 셀 안 라벨이 그 몫을 낸다(두 벌이면 32px 이 된다) */
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-4)}
+/* 좁은 폭(위젯 실폭 ≈380~420px)에서는 2열이 각 칸을 ~170px 로 줄여 드롭다운 문구('소속 조직 — 본인 부서와 하위')가
+   통째로 잘린다. 열을 하나로 접어 세로로 쌓는다 — 잘린 라벨은 고를 수 없는 라벨이다. */
+@media (max-width:420px){ .modal .row2{grid-template-columns:minmax(0,1fr)} }
+/* 회의실 관리(관리자, #roomAdminModal) 줄: 구분·상태 줄(.cust-row)에 장소 아이콘과 겹친 이름 표시만 더한다 */
+.cust-row .rm-ic{width:15px;height:15px;color:var(--accent);flex:none}
+@keyframes raFlash{from{background-color:var(--accent-soft)}to{background-color:transparent}}
+.cust-row.ra-flash{animation:raFlash 1s ease-out}
+@keyframes raFlashErr{from{background-color:var(--danger-soft)}to{background-color:transparent}}
+.cust-row.ra-flash-err{animation:raFlashErr 1.4s ease-out}
+/* 같은 이름 체크와 표시 이름 열(구조 26, docs/SAME-NAME-IDENT.md 7절). 수와 빈 표시는 주의색 글자(--warn-text) */
+.off-dupchk{flex:none;margin:0;white-space:nowrap;font-weight:600}
+.off-dupn{font-size:var(--fs-meta);font-weight:700;color:var(--warn-text);font-variant-numeric:tabular-nums}
+.off-dupn:empty{display:none}
+.off-idn-empty{font-size:var(--fs-meta);color:var(--warn-text)}
+.off-ed-hint{margin-top:4px;font-size:var(--fs-meta);color:var(--muted)}
+/* 구분·상태 관리 모달 — 발주처 관리(.cust-*) 구조 재사용 + 순서(▲▼) 컨트롤 */
+.code-tabs{display:flex;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.code-tab{flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);color:var(--muted);font-weight:700;cursor:pointer}
+.code-tab.on{background:var(--accent-soft);color:var(--accent-2);border-color:var(--accent)}
+.cust-row .code-ord{display:inline-flex;gap:2px;flex:none}
+.cust-row .code-ord .btn{padding:2px 7px;line-height:1.1}
+/* 직급·소속 관리 — 조직 트리는 들여쓰기만(깊이는 JS 가 인라인 padding 으로 준다).
+   ★ 줄 끝의 사용 개수 배지(「0명」「1명 · 하위 4개」)는 없앴다(ADMIN-HUB-4 N1 · 2026-10-06 — 의미 없고 난잡하다는 지적).
+     그 숫자가 하던 일(숨김이 왜 꺼졌나)은 꺼진 [숨김]의 툴팁 · aria-describedby 문장이 한다(N2). */
+.cust-row .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+/* 발주처 관리 모달 */
+.cust-add{display:flex;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+/* 직급·소속 관리의 추가 입력줄 — 소속 탭은 상위 드롭다운이 먼저 서는데, select 가 폭을 다 먹어 이름 칸이 0 에 가깝게 눌렸다(2026-09-18 실화면). 둘이 나눠 갖는다 */
+#otNewParent{flex:0 1 42%;min-width:0}
+#otNewName{flex:1 1 0;min-width:0}
+/* 320px 폭(위젯 최소)에서 행의 다섯 버튼이 248px 를 14px 넘겨 가로 스크롤이 생겼다(loop-ui-visual V1). 좁으면 이름을 한 줄로 올리고 버튼 패딩을 줄인다.
+   ★ 임계는 420 이 아니라 ≈560px 이다(2026-09-18 §3.2) — 421px 부터 다시 가로 스크롤이 났다.
+   ★ 대상도 #otList 하나가 아니다: 발주처(#custList)·구분·상태(#codeList) 행도 버튼 넷이라 같은 폭에서 같은 일이 난다. */
+@media (max-width:560px){ .cust-list .cust-row{flex-wrap:wrap;row-gap:4px} .cust-list .cust-row .cust-nm{flex:1 1 100%} .cust-list .cust-row .btn.sm{padding:3px 6px} }
+.cust-add input{flex:1;min-width:0}
+.cust-add .btn{flex:none}
+.cust-msg{font-size:var(--fs-meta);min-height:1.2em;margin:var(--sp-1) 0}
+/* ★ 모달 안 목록 상자는 max-height 가 아니라 **height** 다(2026-09-18 사용자): 검색·탭·「숨긴 값도 표시」로 행 수가 바뀔 때마다
+   창 높이가 늘었다 줄었다 하면 어지럽다. 상자는 그대로 두고 안에서 스크롤만 는다. 빈 결과도 같은 높이다. */
+.cust-list{border:1px solid var(--line);border-radius:var(--r-md);overflow:auto;height:44vh;min-height:100px}
+.cust-row{display:flex;align-items:center;gap:var(--sp-2);padding:6px 10px;border-bottom:1px solid var(--line)}
+.cust-row:last-child{border-bottom:none}
+.cust-row .cust-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cust-row .cust-edit input{width:100%}
+.cust-empty{padding:var(--sp-3);text-align:center;color:var(--muted);font-size:var(--fs-body)}
+.off-split{display:flex;flex-direction:column;gap:var(--sp-3)}
+.off-row.on .off-nm{color:var(--accent-2)}
+.off-nm{font-size:var(--fs-body);font-weight:700;min-width:0}   /* 통상명칭은 이름 열(두 줄, .dt-l2, docs/TEXT-FIT.md S3) */
+.off-cust,.off-sec{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.off-stx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* ---------- 공식 과제 관리 목록(#offList, 공용 표 offTable, docs/DATA-TABLE.md 7절) ----------
+   줄과 칸, 열 폭, 680px 미만과 360px 미만 열 줄이기는 공용 표(.dt-*)가 맡는다. 좁은 폭의 옛 두 줄 카드는 없앴다.
+   아래는 이 표만의 모양: 붙는 구분 묶음 머리(표 머리 아래), 굵은 이름, 흐린 발주처와 구분과 계약기간, 손잡이와 ⋯ 칸, 아주 좁을 때 이름 아래 발주처.
+   No = 그 구분 안에서 몇 번째(구분마다 1부터, 거른 뒤와 정렬 중에도 전체 목록 기준). 끌기 손잡이(⠿)와 ⋯ 메뉴는 관리 화면(도킹)에서만 그린다(목록에 .ord). */
+#offList .dt-g.off-grp{top:var(--dt-hh,0px);z-index:1;padding:6px 10px;font-weight:700;color:var(--text)}
+#offList .off-cust,#offList .off-sec,#offList .off-per{color:var(--muted)}
+#offList .dt-body > .off-row:nth-last-child(2){border-bottom:none}   /* 마지막 줄(맨 끝 자식은 숨은 빈 목록 줄) 아래 선은 목록 테두리와 겹친다 */
+.off-c-st .off-st{max-width:100%}
+.dt-c.off-c-grip,.dt-c.off-more{overflow:visible}   /* 손잡이와 ⋯ 단추 칸은 자르지 않는다(포커스 테두리, ⋯ 메뉴) */
+.dt-c.off-more{display:flex;justify-content:flex-end}
+.off-sub-cust{display:none;color:var(--muted);font-size:var(--fs-micro);font-weight:400;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* 발주처는 둘째 줄 보조(한 줄 말줄임, 칸 title 은 통상명칭) */
+.off-h-narrow{display:none}
+@container (max-width:359px){
+  #offList .off-sub-cust{display:block}
+  #offList .off-h-narrow{display:inline}
+}
+.off-no{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.off-drag{display:block;text-align:center;color:var(--faint-text);font-size:var(--fs-body);line-height:1;padding:4px 2px;cursor:grab;user-select:none;touch-action:none}
+.off-row:hover .off-drag{color:var(--muted)}
+.off-drag:hover{color:var(--accent-2)}
+.off-drag.off-drag-off,.off-row:hover .off-drag.off-drag-off{color:var(--faint-text);opacity:.45;cursor:not-allowed}
+.off-more{position:relative}
+.off-more-btn{display:grid;place-items:center;width:28px;height:26px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);font:inherit;font-size:var(--fs-emph);line-height:1;cursor:pointer}
+.off-more-btn:hover,.off-more-btn[aria-expanded="true"]{background:var(--hover-bg);color:var(--text)}
+.off-more-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.off-ordmenu{position:absolute;right:0;top:calc(100% + 2px);z-index:6;min-width:188px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);cursor:default;text-align:left}
+.off-ordmenu.up{top:auto;bottom:calc(100% + 2px)}
+.off-ordmenu [role="menuitem"]{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:5px 9px;border:0;border-radius:var(--r-sm);background:none;color:var(--text);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer}
+.off-ordmenu [role="menuitem"]:hover:not(:disabled),.off-ordmenu [role="menuitem"]:focus{background:var(--hover-bg);outline:none}
+.off-ordmenu [role="menuitem"]:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.off-ordmenu [role="menuitem"]:disabled{color:var(--faint-text);cursor:default}
+.off-om-pos{display:flex;align-items:center;gap:6px;margin-top:4px;padding:7px 4px 2px;border-top:1px solid var(--line);font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
+.off-om-pos input{width:60px;flex:none;padding:3px 6px}
+.off-om-pos .btn{margin-left:auto}
+/* ★ 상세 패널도 **height 고정 + 내부 스크롤**이다(2026-09-18 §3.2 · 규칙④와 같은 이유): 세로 스택(<900px)에서는
+   고른 행마다 내용 길이가 달라 모달 높이가 출렁였다. 상자는 그대로 두고 안에서 스크롤만 는다(빈 상태도 같은 높이).
+   넓은 폭(≥900px)은 좌우 2단이라 목록과 키를 맞춰야 한다 — 그 블록이 height 를 auto 로 되돌린다. */
+.off-detail{border:1px solid var(--line);border-radius:var(--r-md);background:var(--dim-bg);padding:var(--sp-3);height:min(30vh,240px);overflow:auto}
+/* 빈 안내는 고정 상자 **안에서** 가운데 — 위에 붙어 있으면 상자가 고장 난 것처럼 보인다(패딩은 가운데 정렬이 겸한다) */
+.off-detail .off-d-empty{min-height:100%;display:flex;align-items:center;justify-content:center;padding:0}
+.off-d-empty{padding:var(--sp-4) 0;text-align:center;color:var(--muted);font-size:var(--fs-body)}
+.off-d-title{font-size:var(--fs-title);font-weight:700;color:var(--text);line-height:var(--lh-tight);word-break:keep-all;overflow-wrap:anywhere}
+.off-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-1) var(--sp-3);margin:var(--sp-3) 0 0}
+.off-dl dt{font-size:var(--fs-meta);font-weight:600;color:var(--muted);white-space:nowrap}
+.off-dl dd{font-size:var(--fs-body);color:var(--text);margin:0;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.off-d-act{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-left:auto;padding-left:var(--sp-2);border-left:1px solid var(--line)}
+/* 공식 과제 편집(P3.2) — 상태 메시지는 min-height로 자리를 미리 잡아 폼이 튀지 않게 */
+/* (설정창 인증 전용 행 스타일은 2026-07-30 관리자 자격 폐지와 함께 삭제 — 쓰던 블록이 사라졌다) */
+.off-ed-msg{
+  margin-top:var(--sp-2);min-height:17px;font-size:var(--fs-meta);color:var(--muted);
+  word-break:keep-all;overflow-wrap:anywhere;
+}
+.off-ed-req{color:var(--danger-text);font-weight:700}
+/* 넓은 폭 — 5열 표 + 우측 상세(master-detail). #reportModal의 2단 규약과 같은 900px 분기. */
+@media (min-width:900px){
+  #officialModal .off-split{display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,28%,340px);gap:0;align-items:start}   /* 상세 칸은 창 폭에 비례(docs/TEXT-FIT.md S3). 300px 고정이라 넓은 창에서도 통상명칭 열이 240px 였다 */
+  #officialModal .off-detail{
+    /* 좁은 폭의 고정 높이(30vh)를 되돌린다 — 2단에서는 목록과 같은 키로 서고, 짧은 상세는 그만큼만 차지한다 */
+    height:auto;max-height:min(56vh,520px);overflow:auto;border-radius:0 var(--r-md) var(--r-md) 0;
+    border:1px solid var(--line);background:var(--panel);
+  }
+}
+.mba-line.is-off{opacity:.55}   /* 퇴사자 — 목록에서 흐리게(숨기지 않는다. 「퇴사자 보기」를 켠 상태다) */
+.mba-act{display:inline-flex;gap:2px;flex:none;padding-right:2px}
+.mba-act .btn{padding:2px 7px;line-height:1.1}
+.mba-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.mba-bar .mba-sp{flex:1}
+.mba-hint{font-size:var(--fs-meta);color:var(--muted);margin:0}
+#uaList{overflow:auto;height:46vh}   /* 검색으로 줄어도 같은 높이(.cust-list 참조) */
+/* 휴지통 — 탭은 검색 모달의 .tabs/.tab 을 **그대로** 쓴다(세그먼트 문법을 새로 만들지 않는다).
+   여기서 더하는 것은 둘뿐이다: 탭 안 건수 배지의 간격(.mba-line 밖이라 위 규칙이 닿지 않는다)과
+   긴 목록의 스크롤 상한(#uaList 와 같은 값 — 두 관리 화면의 세로 크기가 같아야 창이 튀지 않는다). */
+#trTabs .badge{margin-left:var(--sp-1);vertical-align:1px}
+/* ★ .tabs 는 nowrap 이다(검색 모달은 탭이 둘이라 문제가 없었다). 휴지통은 다섯이고 배지까지 달려
+   위젯 실폭(≈390px)에서 마지막 탭이 잘려 나갔다 — 잘린 탭은 없는 탭이다. 여기서만 접히게 한다. */
+#trTabs{flex-wrap:wrap;row-gap:var(--sp-1)}
+#trList{overflow:auto;height:46vh}   /* 탭을 바꿔도 같은 높이(.cust-list 참조) */
+.ua-split{display:grid;grid-template-columns:minmax(110px,28%) minmax(0,1fr);gap:12px}
+.ua-pane{min-width:0;position:relative}
+#uaTree{height:calc(46vh + 120px)}
+#userAdminModal #uaEmpty:not(.hidden){left:10px;bottom:calc(46vh - 30px)}
+#uaTree .mb-node{overflow-wrap:anywhere}
+#uaEmpty:not(.hidden),#trEmpty:not(.hidden){position:absolute;left:30px;bottom:calc(var(--sp-5) + 46vh - 30px);margin:0;pointer-events:none}
+/* 위젯 실폭(≈380px): 상단을 'nav 한 줄 + 액션 한 줄'로 — 액션이 3줄로 흩어지던 난잡 해소 */
+@media (max-width:440px){
+  .cust-row .code-ord .btn{min-height:32px}
+}
+html.dark .badge-git{ background:#222b3e;color:var(--muted);border-color:var(--line-2) }
+/* ── 「⚙ 관리」 화면(관리자 허브 · docs/ADMIN-HUB.md H1–H13 · B′ 수정안) ─────────────────────────────
+   ★ 선택 표시는 **accent 한 가지**다(H3 · 2026-10-02 사용자 지적 — 이전 B안의 회색 채움이 '안 고른 것'과 헷갈렸다):
+     고른 묶음/항목 = --accent-soft 채움 + --accent 테두리·막대 + accent 글자 · 안 고른 쪽 = 채움 없음 + 흐린 글자 + 흑백 아이콘.
+     **회색 채움을 선택·비선택 상태에 쓰지 않는다**(hover 의 --hover-bg 는 상태가 아니라 손 아래 표시다).
+   ★ 글자는 --accent-2 다(.tabs .tab.on 과 같은 규칙) — 포레스트의 --accent(#2e9e6b)는 연한 채움 위 글자로 AA 에 못 미친다.
+     테두리·막대(비텍스트 3:1)는 --accent 그대로. 다크의 --accent-2 는 밝은 쪽이라 어두운 채움 위에서 오히려 또렷하다.
+   ★ 왼쪽 목록 바탕 = 오른쪽 내용과 **같은 --panel**(구분은 선 하나) · 맨 위에 지금 묶음 이름(accent).
+   ★ 색은 토큰만(hex 금지) · 색 속성은 **longhand**(background-color)로 쓴다 — jsdom 계산 스타일 시험(R2)이 토큰을 읽을 수 있게.
+   ★ 오른쪽 칸(#ahSlot)은 빈 자리다 — 지금 있는 모달이 그 안에 **도킹**된다(H4 · JS 의 ahDock). 아래 .docked 규칙이
+     그 모달의 배경막·그림자·둥근 테두리·× ·[닫기] 를 걷어 「창 위의 창」이 보이지 않게 한다. */
+#adminHub .ah-modal{width:min(1120px,100%);height:min(680px,calc(100vh - 40px));max-height:none}
+.ah-title{display:flex;align-items:baseline;gap:10px;min-width:0}
+.ah-who{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ah-seg{display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);flex:none}
+.ah-seg button{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line-2);background-color:transparent;border-radius:12px;
+  padding:8px 16px 8px 10px;cursor:pointer;text-align:left;font:inherit;color:inherit;min-width:0}
+.ah-seg button:hover{border-color:var(--accent)}
+.ah-gtx{display:flex;flex-direction:column;min-width:0}
+.ah-gt{font-weight:700;font-size:var(--fs-emph);color:var(--muted);white-space:nowrap}
+.ah-seg button.on{background-color:var(--accent-soft);border-color:var(--accent)}
+.ah-seg button.on .ah-gt{color:var(--accent-2)}
+.ah-body{display:grid;grid-template-columns:200px minmax(0,1fr);flex:1;min-height:0}
+.ah-nav{background-color:var(--panel);border-right:1px solid var(--line);padding:12px 8px;overflow:auto;min-height:0}
+.ah-navlbl{font-size:var(--fs-meta);font-weight:700;color:var(--accent-2);padding:2px 10px 8px;display:flex;gap:6px;align-items:center}
+.ah-nav button{display:flex;width:100%;align-items:center;gap:8px;border:0;background-color:transparent;text-align:left;padding:8px 10px;
+  border-radius:8px;cursor:pointer;font:inherit;font-size:var(--fs-emph);color:var(--text);margin-bottom:2px}
+.ah-nav button:hover{background-color:var(--hover-bg)}
+.ah-nav button .ah-n{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);font-weight:500;white-space:nowrap}
+.ah-nav button.on{background-color:var(--accent-soft);color:var(--accent-2);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+.ah-nav button.on .ah-n{color:var(--accent-2)}
+.ah-sel{display:none}
+.ah-pane{display:flex;flex-direction:column;min-width:0;min-height:0;background-color:var(--panel)}
+.ah-where{font-size:var(--fs-meta);color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 20px 0;flex:none}
+.ah-where b{color:var(--text)}
+.ah-slot{position:relative;flex:1;min-height:0}
+.ah-empty{padding:16px 20px;margin:0}
+/* 도킹 — 오버레이를 칸 크기 그대로(좌표 계산 없음 · 창 크기를 CSS 가 따라간다). 명시도 (1,4,0) 이상이라
+   #officialModal .modal.wide(넓은 폭) · 좁은 폭 시트(.modal 88vh · 둥근 위 모서리 · 그립)를 모두 이긴다. */
+#adminHub .ah-slot > .overlay.docked{position:absolute;inset:0;background-color:transparent;padding:0;z-index:auto;
+  display:flex;align-items:stretch;justify-content:stretch;animation:none}
+#adminHub .ah-slot > .overlay.docked > .modal{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;
+  box-shadow:none;background-color:transparent;animation:none}
+#adminHub .ah-slot > .overlay.docked > .modal::before{display:none}
+#adminHub .ah-slot > .overlay.docked .modal-head{border-bottom:0;padding:6px 20px 2px}
+/* 머리 × 와 아래 [닫기] 는 관리 화면의 ✕ 하나가 대신한다 — 둘이 서면 '창 안의 창'으로 읽힌다 */
+#adminHub .ah-slot > .overlay.docked .modal-head > .x,#adminHub .ah-slot > .overlay.docked .modal-foot [data-close]{display:none}
+/* ★ 왼쪽 목록과 같은 곳으로 가는 버튼은 관리 화면 안에서 감춘다(같은 문이 두 개면 어느 쪽을 눌러야 하는지 헷갈린다 — 2026-10-02 PM 검토).
+     단독 모달에서는 그대로 보인다 · 요소·배선은 그대로(관리 화면의 항목 전환이 이 버튼들의 .click() 을 쓴다). */
+#adminHub .ah-slot > .overlay.docked #uaTrash,#adminHub .ah-slot > .overlay.docked #uaOrgTitle,
+#adminHub .ah-slot > .overlay.docked #offCustMgr,#adminHub .ah-slot > .overlay.docked #offCodeMgr,
+#adminHub .ah-slot > .overlay.docked #offTrash{display:none !important}
+#adminHub .ah-slot > .overlay.docked .modal-foot.ah-foot-empty{display:none}   /* 숨긴 [닫기] 하나뿐인 아래 줄(JS ahSyncFoot) */
+#adminHub .ah-slot > .overlay.docked .modal-body{flex:1;min-height:0;display:flex;flex-direction:column}
+#adminHub .ah-slot > .overlay.docked .modal-body > *{flex:none}
+#adminHub .ah-slot > .overlay.docked .ua-split{flex:1 1 0;min-height:0}
+#adminHub .ah-slot > .overlay.docked .ua-pane{display:flex;flex-direction:column;min-height:0}
+#adminHub .ah-slot > .overlay.docked #uaTree{height:100%;min-height:0}
+/* 칸 높이가 고정이다(관리 화면) — 목록 상자의 vh 고정 높이(46vh·44vh·42vh)를 걷고 **남은 높이를 채운다**.
+   그대로 두면 본문과 목록이 따로 굴러 스크롤바가 둘이 된다(2026-10-02 실 위젯 확인). 단독 모달은 그대로다(이 규칙은 .docked 만). */
+#adminHub .ah-slot > .overlay.docked #uaList,#adminHub .ah-slot > .overlay.docked #trList,
+#adminHub .ah-slot > .overlay.docked .cust-list{flex:1 1 0;height:auto;min-height:120px}
+/* 빈 결과 안내는 단독 모달에서 목록 위에 겹쳐 그린다(창 높이 고정용 · 46vh 기준 absolute). 칸 안에서는 그 기준이 없다 —
+   흐름으로 되돌린다: 목록이 그 한 줄만큼 줄 뿐 창은 자라지 않는다(칸 높이가 고정이므로). */
+#adminHub .ah-slot > .overlay.docked #uaEmpty:not(.hidden),#adminHub .ah-slot > .overlay.docked #trEmpty:not(.hidden){position:static;margin:6px 0;order:1}
+#adminHub .ah-slot > .overlay.docked #uaList,#adminHub .ah-slot > .overlay.docked #trList{order:2}   /* 안내는 목록 **위**(단독 모달과 같은 자리) — 목록 뒤 형제라 순서로 올린다 */
+#adminHub .ah-slot > .overlay.docked .off-split{flex:1 1 0;min-height:160px;min-width:0;align-items:stretch}
+#adminHub .ah-slot > .overlay.docked .off-list{height:auto;max-height:none;flex:1 1 0;min-height:110px}
+#adminHub .ah-slot > .overlay.docked .off-detail{max-height:none}
+/* M1(docs/ADMIN-HUB-3.md) — 관리 화면의 공식 과제 = **편집만**. 내 캘린더 관련 표시·동작을 모두 걷는다:
+   상세의 「＋ 캘린더에 추가」·「✓ 추가됨」·「제거」(.off-d-sub) · 목록 이름 옆 ✓(.off-subtick) · 내 캘린더에 든 줄의 왼쪽 accent 막대(.off-row.subbed).
+   단독(찾아보기)은 그대로다 — 거기서는 이 표시들이 주인공이다. 노드·배선은 그대로(display 만 · 보이지 않으면 Tab 도 지나가지 않는다). */
+#adminHub .ah-slot > .overlay.docked .off-d-sub,#adminHub .ah-slot > .overlay.docked .off-subtick{display:none !important}
+#adminHub .ah-slot > .overlay.docked .off-row.subbed{box-shadow:none}
+#adminHub .ah-slot > .overlay.docked .off-d-act{margin-left:0;padding-left:0;border-left:0}   /* 왼쪽 편입 묶음이 없으니 구분선도 없다 */
+/* N4(docs/ADMIN-HUB-4.md) — 직급/소속 · 구분/상태는 왼쪽 **항목이 따로**다. 도킹된 창 안의 [직급 | 소속] · [구분 | 상태] 전환은 숨긴다
+   (왼쪽 목록이 그 일을 한다 — 두 곳에서 탭을 바꾸면 위치 줄과 화면이 갈린다). 단독으로 연 창은 그대로 전환을 보인다. */
+#adminHub .ah-slot > #orgTitleModal.docked .code-tabs,#adminHub .ah-slot > #codeModal.docked .code-tabs{display:none}
+/* J3(docs/ADMIN-HUB-2.md) — 「공식 과제」는 **단독으로 열면(찾아보기) 모두에게 읽기 전용**이다: 「＋ 새 공식 과제」·상세의 편집/숨김이 서지 않는다
+   (남는 것: 검색·필터 · 목록 · 상세 · 「캘린더에 추가/제거」 · 지금 새로고침 · 닫기 · Excel 추출). 편집은 「⚙ 관리」에 도킹됐을 때만.
+   아래 줄의 「발주처 관리 · 구분·상태 관리 · 🗑 휴지통」은 **어느 쪽에서도** 서지 않는다 — 관리 화면에서는 왼쪽 목록이 그 문이다.
+   ★ 버튼 노드·배선은 그대로 둔다(시험·루프가 id 로 누른다 · 「⚙ 관리」의 발주처/구분·상태/휴지통이 그 버튼을 눌러 같은 관문을 지난다).
+   ★ offSyncExportBtn 이 이 셋에 style.display 를 '' 로 비워 두므로(위젯) 이 CSS 가 이긴다 — 브라우저에서는 그 함수가 'none' 으로 둔다. */
+#officialModal:not(.docked) #offNew,#officialModal:not(.docked) .off-d-act{display:none}
+/* 좁은 창(H11) — 왼쪽 목록 → 묶음 버튼 아래 고르기 상자(그 묶음 항목만) · 묶음 버튼은 둘 다 한 줄(설명 줄 숨김 · 이름 줄바꿈 금지) */
+@media (max-width:720px){
+  .ah-seg{padding:10px 12px}
+  .ah-seg button{flex:1 1 0;padding:8px 10px;justify-content:center}
+  .ah-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .ah-nav{display:none}
+  .ah-sel{display:block;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .ah-where{padding:10px 14px 0}
+  #adminHub .ah-slot > .overlay.docked .modal-head{padding:6px 14px 2px}
+}
+@media (max-width:440px){ #adminHub .ah-modal{height:88vh} }
+.bc-form{max-width:640px}
+.bc-form textarea{width:100%;min-height:120px;resize:vertical;line-height:1.55}
+.bc-form input[readonly]{color:var(--muted);background-color:var(--dim-bg);cursor:default}
+.bc-act{display:flex;justify-content:flex-end;margin-top:12px}
+.bc-sec{margin-top:24px;font-size:var(--fs-body);font-weight:700;color:var(--text);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.bc-tbl{width:100%;max-width:640px;border-collapse:collapse;font-size:var(--fs-body);font-variant-numeric:tabular-nums}
+.bc-tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:var(--fs-meta);padding:8px;border-bottom:1px solid var(--line)}
+.bc-tbl td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+.bc-tbl td.t{white-space:normal;overflow-wrap:anywhere}
+.bc-tbl .c-at{width:120px}
+.bc-tbl .c-rd{width:72px;text-align:right}
+.bc-tbl tr.new td{background-color:var(--accent-soft)}
+/* ── 관리 창(docs/ADMIN-WINDOW.md). 호스트의 독립 창(AppWindow, 관리 창)이 이 파일을 ?win=admin 으로 띄운다 ──────────
+   ★ 그 창에서는 관리 허브(#adminHub)가 문서 전체다. 보이는 것은 허브, 허브에 붙는 화면(도킹 중에는 허브 안에 있고, 허브를 내리면
+     제자리로 돌아온다. 실동작 시험이 단독으로 연다), 허브 위에 뜨는 편집 폼, 확인 창, 이름 입력 확인 창, 토스트, 버전 관문 카드뿐이다
+     (allowlist. 새 UI 가 생겨도 이 창에는 안 보인다).
+   ★ 창 크기는 Windows 창 테두리로 사람이 정한다. 허브는 고정 폭과 높이 없이 창을 꽉 채우고 창을 따라 커진다.
+   ★ 허브 머리의 ✕ 는 감춘다. 창 테두리의 닫기가 그 일을 한다(저장 안 한 입력이 있으면 먼저 묻는다, JS 의 adminWinCloseCheck).
+   ★ 메인 창에서는 이 규칙이 하나도 서지 않는다(html[data-adminwin] 은 관리 창에만 붙는다). */
+html[data-adminwin] body > :not(#adminHub):not(#userAdminModal):not(#orgTitleModal):not(#trashModal):not(#officialModal):not(#customerModal):not(#codeModal):not(#roomAdminModal):not(#bcModal):not(#officialEditModal):not(#userEditModal):not(#confirmModal):not(#confirmTypedModal):not(#toastWrap):not(#vgGate){ display:none !important }
+html[data-adminwin] body{ overflow:hidden }
+html[data-adminwin] #adminHub{ padding:0; background-color:var(--bg); animation:none }
+html[data-adminwin] #adminHub > .ah-modal{ width:100%; height:100%; max-width:none; max-height:none; border-radius:0; box-shadow:none; animation:none }
+html[data-adminwin] #adminHub > .ah-modal > .modal-head > .x{ display:none }

@@ -1,0 +1,778 @@
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  /* 디자인 토큰 — 색은 역할로, 크기는 스케일로만 사용 */
+  --bg:#f3f4f7; --panel:#ffffff; --line:#e4e7ee; --line-2:#d6dbe6;
+  --ctl-border:#8b93a5;   /* 폼 컨트롤 경계 — #fff에서 3.08:1로 비텍스트 3:1 충족(--line-2는 1.39:1이라 컨트롤 경계로는 불가). 장식 구분선은 --line 유지 */
+  --star:#e0a32e;         /* 중요/즐겨찾기 골드 — 의미색 단일 출처(칩·패널·빠른등록이 같은 값) */
+  --text:#1d2433; --muted:#5b6373; /* AA 5.6:1 — 보조 텍스트 */
+  --faint:#9aa2b3;        /* 1px 테두리·비활성 전용(본문 금지, 약 2.6:1) */
+  --faint-text:#6c7488;   /* 약화된 '본문' 텍스트용(완료·힌트) — #fff에서 4.68:1로 AA(일반 4.5:1) 충족 */
+  --chip-outline:#818a9e; /* hollow 할 일 칩 경계 — #fff에서 3.38:1로 비텍스트 3:1 충족(모양 신호 강화) */
+  /* 열람 창 「내 일정 겹」(docs/PEER-OVERLAY-REDESIGN.md O2·O7) — 연한 채움 + 진한 왼쪽 막대. 과제 색과 안 겹치는 중립 남색(슬레이트) 한 벌.
+     대비: 글자(--mine-text) / 채움(--mine-bg) 8.62:1 · 막대 / 패널 5.59:1 · 막대 / 채움 4.85:1 · 채움 / 패널 1.15:1(옅은 층) */
+  --mine-bar:#5a6886; --mine-bg:#eceff5; --mine-text:#394357; --mine-sep:#cfd5e1;
+  /* 시간 겹침(O5) — 앰버. 배지 글자 / 배지 바탕 5.81:1 · 칸 점 / 패널 3.50:1 · 일요일 칸 3.07:1(비텍스트 3:1) */
+  --ovl-bg:#fbefd0; --ovl-ink:#7a5600; --ovl-dot:#b97d00;
+  --tag-mix:35%;   /* 날짜 패널 과제 꼬리표 글자 = 과제 색 35% + --text(docs/DAY-PANEL-CARDS.md 결정 4). 어떤 과제 색이든 꼬리표 바탕 위 4.5:1 이상(시험이 테마마다 잰다) */
+  --titlebar:#222a3d;             /* 호스트바 중립 다크 — accent는 액션·선택 전용 */
+  --cap-close:#c42b1c; --cap-close-down:#b1271a;   /* 창 닫기 버튼 hover, 누름(Windows 11 과 같은 빨강, 테마와 무관하게 흰 글리프) */
+  --accent:#3e5be0; --accent-2:#2e44ad; --accent-soft:#eef1fd;
+  --accent-fill:var(--accent);    /* 흰 글자를 얹는 accent '채움' 전용 — 테마의 --accent가 흰 글자에서 AA 미달이면 여기만 어둡게 리맵 */
+  --on-accent:#fff;               /* --accent-fill 위 글자색 */
+  --danger:#d6494e; --danger-soft:#fdeeee; --danger-text:#c0343a; /* 파괴 텍스트 AA — #fff 5.5:1 (채움·테두리는 --danger 유지) */
+  --danger-line:#efc7c9;          /* ★ .btn.danger 의 테두리 — 하드코딩(#efc7c9)이던 것을 토큰으로. 다크에서 분홍 형광선이 되던 자리다 */
+  --sun:#c43a3f; --sat:#4b62a0;   /* 주말 라벨 — 선택/액션 파랑과 분리. 대비는 '흰 패널'이 아니라 실제로 깔리는 --wknd-*-bg 위에서 본다(아래) */
+  /* 주말 셀 배경 = --sun/--sat 9% + --panel 을 미리 합성한 '불투명' 값.
+     반투명 rgba로 두면 .grid 의 background(=--line) 위에 얹혀 패널이 아니라 '격자선 색'이 틴트된다
+     (측정: light 220,224,234 / contrast 68,70,73 — 고대비 테마에선 주말 칸이 거의 검게 깔렸다).
+     불투명 토큰으로 고정해 5개 테마 모두 .num.sun/.num.sat 이 AA(4.5:1) 이상: light/forest/contrast 4.58·5.23 · sepia 4.91·4.87 · dark 5.74·5.72 */
+  --wknd-sun-bg:#faedee; --wknd-sat-bg:#eff1f6;
+  --ok:#1f7a4d; --warn-text:#8a6400;   /* 상태 의미색(진행중=초록 / 주의=앰버) — 둘 다 흰 배경에서 텍스트 AA(5.3:1·5.4:1). 점·텍스트 공용 */
+  --rz-line:var(--faint);   /* 공용 표 머리의 끌 수 있는 경계 구분선(D4). 밝은 테마는 잘 보이게 --faint 그대로(사용자 의견), 테마마다 --faint 를 따른다 */
+  --st-blue:#3554c4; --st-violet:#7344c2;   /* 상태 점 p1, p2(DATA-TABLE D3). 테마 accent 를 쓰지 않는다(숲 테마 accent 는 초록이라 진행과 겹친다). 흰 배경 텍스트 AA */
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;  /* 8그리드 간격 스케일 */
+  --shadow:0 10px 32px rgba(20,28,55,.16);   /* --radius(=--r-md 중복) 제거 */
+  --seg-sh:rgba(20,28,55,.16);               /* 세그 활성 '떠오름' 그림자 — 테마마다 배경 밝기가 달라 토큰으로 분리 */
+  --fs-micro:11px; --fs-meta:12px; --fs-body:13px; --fs-emph:14px; --fs-title:15px; --fs-h2:17px; --fs-head:18px; --fs-display:22px;
+  /* 램프 배치 규칙 — display=앱 최상위 네비 제목(월), head=히어로, h2=서피스(모달) 제목, title=섹션 제목·크롬 라벨·히어로 입력 */
+  --lh-tight:1.35; --lh-body:1.5;          /* 한글 받침 안전 줄높이 */
+  --nb-badge:#d93a3f; --nb-unread:#f5f7fe; --nb-ink:#fff; --nb-adm-bg:#262c3b; --nb-rm-bg:#eceef3; --nb-rm-ink:#4c566b; --nb-ed-bg:#fff1d9; --nb-ed-ink:#8f5200; --nb-new-bg:#fff8e8;   /* 알림 종 배지(흰 글자 4.6:1), 안 읽은 알림 줄 바탕(docs/NOTIFY-BELL.md 8.1, 8.2) */
+  --hover-bg:#f3f5fa;                        /* 중립 hover wash — accent는 액션·선택 전용(파랑 노이즈 방지) */
+  --dim-bg:#fafbfd;                          /* 은은한 정적 wash — 다른달 셀 등(hover 아님) */
+  --mark-bg:#ffe27a; --mark-ink:#1d2433;   /* 검색 강조(mark) — 노란 바탕 + 진한 잉크는 모든 테마에서 AA 이상 */
+  --rptm-paper:#ffffff; --rptm-ink:#000000; --rptm-fa:#DBE5F1; --rptm-fb:#F2F2F2;   /* 월간보고 문서 미리 보기(회사 양식 색, DocxWriter 와 같은 값). 종이라 테마를 따르지 않는다 */
+  --nf-paper:#ffffff; --nf-ink:#000000; --nf-edge:#c9d1d6; --nf-th:#b8c3c9; --nf-td:#e5e9ec; --nf-box:#7f9db9;   /* 근태 주간보고 미리보기(인트라넷 주간보고 폼의 색: 흰 바탕, 회색 항목칸, 파란 테두리 칸). 회사 화면 그대로라 테마를 따르지 않는다 */
+}
+/* 진짜 투명도(데스크톱 위젯): 창·WebView2가 투명이라 html 배경도 투명 → 바탕화면이 비친다.
+   background-image를 none이 아닌 값(투명 그라디언트)으로 둬 'body→canvas 배경 전파'를 차단한다.
+   (전파되면 body의 --bg가 canvas에 불투명하게 칠해져 body opacity의 영향을 안 받게 됨 → 반투명 실패) */
+html{background-color:transparent;background-image:linear-gradient(transparent,transparent)}
+html,body{height:100%}
+body{
+  font-family:'Segoe UI','Malgun Gothic','맑은 고딕',system-ui,sans-serif;
+  background:transparent; color:var(--text); font-size:var(--fs-emph);
+  display:flex; flex-direction:column; overflow:hidden;
+  font-variant-numeric:tabular-nums;   /* 날짜·시각 숫자 열 정렬(D) */
+  /* J6(docs/ADMIN-HUB-2.md · 2026-10-02 사용자 지적 「최근 본 사|람」) — 한국어는 **단어(띄어쓰기) 단위**로 줄을 바꾼다.
+     keep-all 만 두면 칸보다 긴 한 덩어리(경로·ID·긴 영문)가 넘치므로 overflow-wrap:anywhere 를 짝으로 둔다 — 넘칠 때만 글자 단위.
+     ★ anywhere(≠ break-word)를 고른 이유: 최소 내용 폭(min-content)이 지금과 같게 남는다(한글은 원래 글자마다 끊을 수 있었다) —
+       keep-all 이 단어 폭을 최소 폭으로 키우면 좁은 창의 flex·grid 칸이 밀려 넘친다. 국소 예외가 필요하면 그 요소에서만 되돌린다. */
+  word-break:keep-all; overflow-wrap:anywhere;
+}
+button{font-family:inherit}
+.hidden{display:none !important}
+/* ★ hidden 속성으로 감추는 버튼(#userEdActive)용 — .btn 의 display:inline-flex 가 브라우저 기본
+   [hidden]{display:none} 을 덮어써서, 속성만 세우면 **안 감춰진다**(작성자 스타일이 UA 스타일을 이긴다). */
+[hidden]{display:none !important}
+/* 위젯 리사이즈 핸들 — 네 가장자리 + 네 모서리(8방향). 모두 투명(우하 그립만 보임), position:fixed 라 스크롤과 무관 */
+.rsz{position:fixed;z-index:200;touch-action:none}
+.nav{display:flex;align-items:center;gap:6px;position:relative}
+.spacer{flex:1}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--line-2);background:var(--panel);color:var(--text);
+  padding:8px 12px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-emph);
+  transition:background .15s,border-color .15s;white-space:nowrap;
+}
+.btn:hover{border-color:#bcc4d6;background:var(--hover-bg)}
+.btn.icon{padding:8px 10px}
+.btn-label{display:inline}
+.ic{width:16px;height:16px;flex:none;vertical-align:-3px;pointer-events:none}   /* 단색 인라인 아이콘(currentColor) — 이모지 대체. pointer-events:none → 위임 핸들러(ev.target.id)가 SVG가 아닌 버튼을 받음(클릭 회귀 방지) */
+.btn.icon .ic{width:17px;height:17px}
+.badge-git .ic,.cat-desc .ic{width:12px;height:12px;vertical-align:-2px}
+.nd-toggle .ic{width:13px;height:13px;vertical-align:-2px}
+.btn.sm{padding:4px 10px;font-size:var(--fs-body)}
+.btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn.danger{color:var(--danger-text);border-color:var(--danger-line)}
+.btn.danger:hover{background:var(--danger-soft)}
+.menu{
+  position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r-md);box-shadow:var(--shadow);min-width:190px;padding:6px;z-index:40;
+}
+.menu button{
+  display:block;width:100%;text-align:left;border:none;background:transparent;
+  padding:8px 12px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-emph);color:var(--text);
+}
+.menu button:hover{background:#f3f5fa}
+.menu button.danger{color:var(--danger-text)}
+.menu hr{border:none;border-top:1px solid var(--line);margin:5px 4px}
+.fb-btn .pv .fb-cnt{flex:none;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+/* 과제 옆 숫자 두 칸(일정, 할 일, docs/CAT-COUNTS-SPLIT.md). 칸 폭 하나(--cnt-w)를 보기 팝업과 과제 관리, 머리글과 줄이 같이 쓴다 */
+:root{--cnt-w:calc(2.6 * var(--fs-emph))}
+
+/* ---------- main layout ---------- */
+main{flex:1;display:flex;min-height:0;position:relative}
+/* 눈에는 안 보이고 스크린리더에는 읽히는 문구 */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+         clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.grid{
+  flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;
+  gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-md);
+  overflow:hidden;min-height:0;
+}
+.cell{
+  background:var(--panel);padding:5px 6px;display:flex;flex-direction:column;gap:3px;
+  cursor:pointer;min-height:0;overflow:hidden;position:relative;transition:background .12s;
+}
+.cell:hover{background:var(--hover-bg)}
+/* ===== /공용 달력 칸 디자인 ===== */
+/* 선택 = 중립 프레임(오늘의 솔리드 파랑 배지와 채널 분리). 경계색은 --line-2가 아니라 --ctl-border다:
+   --line-2는 셀 배경 대비 1.39~1.64:1이라 5개 중 4개 테마에서 비텍스트 3:1 미달이고, 위젯 투명도를 낮추면 사실상 사라진다.
+   이 앱에서 '선택'은 우측 패널·보고서·빠른등록이 모두 물고 있는 최상위 상태라 가장 약한 색을 쓸 자리가 아니다. */
+.cell.sel{box-shadow:inset 0 0 0 2px var(--ctl-border)}
+.cell.drop{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-2px}
+.cell:focus{outline:none}
+.cell:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;z-index:3;box-shadow:inset 0 0 0 1px var(--panel)}  /* 키보드 포커스 링(접근성) */
+.num{
+  font-size:var(--fs-body);font-weight:600;width:22px;height:22px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+}
+/* nowrap 필수: 380px 위젯의 37.7px 셀에서 '+8개 더보기'가 3줄(47px)로 접혀
+   .chips의 overflow:hidden에 잘리고, fitChips의 한 줄 가정도 깨진다. */
+.more{font-size:var(--fs-micro);color:var(--muted);padding:1px 6px;flex:none;border:none;background:none;
+  text-align:left;cursor:pointer;border-radius:var(--r-sm);width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more:hover{background:var(--hover-bg);color:var(--accent-2)}
+/* 기간 막대(연속 칩) — gap:1px 그리드에서 인접 셀이 이어져 보이도록 */
+.chip-range.chip-start{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:-1px}
+.chip-range.chip-mid{border-radius:0;margin:0 -1px;border-left-width:0;color:transparent}
+.chip-range.chip-end{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;border-left-width:0;color:transparent}
+/* ---------- 탭(뷰 전환) — 앱 전체 단일 어피어런스 ----------
+   role=tab(=보여줄 내용을 바꾸는 컨트롤)은 전부 이 밑줄 탭. 저장되는 값을 고르는 건 .seg.
+   대상: 검색(.tab), 보고 유형(.rpt-presets[role=tablist] .btn). */
+.tabs .tab,.rpt-presets[role=tablist] .btn{
+  border:none;background:transparent;padding:8px 10px;border-radius:var(--r-sm) var(--r-sm) 0 0;white-space:nowrap;
+  font:inherit;font-size:var(--fs-body);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;
+}
+.tabs .tab:hover,.rpt-presets[role=tablist] .btn:hover{background:var(--hover-bg);color:var(--text);border-color:transparent;border-bottom-color:transparent}
+.tabs .tab.on,.rpt-presets[role=tablist] .btn.active{color:var(--accent-2);font-weight:600;border-bottom-color:var(--accent)}
+.tabs .tab:focus-visible,.rpt-presets[role=tablist] .btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dp-pad{padding:var(--sp-3)}
+.nd-empty{--empty-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M4 12h9M4 17h6'/%3E%3Cpath d='M16.5 6.8l1.7 1.7 3.2-3.2'/%3E%3C/svg%3E")}
+.card-time{font-size:var(--fs-meta);font-weight:700;color:var(--muted)}
+.badge{font-size:var(--fs-micro);font-weight:600;padding:2px 8px;border-radius:999px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip-todo.chip-range.chip-mid,.chip-todo.chip-range.chip-end{border-style:dashed;border-left-width:1px !important}  /* 기간 할 일은 점선 밴드(일정 실선 색밴드와 구분) */
+.fbar-sep{width:1px;height:18px;background:var(--line-2);margin:0 3px;flex:none}
+/* git-note, git-opt, git-hint: 설정, 관리, 보고서 곳곳의 공용 안내 글 스타일이다. 이름만 옛 Git 카드에서 왔고 Git 기능과 무관하다(지우지 말 것) */
+.git-note{font-size:var(--fs-meta);color:var(--muted);line-height:1.7;margin-top:8px}
+.git-note.warn-text{color:var(--danger-text)}
+.git-opt{font-weight:500;color:var(--muted)}
+
+/* ---------- 도움말 팝오버 (footer 밴드 대체) ---------- */
+
+/* ---------- 상태 · 포커스 · 모션 ---------- */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary:disabled{background:var(--line-2);border-color:var(--line-2)}
+.btn.danger-solid{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.btn.danger-solid:hover{background:#b93a3f;border-color:#b93a3f}
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+@keyframes mdIn{from{transform:scale(.97);opacity:.8}to{transform:scale(1);opacity:1}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.overlay:not(.hidden){animation:ovIn .15s ease-out}
+.overlay:not(.hidden) .modal{animation:mdIn .15s ease-out}
+/* 닫힘 — 열림만 애니메이션이면 닫을 때 한 프레임에 사라져 '깜빡'으로 읽힌다(어디로 갔는지 모름).
+   .closing은 closeOverlay()가 붙였다가 --md-out 뒤 .hidden으로 바꾼다. 열림보다 짧게(120ms) 두어
+   되돌아오는 동작이 굼떠 보이지 않게 한다. forwards로 끝 프레임을 물려 .hidden 전환 시 튐 방지. */
+@keyframes ovOut{from{opacity:1}to{opacity:0}}
+@keyframes mdOut{from{transform:scale(1);opacity:1}to{transform:scale(.97);opacity:0}}
+.overlay.closing{animation:ovOut .12s ease-in forwards;pointer-events:none}
+.overlay.closing .modal{animation:mdOut .12s ease-in forwards}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+
+/* ---------- modal ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(18,23,42,.45);
+  display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;
+}
+.modal{
+  background:var(--panel);border-radius:var(--r-lg);box-shadow:var(--shadow);
+  width:min(540px,100%);max-height:92vh;display:flex;flex-direction:column;
+}
+.modal.wide{width:min(720px,100%)}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:15px 20px;border-bottom:1px solid var(--line);flex:none;
+}
+.modal-head h2{font-size:var(--fs-h2);font-weight:700}   /* 서피스(모달) 제목 tier — 14px 입력과 1px 차이던 위계를 타입으로 복구 */
+.x{
+  border:none;background:transparent;font-size:20px;line-height:1;color:var(--muted);
+  cursor:pointer;padding:2px 7px;border-radius:var(--r-sm);
+}
+.x:hover{background:var(--hover-bg);color:var(--text)}
+/* 아래 24px — 마지막 칸·상태문이 푸터 경계선에 붙어 '잘린 폼'처럼 보이던 것을 고친다(2026-09-10) */
+.modal-body{padding:var(--sp-4) 20px var(--sp-5);overflow-y:auto}
+/* flex-wrap:wrap — 이 푸터는 버튼 4개짜리(과제 모달)까지 공유한다. nowrap이면 320~400px에서 주 버튼(저장)이
+   모달 밖으로 잘려 누를 수 없었다(측정: 320px 19px · 편집모드 400px 32px 이탈). 줄 간격은 gap:8px가 겸한다. */
+.modal-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--line);flex:none}
+.modal-foot .spacer{flex:1}
+/* 맨 앞 빈 칸은 끈다. 푸터가 justify-content:flex-end 라 하는 일이 없는데 줄 바꿈 계산에서 gap 8px 를 먹어
+   세 버튼 확인 창이 창 폭 400 에서 접혔다(docs/CONFIRM-WRAP.md 3.2). 맨 앞이 아닌 빈 칸(왼쪽, 오른쪽 묶음 가르기)은 그대로다. */
+.modal-foot > .spacer:first-child{display:none}
+/* 푸터 안의 '텍스트' 항목(설명문·상태문)은 줄바꿈 판정에서 빠져야 한다 — flex 기준크기가 max-content라
+   wrap을 켜는 순간 혼자 한 줄을 차지해 버튼 줄을 통째로 밀어낸다. 기준 0 + min-width:0 이면 줄바꿈 계산에서
+   0으로 잡히고 남는 폭만 흡수한다(뒤따르는 .spacer는 늘 필요가 없어져 flex:none — 렌더 결과는 종전과 동일). */
+.modal-foot > .git-note,.modal-foot > .off-msg,.modal-foot > .rl-sum,
+.modal-foot > .rpt-send-status,.modal-foot > .rpt-send-hint{flex:1 1 0;min-width:0}
+.modal-foot > .git-note ~ .spacer,.modal-foot > .off-msg ~ .spacer,
+.modal-foot > .rl-sum ~ .spacer,.modal-foot > .rpt-send-status ~ .spacer{flex:none}
+/* 내용이 빈 상태문은 flex 항목으로 남아 gap 8px만 먹는다 — 320px에서 그 8px 때문에 버튼 한 개가 접혔다 */
+.modal-foot > .off-msg:empty,.modal-foot > .rl-sum:empty,.modal-foot > .rpt-send-status:empty,.modal-foot > .rpt-send-hint:empty{display:none}
+/* 폼 세로 리듬 — 라벨 위 16px(=칸과 칸 사이의 숨) · 라벨→입력 6px(라벨은 자기 입력칸에 붙는다).
+   ★ 옛 규칙은 `.modal label:first-child{margin-top:0}` 이었다. 그런데 .row2 셀은 <div><label>…</label><select>…
+     구조라 **셀의 첫 라벨도 :first-child** 다 → 윗여백이 0 이 되어 2열 행이 바로 위 입력칸에 들러붙었다
+     (#userEditModal 의 직급/소속 행 — 2026-09-10 사용자 지적). 여백을 지워야 할 라벨은 '모달 본문의 첫 줄'
+     하나뿐이므로 자식 선택자로 그 하나만 집는다. 폼별 예외 대신 토큰으로 고친다. */
+.modal label{display:block;font-size:var(--fs-body);font-weight:600;color:var(--muted);margin:var(--sp-4) 0 6px}
+.modal-body > label:first-child{margin-top:0}
+/* ★ `.modal .check + .check{margin-top:…}` 같은 '묶음 간격' 규칙은 두지 않는다 — 모달 안의 체크박스 묶음은
+   전부 자기 간격을 이미 갖고 있고(.rpt-checks 인라인 0 등), 그 규칙은 (0,3,0)이라 손대지 않기로 한 폼을 바꾼다. */
+/* 필터 막대의 체크박스는 '세로 가운데 정렬'이 곧 리듬이다 — 라벨 여백이 붙으면 옆 셀렉트와 어긋난다 */
+.modal .off-filters > .check{margin:0}
+.modal input[type=text],.modal input[type=date],.modal input[type=time],
+.modal input[type=month],.modal select,.modal textarea{
+  width:100%;border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:8px 10px;
+  font-size:var(--fs-emph);font-family:inherit;background:var(--panel);color:var(--text);
+}
+.modal input:focus,.modal select:focus,.modal textarea:focus{
+  outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent);
+}
+.modal textarea{resize:vertical;min-height:90px;line-height:1.55}
+/* 읽기전용 칸은 '읽기전용으로 보여야' 한다 — 흰 입력칸과 똑같이 생기면 눌러 보고서야 못 고치는 걸 안다(#userEdSort) */
+.modal input[readonly]{color:var(--muted);background:var(--dim-bg);cursor:default}
+/* ★ disabled 칸도 마찬가지다 — 기존 사용자의 로그인 ID(#userEdLogin)는 잠겨 있는데 흰 입력칸과 똑같이 생겨서
+   관리자가 눌러 보고서야 못 고치는 걸 알았다(2026-09-10). readonly 와 같은 wash 를 주되 커서로 한 번 더 말한다. */
+.modal input:disabled{color:var(--muted);background:var(--dim-bg);cursor:not-allowed}
+.check{display:flex !important;align-items:center;gap:7px;font-size:var(--fs-body) !important;color:var(--text) !important;cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--accent)}
+.cat-row.cat-drop-after,#dpBody .cat-drop-after{box-shadow:0 2px 0 var(--accent)}
+body.cat-dragging,body.cat-dragging *{cursor:grabbing!important;user-select:none}
+/* ---------- 공용 표(dtCreate, docs/DATA-TABLE.md 3절, D4 D5 D10) ----------
+   root(.dt)는 스크롤 칸이고 container 다. 줄마다 grid, 열 템플릿은 목록(.dt-list)에 단 변수 셋(--dt-cols 넓음, --dt-cols-n 680px 미만,
+   --dt-cols-t 360px 미만)을 모든 줄이 같이 쓴다(JS 가 잰 px). 칸 사이는 --dt-gap(시안 E: 24px, 680px 미만 12px), 경계 손잡이가 이 틈 전체다.
+   본문 세로선은 없다(시안 E, docs/DATA-TABLE.md 8절). 가로선은 줄 아래 하나, 머리는 바탕색과 아래 선.
+   스크롤 칸 바탕 맨 위에 머리 높이(--dt-hh)만큼 머리색 띠와 그 아래 선을 깔아, 스크롤바 자리에도 머리가 이어져 보인다. */
+.dt{position:relative;overflow:auto;container-type:inline-size;scrollbar-gutter:stable;
+  background:linear-gradient(var(--line-2),var(--line-2)) 0 calc(var(--dt-hh,0px) - 1px) / 100% 1px no-repeat,linear-gradient(var(--dim-bg),var(--dim-bg)) 0 0 / 100% var(--dt-hh,0px) no-repeat}
+.dt-body{display:contents}
+.dt-list{--dt-gap:24px}
+.dt-row{display:grid;grid-template-columns:var(--dt-cols);column-gap:var(--dt-gap,24px);align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.dt-row.dt-full{display:block}
+.dt-row[hidden]{display:none!important}   /* 줄에 display 를 주므로 hidden 이 지지 않게 */
+.dt-c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-meta);padding-block:3px;margin-block:-3px}   /* 잘림 경계만 위아래 3px 넓힌다(뱃지 테두리, 글자 아래가 잘리지 않게). 음수 여백이 같은 만큼 상쇄해 줄 높이는 그대로(FEEDBACK-1126 F6) */
+.dt-end{text-align:right}
+/* 이름 열 칸(docs/TEXT-FIT.md 원칙 1, E1): 두 줄 줄바꿈, 넘칠 때만 둘째 줄 끝 말줄임(.dt-l2), 전체는 칸 title. 줄 높이는 이름 길이를 따른다(상태 변화로는 바뀌지 않는다) */
+.dt-r > .dt-c.dt-name{white-space:normal;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere}
+.dt-l2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.dt-ss{display:none}   /* 짧은 꼴(E3). 표에 dt-sh-키 가 붙을 때만 보인다(dtShortRule) */
+.dt-sep{padding-left:8px}   /* 동작 단추 열처럼 성격이 다른 열 앞 간격 */
+.dt-h{position:sticky;top:0;z-index:2;background:var(--dim-bg);border-bottom:1px solid var(--line-2);font-size:var(--fs-micro);font-weight:600;color:var(--muted);padding-top:6px;padding-bottom:6px}
+.dt-h > .dt-c{position:relative;overflow:visible;font-size:inherit}
+.dt-row.dt-g{display:flex;gap:6px;align-items:center;padding:5px 12px;font-size:var(--fs-meta);font-weight:600;background:var(--dim-bg);cursor:pointer}
+.dt-car{display:inline-block;width:12px;color:var(--muted)}
+.dt-empty{padding:14px 12px;color:var(--muted);font-size:var(--fs-body)}
+.dt-r[tabindex]:focus-visible,.dt-g:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dt .dt-r:hover{background-color:var(--hover-bg)}   /* 줄 전체 연한 바탕(묶음 머리 줄 제외). 내 과제 줄(.ca-r.have)보다 위 */
+.dt .off-row.on{background-color:var(--accent-soft)}   /* 고른 줄은 올려도 고른 색 */
+.dt-meas .dt-hm{font-size:var(--fs-micro);font-weight:600}   /* 머리 글자 재기(머리와 같은 크기, 굵기) */
+/* 두 열 사이 경계: 칸 사이 틈 전체가 잡는 자리. 평소 선이 없고(시안 E), 머리줄에 올리면 끌 수 있는 경계에 1px 연한 선(--rz-line),
+   경계에 올리거나 끄는 동안은 2px 강조색, 끄는 동안 표 높이 전체 안내선(.dt-guide). 끌 수 없는 경계(동작 단추 옆)에는 손잡이가 없다 */
+.dt-rz{position:absolute;top:-6px;bottom:-6px;right:calc(-1 * var(--dt-gap,24px));width:var(--dt-gap,24px);cursor:col-resize;z-index:3;touch-action:none}
+.dt-rz::after{content:"";position:absolute;left:calc(var(--dt-gap,24px) / 2 - .5px);width:1px;top:0;bottom:0;background:transparent}
+.dt-h:hover .dt-rz::after{background:var(--rz-line)}
+.dt-rz:hover::after,.dt-rz.on::after{left:calc(var(--dt-gap,24px) / 2 - 1px);width:2px;background:var(--accent)}
+.dt-guide{position:absolute;width:2px;background:var(--accent);opacity:.55;pointer-events:none;z-index:4}
+body.dt-resizing,body.dt-resizing *{cursor:col-resize!important;user-select:none}
+/* 좁은 창(680px 미만): 기본 폭만, 숨기는 열과 상태 글자를 뺀다. 칸 사이 12px. 끌 수 없으니 잡는 자리와 머리 올림 선도 없다 */
+@container (max-width:679px){
+  .dt-row{grid-template-columns:var(--dt-cols-n)}
+  .dt-list{--dt-gap:12px}
+  .dt-nh{display:none!important}
+  .dt-nt .dt-t{display:none}
+  .dt-nt{text-align:center}
+  .dt-rz{pointer-events:none;cursor:auto}
+  .dt-h:hover .dt-rz::after{background:transparent}
+}
+/* 표 폭은 680px 이상이지만 이름 몫이 안 들 때(E7, dtPlan): 680px 미만과 같은 규칙을 표 표시(dt-nw)로. 칸 사이는 JS 가 싣는다 */
+.dt-list.dt-nw .dt-row{grid-template-columns:var(--dt-cols-n)}
+.dt-list.dt-nw .dt-nh{display:none!important}
+.dt-list.dt-nw .dt-nt .dt-t{display:none}
+.dt-list.dt-nw .dt-nt{text-align:center}
+.dt-list.dt-nw .dt-rz{pointer-events:none;cursor:auto}
+.dt-list.dt-nw .dt-h:hover .dt-rz::after{background:transparent}
+/* 아주 좁은 창(360px 미만): 앱 표의 두 번째 경계 */
+@container (max-width:359px){
+  .dt-row{grid-template-columns:var(--dt-cols-t)}
+  .dt-th{display:none!important}
+}
+/* 정렬 머리에 올리거나 포커스하면 비어 있는 화살표 자리에 연한 ▲(정렬할 수 있는 머리임을 알린다, 자리는 늘 잡혀 있어 흔들리지 않는다) */
+.sort-ar:empty::before{content:"▲";opacity:0}   /* 빈 화살표 자리도 늘 글자를 둔다. 비면 기준선이 없어 오른쪽 맞춤 머리(row-reverse) 높이가 마우스 올림 때 4~5px 바뀌어 목록이 출렁였다 */
+.sort-h:hover .sort-ar:empty::before,.sort-h:focus-visible .sort-ar:empty::before{opacity:.4}
+.dt-end .sort-h{flex-direction:row-reverse}   /* 오른쪽 맞춤 열은 화살표를 글자 왼쪽에, 글자 끝이 값 끝과 맞는다 */
+/* 터치 폭(440px 이하)의 누르는 자리 하한 24px(앱 규칙, loop-ui-visual V7). 위아래 음수 여백으로 머리 높이는 그대로 둔다(2026-11-17 QA) */
+@media (max-width:440px){ .dt-h .sort-h{min-height:24px;margin:-5px 0} }
+/* 정렬 머리(앱 공용 sortHeadHtml): 글자 단추 + ▼ ▲ */
+.sort-h{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:var(--r-sm)}
+.sort-h:hover{color:var(--text)}
+.sort-h.on{color:var(--accent-2)}
+.sort-h:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sort-ar{font-size:var(--fs-micro);min-width:.8em}
+.palette{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px;align-items:center}
+.palette input[type=color]{
+  width:30px;height:26px;border:1px solid var(--ctl-border);border-radius:6px;background:var(--panel);cursor:pointer;padding:1px 2px;
+}
+
+/* ---------- 공식 과제(DB) 전용 화면 (P3.3 · 읽기 전용) ----------
+   목록은 공용 표(offTable)이고 폭에 따라 열을 줄인다(아래 공식 과제 관리 목록 절). ≥900px 에서는 목록 + 우측 상세 2단이다. */
+.off-title{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.off-badge{
+  flex:none;font-size:var(--fs-micro);font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;
+  background:var(--accent-soft);color:var(--accent-2);
+}
+.off-badge.stale{background:var(--dim-bg);color:var(--muted);border:1px dashed var(--line-2)}
+.off-tools{display:flex;flex-direction:column;gap:var(--sp-2);padding-bottom:var(--sp-3);margin-bottom:var(--sp-3);border-bottom:1px solid var(--line)}
+.off-filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.off-filters select{flex:1 1 132px;width:auto;min-width:0}
+.off-filters .check{flex:none;margin:0;white-space:nowrap}
+/* 상태 체크박스(PROJECT-ADMIN-UX §1.2): 상태표의 상태마다 하나씩 자동으로 선다. 좁으면 여러 줄로 접힌다 */
+.off-stchk{display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--sp-3);min-width:0}
+.off-stchk:empty{display:none}
+.off-stchk .check{flex:none;margin:0;white-space:nowrap}
+.off-stchk-lb{flex:none;font-size:var(--fs-meta);font-weight:700;color:var(--muted)}
+.off-toolrow{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2)}
+.off-toolrow .spacer{flex:1}
+/* 400px 폭: [초기화][⬇ Excel 추출][＋ 새 공식 과제] 가 10px 여유를 두고도 둘째 줄로 접혔다(loop-ui-visual V3 · 2026-09-18 — 「＋ 발주처 관리」를
+   하단 줄로 옮기자 "크게 넘침" 경고가 "아슬아슬하게 접힘" 결함으로 바뀌었다). 좁은 폭에서는 버튼 패딩을 줄여 한 줄에 담는다. */
+/* ★ 임계는 440 이 아니라 ≈600px 이다(2026-09-18 전면 조사 §3.2): 이 줄은 버튼 셋 + 건수 둘이라
+   441~560px 에서 「＋ 새 공식 과제」만 둘째 줄로 떨어졌다. 같은 보정(좁은 패딩·좁은 간격)을 600 까지 넓힌다. */
+@media (max-width:600px){ .off-toolrow .btn.sm{padding:4px 7px} .off-toolrow{gap:var(--sp-1)} }
+/* 320px 폭: 600px 보정을 받고도 [0건][초기화][⬇ Excel 추출][＋ 새 공식 과제] 가 15.8px 모자라 「＋ 새 공식 과제」만 둘째 줄로 접혔다
+   (loop-ui-visual V3-BTNROW-WRAP · 빈 목록·오프라인 상태 · 2026-10-01). 360px 이하에서 패딩·간격을 한 번 더 줄여 한 줄에 담는다. */
+@media (max-width:360px){ .off-toolrow .btn.sm{padding:4px 4px} .off-toolrow{gap:2px} }
+/* 하단 줄은 관리자에게 버튼 다섯(새로고침·발주처 관리·구분·상태 관리·휴지통·닫기)이다 — 441~660px 에서
+   두 줄 경계에 걸려 한 버튼만 홀로 접혔다(2026-09-18 §3.2). 좁으면 전부 컴팩트로 내려 한 줄에 담고,
+   그래도 넘치면 .modal-foot 의 flex-wrap 이 **가지런히** 접는다(줄 간격은 이미 gap:8px 이 겸한다). */
+@media (max-width:660px){ #officialModal .modal-foot .btn{padding:6px 8px;font-size:var(--fs-meta)} }   /* 500px 에서 0.2px 부족으로 접혔다(V3) — 9→8 */
+/* 편집폼 라벨 옆의 '관리 열기' 링크(.off-ed-lbrow/.off-ed-mgr)는 2026-09-18 사용자 결정으로 없어졌다 —
+   발주처·구분·상태 마스터는 공식 과제 화면 하단 줄의 **별도 버튼**이 연다(직급·소속과 같은 방식).
+   편집 폼은 과제만 고친다: 고르기만 하고 마스터를 늘리지 않는다. */
+#officialEditModal textarea{
+  width:100%;border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:8px 10px;
+  font-size:var(--fs-emph);font-family:inherit;background:var(--panel);color:var(--text);resize:vertical;min-height:44px;
+}
+#officialEditModal textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+.cust-showhidden{margin:var(--sp-1) 0}
+.cust-row.hidden-cust{opacity:.55}
+.cust-row .cust-nm .cust-badge{margin-left:6px;font-size:var(--fs-micro);color:var(--faint-text);border:1px solid var(--line);border-radius:var(--r-sm);padding:0 4px}
+.off-count{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
+.off-fcount{font-size:var(--fs-micro);color:var(--faint-text)}
+.off-list{border:1px solid var(--line);border-radius:var(--r-md);overflow:auto;height:42vh;min-height:110px}   /* 검색으로 행이 줄어도 같은 높이(위 .cust-list 와 같은 이유) */
+.off-grp{
+  position:sticky;top:0;z-index:2;display:block;width:100%;
+  border-bottom:1px solid var(--line);background:var(--dim-bg);cursor:pointer;
+}
+.off-grp:hover{background:var(--hover-bg)}
+.off-grp:focus-visible,.off-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.off-grp-n{margin-left:auto;flex:none;font-size:var(--fs-micro);font-weight:600;color:var(--muted)}
+/* .off-row 의 두 줄 격자 골격은 연결 과제 고르기(.rlp-row)만 쓴다. 공식 과제 관리 목록 줄은 공용 표 줄(.dt-row)이라 빼고, 특정도는 지금과 같다 */
+:where(.off-row):not(.dt-row){
+  display:grid;grid-template-columns:12px minmax(0,1fr);align-items:start;gap:2px var(--sp-2);
+  width:100%;border-bottom:1px solid var(--line);background:var(--panel);color:var(--text);
+  padding:8px 10px;cursor:pointer;
+}
+.off-row:last-child{border-bottom:none}
+:where(.off-row):not(.dt-row):hover{background:var(--hover-bg)}   /* 연결 과제 고르기 줄. 공용 표 줄은 .dt .dt-r:hover 하나 */
+.off-row.on{background:var(--accent-soft)}
+.off-per{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 상태 점 색(docs/DATA-TABLE.md D3, offStatusKind): 진행 run 초록, 종료 end 연회색, 상태 없음 none 속이 빈 회색 점,
+   나머지는 코드표 순서대로 p0 주황, p1 파랑, p2 보라를 돌린다. 앱의 상태 점(.off-st, .off-dot, .rlp-st)이 모두 이 규칙이다 */
+.off-st{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.off-st.run{color:var(--ok)}
+.off-st.end,.off-st.none{color:var(--faint-text)}
+.off-st.p0{color:var(--warn-text)}
+.off-st.p1{color:var(--st-blue)}
+.off-st.p2{color:var(--st-violet)}
+.off-dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+.off-dot.run{background:var(--ok)}
+.off-dot.end{background:var(--faint)}
+.off-dot.none{background:none;border:1.5px solid currentColor}
+.off-dot.p0{background:var(--warn-text)}
+.off-dot.p1{background:var(--st-blue)}
+.off-dot.p2{background:var(--st-violet)}
+/* 내용 폭 재기 칸(dtFitWidth): 재는 표 안에 잠깐 붙여 같은 글꼴로 재고 곧바로 뗀다 */
+.dt-meas{position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none}
+.dt-meas-i{display:inline-block}
+.off-mut{color:var(--faint-text)}
+/* 끄는 동안: 원래 줄은 흐리게, 놓을 자리는 위나 아래 선(아래로 옮기면 그 줄 밑, 위로 옮기면 그 줄 위). 그림자 줄은 포인터를 따라간다 */
+.off-row.off-drag-src{opacity:.45}
+.off-row.off-drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.off-row.off-drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+.off-drag-ghost{position:fixed;z-index:60;margin:0;pointer-events:none;border:1px solid var(--line);box-shadow:var(--shadow);opacity:.96;background:var(--panel)}
+body.off-dragging,body.off-dragging *{cursor:grabbing!important;user-select:none}
+.off-empty{padding:var(--sp-5) var(--sp-4);text-align:center;color:var(--muted);font-size:var(--fs-body);line-height:var(--lh-body)}
+.off-empty .lnk{margin-top:var(--sp-2);font-size:var(--fs-body)}
+/* 세로 스택에서는 목록 42vh + 상세 30vh 가 헤더·도구줄·푸터와 함께 92vh 를 넘긴다 — 목록을 한 단계 줄인다(≥900px 2단에는 손대지 않는다) */
+@media (max-width:899px){ .off-list{height:36vh} }
+/* 상세 액션 한 줄 — 좌측=편입(주 동작), 우측=관리(편집·숨김). 예전엔 두 div(.off-d-sub/.off-d-act)라
+   버튼이 항상 두 줄을 먹었다. 한 줄로 합치되 의미는 스페이서(margin-left:auto)+옅은 구분선으로 나눈다. */
+.off-d-bar{margin-top:var(--sp-3);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+/* 목록 행 편입 표시 — 좌측 강조(레이아웃 불변) + 이름 옆 체크 */
+.off-row.subbed{box-shadow:inset 3px 0 0 var(--accent)}
+.off-subtick{margin-left:6px;font-size:var(--fs-micro);font-weight:700;color:var(--ok)}
+.off-msg{font-size:var(--fs-meta);color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 넓은 폭 — 5열 표 + 우측 상세(master-detail). #reportModal의 2단 규약과 같은 900px 분기. */
+@media (min-width:900px){
+  #officialModal .modal.wide{width:min(1200px,96vw)}   /* 넓은 화면을 쓴다(docs/TEXT-FIT.md 원칙 4) */
+  #officialModal .off-list{max-height:min(56vh,520px);border-radius:var(--r-md) 0 0 var(--r-md);border-right:none}
+  #officialModal .off-cust,#officialModal .off-sec,#officialModal .off-st,#officialModal .off-per{font-size:var(--fs-meta);color:var(--muted)}
+  #officialModal .off-st.run{color:var(--ok)}
+  #officialModal .off-st.end,#officialModal .off-st.none{color:var(--faint-text)}
+  #officialModal .off-st.p0{color:var(--warn-text)}
+  #officialModal .off-st.p1{color:var(--st-blue)}
+  #officialModal .off-st.p2{color:var(--st-violet)}
+}
+
+/* ---------- search modal ---------- */
+.tabs{display:flex;gap:2px;align-items:flex-end;border-bottom:1px solid var(--line);margin-bottom:13px}
+mark{background:var(--mark-bg);color:var(--mark-ink);border-radius:2px;padding:0 1px}
+
+/* 근태 묶음 = 그룹핑용 배경. accent-soft는 '동작/선택'에만(Batch A 규약) — 여기는 둘 다 아니라 중립 wash. */
+.lnk{border:none;background:none;color:var(--accent-2);cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+/* 라벨행 우측 바로가기 링크 — 칩 아닌 깔끔한 액센트 텍스트 */
+.lbl-row .lnk{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-meta);font-weight:600;text-decoration:none;white-space:nowrap}
+.lbl-row .lnk:hover{text-decoration:underline}
+.lbl-row .lnk .ic{width:13px;height:13px}
+.guide-sec .g-note{font-size:var(--fs-micro);font-weight:500;color:var(--muted)}
+.guide-steps{margin:3px 0 0;padding-left:20px}
+.guide-steps li{font-size:var(--fs-body);line-height:1.7;margin:3px 0;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
+.shotViewer{position:fixed;inset:0;z-index:100;background:rgba(15,20,32,.78);display:flex;align-items:center;justify-content:center;padding:24px}
+.shotViewer.hidden{display:none}
+
+/* ---------- toast ---------- */
+/* 토스트 스택 — 카드별 독립 타이머·Undo, 최대 3개 세로 누적(newest=하단). error는 별도 assertive 영역(상단) */
+#toastWrap{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99;
+  display:flex;flex-direction:column;gap:8px;align-items:center;max-width:80vw;pointer-events:none;
+}
+#toastStack,#toastStackErr{display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{
+  background:#222a3d;color:#fff;padding:10px 17px;border-radius:999px;
+  font-size:var(--fs-body);opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;
+  pointer-events:none;display:inline-flex;align-items:center;gap:8px;max-width:100%;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+.t-ico{font-weight:700;flex:none}
+.toast .t-tag{box-shadow:0 0 0 1px rgba(255,255,255,.35)}   /* 알림 토스트의 종류 태그(어두운 바탕에서도 테두리가 보이게) */
+.toast.success{background:#1f7a4d}          /* 성공 ✓ */
+.toast.warn{background:#9a5b00}             /* 확인/경고 ⚠ */
+.toast.error{background:#b3322f}            /* 실패 ✕ */
+.toast.info{background:#222a3d}             /* 중립 */
+.t-undo{margin-left:4px;background:rgba(255,255,255,.2);border:none;color:#fff;font:inherit;font-weight:700;padding:3px 10px;border-radius:999px;cursor:pointer;pointer-events:auto}
+.t-undo:hover{background:rgba(255,255,255,.32)}
+/* 비동기 로딩 스피너(호스트 호출 등) — reduced-motion에서 정지 */
+.spin{width:13px;height:13px;border:2px solid var(--line-2);border-top-color:var(--accent);border-radius:50%;display:inline-block;vertical-align:-2px;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ICON.spinner가 어디에 꽂히든 회전 — 상태줄·배너·설정 메시지 등 사용처가 흩어져 있어 아이콘에 붙인다 */
+.ic-spin{animation:spin .8s linear infinite;transform-origin:50% 50%}
+@media(prefers-reduced-motion:reduce){.spin,.ic-spin{animation:none}}
+
+/* ---------- 버전 관문 차단 카드(#vgGate) — docs/VERSION-GATE.md §3, 시안 docs/prototypes/version-gate.html ----------
+   ★ 로그인 게이트처럼 .overlay 를 쓰지 않는다. .overlay 는 배경 클릭, ESC, [data-close] 로 닫히는 대상이라 차단이 뚫린다.
+   ★ 제목줄(#hostbar, 32px)은 덮지 않는다(2026-10-21 결정). 막힌 동안에도 창 이동, 최소화, 닫기가 된다.
+     그래서 위젯에서는 top 이 32px 이고, 열람 창(창 테두리가 Windows 것)에서는 0 이다.
+   ★ 뒤 화면은 흐리게 보인다(가리지 않는다, 2026-10-21 결정). 손대지 못하게 하는 것은 inert 다(vgInert).
+   ★ z-index: 모달(50)과 토스트(99) 위, 리사이즈 손잡이(200)와 로그인 게이트(300) 아래. 로그인 게이트가 떠 있으면 카드를 띄울 때 걷는다(vgShow).
+   ★ 카드는 스크롤 컨테이너다(.lg-gate 와 같은 이유): flex-start + 카드 margin:auto = 들어가면 가운데, 넘치면 위부터 스크롤. */
+#vgGate{position:fixed;left:0;right:0;top:0;bottom:0;z-index:150;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px;background:rgba(18,23,42,.45)}
+#vgGate:not(.hidden){display:flex;animation:ovIn .15s ease-out}   /* display 는 여기서만(.hidden 과 !important 다툼을 만들지 않는다) */
+.vg-card{margin:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);width:min(460px,100%);display:flex;flex-direction:column;animation:mdIn .15s ease-out}
+.vg-card:focus{outline:none}
+.vg-top{display:flex;gap:14px;padding:22px 22px 0}
+.vg-ico{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent-2)}
+.vg-ico svg{width:22px;height:22px}
+.vg-card[data-tone="danger"] .vg-ico{background:var(--danger-soft);color:var(--danger-text)}
+.vg-card[data-tone="neutral"] .vg-ico{background:var(--dim-bg);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.vg-head{min-width:0;flex:1}
+.vg-title{font-size:var(--fs-h2);font-weight:700;line-height:var(--lh-tight);margin:8px 0 0}
+.vg-body{color:var(--muted);font-size:var(--fs-emph);line-height:var(--lh-body);margin:6px 0 0}
+.vg-main{padding:14px 22px 0 76px;display:flex;flex-direction:column;gap:12px}
+.vg-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:16px 22px 0 76px}
+.vg-foot .btn.primary{min-width:120px}
+.vg-tail{padding-bottom:20px}
+.vg-ver{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs-body);background:var(--dim-bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px}
+.vg-ver .k{color:var(--muted)}
+.vg-ver .v{font-weight:600}
+.vg-ver .v.new{color:var(--accent-2);font-weight:700}
+.vg-ver .arr{color:var(--faint-text)}
+.vg-status{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta);color:var(--muted)}
+.vg-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--accent);animation:spin .9s linear infinite;flex:none}
+.vg-pbar{height:6px;border-radius:999px;background:var(--line);overflow:hidden;position:relative}
+.vg-pbar>i{position:absolute;left:0;top:0;bottom:0;width:35%;background:var(--accent);border-radius:inherit;animation:vgIndet 1.4s ease-in-out infinite}
+@keyframes vgIndet{0%{left:-35%}100%{left:100%}}
+.vg-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-body)}
+.vg-steps li{display:flex;align-items:center;gap:9px;color:var(--muted)}
+.vg-steps li .vg-dot{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--ok)}
+.vg-steps li.now{color:var(--text);font-weight:600}
+.vg-steps li.now .vg-dot{border-color:var(--line-2);border-top-color:var(--accent);animation:spin .9s linear infinite}
+.vg-run{padding:0 22px 0 76px;display:flex;flex-direction:column}
+.vg-steps:not(:empty){margin-top:10px}
+.vg-err{color:var(--danger-text);font-size:var(--fs-body);line-height:var(--lh-body)}
+.vg-err:not(:empty){margin-top:8px}
+.vg-warn{background:var(--ovl-bg);color:var(--ovl-ink);border-radius:var(--r-sm);padding:10px 12px;font-size:var(--fs-body);line-height:var(--lh-body);border-left:3px solid var(--ovl-dot)}
+.vg-help{margin-top:18px;border-top:1px solid var(--line);padding:14px 22px 18px 76px;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-meta);color:var(--muted)}
+.vg-help .vg-h{font-weight:700;color:var(--text)}
+.vg-path{display:flex;align-items:center;gap:6px}
+.vg-path code{flex:1;min-width:0;font-family:ui-monospace,Consolas,'D2Coding',monospace;font-size:var(--fs-meta);color:var(--text);background:var(--dim-bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:all}
+.vg-copy-msg:empty{display:none}
+details.vg-more{font-size:var(--fs-meta);color:var(--muted)}
+details.vg-more summary{cursor:pointer;width:max-content;border-radius:4px}
+details.vg-more dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0}
+details.vg-more dt{color:var(--faint-text)}
+details.vg-more dd{margin:0;color:var(--text)}
+/* 열람 창용 작은 변형(§3, 2026-10-21 결정): 같은 제목, 버튼은 [이 창 닫기] 하나 */
+.vg-card.vg-peer{width:min(340px,100%)}
+.vg-peer .vg-top{padding:18px 18px 0;gap:12px}
+.vg-peer .vg-ico{width:34px;height:34px}
+.vg-peer .vg-ico svg{width:19px;height:19px}
+.vg-peer .vg-title{font-size:var(--fs-title);margin-top:6px}
+.vg-peer .vg-body{font-size:var(--fs-body)}
+.vg-peer .vg-main{padding:12px 18px 0 64px}
+.vg-peer .vg-foot{padding:14px 18px 0 64px}
+.vg-peer .vg-tail{padding-bottom:18px}
+@media (max-width:420px){ .vg-main,.vg-foot,.vg-run,.vg-help{padding-left:22px} .vg-peer .vg-main,.vg-peer .vg-foot{padding-left:18px} }
+@media (prefers-reduced-motion:reduce){ .vg-spin,.vg-steps li.now .vg-dot{animation:none} .vg-pbar>i{animation:none;left:0;width:100%;opacity:.35} }
+
+/* ---------- 날짜 패널 내부(.nd-*) — 과제 필터·할일 목록 ----------
+   (구 .note-drawer/.note-scrim/.nd-tabs/.nd-tab/#ndReport 규칙 제거 — 드로어는 우측 패널(.day-panel)로
+    대체됐고 해당 마크업이 더는 생성되지 않는다. 남은 .nd-* 는 패널 본문이 실제로 쓰는 것들.) */
+.btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-2);font-weight:600}
+.nd-head{display:flex;align-items:flex-end;gap:6px;padding:8px 8px 0;border-bottom:1px solid var(--line);flex:none}
+.nd-body{flex:1;overflow-y:auto;padding:12px 14px}
+.nd-empty{color:var(--muted);font-size:var(--fs-body);text-align:center;padding:34px 14px;line-height:1.7}
+.nd-day{font-size:var(--fs-meta);font-weight:700;color:var(--muted);margin:14px 0 4px;position:sticky;top:-12px;background:var(--panel);padding:4px 0}
+.nd-body > .nd-day:first-child{margin-top:0}
+.nd-cedit-wrap{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.nd-cedit-acts{display:flex;justify-content:flex-end;gap:6px}
+.nd-cbtn2{font:inherit;font-size:var(--fs-meta);padding:4px 12px;border-radius:var(--r-sm);border:1px solid var(--line-2);background:var(--panel);color:var(--text);cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.nd-cbtn2:hover{background:var(--hover-bg)}
+.nd-cedit-save{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-2);font-weight:600}
+.nd-cedit-save:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+/* (구 .hchip/.hc-* 공수 칩 규칙 제거 — 어디서도 렌더되지 않는 죽은 CSS였다.
+   실제 공수 입력은 보고서 미리보기의 .rcard-h-in 이고, 포커스 링·aria-label을 이미 갖고 있다.
+   죽은 규칙의 outline:none이 '포커스가 안 보인다'는 오진을 부르므로 남기지 않는다.) */
+/* 빠른 추가 */
+.nd-add{margin-bottom:6px}
+.nd-add-r1{display:flex;gap:6px}
+.nd-add-r1 input{flex:1;min-width:0;border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:8px 10px;font-size:var(--fs-emph);font-family:inherit;background:var(--panel);color:var(--text)}
+.nd-add-r2{display:flex;align-items:center;gap:6px;margin-top:6px}
+.nd-add-r2 label{font-size:var(--fs-micro);color:var(--muted);flex:none}
+.nd-add-r2 input[type=date]{border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:4px 7px;font-size:var(--fs-meta);font-family:inherit;background:var(--panel);color:var(--text)}
+.nd-add-hint{font-size:var(--fs-micro);color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 마감 축 섹션 */
+.nd-sec{display:flex;align-items:center;gap:6px;margin:13px 0 2px;cursor:pointer;user-select:none}
+.nd-sec-arrow{font-size:var(--fs-micro);color:var(--faint-text);width:10px;flex:none}
+.nd-sec-label{font-size:var(--fs-meta);font-weight:700;color:var(--muted)}
+.nd-sec.danger .nd-sec-label{color:var(--danger-text)}
+.nd-sec-count{font-size:var(--fs-micro);color:var(--accent-2);background:var(--accent-soft);border-radius:10px;padding:0 7px}
+.nd-sec.danger .nd-sec-count{background:var(--danger-soft);color:var(--danger-text)}
+.nd-sec-body .todo-row:first-child{border-top:none}
+.todo-star{color:var(--star);margin-right:2px}
+.nd-empty-hint{display:block;margin-top:10px;font-size:var(--fs-meta);color:var(--muted);line-height:1.7}
+.nd-tools{display:flex;gap:6px;margin:8px 0 2px;align-items:center}
+.dp-dayctx{font-size:var(--fs-meta);font-weight:700;color:var(--muted);padding:8px 0 5px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.nd-toggle{font-size:var(--fs-meta);border:1px solid var(--line-2);background:var(--panel);border-radius:999px;padding:3px 11px;cursor:pointer;color:var(--muted)}
+.nd-toggle:hover{border-color:#bcc4d6}
+.nd-toggle.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-2);font-weight:600}
+/* 사용자 정보 — 라벨:값 2행. 라벨을 값 위에 쌓으면 4줄이 돼 400px 모달 높이의 상당량을 먹는다.
+   ★ dl/dt/dd 로 짠 이유: 그리드 자식이 전부 '요소'여야 한다. 맨 텍스트를 섞으면
+     익명 그리드 아이템이 생겨 라벨 칸으로 끌려간다 — 이 저장소에서 실제로 겪은 버그다. */
+.us-kv{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;margin:0 0 4px;align-items:baseline}
+.us-kv dt{margin:0;font-size:var(--fs-meta);color:var(--muted)}
+.us-kv dd{margin:0;font-size:var(--fs-body);color:var(--text)}
+/* 구성원 행 — 구분선만. 어포던스는 '누를 수 있는 행'(.is-link)에만 준다:
+   못 누르는 행(=나 자신)에 cursor:pointer·hover 를 주면 '눌리는데 아무 일도 안 나는' 행이 된다.
+   ★ 누르면 따로 뜨는 열람 창(PeerWindow, WINDOW-UI §4)이 그 사람 일정을 읽기 전용으로 연다. 일정은 DB 에 있다. */
+.mb-row{padding:8px 2px;border-bottom:1px solid var(--line)}
+/* 좁은 폭 터치 하한: 팝오버의 작은 글자 단추(전체 지우기, 조직도로, 이동 경로)도 .ta-tog 처럼 32px 로 */
+@media (max-width:440px){ :is(.pk-pop,.fb-pop-who) :is(.pk-more,.pk-crumb button){ min-height:32px; display:inline-flex; align-items:center } }   /* 참여자 팝업(#caWhoPop)도 같은 조직도를 쓴다(2026-11-06 loop-ui-visual V7) */
+/*  S10 — 달력 하나가 420px 아래로 좁아지면(열람 창 폭 ≤860px = 반쪽 430px 언저리) 위아래로 쌓는다(위 = 그 사람 · 아래 = 나).
+    flex-basis 0 으로 높이를 반씩 — ≤760 의 .cal{flex:1 1 auto} 를 그대로 두면 내용 많은 쪽이 높이를 다 가져간다. 줄 맞춤은 좌우일 때만(peerSideByRow). */
+@media (max-width:860px){
+  body[data-peer][data-peer-layout="side"] main{ flex-direction:column }
+}
+/* 타인 일정 열람(C4) — **읽기 전용**이다. 편집 어포던스를 하나도 주지 않는다:
+   커서는 기본값, hover 강조 없음, 누를 수 있는 것은 월 이동과 닫기뿐. */
+.pv-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pv-nav{margin-left:auto;display:flex;align-items:center;gap:6px}
+.pv-nav button{padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer}
+.pv-ym{min-width:88px;text-align:center;font-variant-numeric:tabular-nums}
+.pv-day{margin:10px 0 4px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:3px}
+.pv-item{display:flex;gap:8px;align-items:baseline;padding:4px 2px}
+.pv-time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:82px}
+.pv-dot{width:8px;height:8px;border-radius:50%;flex:none;align-self:center}
+.pv-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.pv-cat{font-size:12px;color:var(--muted);white-space:nowrap}
+/* 마지막 줄 구분선 제거는 .is-link 뒤에 둔다 — 같은 명시도(0,2,0)라 순서가 승부를 가른다. */
+.mb-row:last-child{border-bottom:0}
+/* ── 구성원 편집(관리자 전용, USER-ADMIN §5) ──────────────────────────────
+   ★★ 이 선택자들이 붙는 요소는 전부 **#userAdminModal 안**에 산다(2026-09-10 결정).
+      「구성원 보기」(#membersModal)에는 관리자에게도 이 요소가 하나도 생기지 않는다.
+   ★ 조작 버튼을 행 **안에** 넣지 않는다. 행 안에 <button> 을 또 넣으면 마크업이 무효다.
+     그래서 행과 버튼을 형제로 두고 .mba-line 이 둘을 한 줄로 묶는다.
+   ★ 이 선택자들이 붙을 요소는 관리자일 때만 만들어진다 — 비관리자 DOM 에는 아예 없다(숨김 아님). */
+.mba-line{display:flex;align-items:center;gap:var(--sp-2);border-bottom:1px solid var(--line)}
+.mba-line > .mb-row{flex:1;min-width:0;border-bottom:0}
+.mba-line:last-child{border-bottom:0}
+/* 퇴사 꼬리표는 이름줄에 붙는 알약이다 — 글자로 ' · 퇴사'를 이어 붙이면 이름과 한 덩어리로 읽힌다. */
+.mba-line .badge{margin-left:6px;vertical-align:1px}
+/* 「사용자 정보」의 버튼 줄 — 줄이 둘이다: 「구성원 보기」(전원) 줄과 「관리」(관리자에게만 생긴다) 줄. */
+.us-mem-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+/* 줄 안에 서는 캡션(「관리자」) — .set-hint 의 아래 여백은 가로 줄에서 군더더기다(줄 높이만 늘린다). */
+.us-mem-row .set-hint{margin:0}
+.mb-tree{overflow:auto;height:46vh;border-right:1px solid var(--line);padding-right:8px}   /* 검색으로 오른쪽이 줄어도 두 칸 높이가 같다 */
+/* ★ 빈 결과 안내(#uaEmpty·#trEmpty·#mbEmpty)는 목록 상자 **안에 겹쳐** 그린다(2026-09-18 사용자: 창 높이 고정).
+   상자 아래 한 줄로 두면 결과가 0 이 되는 순간 창이 그 줄만큼 자란다(실측 +28px). 요소와 hidden 토글은 그대로다(계약이 본다) —
+   자리만 상자 위로 끌어올린다: 블록 흐름(ua·tr)은 음수 margin, flex 열(.mb-pane 은 gap 이 있어 높이 0 도 자리를 먹는다)은 absolute. */
+/* 음수 margin 은 안 된다 — 흐름 높이를 그만큼 깎아 창이 오히려 46vh 줄어든다(실측 638→279). 셋 다 absolute 로, 목록의 아래 끝을 기준으로 잡는다. */
+#userAdminModal .modal-body,#trashModal .modal-body{position:relative}
+/* 조직 노드 — 범위 밖은 숨기지 않고 disabled 로 둔다(구조는 보이되 누를 수 없다). */
+.mb-node{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;
+         padding:5px 6px;font-size:var(--fs-meta);color:var(--text);cursor:pointer}
+.mb-node:hover:not(:disabled){background:var(--accent-soft)}
+.mb-node.sel{background:var(--accent-soft);font-weight:600}
+.mb-node:disabled{color:var(--faint);cursor:not-allowed}
+/* 라벨 + 바로가기 링크 한 줄 */
+.lbl-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lbl-row>label{margin:0}
+.set-hint{font-size:var(--fs-meta);color:var(--muted);margin-bottom:10px;line-height:1.5}
+.set-opt .set-sub{display:block;font-size:var(--fs-meta);color:var(--muted);line-height:1.45;margin-top:1px}
+/* 모달 바닥 한 줄에 사는 글이다 — 길면 세로로 쏟아져 버튼을 밀어낸다. 한 줄로 자르고 전문은 title 로(setRptSendText). */
+.rpt-send-status{font-size:var(--fs-meta);margin-right:auto;align-self:center;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rpt-send-status.busy{color:var(--accent-2)} .rpt-send-status.ok{color:var(--accent-2)} .rpt-send-status.err{color:var(--danger-text)}
+.rpt-send-hint{font-size:var(--fs-meta);color:var(--muted);align-self:center;line-height:1.4;margin-right:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- 세그먼트 컨트롤(.seg) — 앱 전체 '값 선택'의 단일 컴포넌트 ----------
+   선택 UI는 딱 두 갈래만 존재한다:
+     · role=tab  = 어떤 내용을 보여줄지 바꾼다(뷰 전환) → 밑줄 탭(.tab/보고 유형)
+     · .seg      = 저장되는 값을 고른다               → 이 컴포넌트
+   활성은 accent 채움이 아니라 '패널색으로 떠오름'. 이유 둘:
+     (1) 다크·forest에서 accent 위 흰 글자가 AA 미달이라 채움마다 리맵이 필요했다.
+     (2) 탭이 이미 accent(밑줄·글자)를 쓰므로 채움을 피해야 두 시스템이 시각적으로 안 겹친다. */
+.seg{display:flex;flex:0 1 auto;gap:2px;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--r-md);padding:2px}
+/* 비활성 라벨을 --muted로 죽이지 않는다: 트랙이 --panel이 아니라 --bg라서 sepia에서 4.38:1(AA 미달)이 된다.
+   선택 신호는 색이 아니라 '표면(패널) + 굵기 + 그림자'가 지고, 라벨은 전 테마에서 10:1 이상을 유지한다. */
+/* flex:1 1 0(basis 0)은 내용폭을 무시하고 균등분배해서, 긴 라벨('할 일')이 2px 모자라 잘렸다.
+   basis:auto + min-width:max-content — 여유가 있으면 나눠 갖되 내용 아래로는 절대 줄지 않는다.
+   ellipsis는 트랙 자체가 max-content보다 좁은 극단에서만 도는 최후 안전장치로 남긴다. */
+.seg-b{flex:1 1 auto;min-width:max-content;border:none;background:transparent;color:var(--text);font:inherit;font-size:var(--fs-meta);font-weight:400;line-height:1.3;padding:5px 11px;border-radius:calc(var(--r-md) - 3px);cursor:pointer;white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.seg-b:hover{background:var(--hover-bg)}
+/* 활성 알약은 트랙(--bg) 대비 1.10~1.13:1에 불과해 '채움'만으로는 선택 상태가 전달되지 않는다.
+   굵기는 WCAG 1.4.11이 인정하는 상태 채널이 아니므로, 전 테마에 --ctl-border 링(패널 대비 3.08:1↑)을 둘러
+   상태를 색이 아닌 경계로 고정한다. box-shadow는 레이아웃 밖이라 --rem-ctl-h 높이 불변 계약과 무관. */
+.seg-b.active{background:var(--panel);font-weight:600;box-shadow:0 0 0 1px var(--ctl-border), 0 1px 2px var(--seg-sh)}
+.seg-b:disabled{opacity:.5;cursor:not-allowed}
+.seg-b:disabled:hover{background:transparent}
+.seg-b:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+/* 그리드 할 일 점(은은하게 — 일정 막대와 구분) */
+.cell-todo{width:9px;height:9px;border:1.5px solid var(--faint);border-radius:50%;flex:none;margin-left:auto}
+
+/* ---------- responsive ---------- */
+@media (max-width:760px){
+  main{flex-direction:column;min-height:0}
+  .grid{min-height:0}
+}
+/* 위젯 실폭(≈380px): 상단을 'nav 한 줄 + 액션 한 줄'로 — 액션이 3줄로 흩어지던 난잡 해소 */
+@media (max-width:440px){
+  .nav{flex:1 1 100%;gap:6px;min-width:0}
+  /* 터치 위젯: 아이콘 버튼 히트영역 40px + 간격 8px(인접 오탭 방지). 아이콘 시각 크기는 .ic가 유지 */
+  .btn.icon{min-width:40px;min-height:40px;justify-content:center}
+  /* P1: 좁은 폭에서 모달 → 하단 시트(엄지 도달성 + 상용 모바일 규범, Things/TickTick식) */
+  .overlay{align-items:flex-end;padding:0}
+  .modal,.modal.wide,.qa-modal{width:100%;max-width:100%;max-height:88vh;border-radius:14px 14px 0 0}
+  .modal::before{content:"";display:block;width:38px;height:4px;border-radius:2px;background:var(--line-2);margin:8px auto 2px;flex:none}  /* 시트 그립 어포던스 */
+  .overlay:not(.hidden) .modal{animation:sheetUp .24s cubic-bezier(.2,.8,.2,1)}
+  /* 시트는 위로 올라왔으니 아래로 내려가야 한다 — 이 폭에서 scale로 닫으면 열림/닫힘 방향이 어긋난다 */
+  @keyframes sheetDown{from{transform:translateY(0);opacity:1}to{transform:translateY(100%);opacity:.6}}
+  .overlay.closing .modal{animation:sheetDown .16s cubic-bezier(.4,0,1,1) forwards}
+  /* 위 '히트영역 40px' 규칙은 .btn.icon만 지키고 있었다 — 손가락이 닿는 나머지 컨트롤도 같은 하한으로 끌어올린다. */
+  .seg-b{min-height:38px}
+  .x{min-width:32px;min-height:32px;padding:2px 7px}
+  /* 위 하한에서 빠져 있던 나머지 — 체크박스 라벨(17px)·순서 ▲▼(20.3px)·공수 입력(23px)도 같은 32px로.
+     체크박스는 입력 크기(15px)를 그대로 두고 라벨 행만 키운다 — 아이콘 크기가 커지면 폼 밀도가 흔들린다. */
+  .check{min-height:32px}
+  /* 시트 폭에선 좌우 20px 거터가 3버튼 푸터(닫기+전송+복사=282px)를 280px 안에 못 담아 1.8px 차이로 접혔다.
+     푸터만 16px 거터로 줄여 한 줄을 지킨다(버튼 크기·간격 8px 접촉 규칙은 건드리지 않는다). */
+  .modal-foot{padding-left:16px;padding-right:16px}
+}
+
+/* ---------- P1 다크 모드 (prefers-color-scheme) ----------
+   역할 토큰을 리맵하고, 토큰 밖 하드코딩 surface만 가법적으로 덮는다(라이트 모드 CSS는 불변).
+   칩 틴트는 tint()가 13% 알파 오버레이라 어두운 배경에 자동 적응 → JS 변경 불필요. */
+/* 다크 토큰 — 'dark' 또는 'system'+OS다크일 때 JS가 html.dark 토글. (구 @media 자동감지는 JS matchMedia로 이전) */
+html.dark{
+  color-scheme:dark;
+  --bg:#0f1420; --panel:#1a2031; --line:#2a3245; --line-2:#3a4357;
+  --text:#e6e9f2; --muted:#a8b0c3; --faint:#5c6578; --faint-text:#9aa3b7;
+  --titlebar:#0c1019;
+  --accent:#6182ff; --accent-2:#9db0ff; --accent-soft:#1d2742;
+  --accent-fill:#4f66d8;  /* --accent(#6182ff)는 흰 글자에서 3.42:1로 AA 미달 → '채움'만 어둡게: 흰 글자 4.97:1, 패널(#1a2031) 대비 3.26:1 */
+  --ctl-border:#666f8a;   /* 폼 컨트롤 경계 — 패널 대비 3.25:1(--line-2 #3a4357는 1.64:1) */
+  --danger:#ff6b70; --danger-soft:#3a1f23; --danger-text:#ff6b70; /* 다크 패널에서 텍스트 AA */
+  --danger-line:#5c3439;   /* 라이트값(#efc7c9)을 그대로 두면 다크 패널 위에서 형광 분홍 테두리가 된다 — 채움(--danger-soft) 계열로 낮춘다 */
+  --sun:#ff7d82; --sat:#90a4e8;
+  --ok:#6fd49a; --warn-text:#e3b766;   /* 다크 패널에서 텍스트 AA(8.9:1·8.6:1) */
+  --rz-line:#4a5468;   /* 공용 표 경계 구분선(머리줄에 올렸을 때)은 어두운 테마에서 한 단계 낮게(D4) */
+  --st-blue:#8ea6ff; --st-violet:#b99dff;   /* 상태 점 p1, p2 다크 값(패널 대비 텍스트 AA) */
+  --hover-bg:#222b3e;
+  --shadow:0 12px 34px rgba(0,0,0,.55);
+  --seg-sh:rgba(0,0,0,.55);   /* 다크는 패널이 트랙보다 '밝아' 떠오르므로 그림자를 더 진하게 */
+  --fill:#222b3e; --border-hover:#49546e; --dim-bg:#141a27; --chip-outline:#6b7588;
+  /* 내 일정 겹 — 다크: 글자/채움 8.72:1 · 막대/패널 5.90:1 · 막대/채움 4.92:1 · 겹침 배지 8.09:1 · 겹침 점/패널 8.67:1 */
+  --mine-bar:#8e9cbd; --mine-bg:#262e43; --mine-text:#c9d0de; --mine-sep:#3a4459;
+  --ovl-bg:#3a2f12; --ovl-ink:#f0c56b; --ovl-dot:#e3b766;
+  --nb-badge:#e5484d; --nb-unread:#1e2640; --nb-adm-bg:#3a4357; --nb-rm-bg:#2a3245; --nb-rm-ink:#c2c8d6; --nb-ed-bg:#3a2e17; --nb-ed-ink:#f0b45a; --nb-new-bg:#2c2618;   /* 알림 종 배지, 안 읽은 알림 줄 바탕(다크) */
+  --wknd-sun-bg:#2f2838; --wknd-sat-bg:#252c41;   /* = --sun/--sat 9% + --panel(#1a2031) — .num.sun 5.74:1 · .num.sat 5.72:1 */
+}
+/* 남은 건 라이트 전용 '틴트' surface 둘뿐 — 나머지는 베이스가 var(--panel)이라 리맵만으로 따라온다(열거 목록 삭제) */
+html.dark .btn:hover,html.dark .menu button:hover,html.dark .cell:hover,html.dark .x:hover,html.dark .s-row:hover{ background:var(--fill) }
+html.dark .btn:hover,html.dark .nd-toggle:hover{ border-color:var(--border-hover) }
+html.dark input,html.dark select,html.dark textarea{ color-scheme:dark }
+/* 색 테마 — 라이트 기반 토큰 리맵 */
+/* ★ --dim-bg 는 읽기전용·disabled 칸의 wash 다. 라이트(#fafbfd)를 물려받으면 이 테마들의 --panel 과 구분이 안 가
+   "고칠 수 있는 칸"으로 보인다 — 테마마다 자기 패널보다 한 단계 어두운 값을 직접 준다(2026-09-10).
+   --danger-line 도 같은 이유로 각 테마의 색조에 맞춘다(라이트 분홍 테두리가 초록·크림 위에서 튄다). */
+:root[data-theme="forest"]{ --bg:#eef4ef; --panel:#ffffff; --line:#d9e6dc; --line-2:#c3d6c8; --text:#1d2a22; --muted:#54665b; --accent:#2e9e6b; --accent-2:#1f7a50; --accent-soft:#e2f1e8; --accent-fill:#1f7a50; --ctl-border:#84958a; --dim-bg:#f2f7f3; --danger-line:#e6c6c8; --mine-bar:#5a6886; --mine-bg:#eceff5; --mine-text:#394357; --mine-sep:#cfd8d2; --ovl-bg:#fbefd0; --ovl-ink:#7a5600; --ovl-dot:#b97d00; }   /* --accent는 흰 글자에서 3.38:1(AA 미달) → 채움만 --accent-2급으로(5.31:1). 컨트롤 경계 3.16:1 */
+:root[data-theme="sepia"]{ --bg:#f3ead9; --panel:#fbf6ec; --line:#e6d8be; --line-2:#d4c2a3; --text:#4a3a28; --muted:#75664f; --accent:#b4602a; --accent-2:#8f4a1f; --accent-soft:#f0e2cc; --ctl-border:#a08a68; --sun:#b3353a; --wknd-sun-bg:#f5e5dc; --wknd-sat-bg:#ebe9e5; --dim-bg:#f4ecdd; --faint-text:#5f6779; --danger-line:#e0c6b4; --mine-bar:#5f6a84; --mine-bg:#e9e8e8; --mine-text:#3a4254; --mine-sep:#d8ccb6; --ovl-bg:#f5e4bd; --ovl-ink:#6e4c05; --ovl-dot:#a8720a; --tag-mix:25%; }   /* accent는 흰 글자 4.52:1로 AA 충족 → 채움 리맵 불필요. 컨트롤 경계는 세피아 패널 대비 3.08:1.
+   --muted 재맵(2026-09-18): #7a6a52 는 --dim-bg(#f4ecdd) 위의 흐린 글자(.rl-hrow 의 span.rl-h)에서 4.46:1 로 AA(4.5) 를 아슬하게 밑돌았다 — loop-ui-visual V8 이 기준선 근처로 잡던 그 한 건이다. 색상각(R:G:B = 122:106:82)을 그대로 두고 밝기만 4% 낮춘 #75664f 로 옮겼다: --dim-bg 4.75:1 · --panel(#fbf6ec) 5.17:1 · --bg(#f3ead9) 4.66:1 — 세 바탕 모두 AA 충족이다. 찬 --faint-text 를 재활용하지 않은 이유는 그 색이 크림 위에서 회청색으로 떠 세피아의 온기를 깨기 때문이다.
+   --faint-text 재맵(2026-09-10): --dim-bg 를 세피아 크림(#f4ecdd)으로 두자 :root 의 #6c7488 이 다른 달 날짜(.cal-c.dim .num)에서 3.98:1 로 AA 미달 → #5f6779 (4.83:1). loop-ui-visual 이 잡았다.
+   --sun 재맵: 크림색 패널·배경에서 #c43a3f는 요일머리 4.37:1·주말 숫자 4.27:1로 AA 미달 → 같은 색상각을 유지한 채 한 단계만 어둡게(5.04:1·4.91:1). --sat(#4b62a0)는 4.87~4.95:1로 충족해 그대로 둔다.
+   --wknd-*-bg: 세피아 패널(#fbf6ec) 기준으로 미리 합성한 값 */
+:root[data-theme="contrast"]{ --bg:#ffffff; --panel:#ffffff; --line:#444; --line-2:#111; --text:#000; --muted:#2a2a2a; --faint:#555; --faint-text:#1f1f1f; --accent:#0b3d91; --accent-2:#06296b; --accent-soft:#e6edf9; --danger-text:#a3000a; --danger-line:#a3000a; --ctl-border:#111; --dim-bg:#ededed; --star:#8a5a00; --mark-ink:#000; --mine-bar:#26304a; --mine-bg:#e9ecf2; --mine-text:#000; --mine-sep:#444; --ovl-bg:#fff0c2; --ovl-ink:#4d3300; --ovl-dot:#8a5a00; /* 고대비 — 골드도 흰 배경 5.93:1까지 낮춰 별표가 텍스트급 대비. --dim-bg 는 흰 패널과 확실히 갈리는 회색(읽기전용 칸이 흰칸으로 보이면 안 된다) */ }
+/* 내 기록 잔디(docs/USAGE-GRASS.md): 빈칸과 네 단계 색. 밝은 계열(라이트, 포레스트, 세피아, 고대비)과 어두운 계열(html.dark)을 따로 둔다 */
+:root{ --ug0:#eceff5; --ug1:#cdebd5; --ug2:#8fd4a3; --ug3:#45ad6c; --ug4:#1f7a4d; }
+html.dark{ --ug0:#222b3e; --ug1:#1d4433; --ug2:#277048; --ug3:#3fa46a; --ug4:#6fd49a; }
+:root[data-theme="forest"]{ --ug0:#e3ebe5; }
+:root[data-theme="sepia"]{ --ug0:#ebe1cd; --ug1:#d2e2c2; --ug2:#9cc68a; --ug3:#5a9754; --ug4:#2f6a32; }
+:root[data-theme="contrast"]{ --ug0:#e0e0e0; --ug1:#9fd3ae; --ug2:#4cab6b; --ug3:#1d7542; --ug4:#0a3a1f; }
+/* 월별 주간보고 막대(docs/WEEKLY-BAR-UX-REVIEW.md 4.3): --aw-track 은 그 주 근무 시간 바탕 칸, --aw-tick 은 눈금 금.
+   바탕 칸은 패널에서 보이되(1.15~1.32:1) 어떤 과제 색보다 옅다(팔레트에서 패널과 가장 가까운 색이 2.1~2.7:1). 눈금 금은 카드 바탕(패널, 마우스 올림 바탕) 대비 3:1 이상.
+   --faint 는 고대비 말고는 3:1 이 안 돼서(라이트 2.56, 다크 2.77, 세피아 2.38) 같은 계열에서 한 단계 진한 값을 쓴다.
+   패널 대비 눈금: 라이트 3.46, 다크 3.49, 포레스트 3.58, 세피아 3.51, 고대비 7.46. 마우스 올림 바탕 대비: 3.18, 3.05, 3.28, 3.47, 6.83 */
+:root{ --aw-track:#eceff5; --aw-tick:#818a9e; }
+html.dark{ --aw-track:#283147; --aw-tick:#6b7588; }
+:root[data-theme="forest"]{ --aw-track:#e7eee9; --aw-tick:#7c8b81; }
+:root[data-theme="sepia"]{ --aw-track:#ede4d2; --aw-tick:#968060; }
+:root[data-theme="contrast"]{ --aw-track:#e0e0e0; --aw-tick:#555555; }
+/* 아랫줄 안내 = 지금 칸의 문장만(ADMIN-HUB-4 후속) — 직급 칸엔 직급 · 소속 칸엔 소속 · 구분/상태도 같다. 단독 창은 탭을 바꾸면 따라 바뀐다. */
+#orgTitleModal[data-note-tab="title"] [data-note="unit"],#orgTitleModal[data-note-tab="unit"] [data-note="title"],
+#codeModal[data-note-tab="section"] [data-note="status"],#codeModal[data-note-tab="status"] [data-note="section"]{display:none}
+#officialModal #offCustMgr,#officialModal #offCodeMgr,#officialModal #offTrash{display:none}
+.nb-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:var(--fs-micro);font-weight:700;white-space:nowrap;flex:none}
+.pc-meta{font-size:var(--fs-micro);color:var(--muted);flex:none;line-height:20px}
+.at-hint{font-size:var(--fs-meta);color:var(--muted)}
+/* 미리보기: 인트라넷 주간보고 폼 모양 그대로(테마와 상관없이 흰 바탕, 회색 항목칸, 파란 테두리 칸, 굴림체).
+   색은 :root 의 --nf-* 토큰이다(종이라 테마를 따르지 않는다. 월간보고 미리 보기의 --rptm-* 와 같은 까닭). */
+.nf{background:var(--nf-paper);color:var(--nf-ink);border:1px solid var(--nf-edge);padding:6px;font:12px/1.45 Gulim,'굴림','Malgun Gothic',sans-serif}
+.rptm-sep{color:var(--muted);flex:none}

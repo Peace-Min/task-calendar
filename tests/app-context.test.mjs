@@ -2,7 +2,7 @@
 // 그대로 호출·검증한다. 이 함수들은 페이지 전역 스코프의 bare global이라 window.eval로 직접 도달 가능.
 // jsdom 미설치 시(폐쇄망 로컬 등)는 skip = **판정 없음**이다 — 러너가 exit 2 로 끝난다(green 아님).
 // CI는 jsdom을 설치해 여기까지 돈다. 릴리스 게이트는 TC_TEST_STRICT=1 로 이 skip을 fail로 승격한다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 // ── 토큰 드리프트 가드(jsdom 불필요 — 소스 텍스트 스캔) ─────────────────
 // var(--fs-*/--sp-*/--r-*/--lh-*)로 참조되는 스케일 토큰이 :root에 실제로 정의돼 있는지 검사한다.
@@ -116,9 +116,11 @@ test('좁은 폭: .off-toolrow 보정은 ≤600px 이다(441~560px 에서 한 �
 });
 
 test('상세 패널(.off-detail): 세로 스택에서는 height 고정 + 내부 스크롤이다(행을 골라도 모달이 튀지 않는다)', () => {
-  const src = loadAppSource();
+  //  관리 창이 실제로 읽는 스타일(core.css, admin.css)에서 본다. 단계 B 로 @media 묶음이 파일마다 갈라져, 처음 나오는 ≥900px 블록이
+  //  공식 과제 블록이라는 보장이 없다. 그래서 #officialModal .off-detail 이 든 ≥900px 블록을 기준으로 그 앞(밖)을 본다.
+  const src = loadPageSource('admin');
   const css = src.replace(/\/\*[\s\S]*?\*\//g, '');
-  const wideAt = css.indexOf('@media (min-width:900px){');
+  const wideAt = css.lastIndexOf('@media (min-width:900px){', css.indexOf('#officialModal .off-detail{'));
   assert.ok(wideAt > 0, '≥900px 2단 블록을 찾지 못했다 — 판정 불가');
   const base = css.slice(0, wideAt);
   assert.ok(/\.off-detail\{[^}]*height:min\(30vh,240px\)[^}]*overflow:auto/.test(base),

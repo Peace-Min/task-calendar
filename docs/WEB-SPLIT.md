@@ -1,6 +1,6 @@
 # 화면별 파일 나누기 (WEB-SPLIT)
 
-상태: 단계 A 구현(2026-12-14, 커밋 전, 실위젯 확인 전). 브랜치 feat/web-split.
+상태: 단계 A 커밋(2c93159), 단계 B 첫 걸음 커밋(ce0f120), 둘째 걸음(파일 가르기, 3.B.8) 구현(2026-12-15, 커밋 전, 실위젯 확인 전). 셋째 걸음(메인 주소로 관리 함수를 부르는 시험과 실위젯 루프 이전) 남음. 브랜치 feat/web-split.
 
 ## 1. 왜 하는가
 
@@ -211,6 +211,50 @@ try 로 감싼 곳에서 삼켜지는 ReferenceError 는 세지 못했다.
 - 다시 만든 지도(스크래치패드 `split2\`): 끊은 참조(cut)는 비었다. typeof 가드로 부르는 이름은 `config.mjs` 의 `hooks`(창별로 따라갈 갈래 함수)로만 따라간다. 부팅 구역은 줄 번호 대신 글로 찾는다. 걸리는 곳 다시 뽑기(`handwork.mjs`): 가드 없이 창에 없는 이름을 부르는 곳 0, 죽은 갈래 글 교차 3문장(위), 가드로 부르는 교차 19문장. 크기: core.js 170,863, admin.js 291,755, main.js 2,260,502, 관리 창 첫 파일 합계 598,766.
 - dry-run(jsdom, 빈 함수 대역 없음): 관리 창 가른 뒤 오류 0, 보낸 명령 넷 같음, 11개 메뉴 도킹, Esc, 관문, 닫기 확인까지 단계 오류 0. 메인(위젯, 브라우저), 근태 창, 열람 창, 열람 프레임은 정리 전(0aee317), 정리 뒤, 가른 뒤 셋이 같다(오류 0, 첫 명령 같음). 로드 순서 검사(`check.mjs`)도 걸리는 것 없음.
 - 다음 걸음이 쓸 것: `split2\` 의 `config.mjs`, `graph.mjs`, `split.mjs`, `apply-dryrun.mjs`, `handwork.mjs`, `map.json`. 스타일 분류는 글 이동으로 조금 바뀌었다(규칙 core 450, admin 169, main 1,984). 캡처 대조로 본다.
+
+#### 3.B.8 둘째 걸음 결과(2026-12-15, 파일 가르기, 커밋 전, 실위젯 확인 전)
+
+가르기는 스크래치패드의 한 번 쓰는 도구(`split2\split.mjs`, `gen.mjs`)로 했다. 저장소의 빌드와 시험은 이 도구나 JavaScript 파서에 기대지 않는다. 갈라진 파일이 소스다.
+
+- 파일과 크기(바이트):
+
+| 파일 | 크기 | 비고 |
+|---|---:|---|
+| task-calendar-prototype.html | 183,885 | 메인 본문. 관리 요소 11개는 빠지고 그 자리에 "관리 창 요소 묶음 N 자리" 주석 넷 |
+| web/admin.html | 35,448 | 관리 요소 11개(묶음 넷)와 메인과 같은 글 요소 넷(확인 창 둘, 알림 띠, 버전 관문) |
+| web/winmark.js | 1,650 | 창 구분 판정(두 html 의 head 가 읽는다) |
+| web/core.js | 171,221 | `APP_VERSION` 은 여기 21째 줄 |
+| web/main.js | 2,260,495 | |
+| web/admin.js | 292,081 | |
+| web/core.css | 73,094 | |
+| web/main.css | 264,951 | |
+| web/admin.css | 27,125 | |
+
+  관리 창이 처음 읽는 글 합계 600,619(가르기 전 html, app.js, app.css 합계 3,303,209 의 18%). 메인 창 합계 2,955,296.
+- 글 그대로: core, main, admin 세 파일의 최상위 문장을 모으면 가르기 전 app.js 와 같다. 다른 곳은 파일 머리 주석, 각 파일의 `'use strict';`, 부팅 문장뿐이다(acorn 으로 대조, 파일 안 순서도 원래 순서). 부팅은 메인이 main.js 끝의 `/* ---------- 시작 ---------- */` 구역(관리 창 갈래 `else if(ADMINWIN) adminWinBoot();` 를 뺐다), 관리 창이 admin.js 끝의 `/* ---------- 시작(관리 창) ---------- */`(`imeGuardInstall(); bind(); setupModalA11y(); adminWinBoot();`)다.
+- 창 판정: 판정 규칙은 `web/winmark.js` 한 곳이다. 메인 html 과 `web/admin.html` 이 둘 다 head 에서 같은 파일을 동기로 읽는다(본문보다 먼저 `html[data-adminwin]` 등이 붙는다). 규칙은 바꾸지 않았다. 관리 창은 여전히 `호스트 있음 && !peer && win=admin` 일 때만이고, 그래서 위젯의 관리 창 주소는 `https://tcapp.local/web/admin.html?win=admin` 이다(쿼리를 남겼다). admin.html 이 스스로 관리 창이라고 적는 따로 판정(인라인 스크립트)은 두지 않는다. 시험 (5)가 두 head 가 winmark.js 를 읽는지, 인라인 판정이 없는지, AppWindow 의 관리 주소가 winmark 규칙으로 관리 창이 되는지 본다. 위젯 밖 브라우저로 admin.html 을 열면 관리 창이 아니다(가르기 전 `index.html?win=admin` 을 브라우저로 연 것과 같다).
+- admin.html 의 상대 경로: `core.css`, `admin.css`, `winmark.js`, `core.js`, `admin.js` 다섯뿐이다(같은 web/ 폴더). 그림과 글꼴 파일은 쓰지 않는다(아이콘은 스크립트 안 SVG). core.js 와 admin.js 에 `location.pathname`, `index.html` 을 가정하는 곳은 없다(검색).
+- 스타일 분류와 순서: 지도는 규칙마다 토큰이 그 창 글에 있는지로 core, main, admin 을 정한다. 둘째 걸음에서 한 가지를 고쳤다. 관리 창에 있다고 보는 id 는 관리 창 본문에 있거나 core, admin 스크립트가 만드는(`id="X"`, `.id = 'X'`) 것만이다. `applyIcons` 가 이름만 부르는 상단 단추(`#btnSearch`, `#btnPeerPick`, `#btnBell` 등), `#appSurface`, `#hostbar`, `#peerWin`, `#themeMenu` 규칙 26개가 core 에서 main 으로 갔다. 그 전에는 같은 @media 묶음이 core 와 main 으로 쪼개져(예: 549px 의 `#btnPeerPick` 과 `.mm-fold-pk`, 1030~1179px 의 라벨 접기와 여백) 합친 순서가 바뀌고 시험 셋(peer-picker K1, user-info ②, notice-web 폭 변이)이 걸렸다. 지금 jsdom 으로 본 순서 위험은 확정 1곳(`.qa-tg` 와 `.seg` 의 `flex`)만 남고, 두 값이 같아(`0 1 auto`) 글은 고치지 않았다. 주석도 하나 고쳤다. 규칙 뒤 같은 줄의 주석이 다음 규칙 조각에 붙어 가른 뒤 엉뚱한 규칙 옆으로 가던 것(예: `body.host #vgGate` 옆에 `#vgGate:not(.hidden)` 의 주석, version-gate-web 변이가 잡았다)을 앞 규칙에 붙였다. 갈라진 @media 묶음 앞의 머리 주석은 그 묶음이 들어간 파일마다 한 번씩 있다(다섯 개가 두 파일에 같은 글). 규칙 글(주석 뺀 것)은 바뀌지 않았다.
+- 위젯: `widget/AppWindow.cs` 의 관리 창 주소만 바꿨다. csproj(`..\web\**\*` 를 `tcapp/web/...` 로 싣는다), `MainWindow.WriteWebAssets`(web/ 를 index.html 옆에 바이트 그대로 푼다), 설치 스크립트(`{app}\web` 에 `web\*`)는 그대로 된다. 호스트에서 관리 창 주소를 가정하는 다른 곳은 없다(`tcapp.local` 출처 검사와 가상 호스트 매핑뿐). NavigateToString 폴백(`InlineWebAssets`)은 메인 문서에만 있고 관리 창 문서 폴백은 없다(단계 A 와 같다). Debug, Release 컴파일 경고 0 오류 0, dll 리소스에 `tcapp/web/admin.html`, `winmark.js`, core, main, admin 의 js, css 가 있고 글이 저장소 파일과 같다. `app.*` 리소스는 없다.
+- 시험 도우미(`tests/harness.mjs`): `loadPageSource('main' | 'admin')` 는 그 창이 실제로 읽는 파일만 합친 문서다. `loadAppSource()` 는 모든 화면을 합친 글을 계속 돌려준다(스타일 하나 core, main, admin 순, `<script id="tcWinMark">`, 관리 요소는 묶음 자리에 되돌려 본문이 가르기 전과 바이트로 같다, 스크립트 하나: core, main 의 부팅 앞, admin 의 부팅 앞, `if(!ADMINWIN){메인 부팅}`, `if(ADMINWIN){관리 부팅}`, main 의 나머지). 합치는 규칙은 `buildAppSource` 한 곳. 관리 창과 메인 창을 함께 띄우는 시험용으로 `pagePair`, `pickPageSrc`, `mutatePair` 를 더했다. 공용 달력 구간은 두 조각이 되어 `calCommonRanges` 가 두 조각을 준다.
+- 새 시험(`tests/web-split.test.mjs`, 29건): (1) 파일 참조와 `web/app.*` 없음, (2) 위젯 싣기와 관리 주소, (3) 설치, (4) C# 폴백 대조(메인 문서), (5) 판정 한 곳, (6) 관리 요소는 관리 문서에만, 같은 글 요소 넷은 두 문서에 같은 글, (7) 한 이름은 한 파일에만 정의, 다른 화면 이름은 `typeof` 가드로만(정규식 수준, 죽은 갈래 예외 `connNoteCatalog`, `vgUnsaved`, `vgShow` 는 이름을 적은 허용 목록), (8) 합친 문서 모양, (9) jsdom 부팅: 관리 창 문서만으로(오류 0, `adminWinReady`, `loadProjects`, `loadCodes`, `loadCustomers`, 11개 메뉴 도킹, Esc, 관문, 닫기 확인), 관리 문서에 메인 함수 없음, 메인 문서만으로 다섯 경우(위젯, 브라우저, 근태 창, 열람 창, 열람 프레임: 오류 0, 첫 명령 같음), 합친 문서의 두 부팅. 변이 ①~⑨ 가 각 검사가 실제로 잡는지 본다.
+- 관리 창 문서로 옮긴 시험: admin-window, admin-hub, admin-hub-3, admin-hub-4, project-order-web, same-name-ident, shared-rooms(회의실 관리), notice-web(다른 창, 전체 메시지 둘), leave-web, usage-grass-web, today-mark, guide-videos, project-calendar-web(화면⑮), ime-wheel-guard(관리 창 설치 호출 검사와 변이를 더함). 관리 창 문서에 없는 메인 기능(알림, 휴가, 잔디, 영상, 날짜 바뀜, 과제 탭, ⋯ 메뉴, 재연결)은 "없거나 꺼져 있다"로 보고, 그 기능을 바꾸는 변이는 나머지 창이 잡는다. project-order-web 의 재연결 기억은 관리 창이 남긴 기억으로 메인 창을 따로 띄워 본다.
+- admin-hub-3 의 편입 칸: 관리 창 문서에는 편입 칸 함수(`offSubHtml`, 메인 몫)가 없어 편입 칸과 ✓ 노드가 아예 없다(숨김이 아니라 부재). (R1) 은 관리 창 문서에서 "없다"를, 합친 글을 관리 창 모드로 띄운 한 건에서 "노드는 그리고 도킹 CSS 가 숨긴다"를 본다. 왼쪽 막대 검사는 `box-shadow` 가 inset 막대가 아닌지로 본다(관리 문서는 값이 비어 있다). 도킹 CSS 변이는 합친 글에 건다.
+- 모양만 맞춘 시험(뜻 그대로): code-tables(부팅 구역 끝 앵커), org-title-web(ot 구역 끝 앵커), peer-expand-scroll(변이 앵커), project-calendar-web(모듈 구역 끝 앵커), app-context(`.off-detail` 은 관리 문서에서), cal-common, version-sync.
+- 캡처 대조(화면 없는 Edge, `--headless=new`, file:// 로 가르기 전 ce0f120 과 뒤를 같은 조건): 메인 13장(월간 테마 다섯, 과제와 근태 탭, 모달 여섯)과 관리 창 14장(가짜 호스트와 가짜 이름, 메뉴 11개와 어두운 테마 셋). 27장 모두 다른 픽셀 0. 메인 화면은 계산 스타일도 대조했다(브라우저 모드와 가짜 호스트 모드, 폭 380, 520, 700, 1060, 1150, 1250, 1400px, 모든 요소의 계산 스타일, 애니메이션은 멈춰서): 관리 창으로 간 요소 300개를 빼면 다른 요소 0. 결과는 `dist/qa-morning/web-split/captures/`(gitignore).
+- 시간(화면 없는 Edge, 로컬 http 서버, 가짜 호스트, 실위젯 값이 아니다): 주소 열기부터 `adminWinReady` 까지와 `__adminWinOpen(구성원)` 뒤 다음 그리기까지의 합. 첫 열기 한 번은 버리고 9번의 중앙값(ms).
+
+| 조건 | 가르기 전 index.html?win=admin | 가른 뒤 web/admin.html?win=admin |
+|---|---:|---:|
+| 보통 속도, 중앙값 | 71 | 58 |
+| 보통 속도, 버린 뒤 첫 번(코드 캐시 전) | 1,338 | 255 |
+| CPU 6배 감속, 중앙값 | 361 | 204 |
+| CPU 6배 감속, 버린 뒤 첫 번 | 1,762 | 461 |
+
+  같은 파일을 거듭 여는 중앙값은 브라우저의 코드 캐시가 든 상태라 차이가 작다. 캐시가 덜 든 첫 번의 차이가 크다. 위젯(WebView2, 가상 호스트, 창 만들기 포함)과 폐쇄망 PC 의 값은 따로 재야 한다.
+- 게이트: 전체 strict(`TC_TEST_STRICT=1 node tests/run-tests.mjs`) 4628 pass, 0 fail, 0 skip, exit 0. Debug, Release 컴파일 성공. 시간은 주석 정리 전 스타일로 쟀다(규칙 글은 같다).
+- 남은 것(셋째 걸음): 메인 주소로 관리 함수를 부르는 시험(user-admin, trash-web, org-title-web 의 DOM 부분, member-org-order, scroll-stability, data-table, inline-edit-guard, ui-copy-punct, ui-shift-fix, xlsx-export, admin-hub 와 admin-hub-3 의 단독 찾아보기, project-order-web 와 same-name-ident 의 단독 찾아보기)은 합친 글로 그대로 돈다. 실DB 루프(`tests/loop-admin-hub.mjs`, `loop-adminwin`, `loop-org-title`, `loop-trash`, `loop-user-admin`, `loop-ui-visual`, `loop-ui-integrity`, `loop-text-fit`, `loop-same-name`)는 아직 옛 주소와 합친 문서 가정이다. 공식 과제 단독 찾아보기와 편입 칸(#2~#4)은 실제 메인 창 문서에 없으므로 시험 이전과 함께 지운다. 실위젯 확인, 실DB 루프, 위젯에서 잰 시간.
+- 확인하지 못한 것: 실위젯 동작(관리 창이 새 주소로 뜨는지, 닫기 확인, 창 재사용), 폐쇄망 빌드, 위젯 안 시간.
 
 ## 4. 위험과 막는 법
 

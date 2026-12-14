@@ -86,9 +86,9 @@ function csSlice(source, startMarker, endMarker) {
 
 // 웹 부팅 경로 — 최상위 `if(HOST){ // 데스크톱 위젯 모드 … }` 블록. **함수가 아니라서**
 // extractFunction 으로는 잡히지 않는다(이 소스에 bootstrap 이라는 함수는 없다).
-// 바로 뒤에 오는 `function hpost(o){` 선언을 끝으로 삼는다.
+// 바로 뒤에 오는 `dayInstall();` 줄(부팅 구역의 끝)을 끝으로 삼는다. 단계 B 전에는 뒤의 `function hpost(o){` 였는데 hpost 는 core.js 로 갔다.
 const BOOT_HEAD = 'if(HOST){ // 데스크톱 위젯 모드';
-const BOOT_TAIL = 'function hpost(o){';
+const BOOT_TAIL = '\ndayInstall();';
 function bootBlock(source) {
   const i = source.indexOf(BOOT_HEAD);
   assert.ok(i >= 0, `부팅 블록(${BOOT_HEAD})을 찾지 못했다 — 부팅 경로 계약이 통째로 무력화된다`);

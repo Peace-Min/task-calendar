@@ -138,7 +138,7 @@ test('변이(열람 창 전용 덮어쓰기): body[data-peer] .grid.expand 에 �
 test('변이(칸 최소 높이 빼기, 격자 min-height:0 빼기, 열람 창 틀 min-height:0 빼기): 각각 잡는다', () => {
   const a = expandProblems(mutate(app, '.grid.expand .cell{overflow:visible;min-height:74px}', '.grid.expand .cell{overflow:visible}'));
   assert.ok(a.some(x => /min-height:74px/.test(x)), JSON.stringify(a));
-  const b = expandProblems(mutate(app, '  overflow:hidden;min-height:0;\n}\n/* 월 보기 밀도', '  overflow:hidden;\n}\n/* 월 보기 밀도'));
+  const b = expandProblems(mutate(app, '  overflow:hidden;min-height:0;\n}\n.cell{', '  overflow:hidden;\n}\n.cell{'));
   assert.ok(b.some(x => /^\.grid 에 flex:1/.test(x)), JSON.stringify(b));
   const c = expandProblems(mutate(app, '#peerWin .pv-body{ padding:4px; flex:1 1 auto; min-height:0;', '#peerWin .pv-body{ padding:4px; flex:1 1 auto;'));
   assert.ok(c.some(x => /#peerWin \.pv-body/.test(x)), JSON.stringify(c));

@@ -10,7 +10,7 @@
 
 ## 0. 한눈 요약 (TL;DR)
 
-- 앱 본체(UI와 도메인 로직)는 **의존성 0의 단일 웹 문서**(`task-calendar-prototype.html` = HTML + CSS + JS)다.
+- 앱 본체(UI와 도메인 로직)는 **의존성 0의 웹 문서**다. 메인 화면 `task-calendar-prototype.html` 과 화면별 파일 `web/`(core, main, admin)로 나뉘어 있고, 창마다 자기 파일만 읽는다([WEB-SPLIT.md](WEB-SPLIT.md)).
 - 위젯은 그 웹 문서를 **`.NET → WPF → WebView2`** 3계층이 감싸 호스팅하고, 브라우저가 못 하는 **OS 능력**(서버 DB 접속, 회사 보고 자동화, 알림, 임의 파일 저장)을 제공한다.
 - **데이터 원본은 사내 서버 MySQL이다**(v0.18.0~). 위젯은 API 서버를 거치지 않고 **커넥터로 직접** 붙는다. 그래서 신뢰 경계가 API가 아니라 **DB GRANT**다. 이건 중간 단계이며 대가는 [ROADMAP.md](ROADMAP.md) §1 표에 적혀 있다.
 - 브라우저로 `.html`만 열면 그 3계층이 없다. 이때 **도메인 로직과 브라우저 표준 능력은 그대로 동작**하고 **OS 능력(서버 접속 포함)만 빠지며**, 데이터는 그 브라우저의 localStorage에만 남는다.

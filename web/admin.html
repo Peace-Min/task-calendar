@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수행과제 캘린더 관리</title>
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="admin.css">
+<script src="winmark.js"></script>
+</head>
+<body>
+<!-- 관리 창 문서(docs/WEB-SPLIT.md 단계 B). 위젯이 https://tcapp.local/web/admin.html?win=admin 으로 띄운다.
+     core.css, admin.css, winmark.js, core.js, admin.js 만 읽는다. 메인 화면 파일은 읽지 않는다.
+     요소 순서가 곧 쌓임 순서다(.overlay). 묶음 표시 주석은 지우지 않는다: 모든 화면을 합친 시험 문서(tests/harness.mjs 의 loadAppSource)가
+     묶음 N 을 메인 html 의 "관리 창 요소 묶음 N 자리" 에 되돌려 넣는다. -->
+
+<!-- 관리 창 요소 묶음 1 -->
+<!-- ===== 「⚙ 관리」 화면(관리자 허브 · docs/ADMIN-HUB.md H1–H13) =====
+     머리(⚙ 관리 · 관리자 · 내 이름 · ✕) → 묶음 선택 버튼 셋(role=tablist · 👥 사람 / 📁 회사 과제 / 🗓 일정, 2026-10-21 SHARED-ROOMS 가안) → 왼쪽 그 묶음 항목 + 오른쪽 내용.
+     ★★ 오른쪽 내용(#ahSlot)은 **비어 있는 자리**다 — 화면을 새로 만들지 않는다(H4). 항목을 고르면 지금 있는 모달
+       (#userAdminModal · #orgTitleModal · #trashModal · #officialModal · #customerModal · #codeModal · #roomAdminModal)의 열기 함수를 그대로 부르고,
+       openModal 이 그 오버레이를 이 칸 안으로 옮겨 **도킹**한다(같은 DOM · 같은 id · 같은 핸들러 — 시험·루프 선택자가 그대로 산다).
+       관리 화면을 닫으면 원래 자리(body 의 형제 순서)로 되돌린다. 자세한 이유는 JS 의 ahDock 주석.
+     ★ 이 오버레이는 도킹 대상 모달들보다 **앞**에 둔다: 도킹된 창 안에서 뜨는 확인창·편집 폼(#confirmModal · #userEditModal ·
+       #officialEditModal)은 body 의 뒤쪽 형제라 지금처럼 이 화면 **위**에 쌓인다(.overlay 는 DOM 순서가 쌓임 순서다).
+     ★ 항목 버튼은 정적이다(DB 문자열이 없다) · 개수(.ah-n)는 이미 알고 있을 때만 JS 가 채운다(H2 — 개수를 얻으려고 조회하지 않는다).
+     ★ 권한은 여기서 판정하지 않는다(H13) — 각 화면의 조회·쓰기를 지금처럼 호스트가 판정한다. -->
+<div class="overlay hidden" id="adminHub">
+  <div class="modal ah-modal">
+    <div class="modal-head"><div class="ah-title"><h2>⚙ 관리</h2><span class="ah-who" id="ahWho"></span></div><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="ah-seg" id="ahSeg" role="tablist" aria-label="관리 묶음">
+      <button type="button" role="tab" id="ahGrpPeople" data-ahgrp="people" aria-selected="true" aria-controls="ahBody"><span class="ah-gtx"><span class="ah-gt">사람</span></span></button>
+      <button type="button" role="tab" id="ahGrpProj" data-ahgrp="proj" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gtx"><span class="ah-gt">회사 과제</span></span></button>
+      <button type="button" role="tab" id="ahGrpSched" data-ahgrp="sched" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gtx"><span class="ah-gt">일정</span></span></button>
+      <button type="button" role="tab" id="ahGrpNotice" data-ahgrp="notice" aria-selected="false" aria-controls="ahBody" tabindex="-1"><span class="ah-gtx"><span class="ah-gt">알림</span></span></button>
+    </div>
+    <div class="ah-body" id="ahBody" role="tabpanel" aria-labelledby="ahGrpPeople">
+      <nav class="ah-nav" id="ahNav" aria-label="관리 항목">
+        <div class="ah-navgrp" data-ahnavgrp="people">
+          <div class="ah-navlbl" aria-hidden="true">사람</div>
+          <button type="button" data-ahitem="members">구성원<span class="ah-n" id="ahNmembers"></span></button>
+          <button type="button" data-ahitem="title" tabindex="-1">직급<span class="ah-n" id="ahNtitle"></span></button>
+          <button type="button" data-ahitem="unit" tabindex="-1">소속<span class="ah-n" id="ahNunit"></span></button>
+          <button type="button" data-ahitem="gone" tabindex="-1">휴지통<span class="ah-n" id="ahNgone"></span></button>
+        </div>
+        <div class="ah-navgrp hidden" data-ahnavgrp="proj">
+          <div class="ah-navlbl" aria-hidden="true">회사 과제</div>
+          <button type="button" data-ahitem="projects" tabindex="-1">공식 과제<span class="ah-n" id="ahNprojects"></span></button>
+          <button type="button" data-ahitem="cust" tabindex="-1">발주처<span class="ah-n" id="ahNcust"></span></button>
+          <button type="button" data-ahitem="section" tabindex="-1">구분<span class="ah-n" id="ahNsection"></span></button>
+          <button type="button" data-ahitem="status" tabindex="-1">상태<span class="ah-n" id="ahNstatus"></span></button>
+          <button type="button" data-ahitem="trash" tabindex="-1">휴지통<span class="ah-n" id="ahNtrash"></span></button>
+        </div>
+        <div class="ah-navgrp hidden" data-ahnavgrp="sched">
+          <div class="ah-navlbl" aria-hidden="true">일정</div>
+          <button type="button" data-ahitem="rooms" tabindex="-1">회의실<span class="ah-n" id="ahNrooms"></span></button>
+        </div>
+        <div class="ah-navgrp hidden" data-ahnavgrp="notice">
+          <div class="ah-navlbl" aria-hidden="true">알림</div>
+          <button type="button" data-ahitem="broadcast" tabindex="-1">전체 메시지<span class="ah-n" id="ahNbroadcast"></span></button>
+        </div>
+      </nav>
+      <!-- 좁은 창(H11)에서만 보인다 — 왼쪽 목록 대신 지금 묶음의 항목만 고르는 상자. 선택지는 JS 가 묶음마다 다시 만든다. -->
+      <div class="ah-sel"><select id="ahSel" aria-label="관리 항목"></select></div>
+      <div class="ah-pane">
+        <div class="ah-where" id="ahWhere" aria-live="polite"></div>
+        <div class="ah-slot" id="ahSlot"><div class="set-hint ah-empty hidden" id="ahEmpty">이 항목을 열지 못했습니다.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- 관리 창 요소 묶음 2 -->
+<!-- ===== 공식 과제(DB) 전용 화면 — 읽기 전용(P3.3) ===== -->
+<div class="overlay hidden" id="officialModal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <div class="off-title"><h2>📁 공식 과제 (DB)</h2><span class="off-badge" id="offBadge"></span></div>
+      <button class="x" data-close aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="off-tools">
+        <input type="text" id="offSearch" autocomplete="off" spellcheck="false" aria-label="공식 과제 검색" placeholder="사업명, 통상명칭, 표시 이름, 발주처 검색">
+        <div class="off-filters">
+          <select id="offCustomer" aria-label="발주처 필터"></select>
+          <select id="offSection" aria-label="구분 필터"></select>
+        </div>
+        <!-- 상태 체크박스(PROJECT-ADMIN-UX §1.2): 상태표에서 자동으로 만든다(fillStatusChecks). 고른 것은 이 PC 에 기억한다 -->
+        <div class="off-stchk" id="offStChecks" role="group" aria-label="상태 거르기"></div>
+        <!-- 같은 통상명칭(구조 26, docs/SAME-NAME-IDENT.md 7절, 0.32.0 에 '같은 이름'에서 바뀜): 통상명칭이 겹치는 과제만 남긴다. 이 PC 에 기억하지 않는다(열 때 꺼짐).
+             관리 화면에서만 선다(offDupSync). 수 = 화면 이름이 같은 이름 묶음의 다른 과제와 겹쳐 아직 못 가르는 과제(0 이면 숨김) -->
+        <label class="check off-dupchk hidden" id="offDupWrap"><input type="checkbox" id="offDup"> 같은 통상명칭 <span class="off-dupn" id="offDupN"></span></label>
+        <!-- 도구줄 = **조회·추가**만 선다(초기화·추출·새 과제). 기준 정보 관리·휴지통 같은
+             부차 동작은 아래 하단 줄(.modal-foot)로 모았다(2026-09-18) — 600px 폭에서 이 줄은
+             이미 꽉 차, 버튼이 하나만 더 서도 두 줄로 접힌다(loop-ui-visual V3). -->
+        <div class="off-toolrow">
+          <span class="off-count" id="offCount" role="status" aria-live="polite" aria-atomic="true"></span>
+          <span class="spacer"></span>
+          <span class="off-fcount" id="offFilterCount"></span>
+          <button type="button" class="btn sm" id="offReset">초기화</button>
+          <!-- 읽기 산출물이라 인증 없음(뷰어도 뽑는다). 위젯에서만 보이고, 결과 0건이면 비활성. -->
+          <button type="button" class="btn sm" id="offExport" style="display:none">Excel 추출</button>
+          <!-- 추가는 온라인에서만 열리고, 권한 없는 계정은 호스트가 거절한다 -->
+          <button type="button" class="btn sm primary" id="offNew">＋ 새 공식 과제</button>
+        </div>
+      </div>
+      <div class="off-split">
+        <div class="off-list" id="offList" role="table" aria-label="공식 과제 목록"></div>
+        <div class="off-detail" id="offDetail" aria-live="polite"></div>
+      </div>
+    </div>
+    <!-- 하단 줄 = **부차·관리 동작**이 서는 자리: 새로고침 · 기준 정보 관리(발주처 / 구분·상태) · 휴지통.
+         ★ 도구줄이 아니라 여기 둔다: 도구줄은 600px 폭에서 이미 꽉 차 버튼 하나만 더 서도 두 줄로 접힌다
+           (loop-ui-visual V3). 하단 왼쪽은 「과제 관리」의 「🔗 기존 과제 재연결」과 같은 자리다.
+         ★ 기준 정보(발주처·구분·상태)는 **이 화면에서만** 관리한다(2026-09-18 사용자 결정) — 편집 폼은 고르기만 한다.
+           직급·소속이 「구성원 편집」의 버튼에서 관리되고 직원 폼은 고르기만 하는 것과 같은 방식이다.
+         세 버튼 모두 **위젯에서만** 보인다(offSyncExportBtn 이 HOST 로 style.display 를 정한다) ·
+         누르면 offEditGuard(위젯·온라인)를 지나고, 권한은 호스트가 요청 시점에 판정한다. -->
+    <div class="modal-foot">
+      <button type="button" class="btn" id="offRefresh">지금 새로고침</button>
+      <button type="button" class="btn" id="offCustMgr" style="display:none" title="발주처 마스터 추가 / 이름변경 / 숨김">발주처 관리</button>
+      <button type="button" class="btn" id="offCodeMgr" style="display:none" title="구분·상태 코드값 추가 / 이름변경 / 숨김 / 순서">구분·상태 관리</button>
+      <button type="button" class="btn" id="offTrash" style="display:none" title="숨긴 과제, 발주처, 구분, 상태 복구 / 영구 삭제(관리자 전용)">휴지통</button>
+      <span class="off-msg" id="offMsg"></span>
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- (관리자 인증 UI는 2026-07-30 전부 제거됐다 — 편집 권한은 로그인 신원으로 호스트가 판정한다.) -->
+
+<!-- ===== 공식 과제 편집(P3.2) — DB 쓰기. 온라인에서 열리고, 저장 권한은 호스트가 판정한다 ===== -->
+<div class="overlay hidden" id="officialEditModal">
+  <div class="modal">
+    <div class="modal-head"><h2 id="offEdTitle">공식 과제 편집</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <label for="offEdName">사업명 <span class="off-ed-req" aria-hidden="true">*</span></label>
+      <input type="text" id="offEdName" maxlength="200" autocomplete="off" placeholder="필수">
+      <label for="offEdCommon">통상명칭</label>
+      <input type="text" id="offEdCommon" maxlength="200" autocomplete="off" placeholder="비우면 사업명">
+      <!-- 표시 이름(구조 26, docs/SAME-NAME-IDENT.md 7절): 적으면 앱 화면에서 통상명칭 대신 보인다. 30자, 비워도 된다.
+           회사로 나가는 글에는 들어가지 않는다. 같은 이름 과제가 없어도 적을 수 있다. -->
+      <label for="offEdIdent">표시 이름</label>
+      <input type="text" id="offEdIdent" maxlength="30" autocomplete="off" placeholder="선택" aria-describedby="offEdIdentHint">
+      <div class="off-ed-hint" id="offEdIdentHint">비우면 통상명칭이 보입니다. 회사로 나가는 보고는 통상명칭입니다.</div>
+      <label for="offEdContract">계약명</label>
+      <input type="text" id="offEdContract" maxlength="200" autocomplete="off" placeholder="예: 전쟁 여신 무기 개발 용역">
+      <!-- 이 폼은 **과제만** 고친다: 발주처·구분·상태는 고르기만 하고 마스터를 늘리지 않는다.
+           마스터 관리 문(「발주처 관리」·「구분·상태 관리」)은 공식 과제 화면(#officialModal) **하단 줄**에
+           따로 서 있다(2026-09-18 사용자 결정 · 직급·소속과 같은 방식). 폼 안의 링크는 그래서 없앴다. -->
+      <label for="offEdCustomer">발주처 <span class="off-ed-req" aria-hidden="true">*</span></label>
+      <select id="offEdCustomer"></select>
+      <div class="row2">
+        <div>
+          <label for="offEdSection">구분 <span class="off-ed-req" aria-hidden="true">*</span></label>
+          <select id="offEdSection"></select>
+        </div>
+        <div>
+          <label for="offEdStatus">상태</label>
+          <select id="offEdStatus"></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div><label for="offEdStart">계약시작</label><input type="date" id="offEdStart"></div>
+        <div><label for="offEdEnd">계약종료</label><input type="date" id="offEdEnd"></div>
+      </div>
+      <!-- 개발시작일과 개발종료일: 계약 날짜와 별개(개발 기간). 선진행이어도 잠그지 않는다(계약 전이어도 개발은 돈다).
+           개발시작일은 2026-10-22 월간보고(구조 17)의 과제 수행 기간 시작이다. 둘 다 있으면 시작이 종료보다 늦을 수 없다(호스트와 DB CHECK). -->
+      <div class="row2">
+        <div><label for="offEdDevStart">개발시작</label><input type="date" id="offEdDevStart"></div>
+        <div><label for="offEdDevEnd">개발종료</label><input type="date" id="offEdDevEnd"></div>
+      </div>
+      <!-- 새 과제를 등록할 때만 계약 날짜에서 개발 날짜를 채우고 이 줄로 알린다(offEdAutoDev, 2026-10-23 사용자 결정). -->
+      <div class="git-note" id="offEdDevHint" role="status" aria-live="polite" hidden></div>
+      <label for="offEdNote">비고 <span class="git-opt">(관리 화면 전용 내부메모, 캘린더·보고서에는 안 보임)</span></label>
+      <textarea id="offEdNote" rows="2" maxlength="500" autocomplete="off" placeholder="선택"></textarea>
+      <div class="off-ed-msg" id="offEdMsg" role="status" aria-live="polite"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" data-close>취소</button>
+      <button class="btn primary" id="offEdSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 발주처 마스터 관리 — 이름만 관리(추가/이름변경/숨김). 쓰기 권한은 호스트가 판정. ===== -->
+<div class="overlay hidden" id="customerModal">
+  <div class="modal">
+    <div class="modal-head"><h2>발주처 관리</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <div class="cust-add">
+        <input type="text" id="custNewName" maxlength="100" autocomplete="off" spellcheck="false" placeholder="새 발주처명">
+        <button type="button" class="btn primary" id="custAddBtn">＋ 추가</button>
+      </div>
+      <!-- ★ 「숨긴 값도 표시」·제자리 [복구]는 없다(ADMIN-HUB-4 후속 · 2026-10-06 PM): 편집 화면은 **쓰는 항목과 [숨김]** 만이다 —
+             숨긴 값의 복구·영구 삭제는 회사 과제 휴지통(🗑 휴지통 › 구분 · 상태 · 발주처 탭)이 한다(ADMIN-HUB-3 의 원칙 그대로). -->
+      <div class="cust-msg" id="custMsg" role="status" aria-live="polite"></div>
+      <div class="cust-list" id="custList" role="list" aria-label="발주처 목록"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 구분·상태 관리 — 코드테이블(section_code/status_code). 추가/개명/숨김/순서변경. 쓰기 권한은 호스트가 판정. ===== -->
+<div class="overlay hidden" id="codeModal">
+  <div class="modal">
+    <div class="modal-head"><h2>구분·상태 관리</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <div class="code-tabs" role="tablist">
+        <button type="button" class="code-tab on" id="codeTabSection" role="tab" data-kind="section">구분</button>
+        <button type="button" class="code-tab" id="codeTabStatus" role="tab" data-kind="status">상태</button>
+      </div>
+      <div class="cust-add">
+        <input type="text" id="codeNewName" maxlength="50" autocomplete="off" spellcheck="false" placeholder="새 값">
+        <button type="button" class="btn primary" id="codeAddBtn">＋ 추가</button>
+      </div>
+      <!-- ★ 「숨긴 값도 표시」·제자리 [복구]는 없다(ADMIN-HUB-4 후속 · 2026-10-06 PM): 편집 화면은 **쓰는 항목과 [숨김]** 만이다 —
+             숨긴 값의 복구·영구 삭제는 회사 과제 휴지통(🗑 휴지통 › 구분 · 상태 · 발주처 탭)이 한다(ADMIN-HUB-3 의 원칙 그대로). -->
+      <div class="cust-msg" id="codeMsg" role="status" aria-live="polite"></div>
+      <div class="cust-list" id="codeList" role="list" aria-label="코드 목록"></div>
+    </div>
+    <div class="modal-foot">
+      <!-- 아랫줄 안내는 **지금 칸의 것만** 선다(ADMIN-HUB-4 후속) — 구분 칸엔 구분 문장 · 상태 칸엔 상태 문장. 고르는 일은 #codeModal[data-note-tab]
+           (codeSyncTabs 가 codeKind 로 단다)과 CSS 한 줄이 한다 — 관리 화면(항목이 따로)·단독 창(탭 전환) 어디서나 같은 규칙. -->
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 회의실(관리자): 회사 공용 회의실 목록(room_code, docs/SHARED-ROOMS.md). '⚙ 관리 › 🗓 일정 › 🚪 회의실'에 도킹된다.
+     추가, 그 자리에서 이름 바꾸기, ▲▼ 순서, 삭제(확인 창 한 번, 실행 취소 없음). 쓰기 권한은 호스트가 판정한다(OpenAdminAsync). ===== -->
+<div class="overlay hidden" id="roomAdminModal">
+  <div class="modal">
+    <div class="modal-head"><h2>회의실</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <div class="cust-add">
+        <input type="text" id="raNewName" maxlength="40" autocomplete="off" spellcheck="false" placeholder="새 회의실 이름 (예: 4층 소회의실)" aria-label="새 회의실 이름">
+        <button type="button" class="btn primary" id="raAddBtn">＋ 추가</button>
+      </div>
+      <div class="cust-msg" id="raMsg" role="status" aria-live="polite"></div>
+      <div class="cust-list" id="raList" role="list" aria-label="회의실 목록"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+<!-- 관리 창 요소 묶음 3 -->
+<!-- ===== 전체 메시지(관리자, docs/NOTIFY-BELL.md 8.4): '⚙ 관리 › 알림 › 전체 메시지'에 도킹된다. 받는 사람은 고르지 않는다(보낼 때의 활성 사용자 전원).
+     보낸 메시지는 고치거나 지우지 않는다. 보내기 권한은 호스트가 판정한다(broadcastSend, 관리자만). ===== -->
+<div class="overlay hidden" id="bcModal">
+  <div class="modal">
+    <div class="modal-head"><h2>전체 메시지</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <div class="bc-form">
+        <label for="bcTitle">제목</label>
+        <input type="text" id="bcTitle" maxlength="200" autocomplete="off" spellcheck="false">
+        <label for="bcBody">내용</label>
+        <textarea id="bcBody" maxlength="4000" spellcheck="false"></textarea>
+        <label for="bcTo">받는 사람</label>
+        <input type="text" id="bcTo" readonly value="활성 사용자 전체">
+        <div class="bc-act"><button type="button" class="btn primary" id="bcSend" disabled>보내기</button></div>
+      </div>
+      <div class="bc-sec">보낸 메시지</div>
+      <table class="bc-tbl">
+        <thead><tr><th>제목</th><th class="c-at">보낸 시각</th><th class="c-rd">읽음</th></tr></thead>
+        <tbody id="bcList"></tbody>
+      </table>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+<!-- 관리 창 요소 묶음 4 -->
+<!-- ===== 구성원 편집 (USER-ADMIN §5) ===== 관리자 전용 관리 화면.
+     ★★ 2026-09-10 사용자 결정: **「구성원 보기」와 완전히 독립이다.**
+       보기(#membersModal)는 전원에게 같은 모습이고 관리자에게도 편집 컨트롤이 없다.
+       편집은 이 화면 하나가 진다 — 진입은 「사용자 정보」의 「구성원 편집」 버튼(#usUserAdmin)이고,
+       그 버튼은 **전원에게 보인다**(2026-09-18 사용자 결정) — 관리자가 아니면 이 화면이 호스트의 거절 한 줄만 보여 준다.
+     조직 트리에서 편집할 소속을 고른다. 순서는 전체 명부 하나를 기준으로 유지한다.
+     소속별 이동도 저장할 때는 전체 명부를 보낸다(docs/MEMBER-ORG-ORDER.md).
+     ★ 상단 막대(#uaAdmin)는 **비어 있는 자리**다 — 컨트롤을 마크업에 적으면 호스트가 admin:false 로
+       답해도 DOM 에 남는다. 숨김이 아니라 부재여야 한다(uaAdminBar 가 관리자일 때만 만든다).
+     ★ #userAdminModal 은 #membersModal 의 **형제**다. 자식으로 넣으면 명부가 .hidden 인 동안
+       이 창 전체가 display:none 밑으로 들어가 0×0 이 된다(옛 열람 모달 #peerModal 이 실제로 겪었다). -->
+<div class="overlay hidden" id="userAdminModal">
+  <div class="modal wide">
+    <div class="modal-head"><h2>구성원 편집</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <div class="ua-split">
+      <nav class="mb-tree" id="uaTree" aria-label="편집할 소속"></nav>
+      <div class="ua-pane">
+      <div class="set-hint" id="uaScope">-</div>
+      <div id="uaAdmin"></div>
+      <!-- 검색칸 관례는 카탈로그(#offSearch)·재연결(#rlpSearch)과 같다: 클래스 없이 .modal input[type=text]가 그린다.
+           ★ 순서 편집을 켜면 이 칸이 잠긴다 — 걸러진 목록에서 ▲▼ 를 누르면 보이지 않는 사람을 뛰어넘는다(§11-8). -->
+      <input type="text" id="uaSearch" autocomplete="off" spellcheck="false" aria-label="구성원 검색" placeholder="이름, 소속, ID 검색">
+      <div id="uaList"></div>
+      <div class="set-hint hidden" id="uaEmpty">검색 결과가 없습니다.</div>
+      </div></div>
+    </div>
+    <!-- ★ 「＋ 직원 등록」은 이 아래 자리(#uaFoot)에 산다 — 상단 막대에 두었더니 관리자가 찾지 못했다(2026-09-10).
+         그래서 「닫기」는 더 이상 primary 가 아니다: 이 화면의 주 동작은 등록이다.
+         ★ #uaFoot 는 상단 막대(#uaAdmin)와 같은 **빈 자리**다 — 버튼을 마크업에 적으면 admin:false 회신에도 남는다.
+           숨김이 아니라 부재여야 한다(uaAdminBar 가 관리자·비순서편집일 때만 만든다). -->
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+      <span id="uaFoot"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 직원 등록·수정 (USER-ADMIN §5.2) ===== 「구성원 편집」 화면에서만 열린다.
+     ★ 공식 과제 편집 폼(#officialEditModal)과 **같은 골격**이다 — 라벨·입력·2열·메시지줄·[취소][저장].
+       사용법이 같아야 관리자가 새로 배울 것이 없다.
+     ★ 폼 안의 값 목록(직급·소속·열람범위·편집권한)은 전부 JS 가 채운다: 직급·소속은 DB 마스터고,
+       열람 범위·편집 권한 드롭다운 문구는 「사용자 정보」와 **같은 매핑표**(US_VIEW_SCOPE·US_EDIT_ROLE)를 쓴다 —
+       같은 규칙을 두 벌로 적으면 한쪽이 반드시 낡는다.
+     ★ 여기에는 '삭제'가 없다. 퇴사는 이 폼 하단 **왼쪽 버튼**(#userEdActive)이고, 행은 남는다(USER-ADMIN §3.3).
+       행에는 「편집」 하나만 둔다 — 파괴적 버튼을 89개 행마다 두면 오클릭 면적이 되고, '누구를 퇴사시키나'는
+       그 사람을 열어 놓고 판단할 일이다(2026-09-10 사용자 결정).
+     ★ 이 버튼만은 마크업에 **정적으로** 적는다 — 상단 막대(#uaAdmin·#uaFoot)의 '숨김 ≠ 부재' 규칙과 다른 이유는,
+       이 폼 자체가 admin:true 가 아니면 열리지 않기 때문이다(userEdOpen 첫 줄의 __uaAdmin 가드). -->
+<div class="overlay hidden" id="userEditModal">
+  <div class="modal">
+    <div class="modal-head"><h2 id="userEdHead">직원 등록</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <label for="userEdLogin">로그인 ID <span class="off-ed-req" aria-hidden="true">*</span></label>
+      <input type="text" id="userEdLogin" maxlength="50" autocomplete="off" spellcheck="false" placeholder="주간보고(netcus) 계정과 같은 ID">
+      <div class="git-note" id="userEdIdHint">주간보고(netcus) ID(이메일 아님)</div>
+      <label for="userEdName">이름 <span class="off-ed-req" aria-hidden="true">*</span></label>
+      <input type="text" id="userEdName" maxlength="50" autocomplete="off">
+      <div class="row2">
+        <div><label for="userEdTitle">직급</label><select id="userEdTitle"></select></div>
+        <div><label for="userEdOrg">소속</label><select id="userEdOrg"></select></div>
+      </div>
+      <!-- 라디오 3개 × 2묶음 → 드롭다운 2개(2026-09-10 사용자 요청). 세로 6줄이 1줄이 되어 폼이 한 화면에 든다.
+           문구는 여전히 「사용자 정보」와 **같은 매핑표**(US_VIEW_SCOPE·US_EDIT_ROLE)에서 나온다. -->
+      <div class="row2">
+        <div><label for="userEdScope">열람 범위</label><select id="userEdScope"></select></div>
+        <div><label for="userEdRole">편집 권한</label><select id="userEdRole"></select></div>
+      </div>
+      <div class="git-note" id="userEdRoleHint"></div>
+      <!-- 서열 번호 — **읽기전용**이다. 명부에는 숫자를 내지 않는다(USER-ADMIN §5.1-a 계약⑥)는 규칙은 그대로고,
+           "지금 몇 번인가"를 확인할 곳이 어디에도 없던 것만 폼에서 푼다(2026-09-10 사용자 요청).
+           숫자를 직접 쳐서 옮기는 건 호스트 계약(saveUser)이 달라져야 하는 일이라 이번 판에서는 하지 않는다. -->
+      <label for="userEdSort">서열 번호</label>
+      <input type="text" id="userEdSort" readonly tabindex="-1" placeholder="미지정(명부 맨 뒤)">
+      <div class="off-ed-msg" id="userEdMsg" role="status" aria-live="polite"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn danger" id="userEdActive" hidden>퇴사 처리</button>
+      <span class="spacer"></span>
+      <button class="btn" data-close>취소</button>
+      <button class="btn primary" id="userEdSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 직급·소속 관리 — title_code/org_unit 마스터(관리자 전용). 「구분·상태 관리」와 같은 골격 =====
+     ★ 행도 행 버튼도 여기 없다 — 목록은 전부 JS 가 만든다(이름이 DB 문자열이라 innerHTML 을 쓰지 않는다).
+     ★ 관리자가 아니면 목록 자리에 안내 한 줄만 선다(숨김이 아니라 부재). 설계: docs/ORG-TITLE-ADMIN.md §5
+     ★ #userAdminModal·#userEditModal 뒤에 둔다(2026-09-18 실화면): .overlay 는 DOM 순서가 곧 쌓임 순서라, 앞에 두면
+       「구성원 편집」에서 열었는데 그 창 **뒤**에 뜬다. 휴지통(#trashModal)과 같은 이유로 같은 자리다. -->
+<div class="overlay hidden" id="orgTitleModal">
+  <div class="modal wide">
+    <div class="modal-head"><h2>직급·소속 관리</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <div class="code-tabs" role="tablist">
+        <button type="button" class="code-tab on" id="otTabTitle" role="tab" data-kind="title">직급</button>
+        <button type="button" class="code-tab" id="otTabUnit" role="tab" data-kind="unit">소속</button>
+      </div>
+      <div class="cust-add">
+        <select id="otNewParent" aria-label="상위 조직" class="hidden"></select>
+        <input type="text" id="otNewName" maxlength="50" autocomplete="off" spellcheck="false" placeholder="새 직급">
+        <button type="button" class="btn primary" id="otAddBtn">＋ 추가</button>
+      </div>
+      <!-- ★ 「숨긴 값도 표시」는 없다(ADMIN-HUB-3 M4 · 2026-10-02): 이 화면은 **쓰는 항목과 [숨김]** 만이다.
+             숨긴 소속·직급의 복구는 사람 휴지통(🗑 휴지통 › 소속 · 직급 탭)이 한다 — 편집 화면은 숨김만, 복구는 휴지통. -->
+      <div class="set-hint" id="otScope">-</div>
+      <div class="cust-msg" id="otMsg" role="status" aria-live="polite"></div>
+      <div class="cust-list" id="otList" role="list" aria-label="직급·소속 목록"></div>
+    </div>
+    <div class="modal-foot">
+      <!-- 아랫줄 안내는 지금 칸의 것만(ADMIN-HUB-4 후속) — #orgTitleModal[data-note-tab](otRender 가 __otTab 으로 단다) + CSS 한 줄. -->
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 휴지통(TRASH-DELETE §5.1) ===== 관리자 전용 — 숨긴 항목만 모아 복구하거나 DB 행을 실제로 지운다.
+     ★ 진입은 **둘**이고 둘 다 그 도메인의 화면에 있다(2026-09-18): 과제·발주처·구분·상태는 「공식 과제 (DB)」
+       화면의 #offTrash(위젯에서만 보인다), 퇴사자는 「구성원 편집」 상단 막대의 #uaTrash(관리자에게만 생긴다).
+       「사용자 정보」에는 휴지통이 없다. 관리자 여부는 어느 문으로 들어오든 trashGet 회신이 정한다.
+     ★ 탭 자리(#trTabs)와 목록(#trList)은 **빈 자리**다 — 탭 버튼·[영구 삭제] 를 마크업에 적으면 호스트가
+       admin:false 로 답해도 DOM 에 남는다. 숨김이 아니라 부재여야 한다(#uaAdmin·#uaFoot 과 같은 계약).
+     ★ 검색칸이 없다(숨긴 항목은 적다) · 주 동작(primary)도 없다 — 휴지통이 권하는 일은 없다. 하단은 [닫기] 하나다.
+     ★ #userEditModal 과 형제다. 어느 모달의 자식으로도 넣지 않는다(부모가 .hidden 이면 통째로 0×0 이 된다). -->
+<div class="overlay hidden" id="trashModal">
+  <div class="modal wide">
+    <div class="modal-head"><h2 id="trTitle">휴지통</h2><button class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body">
+      <div class="set-hint" id="trScope">-</div>
+      <div id="trTabs"></div>
+      <!-- 탭 안내 한 줄(ADMIN-HUB-3 M3) — 사람 휴지통에서만 선다(구성원: 복구하면 다시 로그인·명부 대상 · 소속·직급: 영구 삭제하지 않는 이유). trRender 가 정한다. -->
+      <div class="set-hint hidden" id="trNote"></div>
+      <div id="trList"></div>
+      <div class="set-hint hidden" id="trEmpty"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+<!-- ===== 여기부터는 메인 html(task-calendar-prototype.html)에도 같은 글로 있는 요소다(확인 창 둘, 알림 띠, 버전 관문).
+     한쪽을 고치면 다른 쪽도 같이 고친다. tests/web-split.test.mjs 가 요소 글이 같은지 본다. ===== -->
+<div class="overlay hidden" id="confirmModal">
+  <div class="modal" style="width:min(380px,100%)">
+    <div class="modal-head"><h2 id="cfTitle">확인</h2><button class="x" data-close>×</button></div>
+    <div class="modal-body"><p id="cfMsg" style="font-size:var(--fs-emph);line-height:1.6;white-space:pre-wrap;margin:0"></p></div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" id="cfCancel" data-close>취소</button>
+      <!-- 두 버튼의 톤은 confirmBox(…, tone)가 호출마다 다시 칠한다(여기 값은 초기 표시용) -->
+      <button class="btn" id="cfAlt" style="display:none"></button>
+      <button class="btn danger-solid" id="cfOk">삭제</button>
+    </div>
+  </div>
+</div>
+<!-- ===== 이름 입력형 확인 모달 (되돌릴 수 없는 삭제 전용 — TRASH-DELETE §5.2) =====
+     ★ #confirmModal 을 고쳐 쓰지 않는다: 그 모달은 앱 전체의 삭제 확인 경로(#cfOk)라 입력칸이 끼면
+       모든 확인이 한 칸씩 밀린다. 형제로 둔다 — 반환 규약·닫기 처리는 confirmBox 와 같다.
+     ★ 버튼 문구는 호출부가 준다(여기는 빈 채로 둔다). 처음엔 disabled — 이름을 그대로 칠 때까지 켜지지 않는다. -->
+<div class="overlay hidden" id="confirmTypedModal">
+  <div class="modal" style="width:min(380px,100%)">
+    <div class="modal-head"><h2 id="ctTitle">확인</h2><button class="x" data-close>×</button></div>
+    <div class="modal-body">
+      <p id="ctMsg" style="font-size:var(--fs-emph);line-height:1.6;white-space:pre-wrap;margin:0"></p>
+      <label for="ctInput" id="ctLabel"></label>
+      <input type="text" id="ctInput" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" data-close>취소</button>
+      <button class="btn danger-solid" id="ctOk" disabled></button>
+    </div>
+  </div>
+</div>
+<div id="toastWrap"><div id="toastStackErr" aria-live="assertive" aria-atomic="false"></div><div id="toastStack" aria-live="polite" aria-atomic="false"></div></div>
+<!-- 버전 관문 차단 카드(docs/VERSION-GATE.md §3). 호스트가 __versionGate 로 상태를 밀면 vgRender 가 안을 채운다.
+     ★ 닫는 길이 없다(×, ESC, 배경 클릭 없음). 상태가 'ok' 로 돌아오면 저절로 닫힌다.
+     ★ 제목줄은 덮지 않는다(#vgGate 의 top). 창 닫기는 제목줄의 ✕ 가 그대로 한다. -->
+<div class="hidden" id="vgGate"></div>
+
+<script src="core.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

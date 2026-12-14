@@ -88,7 +88,7 @@ console\                       ← 부모 폴더
 ```
 tests/
 ├─ run-tests.mjs              러너 — tests/*.test.mjs 전부 import 후 run() 호출, 결과 요약·종료코드(0/1/2)·jsdom 부재 힌트
-├─ harness.mjs                공용 하네스(test/skip/run, importOptional, loadAppSource, readText, extractFunction, FakeDoc)
+├─ harness.mjs                공용 하네스(test/skip/run, importOptional, loadAppSource, loadPageSource, readText, extractFunction, FakeDoc)
 ├─ harness-selftest.test.mjs  하네스 자체 검증 테스트
 ├─ canon-schema.mjs           정본 파서 헬퍼 — `db/deploy/schema-calendar.sql` 에서 판번호·허용 코드 목록을 읽는다(러너 미수집)
 ├─ ps-guard-lib.mjs           배포 스크립트(db/deploy/*.ps1) 소스 검사 공용 기계 — restore/backup-guards 가 공유(러너 미수집)
@@ -581,9 +581,17 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
 - `countTestsBelow(fileUrl, marker)`: marker 뒤의 `test(` **자리 수**를 정적으로 센다(주석·문자열 제외).
   skip 줄에 사라진 규모를 붙이는 용도다. 루프 등록분을 못 세므로 정확한 건수가 아니다.
 - `assert`: Node `node:assert` 재수출(편의).
-- `loadAppSource()`: `../task-calendar-prototype.html`과 그것이 가리키는 `web/` 파일(`web/app.css`, `web/app.js`)을 **한 문서로 합쳐** 반환(줄끝은 LF 로 맞춘다).
-  `<link rel="stylesheet" href="web/X">` 자리에 `<style>`, `<script src="web/X"></script>` 자리에 `<script>` 로 내용을 넣는다(`inlineWebAssets`).
-  위젯의 NavigateToString 폴백도 같은 규칙이고 `web-split.test.mjs` 가 맞춰 본다(docs/WEB-SPLIT.md).
+- `loadPageSource('main' | 'admin')`: 그 창이 **실제로 읽는 파일만** 합친 문서(위젯이 그 창에 여는 것과 같은 내용, 줄끝은 LF).
+  메인은 `task-calendar-prototype.html` + `web/winmark.js`, `web/core.*`, `web/main.*`, 관리 창은 `web/admin.html` + `winmark.js`, `core.*`, `admin.*`.
+  `<link rel="stylesheet" href="X">` 자리에 `<style>`, `<script src="X"></script>` 자리에 `<script>` 로 내용을 넣는다(`inlinePageAssets`).
+  위젯의 메인 NavigateToString 폴백(`inlineWebAssets`, `web/` 머리 규칙)이 같은 글을 내는지 `web-split.test.mjs` 가 맞춰 본다(docs/WEB-SPLIT.md).
+  관리 창 주소는 `PAGES.admin.url`(`https://tcapp.local/web/admin.html?win=admin`).
+- `loadAppSource()`: **모든 화면의 소스를 한 문서로 합친 글**(가르기 전 한 파일과 같은 모양: `<style>` 하나, `<script id="tcWinMark">`, 본문에 관리 요소 포함,
+  `<script>` 하나). 메인 주소로 띄워 관리 함수를 부르거나 함수를 떼어 쓰는 시험이 쓴다. 부팅 구역은 한 창 몫만 돈다(`?win=admin` 이면 관리 창 부팅,
+  그 밖은 메인 부팅). 합치는 규칙은 `buildAppSource` 한 곳이고 `web-split.test.mjs` (8)이 지킨다. 새 시험은 창별 문서(`loadPageSource`)를 쓴다.
+- `pagePair()`, `pickPageSrc(src, url)`, `mutatePair(pair, from, to)`: 관리 창과 메인 창을 함께 띄우는 시험용. 쌍은 `{ main: 합친 글, admin: 관리 창 문서 }` 이고,
+  `pickPageSrc` 는 주소에 `win=admin` 이 있으면 관리 창 문서를, 아니면 합친 글을 고른다. `mutatePair` 는 앵커가 든 쪽마다 바꾸고 어느 쪽에도 없거나
+  한 글에 여러 곳이면 실패한다(project-order-web, same-name-ident).
 - `readText(path)`, `toLf(text)`: 저장소 소스를 읽을 때 `readFileSync(path, 'utf8')` 대신 쓴다. CRLF 를 LF 로 맞춰
   autocrlf 체크아웃(git checkout, 병합, 새 워크트리)에서도 LF 앵커와 변이가 그대로 잡힌다. 그래서 앵커는 `\n` 으로 쓴다.
   `\r\r\n` 이 든 파일(`widget/MainWindow.xaml.cs`, `-text`)은 원문 그대로 돌려준다. 시험이 만든 임시 출력처럼

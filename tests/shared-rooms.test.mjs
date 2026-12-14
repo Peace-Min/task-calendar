@@ -14,7 +14,7 @@
 //     - 이관 조각 v15: 머리, 건너뛰기, 닫힘 확인, db_updating 쓰지 않음, INSERT IGNORE 로 모으기, 검증, 지우기, 15 올리기, 순서.
 //   (R) jsdom: 장소 칸 걸러 보기(강조), ↑↓ Enter Esc, 직접 입력 저장, 옛 장소 그대로, 빠른 추가, 관리 화면 조작 명령.
 //   (M) 변이: 진입점을 되살리거나, 관문을 내리거나, 조각의 검증, 순서, db_updating 을 건드리면 잡힌다.
-import { test, skip, assert, loadAppSource, extractFunction, extractConstTable, stripCsComments, listCsMembers, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractConstTable, stripCsComments, listCsMembers, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, loadPageSource, PAGES } from './harness.mjs';
 
 const R = (p) => readText(new URL('../' + p, import.meta.url)).replace(/\r+\n/g, '\n');
 const app = loadAppSource();
@@ -408,7 +408,7 @@ if (!JSDOM) {
   });
 
   test('(R) 관리 화면 › 일정 › 회의실: 목록을 읽고, ▲▼ 순서, 이름변경(Enter), 삭제(확인), 추가, 같은 이름 거절', async () => {
-    A = boot(app, 'https://tcapp.local/?win=admin');
+    A = boot(loadPageSource('admin'), PAGES.admin.url);   // 관리 창이 실제로 여는 문서(web/admin.html, 단계 B)
     let rows = ROOMS.slice();
     A.ev(`__rep = {
       roomsFull: { ok: true, msg: '', list: ${JSON.stringify(LIST(rows))} },

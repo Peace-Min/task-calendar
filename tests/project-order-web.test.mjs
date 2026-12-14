@@ -8,7 +8,7 @@
 //       Esc 는 메뉴만 닫고 ⋯ 로 포커스, 상태 체크박스는 상태표에서 만들고 이 PC 에 기억되며 Excel 부제에 뺀 상태를 적는다.
 //   (M) 변이, 위 계약이 각각 한 줄 변이로 깨진다(안 깨지면 그 검사는 장식이다).
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, extractCodeIdsBlock, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, extractFunction, extractCodeIdsBlock, importOptional, countTestsBelow, SKIP_NO_JSDOM, pagePair, pickPageSrc, mutatePair, PAGES } from './harness.mjs';
 
 const app = loadAppSource();
 
@@ -106,10 +106,13 @@ if (!JSDOM) {
   skip('project-order-web: jsdom 미설치, 관리 목록 순서, 상태 체크박스 행동 시험을 돌리지 못했다', SKIP_NO_JSDOM,
        `이 파일의 test( 호출 ${countTestsBelow(import.meta.url, 'if (!JSDOM) {')}곳이 등록되지 않았다(정적 계수)`);
 } else {
+  //  (단계 B, docs/WEB-SPLIT.md) 관리 창 주소로 띄우는 창은 관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일)로,
+  //  메인 주소는 합친 글로 띄운다. 변이는 그 글이 들어 있는 쪽에 건다(tests/harness.mjs 의 pagePair, pickPageSrc, mutatePair).
+  const PAIR = pagePair();
   const ME = { loginId: 'phmin', name: '박현민', title: '수석연구원', orgUnit: 'SW 3팀' };
   const EMPTY = { categories: [], entries: [], todos: [], rooms: [], taskHours: {}, attendance: {}, gitAuthor: '', svnAuthor: '' };
   const settle = (ms = 30) => new Promise((r) => setTimeout(r, ms));
-  const ADMIN_URL = 'https://tcapp.local/?win=admin', MAIN_URL = 'https://tcapp.local/';
+  const ADMIN_URL = PAGES.admin.url, MAIN_URL = 'https://tcapp.local/';
   const SECTIONS = [{ id: 1, name: '일반계약' }, { id: 2, name: '선진행' }];
   const STATUSES = [{ id: 1, name: '진행중' }, { id: 2, name: '종료' }, { id: 3, name: '1차 납품완료' }];
   const P = (uid, name, sectionId, sortNo, statusId) => ({ id: 'db-' + uid, name, color: '#3e5be0', source: 'db', customer: 'zzC', customerId: 7,
@@ -122,7 +125,7 @@ if (!JSDOM) {
     const posted = [], errors = [];
     const vc = new jsdomMod.VirtualConsole();
     vc.on('jsdomError', (e) => errors.push(String(e && (e.stack || e.message) || e)));
-    const dom = new JSDOM(src, {
+    const dom = new JSDOM(pickPageSrc(src, url), {
       runScripts: 'dangerously', pretendToBeVisual: true, url, virtualConsole: vc,
       beforeParse(win) {
         win.chrome = { webview: { postMessage: (s) => posted.push(String(s)), addEventListener() {}, removeEventListener() {} } };
@@ -144,7 +147,7 @@ if (!JSDOM) {
     const sess = posted.map((s) => { try { return JSON.parse(s); } catch (_) { return null; } }).find((m) => m && m.cmd === 'userSessionGet');
     if (sess) w.eval('__hostReply(' + JSON.stringify(sess.reqId) + ', ' + JSON.stringify({ ok: true, user: ME }) + ')');
     w.eval('currentUser = ' + JSON.stringify(ME));
-    w.__applyState(JSON.stringify(EMPTY), {});
+    if (typeof w.__applyState === 'function') w.__applyState(JSON.stringify(EMPTY), {});   // 관리 창 문서에는 없다(호스트도 관리 창에 내 달력을 밀지 않는다)
     w.eval('dbOnline = true;');
     w.__applyCodes(JSON.stringify(SECTIONS), JSON.stringify(STATUSES));
     B.ev(`dbCatalog = ${JSON.stringify(CATALOG)}; __rep = { userInfoGet: { ok: true, info: { edit_role: 'admin', is_active: 1 } }, projectReorder: { ok: true } };
@@ -289,6 +292,7 @@ if (!JSDOM) {
     },
     //  R8 상태 체크박스: 상태표에서 만들고(상태 미지정은 그런 과제가 있을 때만. 2026-11-05 "상태 없음"에서 바꿈, PC-WATCH-2 §7.3), 이 PC 에 기억, 재연결 고르기와 한 벌, Excel 부제와 행
     async statusChecks(src) {
+      let stored = null;
       await withB(src, ADMIN_URL, async (B) => {
         B.w.localStorage.removeItem('tc_projStatusOff');
         B.ev('offStOff = null; 1');
@@ -314,13 +318,23 @@ if (!JSDOM) {
         assert.ok(ex, '전제: 추출 요청이 나가지 않았다');
         assert.deepStrictEqual(ex[1].rows.map((r) => [r.commonName, r.no]), [['zz가', 1], ['zz나', 2], ['zz라', 4], ['zz마', 5], ['zz바', 1]], 'Excel 행이 거른 그대로, 화면 순서와 No 로 가지 않는다');
         assert.ok(/뺀 상태=종료/.test(ex[1].subtitle) && !/종료 제외/.test(ex[1].subtitle), 'Excel 부제에 뺀 상태가 없다: ' + ex[1].subtitle);
-        //  재연결 고르기도 같은 기억이다
-        B.ev('rlpFillSelects(); 1');
-        assert.strictEqual($(B, '#rlpStChecks [data-offst="2"]').checked, false, '재연결 고르기의 체크박스가 같은 기억을 쓰지 않는다');
+        //  재연결 고르기도 같은 기억이다. 재연결은 메인 창 몫이라(단계 B) 관리 창 문서에 없으면 이 기억 그대로 메인 창을 띄워 본다(아래)
+        stored = B.w.localStorage.getItem('tc_projStatusOff');
+        if (B.ev("typeof rlpFillSelects === 'function'")) {
+          B.ev('rlpFillSelects(); 1');
+          assert.strictEqual($(B, '#rlpStChecks [data-offst="2"]').checked, false, '재연결 고르기의 체크박스가 같은 기억을 쓰지 않는다');
+        }
         //  초기화 = 모두 켬(기억도)
         $(B, '#offReset').click(); await settle(10);
         assert.deepStrictEqual(JSON.parse(B.w.localStorage.getItem('tc_projStatusOff')), [], '초기화가 기억을 비우지 않는다');
         assert.ok($(B, '#offList .off-row[data-id="db-c"]:not([hidden])'), '초기화했는데 종료 과제가 안 보인다');
+      });
+      //  메인 창의 재연결 고르기: 관리 창이 남긴 기억(같은 PC, 같은 열쇠 tc_projStatusOff)을 읽는다
+      assert.deepStrictEqual(JSON.parse(stored), ['2'], '전제: 관리 창이 끈 상태를 기억하지 않았다');
+      await withB(src, MAIN_URL, async (B) => {
+        B.w.localStorage.setItem('tc_projStatusOff', stored);
+        B.ev('offStOff = null; rlpFillSelects(); 1');
+        assert.strictEqual($(B, '#rlpStChecks [data-offst="2"]').checked, false, '재연결 고르기의 체크박스가 같은 기억을 쓰지 않는다');
       });
       //  상태 없는 과제가 없으면 '상태 없음' 체크박스도 없다
       await withB(src, ADMIN_URL, async (B) => {
@@ -330,29 +344,29 @@ if (!JSDOM) {
       });
     },
   };
-  test('순서(R)①: No 칸은 구분 안 순서(1부터), 상태를 꺼서 줄이 빠져도 전체 기준', () => dom.noColumn(app));
-  test('순서(R)②: 손잡이와 ⋯ 는 관리 화면(도킹)에만, 단독 찾아보기는 No 만', () => dom.dockOnly(app));
-  test('순서(R)③: 필터를 쓰면 끌기만 꺼지고(이유 title) ⋯ 는 전체 목록 기준으로 된다', () => dom.dragOffUnderFilter(app));
-  test('순서(R)④: ⋯ 의 맨 위로, 한 칸 위로, 한 칸 아래로, 맨 아래로, N번째가 그 구분 전체 uid 순서를 한 번에 보낸다', () => dom.menuMoves(app));
-  test('순서(R)⑤: stale 회신이면 되돌리고 알리고 목록을 새로 받는다', () => dom.staleReload(app));
-  test('순서(R)⑥: 끌어 놓기(포인터)도 같은 저장 길, 다른 구분 줄에는 놓이지 않는다', () => dom.dragDrop(app));
-  test('순서(R)⑦: ⋯ 메뉴는 화살표로 다니고 Esc 는 메뉴만 닫고 ⋯ 로 돌아온다', () => dom.escKeepsModal(app));
-  test('상태(R)⑧: 체크박스는 상태표에서 만들고 이 PC 에 기억, 재연결 고르기와 한 벌, Excel 부제에 뺀 상태', () => dom.statusChecks(app));
+  test('순서(R)①: No 칸은 구분 안 순서(1부터), 상태를 꺼서 줄이 빠져도 전체 기준', () => dom.noColumn(PAIR));
+  test('순서(R)②: 손잡이와 ⋯ 는 관리 화면(도킹)에만, 단독 찾아보기는 No 만', () => dom.dockOnly(PAIR));
+  test('순서(R)③: 필터를 쓰면 끌기만 꺼지고(이유 title) ⋯ 는 전체 목록 기준으로 된다', () => dom.dragOffUnderFilter(PAIR));
+  test('순서(R)④: ⋯ 의 맨 위로, 한 칸 위로, 한 칸 아래로, 맨 아래로, N번째가 그 구분 전체 uid 순서를 한 번에 보낸다', () => dom.menuMoves(PAIR));
+  test('순서(R)⑤: stale 회신이면 되돌리고 알리고 목록을 새로 받는다', () => dom.staleReload(PAIR));
+  test('순서(R)⑥: 끌어 놓기(포인터)도 같은 저장 길, 다른 구분 줄에는 놓이지 않는다', () => dom.dragDrop(PAIR));
+  test('순서(R)⑦: ⋯ 메뉴는 화살표로 다니고 Esc 는 메뉴만 닫고 ⋯ 로 돌아온다', () => dom.escKeepsModal(PAIR));
+  test('상태(R)⑧: 체크박스는 상태표에서 만들고 이 PC 에 기억, 재연결 고르기와 한 벌, Excel 부제에 뺀 상태', () => dom.statusChecks(PAIR));
 
   test('변이(R)①: No 를 보이는 줄 기준으로 매기면 (R)① 이 잡는다', () => assert.rejects(() => dom.noColumn(
-    mutate(app, '  for(const [, rows] of offGroups(dbCatalog)) rows.forEach((c, i) => m.set(c.id, i + 1));', '  for(const [, rows] of offGroups(dbCatalog.filter(c => offMatches(c, offFilters())))) rows.forEach((c, i) => m.set(c.id, i + 1));')), /다시 매겨졌다/));
+    mutatePair(PAIR, '  for(const [, rows] of offGroups(dbCatalog)) rows.forEach((c, i) => m.set(c.id, i + 1));', '  for(const [, rows] of offGroups(dbCatalog.filter(c => offMatches(c, offFilters())))) rows.forEach((c, i) => m.set(c.id, i + 1));')), /다시 매겨졌다/));
   test('변이(R)②: 단독 찾아보기에도 순서 옮기기를 세우면 (R)② 가 잡는다', () => assert.rejects(() => dom.dockOnly(
-    mutate(app, "  return !!(HOST && m && m.classList.contains('docked'));", '  return !!HOST;')), /단독 찾아보기/));
+    mutatePair(PAIR, "  return !!(HOST && m && m.classList.contains('docked'));", '  return !!HOST;')), /단독 찾아보기/));
   test('변이(R)③: 필터 중에도 끌기를 켜 두면 (R)③ 이 잡는다', () => assert.rejects(() => dom.dragOffUnderFilter(
-    mutate(app, '  const filt = offActiveFilterCount(__offF || offFilters()) > 0, sorted = offSorted();', '  const filt = false, sorted = offSorted();')), /손잡이가 켜져 있다/));
+    mutatePair(PAIR, '  const filt = offActiveFilterCount(__offF || offFilters()) > 0, sorted = offSorted();', '  const filt = false, sorted = offSorted();')), /손잡이가 켜져 있다/));
   test('변이(R)④: 옮긴 과제를 늘 맨 뒤에 넣으면 (R)④ 가 잡는다', () => assert.rejects(() => dom.menuMoves(
-    mutate(app, '  const next = rows.slice(); next.splice(from, 1); next.splice(t, 0, c);', '  const next = rows.slice(); next.splice(from, 1); next.push(c);')), /맨 위로/));
+    mutatePair(PAIR, '  const next = rows.slice(); next.splice(from, 1); next.splice(t, 0, c);', '  const next = rows.slice(); next.splice(from, 1); next.push(c);')), /맨 위로/));
   test('변이(R)⑤: stale 뒤 새로 받기를 빼면 (R)⑤ 가 잡는다', () => assert.rejects(() => dom.staleReload(
-    mutate(app, "  else toast((res && (res.error || res.msg)) || '순서를 저장하지 못했습니다. 목록을 새로 불러옵니다', 'error');\n  offOrderReload();",
+    mutatePair(PAIR, "  else toast((res && (res.error || res.msg)) || '순서를 저장하지 못했습니다. 목록을 새로 불러옵니다', 'error');\n  offOrderReload();",
                 "  else toast((res && (res.error || res.msg)) || '순서를 저장하지 못했습니다. 목록을 새로 불러옵니다', 'error');")), /loadProjects/));
   test('변이(R)⑦: Esc 뒤 포커스를 ⋯ 로 돌리지 않으면 (R)⑦ 이 잡는다', () => assert.rejects(() => dom.escKeepsModal(
-    mutate(app, "          if(ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); offOrdMenuClose(true); return; }",
+    mutatePair(PAIR, "          if(ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); offOrdMenuClose(true); return; }",
                 "          if(ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); offOrdMenuClose(false); return; }")), /포커스가/));
   test('변이(R)⑧: 기억 쓰기를 빼면 (R)⑧ 이 잡는다', () => assert.rejects(() => dom.statusChecks(
-    mutate(app, "function offStSave(){ try{ localStorage.setItem(OFF_ST_KEY, JSON.stringify([...offStOffSet()])); }catch(_){} }", 'function offStSave(){}')), /기억하지 않는다/));
+    mutatePair(PAIR, "function offStSave(){ try{ localStorage.setItem(OFF_ST_KEY, JSON.stringify([...offStOffSet()])); }catch(_){} }", 'function offStSave(){}')), /기억하지 않는다/));
 }

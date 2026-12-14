@@ -9,7 +9,7 @@
 // 시험 8 은 문서와 조금 다르다: 알림 끊김 고침이 같은 자정 타이머에 얹혀, 날이 바뀐 타이머는 reminderSync 를 한 번 보낸다.
 //   그래서 표시 맞추기(daySync) 자체는 hpost 0번, 타이머 전체는 hostRequest 0번에 hpost 는 reminderSync 한 번뿐으로 본다.
 // 생략 규약: jsdom 이 없으면 skip(판정 없음)으로 계수된다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
 
 const app = loadAppSource();
 const jsdomMod = await importOptional('jsdom');
@@ -45,11 +45,14 @@ if (!JSDOM) {
     createdBy: '홍길동', updatedBy: '홍길동', createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-02T00:00:00.000Z' });
 
   //  창 하나를 띄운다. query = '' | '?peer=1' | '?win=attend' | '?win=admin' | '?peerwin=1'
+  //  '?win=admin' 은 관리 창이 실제로 여는 문서(web/admin.html, 단계 B)로 띄운다. 그 문서에는 날짜 바뀜 코드(메인 화면 몫)가 없어
+  //  src(변이)는 쓰지 않는다. 날짜 바뀜 코드를 바꾸는 변이는 나머지 창이 잡는다.
   async function boot({ src = app, query = '', start = ms(2026, 11, 12) } = {}) {
     const C = { now: start, timers: new Map(), seq: 0 };
     const posts = [];
-    const dom = new JSDOM(src, {
-      runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/' + query, virtualConsole: new jsdomMod.VirtualConsole(),
+    const admin = query === '?win=admin';
+    const dom = new JSDOM(admin ? loadPageSource('admin') : src, {
+      runScripts: 'dangerously', pretendToBeVisual: true, url: admin ? PAGES.admin.url : 'https://tcapp.local/' + query, virtualConsole: new jsdomMod.VirtualConsole(),
       beforeParse(win) {
         const RD = win.Date;
         function FD(...a) { if (!new.target) return new RD(C.now).toString(); return a.length ? new RD(...a) : new RD(C.now); }
@@ -387,6 +390,13 @@ if (!JSDOM) {
       });
       for (const query of ['?win=attend', '?win=admin', '?peerwin=1']) {
         await withW(() => boot({ src, query }), async (W) => {
+          //  관리 창 문서에는 알림 코드가 없다(있으면 안 된다). 날을 넘기고 창이 돌아와도 reminderSync 가 나가지 않는 것만 본다
+          if (query === '?win=admin') {
+            assert.strictEqual(W.ev("typeof pushReminders + typeof dayRemCheck"), 'undefinedundefined', '관리 창 문서에 알림 코드가 있다');
+            W.at(2026, 11, 13); W.send('focus'); W.send('pageshow');
+            assert.strictEqual(W.cmds('reminderSync').length, 0, query + ' 에서 reminderSync 가 나갔다');
+            return;
+          }
           W.ev('pushReminders()');   // 보내도(호스트 봉인이 버린다) 적지 않는다
           spy(W);
           W.at(2026, 11, 13); W.send('focus'); W.send('pageshow'); W.ev('dayRemCheck()');
