@@ -82,6 +82,124 @@ web/peer.html  web/peer.css  web/peer.js      다른 사람 일정 창
 - 한 함수 안에 메인 전용 갈래가 섞인 것(`bind`, `closeOverlay`, `vgRecover`, `refreshDbUi`, `__applyProjects`, `__applyCodes` 등)은 core 쪽 몸통과 화면별 등록으로 가른다. 없는 요소를 건드려 던지지 않게 한다.
 - 관리 메뉴를 고를 때 읽기(지연 로딩)는 B 에 넣지 않는다. 측정해서 모자라면 따로 정한다.
 
+### 3.B 단계 B 분할 지도(2026-12-14, 분석만, 2c93159 기준)
+
+지도와 도구는 저장소 밖 스크래치패드에 있다(한 번 쓰는 개발 도구, Node 내장 Acorn 사용). 저장소의 빌드와 시험은 파서에 기대지 않는다.
+
+- 지도: `map.json`(최상위 문장 2,460개와 bind 하위 문장 184개, 문장마다 `start, end, names, bucket, loadTime, note`), `map-css.json`(규칙 2,603개, @media 안 규칙 포함), `map-html.json`(본문 최상위 요소).
+- 도구: `graph.mjs`(도달 계산), `config.mjs`(사람이 정한 판단: 뿌리, 끊은 참조, bind 가르기), `split.mjs`(기계적 가르기), `apply-dryrun.mjs`(jsdom 부팅), `cssorder.mjs`, `cssrisk2.mjs`(스타일 순서), `handwork.mjs`(걸리는 곳).
+
+#### 3.B.1 분류 기준
+
+- 단위는 최상위 문장이고 글은 그대로 옮긴다. 앞 주석은 뒤 문장에 붙는다. 파일 안 순서는 원래 순서다. 읽는 순서는 메인 `core.js → main.js`, 관리 `core.js → admin.js`.
+- 참조는 구문 트리로 모은 자유 변수다(속성 이름, 지역 이름 제외). 문자열 속 `이름(` 호출과 `window.이름` 도 넣었다. 마크업에 인라인 처리기는 없다(onsubmit 하나뿐, 함수 호출 없음).
+- 창 조건으로 죽는 갈래는 뺐다. 관리 창은 `ADMINWIN=true, PEERWIN=false, ATTENDWIN=false, PEER=false, SUBWIN=true, HOST=true`, 메인 쪽은 `ADMINWIN=false`. 관리 창에서 늘 거짓인 상태 `__xmlApplied`, `bootOk`(관리 창 도달 집합 안에서 대입하는 곳이 없음을 확인했다). 그 창 문서에 없는 요소의 `x.id === '...'` 비교와 `getElementById('...')` 로 받은 변수의 참 검사도 거짓으로 본다.
+- 관리 창 뿌리: 로드 시점 문장 중 `'use strict'`, 테마 따라가기(2594줄 `if(PEER || SUBWIN)`), 부팅의 `imeGuardInstall(); bind(); setupModalA11y();` 와 부팅 갈래(`adminWinBoot`). 호스트가 관리 창에 부르는 처리기 8개 `__hostReply, __adminWinOpen, __winCloseRequest, __versionGate, __applyProjects, __applyCustomers, __projectSaved, __applyCodes`(MainWindow.CatalogPush, HostReply, AppWindow OpenFn, AskCloseAsync, GateHost.PushGate 를 읽고 정했다). 관리 메뉴 11개는 `AH_ITEMS` 를 거쳐 닿는다.
+- 관리 창에서 돌리지 않는 로드 시점 문장: `renderWeekdays, pcInit, atInit, setupSplitter, setupAttSplit, setupGuideResize, renderAll, dayInstall`, 열람 즐겨찾기 storage(2587), 연결 visibilitychange(1604, 관리 창에서는 할 일이 없다), 메모 링크 click(38), 제목 맞춤 resize와 fonts(6303, 6304, 6991), FB.src, ATP.src, 사람 고르기 팝업 리스너(23751~23762). 지금 관리 창에서도 돌지만 숨은 메인 화면만 그린다.
+- admin = 관리 창 도달 집합에서 메인 쪽(로드 시점 문장과 창 처리기에서 시작한 도달) 밖. core = 둘 다 닿는 것. main = 관리 창이 닿지 않는 나머지(어디서도 닿지 않는 35문장 포함, 시험만 쓰는 함수가 있다).
+- 본문 요소: 관리 창 규칙이 남기는 15개 중 `adminHub, userAdminModal, orgTitleModal, trashModal, officialModal, customerModal, codeModal, roomAdminModal, bcModal, officialEditModal, userEditModal` 11개는 admin(메인 html 에서 뺀다. 메인에서 이 화면을 여는 길은 없다), `confirmModal, confirmTypedModal, toastWrap, vgGate` 4개(1.6KB)는 두 html 에 같은 글로 둔다. 나머지는 main.
+- 스타일: 규칙의 쉼표 선택자마다 id, class 토큰이 그 창의 글(html, core.js, 자기 js)에 모두 있으면 그 창에서 맞을 수 있다고 본다. 둘 다면 core. `html[data-adminwin]` 은 admin, `[data-peerwin|attendwin|peer]` 는 main. 요소 선택자만 있는 규칙(`:root`, `html`, `body`, `*`)은 core. 토큰을 글에서 못 찾은 84개는 core(글자를 이어 붙여 만드는 class, 예 `off-drag-src` 가 있어 판단 보류). @media, @container 는 안 규칙마다 나누고 같은 머리로 파일마다 감싼다. @keyframes 는 쓰는 규칙의 파일로, 둘 다 쓰면 core(ovIn, mdIn, spin 등 7개 core, raFlash 둘 admin, 셋 main). 테마 변수(`:root`, `[data-theme]`)는 core.
+
+#### 3.B.2 크기(손 풀이 전, 바이트)
+
+| 파일 | 바이트 | 문장 또는 규칙 |
+|---|---:|---|
+| web/core.js | 176,648 | 209문장 + bind 하위 5 |
+| web/admin.js | 284,999 | 297문장 + bind 하위 39 |
+| web/main.js | 2,256,685 | 1,941문장 + bind 하위 140 + 부팅 12 |
+| web/core.css | 84,309 | 464규칙 |
+| web/admin.css | 25,229 | 160규칙 |
+| web/main.css | 259,373 | 1,979규칙 |
+| web/admin.html | 27,488 | 요소 15 |
+| index.html(메인) | 184,463 | 관리 요소 11개 뺌 |
+
+- 관리 창 첫 파일 합계 598,673(지금 3,298,182 의 18%). 메인 창 합계 2,961,478(지금보다 10% 작다).
+- 주석을 지우지 않은 값이다. Codex 의 0.33MB 는 주석을 지우고 메뉴 일곱 개를 뒤로 미룬 값이라 바로 비교하지 않는다.
+
+#### 3.B.3 걸리는 곳(손으로 풀 곳)
+
+공통 풀이 원칙: 관리 창에서 실제로 아무 일도 하지 않는 부름은 `typeof 이름 === 'function'` 가드로 감싼다(동작이 같다). 화면마다 하는 일이 다르면 같은 이름을 main.js 와 admin.js 에 따로 정의한다(두 파일은 한 창에 함께 읽히지 않는다).
+
+**A. 관리 창에서 끊은 참조(관리 창 코드가 main 이름을 부름, 9곳)**
+
+| # | 문장(줄, 파일) | main 에 남는 이름 | 풀이 |
+|---|---|---|---|
+| 1 | bind 안 keydown 처리기(15999, core 의 bindTail) | pcEscape, atEscape, panelSheetOpen, closeSheet, pcOn, pcKeyNav, atOn, atKeyNav, navKey | `closeTopModal()` 까지는 core 에 두고, 그 뒤(메뉴 닫기, pcEscape 이하, 방향키)는 main.js 의 함수로 떼어 core 가 typeof 가드로 부른다. 관리 창에서는 허브가 늘 열려 있어 closeTopModal 에서 끝난다(허브가 거절로 숨은 뒤의 Esc 만 숨은 메인 화면을 건드렸다) |
+| 2 | bind 안 #offDetail click(15842, admin) | offSubscribeFromCatalog, offUnsubscribeFromCatalog | 관리 허브 안에서는 그 단추가 CSS(2544줄)로 숨어 있다. 두 갈래와 #3, #4 를 함께 지운다. 두 함수는 그러면 어디서도 부르지 않는다 |
+| 3 | renderOfficialDetail(9929, admin) | offSubHtml | 위와 같이 상세의 편입 칸을 뺀다(숨은 요소만 사라진다). admin-hub-3 시험이 이 함수를 떼어 쓴다 |
+| 4 | offTable(9837, admin) | catIsSubscribed | 관리 창의 state 는 늘 비어 있어 늘 거짓이다. ✓ 와 subbed 갈래를 지운다 |
+| 5 | window.__applyProjects(2045, core) | syncSubscribedDbMeta, migrateDbSubscriptions, subscribeDbCat, save, __pendingAutoSub, editLocked | 몸 가운데(구독 맞추기, 새 과제 자동 편입, 저장)를 main.js 함수로 떼고 같은 자리에서 typeof 가드로 부른다. 관리 창에서는 __xmlApplied 가 거짓이라 저장이 없고 편입은 버려지는 state 에만 했다 |
+| 6 | window.__projectSaved(10784, admin) | __pendingAutoSub | 이 줄을 지운다. 호스트가 메인 창에 __autoSubNext 를 따로 보낸다(MainWindow 1576줄) |
+| 7 | applyTheme(14720, core) | pushReminders | typeof 가드. 관리 창에서는 hpost 가 reminderSync 를 조용히 버린다 |
+| 8 | window.__applyCodes(10550, core) | locRefreshOpen, rlpFillSelects, renderRlpList, caFillStatus, renderCaList | 아래 B #12 와 함께: 코드 목록 갱신은 core, 열린 화면 다시 그리기는 main 몫과 admin 몫을 각자 함수로(typeof 가드) |
+| 9 | refreshDbUi(2076, core) | renderAll, fillCatSelect, setCatSelectValue, renderCatModal, caFillStatus, renderCaList | B #13 과 함께 main 몫, admin 몫으로 나눈다 |
+
+**B. 메인 쪽에서 끊은 참조(core 코드가 admin 이름을 부름, 4곳)**
+
+| # | 문장(줄) | admin 에 가는 이름 | 풀이 |
+|---|---|---|---|
+| 10 | openModal(8080) | ahRouteOpen | `typeof ahRouteOpen === 'function' && ahRouteOpen(ov)`. 메인 창에서는 지금도 늘 거짓이다 |
+| 11 | AH_ITEMS(7589) | openUserAdmin 등 열기 함수 9개 | 표를 둘로: 항목 id, 제목, 창 id, 탭은 core(메인의 adminWinOpen 이 ahHasItem, ahItemId 로 쓴다), `open` 은 admin.js 의 표로. ahSelect, adminWinReload 가 그 표를 본다 |
+| 12 | window.__applyCodes(10550) | offFillSelects, renderOfficialList, offEdFillEnums | #8 과 같다 |
+| 13 | refreshDbUi(2076) | renderOfficial | #9 와 같다 |
+
+**C. 구조로 풀 곳(7곳)**
+
+| # | 곳 | 풀이 |
+|---|---|---|
+| 14 | bind(15181~16041, 184문장) | core 에 `bindHead()`(applyIcons, initTheme)와 `bindTail()`(#offStChecks/#rlpStChecks change, .overlay 배경 누름, 전역 keydown), main.js 와 admin.js 에 각자 `bind(){ bindHead(); 자기 리스너; bindTail(); }`. document keydown 의 등록 순서(15228 사진 보기 Esc, 15670 과제 메뉴 Esc 의 stopImmediatePropagation 이 15999 보다 먼저)를 지키려고 bindTail 은 끝에 부른다. 하위 문장 분류는 map.json 의 `bind` |
+| 15 | 부팅(25870~25920) | main.js 끝은 원래 그대로 두되 `else if(ADMINWIN) adminWinBoot();` 는 지운다. admin.js 끝은 `imeGuardInstall(); bind(); setupModalA11y(); adminWinBoot();` 네 줄. dayInstall 은 관리 창에서 이미 바로 돌아간다 |
+| 16 | `'use strict'` | 세 파일 맨 위에 각각 둔다(지금은 한 스크립트 전체에 걸린다) |
+| 17 | hpost(25932, core) | `PEER_SILENT_CMD, __peerToldAt, PEERWIN_CMD, ATTENDWIN_CMD`(main 판정)와 `ADMINWIN_CMD`(admin 판정)를 core 로 옮긴다. 지금도 파일 앞(304~356줄)에 모여 있고 작다. 아래 교차 검사의 예외를 줄인다 |
+| 18 | 두 html 의 같은 요소 4개 | confirmModal, confirmTypedModal, toastWrap, vgGate 를 두 html 에 같은 글로 두고 시험이 같은지 본다 |
+| 19 | `#tcWinMark` | 두 html 의 head 가 쓴다. 복사하지 않으려면 `web/winmark.js` 로 빼서 head 에서 동기로 읽는다(본문보다 먼저 돌아야 한다) |
+| 20 | 스타일 순서 | 정적 마크업 대조로 이기는 선언이 바뀌는 곳은 1곳: 메인 `.qa-tg{flex}`(2067, main)가 `.seg{flex}`(2159, core) 뒤로 와서 이긴다. `.qa-tg` 쪽 선언을 core 로 같이 옮기거나 `.seg.qa-tg` 로 특정도를 올려 원래 결과를 지킨다. 마크업과 무관한 넓은 의심 35쌍(관리 3, 메인 32, `css-risk-wide.json`)은 동적 내용이라 정적 대조가 못 본다. 그중 @media 덮어쓰기 규칙이 core 로 가고 덮이는 규칙이 main 이나 admin 에 남는 꼴을 먼저 본다(처음 분류에서 `.spin` 과 `@media(prefers-reduced-motion) .spin` 이 그렇게 갈렸다가 판단 보류 규칙으로 둘 다 core 가 되었다). 원칙: 덮어쓰는 규칙은 덮이는 규칙과 같은 파일로 |
+
+합계 20곳(A 9, B 4, C 7). 이 밖에 시험 이전(3.B.5)과 호스트 주소 하나(AppWindow.cs 의 관리 창 Url 을 `https://tcapp.local/web/admin.html?win=admin`)가 있다.
+
+**순서(TDZ) 검사 결과**: core 의 로드 시점 문장(`'use strict'`, 2594 storage 리스너, `ICON`, `DT_KO`, `__dtMeas`, `__dtDot`, `__reqSalt` 등)이 로드 중에 부르는 이름을 함수 몸까지 따라가 보았다. main 이나 admin 이름에 닿는 것은 부팅 문장뿐이다(15번으로 푼다). `let state` 는 처음에는 core 로 끌려와 메인 브라우저 모드에서 core 로드 중 `load()`(main)를 부르게 되었으나 A #4, #5 를 끊으면 main 에 남는다. 원래 부팅 뒤에 있던 core 문장은 `hpost`(함수)와 `window.__big = false` 뿐이고 더 일찍 실행되어도 문제가 없다.
+
+**글 교차 검사의 예외**: 창 조건으로 죽은 갈래까지 세면 core 25문장에 다른 파일 이름 104개가 나온다(예 `vgRecover` 의 `openPeerSchedule`, `closeOverlay` 의 `pcDeBeforeClose`, `openAdminHub` 의 `ah*`). 실행되지 않는 갈래라 동작 문제는 없지만 정규식 검사에는 예외 목록이 필요하다(`handwork.json` 의 `mention`). 17번과 위 풀이를 하면 줄어든다.
+
+**관리 창 코드가 메인 요소 id 를 적는 곳**: 17곳(대부분 `id === '...'` 비교나 null 가드 뒤). `idcheck.mjs` 로 다시 뽑는다. 빈 함수 대역 부팅에서 오류가 없었으나 메뉴마다의 쓰기 흐름은 보지 않았다.
+
+#### 3.B.4 dry-run 결과(jsdom, 손 풀이 전)
+
+`apply-dryrun.mjs` 가 지도대로 갈라 `out/` 에 쓰고 가르기 전 합친 문서와 비교했다. 관리 창은 hostRequest 대역(관리자, 명부 1명)으로 `__adminWinOpen` 뒤 11개 메뉴를 차례로 고르고, Esc, 관문 막힘과 풀림, 닫기 확인까지 돈다.
+
+| 경우 | 결과 |
+|---|---|
+| 관리 창, 가르기 전 | 오류 0, 보낸 명령 adminWinReady, loadProjects, loadCodes, loadCustomers, 11개 메뉴 도킹 |
+| 관리 창, 가른 뒤 | 부팅 오류 1: `ReferenceError: pushReminders is not defined`(A #7). bind 가 initTheme 에서 멈춰 그 뒤 리스너가 안 붙고 준비 알림도 안 나간다. 발주처, 구분, 휴지통(#offCustMgr 등의 click 을 누르는 길) 도킹 실패 |
+| 관리 창, 가른 뒤 + 끊은 이름을 빈 함수로 미리 둠 | 오류 0, 명령 넷 같음, 11개 메뉴 도킹 |
+| 메인(위젯, 브라우저), 근태 창, 열람 창, 열람 프레임 | 가르기 전과 같다(오류 0, 첫 명령 같음) |
+
+try 로 감싼 곳에서 삼켜지는 ReferenceError 는 세지 못했다.
+
+#### 3.B.5 검증 방법(DB, 실위젯 없이)
+
+1. 창별 부팅 시험(새 `tests/web-split-boot.test.mjs`): `web/admin.html` 을 자기 파일(core.css, admin.css, core.js, admin.js)만 넣어 `https://tcapp.local/web/admin.html?win=admin` 으로 띄우고, 오류 0, 보낸 명령이 위 넷, hostRequest 대역으로 11개 메뉴가 도킹되는지 본다. 메인 html 은 위젯, 브라우저, `?win=attend`, `?peerwin=1`, `?peer=1` 다섯 경우를 가르기 전 결과와 맞춘다. dry-run 스크립트가 원형이다.
+2. 정적 교차 검사(파서 없이): core.js, admin.js, main.js 의 최상위 `function 이름(`, `const|let 이름` 을 정규식으로 모아 이름표를 만들고, admin.js 와 core.js 글에 main 이름이, main.js 와 core.js 글에 admin 이름이 낱말로 나오지 않는지 본다. 예외는 이름과 까닭을 적은 표로 시험 안에 둔다. 한 이름이 두 파일에 정의되는 것은 bind 만 허용(main.js 와 admin.js).
+3. 두 html 의 같은 요소 4개 글이 같은지, 메인 html 에 관리 요소 11개가 없는지, admin.html 에 그 밖의 요소가 없는지.
+4. 시험 도우미(`tests/harness.mjs`):
+   - `loadAppSource()` 는 메인 문서(index.html + core + main)를 돌려준다. 메인 창으로 부팅하는 시험은 그대로.
+   - `loadPageSource('admin')` 를 더한다. `web/admin.html` 의 상대 경로(`core.css` 등)를 넣는 별도 치환이 필요하다(지금 `WEB_LINK_RE` 는 `web/` 머리만 받는다. 위젯의 `InlineWebAssets` 는 메인 폴백 전용이라 그대로 둔다).
+   - `loadAllScript()` 를 더한다(core.js + main.js + admin.js 이은 글). `extractFunction(app, ...)` 으로 함수를 떼어 쓰는 시험이 쓴다.
+   - 합치는 순서는 html 이 정하고 `loadAllScript` 만 core, main, admin 고정.
+5. 바꿀 시험: 관리 이름을 쓰는 시험과 루프 35개. 떼어 쓰기만 하는 것(code-ids-app, code-tables, dev-dates-default, project-dev-end, schedule-image, uniqueness, xlsx-export 등)은 `loadAllScript()` 로. 관리 URL 로 부팅하는 것(admin-hub, admin-hub-3, admin-hub-4, admin-window, notice-web, project-order-web, same-name-ident, shared-rooms, guide-videos, leave-web, today-mark, project-calendar-web, usage-grass-web, web-split)은 관리 창 문서로. **메인 URL 로 부팅해 관리 함수를 부르는 것**(user-admin, trash-web, org-title-web, member-org-order, scroll-stability, app-context, data-table, inline-edit-guard, ui-copy-punct, ui-shift-fix)은 관리 창 문서로 옮겨야 한다. admin-hub-3 의 단독 찾아보기(메인 창의 공식 과제 창)는 앱에서 여는 길이 없어 시험을 정리한다.
+6. 실위젯 루프: `loop-ui-visual`, `loop-ui-integrity`, `loop-text-fit`, `loop-same-name` 은 메인 창에서 `openOfficialModal` 등 관리 함수를 부른다. 관리 창으로 붙게 고쳐야 한다(실위젯 단계).
+7. 캡처 대조: 화면 없는 Edge(`--headless=new`, 자기 프로필 폴더)로 가르기 전 `index.html?win=admin`(chrome.webview 대역 필요)과 가른 뒤 `web/admin.html?win=admin` 을 메뉴 11개마다, 메인은 개인, 과제, 근태 탭을 같은 창 크기로 찍어 픽셀 대조. 동적 내용의 스타일 순서(20번의 넓은 의심)는 이것으로 본다.
+
+#### 3.B.6 구현 순서 제안
+
+한 번에 하기에는 크다(손 풀이 20곳, 시험 35개, 루프 4개). 세 번에 나눈다. 각 번은 관련 시험, 전체 strict, 실위젯을 거쳐 커밋한다.
+
+1. **가르기 전 정리(app.js 그대로, 동작 같음)**: A #1~#9, B #10~#13, C #17 을 한 파일 안에서 먼저 한다(typeof 가드, 함수 떼기, AH_ITEMS 나누기, 숨은 편입 칸 지우기, bind 를 bindHead/본문/bindTail 로). 이러면 기존 시험이 그대로 지킨다. 지도의 끊은 참조가 실제 참조에서 사라졌는지 `graph.mjs` 를 다시 돌려 본다.
+2. **기계적 가르기**: `split.mjs` 방식으로 세 파일, admin.html, 메인 html, 스타일 세 파일. C #14~#16, #18~#20, 호스트 주소, 시험 도우미, 창별 부팅 시험과 교차 검사. 관리 URL 시험과 떼어 쓰기 시험 이전.
+3. **메인 URL 로 관리 함수를 부르던 시험과 루프 이전, 측정**: 10개 시험과 4개 루프, 캡처 대조, 감속 조건 시간 측정.
+
+확인하지 못한 것: 실위젯 동작, 캡처 대조, 감속 측정, try 안에서 삼켜지는 참조 오류, 메뉴마다 쓰기 흐름(저장, 삭제, 순서 바꾸기)의 관리 창 단독 동작, 동적으로 만든 class 의 스타일 분류(84개를 core 로 보류), 기존 시험을 새 문서로 돌린 결과.
+
 ## 4. 위험과 막는 법
 
 | 위험 | 막는 법 |
