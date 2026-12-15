@@ -11,6 +11,9 @@
       왜: 회사 보고 사이트의 명부가 폐쇄망 명부와 같고, 그 명부가 이미 시드 파일에 담겨 있다 — 조직 번호(org_id)와
       사람 번호(user_id)까지 명시 배정돼 있어, 그 번호가 곧 cal_* 가 가리킬 정본 번호다. 폐쇄망 taskmgr 의 사용자 표는
       0.16 시절 모양(org_unit 이름 PK · app_user login_id PK)이라 번호 자체가 없다.
+    ★ 2026-12-15: -CompanyDataDir 를 비우면 저장소 안 가짜 명부(db\dummy-company-data, 개발 PC 와 시험용)를 쓴다.
+      실제 회사 데이터로 세울 때는 -CompanyDataDir 로 그 폴더를 꼭 준다. 비웠는데 옛 기본 자리(저장소의 형제 폴더
+      taskmgr-company-data)에 실제 시드가 있으면, 가짜로 세우지 않게 사전 점검에서 멈춘다(종료코드 3).
       그래서 원본의 사용자 표는 어떤 모양이어도(없어도) 된다 — 읽는 곳은 [3] 의 login_id 명부 대조(정보용 · 멈추지
       않음) 하나뿐이다.
     ★ 캘린더 표(cal_*)는 원본에 없으므로 비어 있는 채로 시작한다
@@ -96,7 +99,7 @@ param(
   [string]$RootPassword = "",           # 비우면 물어봄
   [string]$AppUser = "taskmgr_app",     # 앱 계정(권한 파일 3개에 박힌 이름과 같아야 한다)
   [string]$AppPassword = "",            # 앱 계정이 아직 없을 때만 필요
-  [string]$CompanyDataDir = "",         # 비우면 <스크립트>\..\..\..\taskmgr-company-data
+  [string]$CompanyDataDir = "",         # 비우면 <스크립트>\..\dummy-company-data(가짜 명부). 실제 데이터는 이 인자로 준다
   [string]$BackupDir = "",              # 비우면 <스크립트>\..\..\dist\setup-taskcalendar\backup
   [switch]$Force,                       # 호환용(옛 명령줄이 오류 나지 않게)일 뿐 아무 일도 안 한다 — 재구축은 이제 늘 한다(머리말 ⚠️ 재구축)
   [switch]$NoShift,                     # 과제 트랙 created_at/updated_at 의 KST→UTC 이동을 끈다
@@ -305,7 +308,17 @@ function FullPath([string]$p){
   return [IO.Path]::GetFullPath($p)
 }
 $scriptDir = Split-Path -Parent $PSCommandPath
-if(-not $CompanyDataDir){ $CompanyDataDir = Join-Path $scriptDir "..\..\..\taskmgr-company-data" }
+if(-not $CompanyDataDir){
+  # 기본값 = 저장소 안 가짜 명부(2026-12-15). 옛 기본 자리(형제 폴더)에 실제 시드가 있으면 멈춘다:
+  #   예전처럼 인자 없이 돌린 운영자가 실제 명부 대신 가짜 명부로 DB 를 세우지 않게 한다.
+  $oldSibling = Join-Path $scriptDir "..\..\..\taskmgr-company-data"
+  if(Test-Path -LiteralPath (Join-Path $oldSibling "03-seed-users.sql") -PathType Leaf){
+    Die ("-CompanyDataDir 를 비웠는데 형제 폴더에 실제 회사 데이터가 있습니다: " + (FullPath $oldSibling) +
+         ". 기본값은 이제 가짜 명부(db\dummy-company-data)입니다. 실제 데이터로 세우려면 -CompanyDataDir `"" + (FullPath $oldSibling) +
+         "`" 를, 가짜 명부로 세우려면 -CompanyDataDir 로 db\dummy-company-data 를 주세요.")
+  }
+  $CompanyDataDir = Join-Path $scriptDir "..\dummy-company-data"
+}
 if(-not $BackupDir){      $BackupDir      = Join-Path $scriptDir "..\..\dist\setup-taskcalendar\backup" }
 $CompanyDataDir = FullPath $CompanyDataDir
 $BackupDir      = FullPath $BackupDir
@@ -336,7 +349,7 @@ $calFile           = Join-Path $scriptDir "schema-calendar.sql"
 $appUserFile       = Join-Path $scriptDir "create-app-user.sql"
 $calGrantsFile     = Join-Path $scriptDir "grants-calendar.sql"
 if(-not (Test-Path -LiteralPath $CompanyDataDir -PathType Container)){
-  Die "회사 데이터 폴더가 없습니다: $CompanyDataDir — 01-schema-users.sql ~ 05-grants.sql 이 든 taskmgr-company-data 폴더를 -CompanyDataDir 로 지정하세요."
+  Die "회사 데이터 폴더가 없습니다: $CompanyDataDir — 01-schema-users.sql ~ 05-grants.sql 이 든 폴더(실제는 taskmgr-company-data, 가짜는 db\dummy-company-data)를 -CompanyDataDir 로 지정하세요."
 }
 $usersFile         = Join-Path $CompanyDataDir "01-schema-users.sql"
 # 사용자 3표는 이 세 파일로 채운다(원본에서 옮기지 않는다 — 머리말). 적용 순서는 [3]: 02 → 03 → 04.
@@ -417,6 +430,8 @@ if($oldCompany.Count -gt 0){
        ". 그 폴더(taskmgr-company-data)를 최신으로 받은 뒤(git pull) 다시 실행하세요.")
 }
 Ok "회사 데이터 판 확인 (app_user.user_id · org_unit.org_id · 시드 번호 명시)"
+# 가짜 명부인가(db\dummy-company-data 의 시드 머리말 표지). 요약과 보고서에 노란 줄로 알린다(멈추지는 않는다).
+$companyIsDummy = $seedUsersText.Contains("가짜 회사 데이터")
 
 # AUTO_INCREMENT 바닥 = 고정 번호의 최댓값 + 1(CODE-TABLE-IDS §3). 원본에 시드 이름이 빠져 있어도(예: 구분 '사업부관리')
 #   다음 새 행이 비어 있는 고정 번호를 차지하지 않게 한다. 구분, 상태는 schema-structure.sql 시드, 직급은 02 의 _title_seed.
@@ -691,6 +706,7 @@ try {
   Log "  구조 번호     : $expVersion (schema-calendar.sql 의 db_structure_version)"
   Log "  백업 폴더     : $BackupDir"
   Log "  회사 데이터   : $CompanyDataDir"
+  if($companyIsDummy){ Log "  ★ 가짜 명부(개발 PC 와 시험용)로 사용자 표를 채웁니다. 실제 회사 데이터는 -CompanyDataDir 로 주세요." 'Yellow' }
   Log "  원본에서 복사 : $($COPY_ORDER -join ',') (과제 트랙 4표)"
   Log "  번호 키       : 원본 이름 키를 대상 번호 키로 바꿈(고정 번호 = schema-structure.sql 시드, 나머지는 MAX+1 부터 이름순)"
   Log "  사용자 표     : 원본에서 옮기지 않음 — 회사 시드(02·03·04)로 채움 (보고 사이트 명부와 동일)"
@@ -1073,6 +1089,7 @@ try {
   Log "  원본(읽기만)   : $SourceDb"
   Log "  복사           : $SourceDb → $TargetDb 과제 4표만 ($($COPY_ORDER -join ','))"
   Log ("  사용자 표      : 회사 시드(02·03·04) — 조직 {0} · 직급 {1} · 사용자 {2} (원본에서 옮기지 않음 · 보고 사이트 명부와 동일)" -f $seedCounts['org_unit'], $seedCounts['title_code'], $seedCounts['app_user'])
+  if($companyIsDummy){ Log "  ★ 이 DB 의 사용자 표는 가짜 명부(db\dummy-company-data)입니다. 운영에 쓰지 마세요." 'Yellow' }
   if($null -ne $xSrcOnly){ Log "  명부 대조      : login_id 원본에만 $xSrcOnly · 시드에만 $xSeedOnly (정보용)" }
   elseif($srcLoginCheck) { Log "  명부 대조      : 질의 실패로 건너뜀(위 경고)" }
   else                   { Log "  명부 대조      : 안 함(원본에 app_user.login_id 없음)" }

@@ -6,7 +6,7 @@
 //   ③ 이관 SQL 구조: v12 가드, 에러로 멈추는 가드(PREPARE + 없는 표 SELECT), 순서(가드 → 스냅숏 → 번호 → 절단 관문 →
 //      절단 → v13 → 사후 검증), 절단 관문의 BINARY 와 NULL 대칭, 두 경로(재구축, 이관)의 제약 정의와 표 COMMENT 일치
 //   ④ 운영 스크립트 기본 DB = taskcalendar(§8-1), ⑤ 낡은 진입점이 없고 아무도 읽지 않는다(§8-2)
-//   ⑥ 안 쓰는 UPDATE 권한이 없다(§8-3), ⑦ 회사 저장소 시드와 apply.ps1 이 번호 키를 전제한다(§7)
+//   ⑥ 안 쓰는 UPDATE 권한이 없다(§8-3), ⑦ 회사 데이터 시드(저장소 안 가짜 명부 db/dummy-company-data)가 번호 키를 전제한다(§7)
 //   ⑧ 변이 주입: 위 검사가 실제로 잡는지
 //
 //   판정 불가 ≠ 통과: 기준 파일을 못 읽으면 그 사실이 실패다(기준⓪). 최상위에서는 던지지 않는다
@@ -28,7 +28,8 @@ function readOr(url, label) {
   } catch { missing.push(label); return ''; }
 }
 const R = (rel) => new URL('../' + rel, import.meta.url);
-const C = (name) => new URL('../../taskmgr-company-data/' + name, import.meta.url);   // 비공개 형제 저장소(user-admin 시험과 같은 자리)
+// 회사 데이터는 저장소 안 가짜 명부다(2026-12-15, db/dummy-company-data/README.md). 실제 회사 데이터(비공개 저장소)는 시험이 읽지 않는다.
+const C = (name) => new URL('../db/dummy-company-data/' + name, import.meta.url);
 
 const STRUCT   = readOr(R('db/deploy/schema-structure.sql'), 'db/deploy/schema-structure.sql');
 const CAL      = readOr(R('db/deploy/schema-calendar.sql'), 'db/deploy/schema-calendar.sql');
@@ -41,10 +42,11 @@ const SEED_DUMMY = readOr(R('db/deploy/seed-dummy.mjs'), 'db/deploy/seed-dummy.m
 const SETUP    = readOr(R('db/deploy/setup-taskcalendar.ps1'), 'db/deploy/setup-taskcalendar.ps1');
 const WRITE_DB = readOr(R('widget/CalendarWriteDb.cs'), 'widget/CalendarWriteDb.cs');
 const DB_README = readOr(R('db/README.md'), 'db/README.md');
-const USERS01  = readOr(C('01-schema-users.sql'), 'taskmgr-company-data/01-schema-users.sql');
-const SEED02   = readOr(C('02-seed-org.sql'), 'taskmgr-company-data/02-seed-org.sql');
-const SEED03   = readOr(C('03-seed-users.sql'), 'taskmgr-company-data/03-seed-users.sql');
-const APPLY    = readOr(C('apply.ps1'), 'taskmgr-company-data/apply.ps1');
+const USERS01  = readOr(C('01-schema-users.sql'), 'db/dummy-company-data/01-schema-users.sql');
+const SEED02   = readOr(C('02-seed-org.sql'), 'db/dummy-company-data/02-seed-org.sql');
+const SEED03   = readOr(C('03-seed-users.sql'), 'db/dummy-company-data/03-seed-users.sql');
+// apply.ps1 은 비공개 저장소에만 있다(가짜 명부에는 없다). 그 판정은 apply.ps1 이 주어질 때만 한다.
+const APPLY    = '';
 const OPS = {
   'backup-taskmgr.ps1':  readOr(R('db/deploy/backup-taskmgr.ps1'), 'db/deploy/backup-taskmgr.ps1'),
   'restore-taskmgr.ps1': readOr(R('db/deploy/restore-taskmgr.ps1'), 'db/deploy/restore-taskmgr.ps1'),
@@ -463,7 +465,7 @@ const checks = {
     }
   },
 
-  // ⑦ 회사 저장소: 시드와 apply.ps1 이 번호 키를 전제한다
+  // ⑦ 회사 데이터: 시드(가짜 명부)가 번호 키를 전제한다. apply.ps1 판정은 그 파일이 주어질 때만(비공개 저장소)
   companyRepo(seed02, seed03, applyPs) {
     assert.ok(/INSERT INTO title_code \(title_id, name, sort_order\)\s*\nSELECT s\.title_id, s\.name, s\.sort_order FROM _title_seed s/.test(seed02), '02 가 직급을 번호 명시로 넣지 않는다');
     assert.ok(/'SELECT 1 FROM `중단: 직급 번호와 이름이 DB 와 어긋난다/.test(seed02), '02 가 DB 와 어긋난 직급 번호, 이름을 덮지 않고 멈추는 가드가 없다');
@@ -478,6 +480,7 @@ const checks = {
     const used = new Set([...u03[1].matchAll(/\(\s*\d+\s*,\s*'[^']*'\s*,\s*'[^']*'\s*,\s*'([^']*)'/g)].map((m) => m[1]));
     const lack = [...used].filter((t) => !t02.has(t));
     assert.deepStrictEqual(lack, [], `03 이 쓰는 직급 이름 중 02 배정표에 없는 것: ${lack.join(', ')}`);
+    if (!applyPs) return;
     const code = maskPs(applyPs);
     assert.ok(/if\(\$tPk -ne 'title_id' -or \$tOld -ne 0 -or \$tNew -ne 1\)\{/.test(code) && /if\(\$tOrphan -ne 0\)\{ Die /.test(code) && /if\(\$tFk -ne 1\)\{ Die /.test(code),
       'apply.ps1 에 title_id 게이트(PK, 옛 열, 고아, 외래키)가 없다');
@@ -508,9 +511,9 @@ const checks = {
 };
 
 // ══ 시험 ═══════════════════════════════════════════════════════════
-test('번호 키⓪: 기준 파일이 전부 실재한다(회사 저장소 포함, 못 읽으면 측정 실패)', () => {
+test('번호 키⓪: 기준 파일이 전부 실재한다(회사 데이터 포함, 못 읽으면 측정 실패)', () => {
   assert.deepStrictEqual(missing, [], '번호 키 게이트가 기준 파일을 읽지 못했다: ' + missing.join(', ') +
-    ': taskmgr-company-data 는 이 저장소의 형제 폴더여야 한다');
+    ': 회사 데이터는 저장소 안 db/dummy-company-data 다');
 });
 test('번호 키①: 코드표 넷은 번호 PK, name UNIQUE, CHECK 두 개, 자식은 번호 열, 이름 붙인 인덱스, RESTRICT 외래키', () => checks.schemaShape(STRUCT, USERS01));
 test('번호 키②: 고정 번호(구분 2=선진행, 상태 2=종료)가 시드와 이관 지도에서 같다, 나머지는 MAX+1 이름순', () => checks.fixedIds(STRUCT, MIG, SEED02));
@@ -520,10 +523,10 @@ test('번호 키③-b: 이관 경로와 재구축 경로의 제약, 인덱스, �
 test('번호 키④: 운영 스크립트 기본 DB 는 taskcalendar(setup 원본만 taskmgr), 백업 계정 권한도 taskcalendar', () => checks.opsDefaults(OPS, SETUP, BACKUP_USER, APPLY));
 test('번호 키⑤: 낡은 진입점과 지난 이관 파일이 없고, 스크립트와 시험이 읽지 않는다', () => checks.legacyGone());
 test('번호 키⑥: cal_todo_day_note 에 UPDATE 권한이 없다, 이관이 거둔다(cal_room, cal_entry_commit 은 표째 없다)', () => checks.unusedGrants(GRANTS, WRITE_DB, MIG));
-test('번호 키⑦: 회사 저장소 02, 03, apply.ps1 이 직급 번호 키를 전제한다', () => checks.companyRepo(SEED02, SEED03, APPLY));
+test('번호 키⑦: 회사 데이터 02, 03 이 직급 번호 키를 전제한다', () => checks.companyRepo(SEED02, SEED03, APPLY));
 test('번호 키⑧: load-template, seed-dummy 가 번호 키를 따르고 db/README.md 에 비밀번호가 없다', () => checks.followers(LOAD, SEED_DUMMY, DB_README));
 test('번호 키⑧-b: 두 저장소의 추적 글 파일 어디에도 관리자 비밀번호 글자가 없다(§8-5)', () =>
-  checks.noAdminPassword([...trackedTexts(R(''), 'task-calendar'), ...trackedTexts(C(''), 'taskmgr-company-data')]));
+  checks.noAdminPassword(trackedTexts(R(''), 'task-calendar')));
 test('번호 키 변이⑧-b: 문서 한 줄에 관리자 비밀번호를 되살리면 ⑧-b 가 잡고, 앱 계정 비밀번호(숫자 하나 더)는 세지 않는다', () => {
   const pw = 'taskmgr12' + '3';
   assert.throws(() => checks.noAdminPassword([...Array(101)].map((_, i) => [`f${i}.md`, i === 7 ? `mysql -u root -p${pw} taskcalendar` : 'x'])), /f7\.md:1/);

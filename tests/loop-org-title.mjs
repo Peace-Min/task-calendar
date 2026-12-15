@@ -529,7 +529,7 @@ const otBtn = (row, op) => (row && row.btns ? row.btns.find((b) => b.op === op) 
 
 /* ────────────────────────────── 4. 불변식 ────────────────────────────── */
 
-let ME = 'phmin';
+let ME = 'zzd058';   // 위젯 로그인 계정으로 곧 덮는다(main). 기본값은 가짜 명부의 개발 계정(db/dummy-company-data, user_id 58)
 let BASE = null;            // 시작 스냅샷
 let EXPECT = null;          // 지금 기대되는 모습(정당한 변경을 낸 케이스가 스스로 갱신한다)
 

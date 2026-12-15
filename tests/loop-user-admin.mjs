@@ -39,7 +39,7 @@
  *   I3 app_user 총원 = 시작 총원 + 이번 라운드 zzU 수
  *   I4 zzU 외 행은 **기대값과 글자까지 같다**(login_id·name·title_id·org_id·view_scope·edit_role·is_active·sort_order)
  *      ★ '기대값' 은 시작 스냅샷에서 출발해, **정당한 변경을 낸 케이스가 스스로 갱신**한다
- *        (순서 저장은 전원을 다시 쓰고, C13 은 phmin 을 잠깐 editor 로 내린다).
+ *        (순서 저장은 전원을 다시 쓰고, C13 은 로그인 계정을 잠깐 editor 로 내린다).
  *        플래그로 검사를 끄지 않는 이유: 끄면 그 구간의 **다른** 변화도 함께 눈이 먼다.
  *   I5 schema_version 불변
  *   그리고 종료 뒤 **원본 스냅샷과 전량 대조**(sort_order 포함) — 이 시험은 데이터를 남기지 않는다.
@@ -132,7 +132,7 @@ function note(msg) { console.log(el(), `  · ${msg}`); }
  *    재시도 자격은 **다시 적용해도 결과가 같은 문장인가** 로만 가른다:
  *      readOnly(기본)   — 읽기
  *      idempotent:true  — 범위 고정 DELETE · 절대값 UPDATE 처럼 증분이 아닌 쓰기
- *    이 파일의 쓰기는 셋뿐이고 전부 절대값/범위 고정이라 자격이 있다(sweep · phmin 복원 · sort_order 복원).
+ *    이 파일의 쓰기는 셋뿐이고 전부 절대값/범위 고정이라 자격이 있다(sweep · 로그인 계정 복원 · sort_order 복원).
  *    INSERT·증분 UPDATE 는 이 파일에 없다 — 데이터를 만드는 일은 전부 **위젯**이 한다.              */
 const EOF = '__TCEOF__';
 let truncSeen = 0;
@@ -472,7 +472,7 @@ function sweepTemp(reason) {
   return { deleted: rows.length - left.length, kept: left };
 }
 
-/** phmin(로그인 계정)을 admin/활성으로 되돌린다 — C13 이 잠깐 내리기 때문이다. 절대값 UPDATE(idempotent). */
+/** 로그인 계정(ME, 가짜 명부에서는 zzd058)을 admin/활성으로 되돌린다 — C13 이 잠깐 내리기 때문이다. 절대값 UPDATE(idempotent). */
 function restoreMe(loginId) {
   sql(`UPDATE app_user SET edit_role='admin', is_active=1 WHERE login_id=${esc(loginId)}`,
     { readOnly: false, idempotent: true, what: '로그인 계정 복원' });
@@ -490,7 +490,7 @@ function restoreSortOrder() {
     { readOnly: false, idempotent: true, what: 'sort_order 복원' });
 }
 
-let ME = 'phmin';
+let ME = 'zzd058';   // 위젯 로그인 계정으로 곧 덮는다(main). 기본값은 가짜 명부의 개발 계정(db/dummy-company-data, user_id 58)
 let cleaned = false;
 function cleanupAll(reason) {
   if (cleaned) return;

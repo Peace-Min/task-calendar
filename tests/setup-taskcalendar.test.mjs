@@ -994,7 +994,7 @@ const fixedRowChecks = {
     assert.strictEqual(1 + Math.max(...[...ts[1].matchAll(/\(\s*(\d+)\s*,/g)].map((x) => Number(x[1]))), 12, '실물: 직급 바닥이 12 가 아니다');
   },
 };
-const seedOrgSrc = (() => { try { return readText(new URL('../../taskmgr-company-data/02-seed-org.sql', import.meta.url)); } catch { return ''; } })();
+const seedOrgSrc = (() => { try { return readText(new URL('../db/dummy-company-data/02-seed-org.sql', import.meta.url)); } catch { return ''; } })();
 const fragV19Src = readText(new URL('../db/deploy/migrations/v19-project-order.sql', import.meta.url));
 test('setup-taskcalendar ㉔ 보호 번호 없음: 구분 2, 상태 2 를 강제하지 않는다(원본 이름 점검, 복사 뒤 Die, 숨긴 행 켜기 없음, 경고만)', () => fixedRowChecks.noProtectedIds(psSrc));
 test('setup-taskcalendar ㉔ 과제 처음 순서: 번호 키 검증 뒤 v19 와 같은 문장으로 sort_no 를 채우고 빈 순서가 남으면 멈춘다', () => fixedRowChecks.orderFill(psSrc, fragV19Src));

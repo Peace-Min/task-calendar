@@ -4,7 +4,7 @@
  *
  * ── 왜 이것이 필요한가 ─────────────────────────────────────────────────────────
  *   C4(타인 일정 열람)는 명부에서 사람을 고르면 그 사람의 달력을 읽기 전용 팝업으로 띄운다.
- *   그런데 개발 DB 에는 89명 중 **한 명(phmin)** 에게만 데이터가 있어, 누구를 눌러도 빈 달력이
+ *   그런데 개발 DB 에는 89명 중 **한 명(개발자 계정)** 에게만 데이터가 있어, 누구를 눌러도 빈 달력이
  *   뜬다. 그 상태로는 이 기능의 UI/UX 를 평가할 수 없다 — 밀도·색·겹침·빈 날이 전부 안 보인다.
  *   → 이 도구는 '볼 수 있는 사람들' 에게 그럴듯한 더미를 채워 넣는다. 재실행 가능하고,
  *     같은 seed 면 언제나 같은 데이터가 나온다(결정적).
@@ -43,9 +43,9 @@
  *
  * 실행:
  *   $env:TC_TEST_DB_ADMIN_PW = '<root 비번>'
- *   node db/deploy/seed-dummy.mjs                      # phmin 이 볼 수 있는 사람 전원(자신 제외)
+ *   node db/deploy/seed-dummy.mjs                      # 기본 뷰어(가짜 명부의 개발 계정 zzd058)가 볼 수 있는 사람 전원(자신 제외)
  *   node db/deploy/seed-dummy.mjs --dry-run            # SQL 만 만들고 DB 는 건드리지 않는다
- *   node db/deploy/seed-dummy.mjs --users=hjlee,ykkim  # 지정한 사람만
+ *   node db/deploy/seed-dummy.mjs --users=zzd020,zzd041 # 지정한 사람만
  *   node db/deploy/seed-dummy.mjs --verify             # 시딩하지 않고 불변식만 확인
  *
  * 종료코드: 0 = 정상 · 1 = 검증 위반 · 2 = 전제/환경 불충족(비밀번호 없음·mysql.exe 없음 등)
@@ -57,7 +57,7 @@ import { existsSync } from 'node:fs';
 /* ══════════════════════════ 0. 옵션 ══════════════════════════ */
 
 const DEFAULTS = {
-  viewer: 'phmin',
+  viewer: 'zzd058',   // 가짜 명부(db/dummy-company-data)의 개발 위젯 로그인 계정
   seed: 20260903,
   db: process.env.TC_TEST_DB_NAME || 'taskcalendar',   // 2026-10-15 기본 DB 를 앱이 쓰는 taskcalendar 로
   mysql: process.env.TC_TEST_MYSQL || 'C:/Program Files/MySQL/MySQL Server 8.4/bin/mysql.exe',

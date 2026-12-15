@@ -34,10 +34,10 @@ const readOr = (rel, label) => {
 };
 const CREATE_USER = 'db/deploy/create-app-user.sql';
 const CAL_GRANTS  = 'db/deploy/grants-calendar.sql';
-const USER_GRANTS = 'taskmgr-company-data/05-grants.sql';
+const USER_GRANTS = 'db/dummy-company-data/05-grants.sql';
 const createUser  = readOr('../' + CREATE_USER, CREATE_USER);
 const calGrants   = readOr('../' + CAL_GRANTS, CAL_GRANTS);
-const userGrants  = readOr('../../' + USER_GRANTS, USER_GRANTS);
+const userGrants  = readOr('../' + USER_GRANTS, USER_GRANTS);
 
 function mutate(base, from, to) {
   const out = base.replace(from, to);
@@ -366,7 +366,7 @@ const checks = {
 test('기준⓪: 이 게이트의 기준 파일이 전부 실재한다(못 읽었으면 통과가 아니라 측정 실패다)', () => {
   assert.deepStrictEqual(missing, [],
     '휴지통 게이트가 기준 파일을 읽지 못했다. 없는 것: ' + missing.join(', ') + '\n' +
-    '  · taskmgr-company-data 는 이 저장소의 **형제 폴더**여야 한다(app_user 권한의 정본이 거기 있다).');
+    '  · 회사 데이터는 저장소 안 db/dummy-company-data 다(app_user 권한 파일 05-grants.sql 이 거기 있다).');
 });
 
 test('계약①: 권한 세 파일이 다섯 표 DELETE 를 부여하고 서술이 사실이다(TRASH-DELETE §3.3)', () => {

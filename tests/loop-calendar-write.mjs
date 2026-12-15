@@ -321,9 +321,9 @@ function makeUser() {
 }
 //  ★★ 파괴적 조작 앞의 마지막 문 — 대상이 **정말 시험 계정인가** 를 매번 DB 에 되묻는다.
 //    2026-09-07 에 컨텍스트를 잘못 골라 실사용자 데이터를 지운 사고가 있었다. 그때 없던 것이 이 줄이다.
-//    ★ 58(phmin) 을 이름으로 막는 것만으로는 부족하다 — 다음에 다른 실계정이 걸리면 또 지운다.
+//    ★ 58(개발자 계정) 하나를 막는 것만으로는 부족하다 — 다음에 다른 실계정이 걸리면 또 지운다.
 //      그래서 **화이트리스트**로 잠근다: login_id 가 시험 계정이 아니면 무조건 중단한다.
-const REAL_USER_IDS = new Set([58]);   // phmin — 개발자 본인의 실데이터(cal_entry 34 · cal_category 10)
+const REAL_USER_IDS = new Set([58]);   // 개발자 본인의 실데이터(옛 DB 의 cal_* 를 run-loops 가 같은 번호로 옮긴다. 가짜 명부에서는 zzd058)
 function assertTestUser(u, what) {
   const n = Number(u);
   if (!Number.isInteger(n) || n <= 0) throw new Error(`${what} 중단 — 대상 user_id 가 이상하다: ${u}`);

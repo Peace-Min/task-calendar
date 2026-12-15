@@ -108,9 +108,11 @@ SHOW GRANTS FOR 'taskmgr_app'@'%';
 **실행: 더블클릭 한 번** (`db/deploy/setup-taskcalendar.cmd`, 상세는 `setup-taskcalendar.ps1` 머리말):
 
 ```
-setup-taskcalendar.cmd                                              # 같은 PC 의 MySQL, taskmgr → taskcalendar
+setup-taskcalendar.cmd                                              # 같은 PC 의 MySQL, taskmgr → taskcalendar(회사 시드는 가짜 명부)
 setup-taskcalendar.cmd -DbHost 192.168.0.50 -CompanyDataDir "D:\taskmgr-company-data"
 ```
+
+**회사 시드(2026-12-15)**: `-CompanyDataDir` 를 비우면 저장소 안 가짜 명부 `db\dummy-company-data` 로 사용자 표를 채운다(개발 PC 와 시험용). 실제 명부로 세울 때는 비공개 저장소 `taskmgr-company-data` 폴더를 `-CompanyDataDir` 로 꼭 준다. 인자를 비웠는데 저장소의 형제 자리에 실제 시드가 있으면 사전 점검에서 멈춘다(종료코드 3).
 
 하는 일(첫 실패에서 멈춘다. 원본에는 SELECT와 mysqldump 만 한다):
 

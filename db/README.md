@@ -7,7 +7,7 @@
 > |---|---|---|---|
 > | **과제**(사업부 공식 과제 마스터) | `project`, `customer`, `section_code`, `status_code`, `room_code`(회사 공용 회의실, 구조 15) | **이 문서** → [`ARCHITECTURE.md`](ARCHITECTURE.md) → [`DESIGN_NOTES.md`](DESIGN_NOTES.md)/[`TABLE-DESIGN.md`](TABLE-DESIGN.md) | `deploy/setup-taskcalendar.cmd`(세 묶음을 한 번에) |
 > | **캘린더**(개인 일정, 할 일, 공수, 근태, 보고 기록, 과제 캘린더) | `cal_*`, `project_schedule_image`(월간보고 개발 일정 그림, 구조 17) | [`CALENDAR-TABLE-DESIGN.md`](CALENDAR-TABLE-DESIGN.md) | 위와 같음. 캘린더만 다시 세울 때는 `deploy/init-calendar.cmd` |
-> | (밖) 사용자·조직 | `app_user`, `org_unit`, `title_code` | [`../docs/USER-LOGIN.md`](../docs/USER-LOGIN.md) | DDL 과 명단은 **별도 비공개 저장소**. `setup-taskcalendar` 가 그 파일을 읽어 만든다 |
+> | (밖) 사용자·조직 | `app_user`, `org_unit`, `title_code` | [`../docs/USER-LOGIN.md`](../docs/USER-LOGIN.md) | 실제 DDL 과 명단은 **별도 비공개 저장소**. 개발 PC 와 시험은 저장소 안 가짜 명부 [`dummy-company-data/`](dummy-company-data/README.md)(2026-12-15). `setup-taskcalendar` 가 `-CompanyDataDir` 의 파일(비우면 가짜 명부)을 읽어 만든다 |
 >
 > **2026-10-15**: 새 DB 진입점은 **`deploy/setup-taskcalendar.cmd` 하나**입니다. 옛 진입점 `deploy/init-db.cmd`, `deploy/migrate.cmd`, `schema.sql`, 지난 `deploy/migrate-2026-*.sql` 과 되돌리기 파일은 지웠습니다(git 이력에 있습니다). 같은 날 코드표(발주처, 구분, 상태, 직급)의 기본키가 번호가 됐습니다(`schema_version` 13, [`TABLE-DESIGN.md`](TABLE-DESIGN.md) §9 ADR-23).
 >
@@ -55,6 +55,7 @@
 
 ```
 deploy\setup-taskcalendar.cmd        # 새 DB 원큐: 구조 + 회사 시드 + 원본 taskmgr 의 과제 복사(코드표 이름을 번호로) + 앱 권한 + 검증 보고서
+                                     #   회사 시드 기본값은 가짜 명부(db\dummy-company-data). 실제 명부는 -CompanyDataDir <taskmgr-company-data 폴더>
 deploy\backup-taskmgr.cmd -Install   # 주간 백업(구축에 딸려 오지 않습니다. 별도 설치. 기본 DB 는 taskcalendar)
 ```
 
@@ -120,4 +121,4 @@ MYSQL="/c/Program Files/MySQL/MySQL Server 8.4/bin/mysql.exe"
 ## 🔕 이 DB 범위 밖 (참고)
 - **위젯(캘린더) 표시 로직**: 위젯이 이 DB를 읽어 렌더하는 어댑터/뷰는 위젯 트랙의 관심사다. 재설계로 색상, uid 앵커, 캘린더 전용 뷰를 모두 걷어냈다(DB는 순수 데이터). 어댑터의 계약과 게이트는 [`CALENDAR-TABLE-DESIGN.md`](CALENDAR-TABLE-DESIGN.md) 계약 G와 `tests/calendar-adapter.mjs`에 있다.
 - ✅ **Excel 추출기 구현됨**(v0.13.0, `widget/XlsxWriter.cs`). DB→Excel 리포트(No=`ROW_NUMBER`, 섹션 헤더=`section` 렌더, 발주처 시트 포함). 정책 방향은 `DESIGN_NOTES.md` §3.
-- **사용자·조직 실데이터**: `app_user`, `org_unit`, `title_code`의 DDL과 89명 실명은 **별도 비공개 저장소**(`taskmgr-company-data`)에 있다. 이 저장소에는 **이미 서 있는 DB를 옮기는 1회용 SQL**만 둔다. 지금은 `deploy/migrate-2026-10-15-code-ids.sql`(직급 `title_code` 와 `app_user.title_id` 도 함께 옮긴다) 하나이고, 옛 `deploy/migrate-2026-08-24-*.sql` 은 2026-10-15 에 지웠다.
+- **사용자·조직 실데이터**: `app_user`, `org_unit`, `title_code`의 DDL과 89명 실명은 **별도 비공개 저장소**(`taskmgr-company-data`)에 있다. 이 저장소에는 같은 구조의 **가짜 명부**(`dummy-company-data/`, 89명, 12조직, 이름과 로그인 ID 는 지어낸 것)만 두고 개발 PC 와 시험이 그것을 쓴다. 이 저장소에는 **이미 서 있는 DB를 옮기는 1회용 SQL**만 둔다. 지금은 `deploy/migrate-2026-10-15-code-ids.sql`(직급 `title_code` 와 `app_user.title_id` 도 함께 옮긴다) 하나이고, 옛 `deploy/migrate-2026-08-24-*.sql` 은 2026-10-15 에 지웠다.

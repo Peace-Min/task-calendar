@@ -21,7 +21,7 @@
 //
 //  실행(개발 PC. 운영 서버에 돌리지 않는다)
 //    PowerShell:  $env:TC_DB_PW = '<root 비밀번호>'; node tools\db-rehearsal\rehearse-upgrade-20-22.mjs [--host 127.0.0.1] [--port 3306] [--user root]
-//                 [--company-data <taskmgr-company-data 폴더>] [--keep] [--only c,d,e]
+//                 [--company-data <회사 데이터 폴더, 기본 db/dummy-company-data(가짜 명부)>] [--keep] [--only c,d,e]
 //    비밀번호는 환경 변수 TC_DB_PW 에서만 읽고 자식 mysql.exe 에는 MYSQL_PWD 로만 넘긴다. 명령줄, 파일, 화면 어디에도 쓰지 않는다.
 //    종료코드: 0 모두 통과, 1 실패가 있음, 2 준비 실패(환경, 인자, 구조 20 세우기 실패).
 // =====================================================================================
@@ -43,7 +43,7 @@ const SAFE = 'SET SESSION sql_safe_updates = 1;\n';   // Workbench 기본(Safe U
 export function isThrowawayName(n) { return typeof n === 'string' && /^tc_rh_u20_[a-z0-9_]{1,40}$/.test(n); }
 
 export function parseArgs(argv) {
-  const o = { host: '127.0.0.1', port: '3306', user: 'root', keep: false, companyData: join(ROOT, '..', 'taskmgr-company-data'), only: new Set(['c', 'd', 'e']) };
+  const o = { host: '127.0.0.1', port: '3306', user: 'root', keep: false, companyData: join(ROOT, 'db', 'dummy-company-data'), only: new Set(['c', 'd', 'e']) };
   const rest = [...argv];
   while (rest.length) {
     const a = rest.shift();

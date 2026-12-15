@@ -28,7 +28,7 @@
 | 항목 | 값 |
 |---|---|
 | 작업 트리 | `C:\Users\CEO\Desktop\console\task-calendar-db` (git worktree, 브랜치 `feat/db-app`). 메인 체크아웃은 `..\task-calendar`(만지지 않는다) |
-| 비공개 저장소 | `C:\Users\CEO\Desktop\console\taskmgr-company-data` (`master`). 사용자 스키마, 시드, 권한이 들어 있다. **형제 폴더여야** 상시 게이트가 돈다(tests/README) |
+| 비공개 저장소 | `C:\Users\CEO\Desktop\console\taskmgr-company-data` (`master`). 사용자 스키마, 시드, 권한이 들어 있다. 폐쇄망 실제 명부용이다. 2026-12-15 부터 개발 PC 의 setup 과 상시 게이트는 저장소 안 가짜 명부 `db/dummy-company-data` 를 읽는다(tests/README) |
 | 원격 | `github.com/Peace-Min/task-calendar`, `github.com/Peace-Min/taskmgr-company-data` |
 | **미푸쉬** | 없음(2026-10-01 `2ee3956` 까지 본 저장소 푸쉬, 비공개 저장소는 2026-09-18 이후 변경 없음). **"푸쉬"라고 지시할 때만** 푸쉬한다 |
 | 버전 | **v0.19.1 소스 갱신(빌드와 게이트는 이어서)**(2026-10-01, 과제 순서, 기간 칩 클릭, 타인 일정 전체 보기, 창 버튼/보고서 전송 정리, 스키마 변경 없음). 직전 **v0.19.0 은 빌드 완료, 미배포**. `dist/installer/TaskCalendarWidget-Setup-v0.19.0.exe` sha256 `0ad02b32…3df8` 가 `latest.json` 과 같다. 버전 파일 여덟 자리 정합(`tests/version-sync.test.mjs`). 위젯 기본 `DbName` 은 **`taskcalendar`**(0.16, 0.17.1 은 `taskmgr`). **미배포 판이라 같은 번호로 여러 번 다시 빌드했다**(사용자 결정). 마지막 빌드가 위 해시다 |

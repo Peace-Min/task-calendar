@@ -48,7 +48,7 @@ assert.ok(widgetCs.length >= 2, `widget/*.cs 를 ${widgetCs.length}개만 읽었
 // ── 기준 파일 — 없으면 '한 건의 실패'로 강등한다 ────────────────────────────
 //  ★ 최상위에서 throw 하지 않는다: run-tests.mjs 의 import 루프에서 던지면 프로세스가 죽어
 //    **전 스위트 판정이 증발한다**(xml-retirement.test.mjs 가 같은 이유로 같은 규칙을 쓴다).
-//  ★ taskmgr-company-data 는 **비공개 형제 저장소**다. 직원·조직 표의 정본이 거기 있고,
+//  ★ 회사 데이터는 저장소 안 가짜 명부(db/dummy-company-data, 2026-12-15)다. 구조(01, 05)는 실제 회사 데이터와 같고,
 //    이 판(sort_order 신설)은 그 파일과 db/deploy 의 마이그레이션이 **같은 구조**에 도달해야
 //    성립한다. 그래서 없으면 '측정 못 함'이지 '통과'가 아니다.
 const missing = [];
@@ -57,10 +57,10 @@ const readOr = (url, label) => {
 };
 // ★ 2026-10-15 이관 파일 migrate-2026-09-10-user-sort-order(-int).sql 은 지웠다(CODE-TABLE-IDS §8-2, git 이력에 있다).
 //   그래서 이 게이트의 정본 대조는 01-schema-users.sql 하나로 본다(옛 계약①-b, ⑨ 는 함께 없앴다).
-const usersCanon = readOr(new URL('../../taskmgr-company-data/01-schema-users.sql', import.meta.url),
-  'taskmgr-company-data/01-schema-users.sql');
-const userGrants = readOr(new URL('../../taskmgr-company-data/05-grants.sql', import.meta.url),
-  'taskmgr-company-data/05-grants.sql');
+const usersCanon = readOr(new URL('../db/dummy-company-data/01-schema-users.sql', import.meta.url),
+  'db/dummy-company-data/01-schema-users.sql');
+const userGrants = readOr(new URL('../db/dummy-company-data/05-grants.sql', import.meta.url),
+  'db/dummy-company-data/05-grants.sql');
 const calGrants = readOr(new URL('../db/deploy/grants-calendar.sql', import.meta.url), 'db/deploy/grants-calendar.sql');
 
 // C# 주석 제거·멤버 슬라이스는 harness 한 곳에 있다(다섯 시험 파일이 같은 사본을 안고 있던 것을 걷었다).
@@ -1265,12 +1265,12 @@ const checks = {
 test('기준⓪: 이 게이트의 기준 파일이 전부 실재한다(못 읽었으면 통과가 아니라 측정 실패다)', () => {
   assert.deepStrictEqual(missing, [],
     '직원 관리 게이트가 기준 파일을 읽지 못했다. 없는 것: ' + missing.join(', ') + '\n' +
-    '  · taskmgr-company-data 는 이 저장소의 **형제 폴더**여야 한다(직원·조직 표의 정본이 거기 있다).\n' +
+    '  · 회사 데이터는 저장소 안 db/dummy-company-data 다(직원, 조직 표의 구조가 거기 있다).\n' +
     '  · 읽지 못한 것을 통과로 넘기면 이 게이트는 그 순간부터 아무것도 지키지 않는다.');
 });
 
 test('계약①: 정본(01-schema-users.sql)의 sort_order 가 title_id 바로 뒤 · UNIQUE·인덱스·COMMENT 없음', () => {
-  checks.canonColumnShape(usersCanon, 'taskmgr-company-data/01-schema-users.sql');
+  checks.canonColumnShape(usersCanon, 'db/dummy-company-data/01-schema-users.sql');
 });
 test('계약②: 직원 쓰기의 권한 거부가 오프라인 문구로 뭉개지지 않는다(USER-LOGIN §3.3 함정)', () => {
   checks.deniedIsNotOffline(pdb);

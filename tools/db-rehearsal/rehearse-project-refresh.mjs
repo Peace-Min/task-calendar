@@ -25,7 +25,7 @@
 //
 //  실행(개발 PC. 운영 서버에 돌리지 않는다)
 //    PowerShell:  $env:TC_DB_PW = '<root 비밀번호>'; node tools\db-rehearsal\rehearse-project-refresh.mjs [--host 127.0.0.1] [--port 3306] [--user root]
-//                 [--company-data <taskmgr-company-data 폴더>] [--keep] [--only a,b,c,d,e]
+//                 [--company-data <회사 데이터 폴더, 기본 db/dummy-company-data(가짜 명부)>] [--keep] [--only a,b,c,d,e]
 //    DB 없이 순수 함수만:  node tools\db-rehearsal\rehearse-project-refresh.mjs --selftest
 //    비밀번호는 환경 변수 TC_DB_PW(없으면 TC_TEST_DB_ADMIN_PW)에서만 읽고 자식 mysql.exe 에는 MYSQL_PWD 로만 넘긴다.
 //    종료코드: 0 모두 통과, 1 실패가 있음, 2 준비 실패(환경, 인자, DB 세우기 실패).
@@ -63,7 +63,7 @@ export function isThrowawayName(n) { return typeof n === 'string' && /^zz_prf[a-
 
 export function parseArgs(argv) {
   const o = { host: '127.0.0.1', port: '3306', user: 'root', keep: false, selftest: false,
-    companyData: join(ROOT, '..', 'taskmgr-company-data'), only: new Set(ALL) };
+    companyData: join(ROOT, 'db', 'dummy-company-data'), only: new Set(ALL) };
   const rest = [...argv];
   while (rest.length) {
     const a = rest.shift();

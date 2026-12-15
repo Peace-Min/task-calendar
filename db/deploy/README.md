@@ -81,8 +81,10 @@ MySQL 서버에 **DB 구조(테이블) + 앱 계정**을 만드는 도구. **지
 2026-10-15 부터 **`setup-taskcalendar.cmd` 더블클릭**(root 비번, 앱 계정이 없으면 앱 계정 비번). 과제, 사용자, 캘린더 구조를 한 번에 만듭니다(옛 `init-db.cmd` 는 지웠습니다).
 서버를 대상으로 하려면:
 ```
-setup-taskcalendar.cmd -DbHost 192.168.0.50 -Port 3306
+setup-taskcalendar.cmd -DbHost 192.168.0.50 -Port 3306 -CompanyDataDir "D:\taskmgr-company-data"
 ```
+- **회사 데이터(사용자, 조직, 직급 시드)**: `-CompanyDataDir` 를 비우면 저장소 안 **가짜 명부** `db\dummy-company-data` 를 씁니다(2026-12-15, 개발 PC 와 시험용. [README](../dummy-company-data/README.md)).
+  **실제 명부로 세울 때(폐쇄망)는 비공개 저장소 `taskmgr-company-data` 를 받아 `-CompanyDataDir` 로 꼭 줍니다.** 인자를 비웠는데 예전 기본 자리(저장소의 형제 폴더)에 실제 시드가 있으면 사전 점검에서 멈춥니다(종료코드 3). 가짜 명부로 세우면 요약과 보고서에 노란 줄이 찍힙니다.
 - **앱 계정 비번**은 위젯 빌드의 `DeployConfig.DbPassword` 와 **똑같이** 넣어야 앱이 붙습니다.
 - 앱 계정은 **과제 테이블에 대해** `SELECT`/`INSERT`/`UPDATE` 만(DDL, DROP 없음).
   근거는 `create-app-user.sql` 이 적어 둔 *"삭제는 `is_active=0` 이라 UPDATE"* 이고, **어느 표에 무엇을 주는지는 그 파일이 단일 소스**입니다(여기 목록을 두면 표가 늘 때마다 뒤처집니다. 예전 이 줄은 "두 테이블"이라고 적혀 있었지만 실제로는 그보다 많습니다).
@@ -1197,7 +1199,7 @@ mysqldump -u root -p taskmgr > taskmgr-data.sql
 # 새 서버에서: 원본을 먼저 붓고(setup 이 같은 서버의 taskmgr 을 읽어 과제를 복사한다)
 mysql -u root -p -h <새서버> taskmgr < taskmgr-data.sql
 # 이 한 줄이 taskcalendar 의 구조, 회사 시드, 과제 복사(코드표 이름을 번호로), 권한, 검증을 다 한다
-setup-taskcalendar.cmd -DbHost <새서버>
+setup-taskcalendar.cmd -DbHost <새서버> -CompanyDataDir <taskmgr-company-data 폴더>   (비우면 가짜 명부로 선다)
 # 위젯: DeployConfig.DbHost 를 새 서버로 바꿔 재빌드
 ```
 - 2026-10-15 전의 이 블록은 `setup` 을 먼저 돌리고 덤프를 나중에 부었습니다. `setup-taskcalendar` 는 **같은 서버의 원본(`-SourceDb`, 기본 `taskmgr`)에서** 과제를 복사하므로 원본이 먼저 있어야 합니다. 원본의 과제 표는 0.16 모양(이름 키)이어도 됩니다. 복사하면서 번호로 바꿉니다.

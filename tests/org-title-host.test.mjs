@@ -24,7 +24,7 @@ const pdb  = readText(new URL('../widget/ProjectDb.cs', import.meta.url));
 const main = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url));
 
 // ── 기준 파일 ───────────────────────────────────────────────────────
-//   ★ 비공개 05-grants.sql 은 **형제 폴더**(taskmgr-company-data)에 있다. 없는 체크아웃도 있으므로
+//   ★ 05-grants.sql 은 저장소 안 가짜 명부 폴더(db/dummy-company-data, 2026-12-15)에 있다. 그래도 못 읽으면
 //     '사유 있는 skip' 으로 강등한다 — 다만 있는 곳에서는 반드시 본다(있으면 검사, 없으면 사유).
 const missing = [];
 const readOr = (rel, label) => {
@@ -33,12 +33,12 @@ const readOr = (rel, label) => {
 const CREATE_USER = 'db/deploy/create-app-user.sql';
 const CAL_GRANTS  = 'db/deploy/grants-calendar.sql';
 const DEPLOY_MD   = 'DEPLOY.md';
-const USER_GRANTS = 'taskmgr-company-data/05-grants.sql';
+const USER_GRANTS = 'db/dummy-company-data/05-grants.sql';
 const createUser = readOr('../' + CREATE_USER, CREATE_USER);
 const calGrants  = readOr('../' + CAL_GRANTS, CAL_GRANTS);
 const deployMd   = readOr('../' + DEPLOY_MD, DEPLOY_MD);
 let userGrants = '';
-try { userGrants = readText(new URL('../../' + USER_GRANTS, import.meta.url)); } catch (_) { userGrants = ''; }
+try { userGrants = readText(new URL('../' + USER_GRANTS, import.meta.url)); } catch (_) { userGrants = ''; }
 
 function mutate(base, from, to) {
   const out = base.replace(from, to);
@@ -275,13 +275,13 @@ test('계약⑥-b: db/deploy/grants-calendar.sql 이 두 표에 SELECT·INSERT·
     'grants-calendar.sql 머리말이 아직 title_code 를 "이번 범위 밖" 으로 적고 있다(§6)');
 });
 if (userGrants) {
-  test('계약⑥-c: 비공개 05-grants.sql 이 두 표에 SELECT·INSERT·UPDATE 를 주고 DELETE 는 안 준다', () => {
+  test('계약⑥-c: 05-grants.sql 이 두 표에 SELECT·INSERT·UPDATE 를 주고 DELETE 는 안 준다', () => {
     checks.grantsOpenWritesNotDelete(userGrants, USER_GRANTS);
   });
 } else {
-  //  ★ 형제 폴더가 없는 체크아웃 — '판정 불가'를 통과로 넘기지 않고 사유를 남긴다(엄격 게이트는 이것을 실패로 올린다).
-  skip('계약⑥-c: 비공개 05-grants.sql 이 두 표에 SELECT·INSERT·UPDATE 를 주고 DELETE 는 안 준다',
-    `${USER_GRANTS} 를 읽지 못함(형제 폴더 taskmgr-company-data 가 없다)`);
+  //  ★ 파일을 못 읽은 체크아웃 — '판정 불가'를 통과로 넘기지 않고 사유를 남긴다(엄격 게이트는 이것을 실패로 올린다).
+  skip('계약⑥-c: 05-grants.sql 이 두 표에 SELECT·INSERT·UPDATE 를 주고 DELETE 는 안 준다',
+    `${USER_GRANTS} 를 읽지 못함`);
 }
 test('계약⑥-d: DEPLOY.md §0-5 가 org_unit·title_code 권한 변경을 적어 둔다(세 파일을 같은 목록으로 돌린다)', () => {
   assert.ok(/org_unit/.test(deployMd) && /title_code/.test(deployMd),

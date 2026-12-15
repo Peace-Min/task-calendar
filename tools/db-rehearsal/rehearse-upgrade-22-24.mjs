@@ -21,7 +21,7 @@
 //
 //  실행(개발 PC. 운영 서버에 돌리지 않는다)
 //    PowerShell:  $env:TC_DB_PW = '<root 비밀번호>'; node tools\db-rehearsal\rehearse-upgrade-22-24.mjs [--host 127.0.0.1] [--port 3306] [--user root]
-//                 [--company-data <taskmgr-company-data 폴더>] [--keep] [--only d,f] [--sha256 <64자>] [--version 0.30.0]
+//                 [--company-data <회사 데이터 폴더, 기본 db/dummy-company-data(가짜 명부)>] [--keep] [--only d,f] [--sha256 <64자>] [--version 0.30.0]
 //    비밀번호는 환경 변수 TC_DB_PW(없으면 TC_TEST_DB_ADMIN_PW)에서만 읽고 자식 mysql.exe 에는 MYSQL_PWD 로만 넘긴다.
 //    --sha256 을 주면 그 해시로 조립한다(빌드 뒤 실제 Setup 해시로 한 번 더 돌릴 때). 주지 않으면 0 64개.
 //    종료코드: 0 모두 통과, 1 실패가 있음, 2 준비 실패(환경, 인자, 구조 22 세우기 실패).
@@ -43,7 +43,7 @@ const SAFE = 'SET SESSION sql_safe_updates = 1;\n';
 export function isThrowawayName(n) { return typeof n === 'string' && /^(zz_rel030|zz_canon030)[a-z0-9_]{0,40}$/.test(n); }
 
 export function parseArgs(argv) {
-  const o = { host: '127.0.0.1', port: '3306', user: 'root', keep: false, companyData: join(ROOT, '..', 'taskmgr-company-data'),
+  const o = { host: '127.0.0.1', port: '3306', user: 'root', keep: false, companyData: join(ROOT, 'db', 'dummy-company-data'),
     only: new Set(['d', 'f']), sha256: '0'.repeat(64), version: '0.30.0' };
   const rest = [...argv];
   while (rest.length) {

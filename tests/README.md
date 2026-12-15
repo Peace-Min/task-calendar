@@ -55,20 +55,17 @@ Remove-Item Env:TC_TEST_FORCE_MISSING, Env:TC_TEST_STRICT
 
 jsdom이 없으면 러너가 이 세 줄을 요약 뒤에 직접 찍는다(사람이 문서를 찾아 헤매지 않도록).
 
-### ★ `taskmgr-company-data` 는 이 저장소의 **형제 폴더**여야 한다 (환경 사실, 전제)
+### ★ 회사 데이터는 저장소 안 **가짜 명부** `db/dummy-company-data` 다 (2026-12-15)
 
-```
-console\                       ← 부모 폴더
-├─ task-calendar-db\           ← 이 저장소(워크트리)
-└─ taskmgr-company-data\       ← 비공개 저장소 — 직원·조직 표와 app_user 권한의 정본
-```
+사용자, 조직, 직급 표의 구조와 시드를 읽는 시험은 저장소 안 가짜 명부를 읽는다. 예전에는 저장소 밖 형제 폴더
+(비공개 저장소 `taskmgr-company-data`)를 읽었지만, 공개 저장소의 시험이 실제 명단에 기대지 않도록 바꿨다.
+읽는 시험: `code-ids-db`(01, 02, 03), `user-admin`(01, 05), `trash-host`(05), `org-title-host`(05), `setup-taskcalendar`(02),
+`dummy-company-data`(전부. 이름, 로그인 ID, 조직이 가짜 꼴인지, 연락처가 없는지, setup 기본값과 시험이 형제 폴더를 읽지 않는지).
 
-상시 스위트의 **기준선 ⓪** 둘이 그 폴더를 직접 읽는다. `user-admin.test.mjs`(`01-schema-users.sql`, `05-grants.sql`)와
-`trash-host.test.mjs`(`05-grants.sql`). **없으면 skip 이 아니라 fail** 이고, 그건 설계다:
-그 파일들이 권한의 **정본**이라 못 읽으면 "권한이 맞는가"를 **판정할 수 없는데도 초록으로 남기** 때문이다
-(jsdom 부재를 skip 으로 둔 것과 반대 결정이다. 저건 '환경이 없다', 이건 '정본이 없다').
-새 클론·폐쇄망 반입 PC라면 그 저장소도 형제 자리에 함께 받아야 한다.
-같은 이유로 `db/deploy/restore-taskmgr.ps1 -Grants` 도 그 자리에서 `05-grants.sql` 을 찾는다(DEPLOY.md §9-2).
+- 못 읽으면 skip 이 아니라 fail 이다(권한과 구조를 판정할 수 없는데 초록으로 남지 않게).
+- 01, 05 는 구조라서 실제 회사 데이터의 같은 파일과 문장이 같아야 한다. 실제 쪽이 바뀌면 가짜 쪽도 같은 날 맞춘다.
+- 실제 회사 데이터의 `apply.ps1` 판정(`code-ids-db` ⑦ 뒷부분)은 그 파일이 주어질 때만 한다(가짜 명부에는 없다).
+- 운영 도구 `db/deploy/restore-taskmgr.ps1 -Grants` 는 여전히 실제 회사 데이터의 `05-grants.sql` 을 형제 자리에서 찾는다(DEPLOY.md §9-2).
 
 ### 배포 전 게이트: 이 넷을 다 통과해야 올린다
 
@@ -827,7 +824,7 @@ node tests/loop-user-admin.mjs --seed=66       # 재현
 `schema_version` 불변, 로그인 계정이 활성 admin(C08 안에서만 예외. 그 케이스가 스스로 기준을 옮기고 되돌린다).
 
 **선행 조건**: 앱 계정(`taskmgr_app`)에 다섯 표 **DELETE** 권한이 적용돼 있어야 한다(TRASH-DELETE §3.3. `db/deploy/create-app-user.sql` 과
-`taskmgr-company-data/05-grants.sql` 재실행). 없으면 삭제 케이스가 "DELETE command denied" 로 전부 실패한다. 시험 결함이 아니라 배포 누락이다.
+`05-grants.sql`(개발 PC 는 `db/dummy-company-data/`, 폐쇄망은 `taskmgr-company-data/`) 재실행). 없으면 삭제 케이스가 "DELETE command denied" 로 전부 실패한다. 시험 결함이 아니라 배포 누락이다.
 확인: `SHOW GRANTS FOR 'taskmgr_app'@'%';` 에 `project`, `customer`, `section_code`, `status_code`, `app_user` 의 DELETE 가 보여야 한다
 (인력 삭제는 부속 2표 `cal_user_pref`·`cal_user_rev` 도 같은 트랜잭션에서 지우므로 그 둘의 DELETE 도 함께 필요하다).
 
@@ -869,7 +866,7 @@ node tests/loop-trash.mjs -v                   # 케이스별 상세
 기대값을 재기준(rebase)하고, 종료 정리가 **시작 순번을 절대값 UPDATE 로 되돌린 뒤** 시작 해시와 대조한다. 루프가 서열을 바꿔 놓고 끝나지 않는다.
 
 **선행 조건: GRANT 미적용은 실패가 아니다**: 앱 계정(`taskmgr_app`)에 `org_unit`·`title_code` 의 **INSERT·UPDATE** 가 적용돼 있어야 한다
-(ORG-TITLE-ADMIN §6. `db/deploy/create-app-user.sql`, `db/deploy/grants-calendar.sql`, `taskmgr-company-data/05-grants.sql` 재실행).
+(ORG-TITLE-ADMIN §6. `db/deploy/create-app-user.sql`, `db/deploy/grants-calendar.sql`, `05-grants.sql`(개발 PC 는 `db/dummy-company-data/`, 폐쇄망은 `taskmgr-company-data/`) 재실행).
 개발 DB 적용은 **백업(복원 검증) 뒤, 지시가 있을 때만** 한다(HANDOFF §5). 그 전까지 이 루프는 시작에 `SHOW GRANTS` 를 읽어 보고,
 그래도 모르겠으면 **첫 쓰기의 회신**으로 가른 뒤 `[판정 없음] GRANT 미적용 — ORG-TITLE-ADMIN §6` 을 찍고 정리 후 **exit 2** 로 끝난다.
 그것을 실패(exit 1)로 세면 "아직 안 한 일" 이 "고장" 으로 보인다. 확인: `SHOW GRANTS FOR 'taskmgr_app'@'%';` 에 두 표의 `INSERT`·`UPDATE` 가 보여야 한다
