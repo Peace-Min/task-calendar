@@ -16,9 +16,12 @@
 //   ⑤ 저장 payload(saveState.state.categories)가 그 순서다 — 호스트는 배열 자리를 sort_order 로 쓴다(C3 의 웹 몫).
 //
 // 검사 함수를 테스트와 변이 시험이 공유한다 — 검사가 정말 잡는지 같은 함수를 변이된 소스에 다시 돌려 증명한다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+// 문서: 정적 검사, 변이, jsdom 부팅 모두 메인 창 문서(loadPageSource('main'))로 돈다. CSS 검사는 그 문서의 <style> 둘(core, main)을 이어 본다.
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (doc) => [...doc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 
 function mutate(from, to, base) {
   const out = base.replace(from, to);
@@ -170,7 +173,7 @@ const statics = {
   //  jsdom 은 레이아웃을 재지 못하므로 규칙을 잠근다. 머리글과 줄은 한 규칙의 열 폭을 쓴다(두 벌이면 열이 어긋난다).
   //  2026-11-18 공용 표 2차: 목록 칸(#catList, 공용 표 root)이 container 이고, 열 폭은 머리글과 줄이 함께 쓰는 열 정의 하나다.
   narrowGrip(app) {
-    const css = app.slice(0, app.indexOf('</style>'));
+    const css = cssOf(app);
     assert.ok(/\.cat-wrap\{container-type:inline-size;/.test(css) && /\.dt\{position:relative;overflow:auto;container-type:inline-size;/.test(css), '목록 칸이 container 가 아니다 — 열 줄이기가 창 폭으로 갈린다');
     const m = css.match(/@container \(max-width:379px\)\{([^}]*\}[^}]*\}[^}]*\})\s*\}/);
     assert.ok(m && /#catList/.test(m[1]), '목록 폭 380px 미만 규칙(@container max-width:379px)이 없다');

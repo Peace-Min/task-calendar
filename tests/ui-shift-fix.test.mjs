@@ -6,9 +6,12 @@
 //   숫자 고정 폭(3, 6, 8, 9, 10, 12, 14), 글 칸 폭 예약(5, 13), 자리를 남기고 감추기(4 폴더 열기, 11 다른 사람 일정),
 //   안내 글 칸(7), 연결 끊김 띠 상태 글 칸(15), 개인 패널 머리 공휴일 이름만 말줄임(잘림).
 // 정적 계약은 CSS 규칙과 그리는 코드를 본다. jsdom 은 메인 창을 띄워 그린 결과(글자, 칸, title)를 본다. 폭과 자리 px 은 실위젯에서 잰다(문서 결과 절).
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+// 단계 B 셋째 걸음: jsdom 부팅은 메인 창 문서(loadPageSource('main'), mainSrc)로 한다. 정적 계약은 글만 읽고
+//   관리 창의 [Excel 추출](runOfficialXlsxExport)과 "앱 전체" 바쁨 글자 검사를 함께 보므로 모든 화면을 합친 글(src)에 둔다.
+import { test, skip, assert, loadAppSource, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const src = loadAppSource();
+const mainSrc = loadPageSource('main');
 
 function mutate(base, from, to) {
   const out = base.replace(from, to);
@@ -260,9 +263,9 @@ if (!JSDOM) {
       });
     },
   };
-  for (const [k, f] of Object.entries(J)) test('jsdom ' + k, () => f(src));
+  for (const [k, f] of Object.entries(J)) test('jsdom ' + k, () => f(mainSrc));
   test('jsdom 변이: 예전 코드로 돌리면 그린 결과 시험이 잡는다', async () => {
-    const R = async (k, from, to) => { let failed = false; try { await J[k](mutate(src, from, to)); } catch (_) { failed = true; } assert.ok(failed, '변이를 잡지 못했다: ' + k); };
+    const R = async (k, from, to) => { let failed = false; try { await J[k](mutate(mainSrc, from, to)); } catch (_) { failed = true; } assert.ok(failed, '변이를 잡지 못했다: ' + k); };
     await R('dpHead', '<span class="dp-hol" title="${esc(hol)}">', '<span class="dp-hol">');
     await R('dpHead', '<div class="dp-date"${hol ? ` title="${esc(hol)}"` : \'\'}>', '<div class="dp-date">');
     await R('asDate', `'<span class="dp-num">' + (+d.slice(5, 7)) + '</span>월 <span class="dp-num">' + (+d.slice(8, 10)) + '</span>일'`, `(+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일'`);

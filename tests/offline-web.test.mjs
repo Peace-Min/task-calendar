@@ -1,4 +1,5 @@
 // 서버(DB) 연결 장애 대응 — 웹 쪽 계약(docs/OFFLINE-RESILIENCE.md §2·§4·§5·§6 웹 몫).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   ① 편집 잠금(§4) — editLocked() = !bootOk || unsaved || conn !== 'ok' (위젯에서만). 진입점은 guardEdit() 로
@@ -17,9 +18,9 @@
 // 기록하고, hostRequest 를 갈아끼워 호스트 회신을 만들고, setTimeout 을 가짜 시계로 바꿔 시간을 직접 흘린다.
 // 검사 함수(checks)는 변이 시험이 **같은 함수를** 변이된 소스에 다시 돌린다 — 검사가 정말 잡는지 증명한다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
 
 function mutate(from, to, base) {
   const out = base.replace(from, to);

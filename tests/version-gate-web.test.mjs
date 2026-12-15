@@ -1,4 +1,5 @@
 // 버전 관문 웹 차단 카드(docs/VERSION-GATE.md §3, 시안 docs/prototypes/version-gate.html).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: 제목줄을 덮지 않는 자리(top 32px), 막힌 동안 상단 업데이트 알림 숨김, 열람 창 allowlist 에 카드, 열람 창 명령에 gateRecheck,
@@ -10,9 +11,9 @@
 //       화면 문구 기호 규칙(엠 대시, en 대시, 띄어 쓴 가운데 점, 낫표 없음).
 //   (M) 변이: 핵심 줄을 빼면 위 검사가 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
 const peerCs = readText(new URL('../widget/AppWindow.cs', import.meta.url)).replace(/\r/g, '');
 
 function mutate(from, to, base = src) {

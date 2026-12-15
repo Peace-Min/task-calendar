@@ -1,4 +1,5 @@
 // 근태 주간보고(docs/ATTENDANCE-PLAN.md §13, §14, 결정 13, 14) 웹 시험. §13.5, §14.5 의 웹 항목.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //   결정 14(2026-10-30): 진행사항, 차주계획은 자유 글 한 칸이고 과제투입시간은 진행사항과 따로 움직이는 목록(맨먼스 원천)이다.
 //
 // 이 파일이 지키는 것:
@@ -24,9 +25,9 @@
 //   (M) 변이: 빈 내용 `-` 빼기, 과제투입시간이 진행사항을 따라가지 않게 하기, 진행사항 없음 막기 빼기, 임시 저장 지우기 조건 빼기를 같은 검사가 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. chrome.webview.postMessage 와 hostRequest 를 가로채 보기만 한다.
 // 생략 규약: jsdom 이 없으면 (U)(B)(W)(A)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 100));

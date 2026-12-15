@@ -1,4 +1,5 @@
 // Git, SVN 기능 전량 삭제(2026-10-26, docs/GIT-SVN-REMOVAL.md §4, §5): 웹 쪽 지킴이.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: task-calendar-prototype.html 에 Git, SVN 기능의 식별자가 다시 생기지 않는다(호스트 명령 gitlog, gitauthor,
@@ -12,9 +13,9 @@
 //       - 보고서 데이터: 커밋 항목이 없다(옛 commits 배열이 남아 있어도 제목으로 펼치지 않는다).
 //   (M) 변이: 금지 식별자를 하나 되살리면 (S)가 잡는다. 허용 목록 밖에서 옛 키를 쓰면 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 
 // ── (S) 정적 ──────────────────────────────────────────────────────────
 //  금지 식별자. [정규식, 이름]. 문자열 그대로 찾는다(주석도 본다: 주석에 남은 옛 이름도 되살림의 씨앗이다).

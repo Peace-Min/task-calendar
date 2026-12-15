@@ -1,11 +1,12 @@
 // 근태 편집 창(일간 #atEd, 주간 #awEd)의 두 UI 작업 시험.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //   1) 왼쪽 편집 칸과 오른쪽 패널 사이의 끌개(.at-split): 폭 변수 --atpw, 저장 tc_attPanelW, 비율 한계, 키보드, 두 번 누르기, 접힘과 좁은 배치에서 숨김.
 //   2) 일간 [+ 과제 추가]를 주간과 같은 체크 목록으로: 체크 = 블록 있음, 체크를 풀면 내용이 있어도 지움(2026-11-30, 잠금 없앰), 전체 해제는 빈 블록만, 전체 선택과 해제, 열어 둔 채 이어서.
 //   긴 과제 이름은 두 줄까지(catFitName), "이미 있음" 글은 없다.
 // (S) 정적, (B) jsdom 실행, (M) 변이. jsdom 이 없으면 (B)(M)은 skip(판정 없음).
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const NL = String.fromCharCode(10);
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

@@ -17,9 +17,12 @@
 //       보기 팝업과 과제 관리가 같은 숫자와 title("과제명, 일정 N개, 할 일 N개").
 //   (M) 변이: passFilter 가 필터를 무시, 할 일 거르기가 과제를 무시, 과제 삭제가 빈 묶음을 남김 → 위 런타임 시험이 실패한다.
 //       팝업이 할 일을 안 세거나, 끝낸 할 일을 빼거나, 과제 관리가 다른 셈을 쓰면 런타임⑦ 이 실패한다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+// 문서: 정적 검사, 변이, jsdom 부팅 모두 메인 창 문서(loadPageSource('main'))로 돈다. CSS 검사는 그 문서의 <style> 둘(core, main)을 이어 본다.
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (doc) => [...doc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -40,7 +43,7 @@ test('정적①: 옛 단일 필터, 할 일 탭 필터, 높이 손잡이, 넘침
 });
 
 test('정적②: 필터 묶음은 날짜 줄 안(월간 주간 단추 바로 뒤)에 있고 팝업이 잘리지 않게 overflow 를 걸지 않는다', () => {
-  const css = app.slice(0, app.indexOf('</style>'));
+  const css = cssOf(app);
   const rules = [...css.matchAll(/(^|[}\s])\.fb-grp\{([^}]*)\}/g)].map((m) => m[2]);
   assert.ok(rules.length >= 1, '.fb-grp 규칙이 없다');
   for (const r of rules) assert.ok(!/overflow/.test(r), '.fb-grp 에 overflow 가 있다(팝업이 잘린다): ' + r);

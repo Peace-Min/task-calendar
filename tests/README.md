@@ -587,10 +587,11 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
   위젯의 메인 NavigateToString 폴백(`inlineWebAssets`, `web/` 머리 규칙)이 같은 글을 내는지 `web-split.test.mjs` 가 맞춰 본다(docs/WEB-SPLIT.md).
   관리 창 주소는 `PAGES.admin.url`(`https://tcapp.local/web/admin.html?win=admin`).
 - `loadAppSource()`: **모든 화면의 소스를 한 문서로 합친 글**(가르기 전 한 파일과 같은 모양: `<style>` 하나, `<script id="tcWinMark">`, 본문에 관리 요소 포함,
-  `<script>` 하나). 메인 주소로 띄워 관리 함수를 부르거나 함수를 떼어 쓰는 시험이 쓴다. 부팅 구역은 한 창 몫만 돈다(`?win=admin` 이면 관리 창 부팅,
-  그 밖은 메인 부팅). 합치는 규칙은 `buildAppSource` 한 곳이고 `web-split.test.mjs` (8)이 지킨다. 새 시험은 창별 문서(`loadPageSource`)를 쓴다.
-- `pagePair()`, `pickPageSrc(src, url)`, `mutatePair(pair, from, to)`: 관리 창과 메인 창을 함께 띄우는 시험용. 쌍은 `{ main: 합친 글, admin: 관리 창 문서 }` 이고,
-  `pickPageSrc` 는 주소에 `win=admin` 이 있으면 관리 창 문서를, 아니면 합친 글을 고른다. `mutatePair` 는 앵커가 든 쪽마다 바꾸고 어느 쪽에도 없거나
+  `<script>` 하나). **실제로 어느 창에도 없는 조합**이다. 단계 B 셋째 걸음(2026-12-15) 뒤로는 아래 "합친 글에 남은 시험" 에 적은 곳만 쓴다.
+  부팅 구역은 한 창 몫만 돈다(`?win=admin` 이면 관리 창 부팅, 그 밖은 메인 부팅). 합치는 규칙은 `buildAppSource` 한 곳이고 `web-split.test.mjs` (8)이 지킨다.
+  새 시험은 창별 문서(`loadPageSource`)를 쓴다. 관리 기능은 `loadPageSource('admin')` 을 `PAGES.admin.url` 로, 메인 기능은 `loadPageSource('main')` 을 메인 주소로 띄운다.
+- `pagePair()`, `pickPageSrc(src, url)`, `mutatePair(pair, from, to)`: 관리 창과 메인 창을 함께 띄우는 시험용. 쌍은 `{ main: 메인 창 문서, admin: 관리 창 문서 }` 이고(셋째 걸음 전에는 main 이 합친 글이었다),
+  `pickPageSrc` 는 주소에 `win=admin` 이 있으면 관리 창 문서를, 아니면 메인 창 문서를 고른다. `mutatePair` 는 앵커가 든 쪽마다 바꾸고 어느 쪽에도 없거나
   한 글에 여러 곳이면 실패한다(project-order-web, same-name-ident).
 - `readText(path)`, `toLf(text)`: 저장소 소스를 읽을 때 `readFileSync(path, 'utf8')` 대신 쓴다. CRLF 를 LF 로 맞춰
   autocrlf 체크아웃(git checkout, 병합, 새 워크트리)에서도 LF 앵커와 변이가 그대로 잡힌다. 그래서 앵커는 `\n` 으로 쓴다.
@@ -605,6 +606,47 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
   - `createElement` / `appendChild` → 에러 안 나게 시늉만
   - 요소: `{ tagName, name, type, value(get/set) }`. select는 `options[{value,text}]`,
     `selectedIndex`(set 시 value 동기화), value set 시 일치 option 있으면 selectedIndex 동기화.
+
+## 합친 글(loadAppSource)에 남은 시험 (2026-12-15, 단계 B 셋째 걸음)
+
+부팅하는 시험은 원칙적으로 실제 창 문서(`loadPageSource('main'|'admin')`)로 돈다. 셋째 걸음 뒤에도 `loadAppSource()` 를 부르는 시험 파일은 59개이고, 갈래는 아래와 같다.
+어느 시험이 어느 문서로 도는지는 각 파일 머리 주석에 적었다(메인 문서로 통째 바꾼 40개는 머리에 "메인 창 문서(loadPageSource('main'))로 부팅" 줄이 있다).
+
+(가) 소스 글만 읽는 정적 시험(부팅하지 않거나, 앱과 무관한 작은 고정 문서만 띄운다). 합친 글이어도 뜻이 같고, "앱 어디에도 X 가 없다" 류 부재 검사는 오히려 모든 화면을 봐야 한다:
+admin-auth, attend-window-reuse, attendance-host, attendance-unrecorded, boot-retry, code-ids-app, code-tables, confirm-wrap, data-source, dev-dates-default,
+dp-head-fixed-width, dt-cell-clip, feedback-modal, focus-restore, form-copy-1201, global-toggles-removal, guide-videos, harness-selftest, holiday, ime-wheel-guard,
+layout-stability, memo-link, netcus-week, netcus-weekly, pc-side-resize(함수를 떼어 고정 문서에서 돈다), pcf-range, peer-quiet-boot, project-calendar-host,
+project-dev-end, pure-logic, release-sql, report-format, report-wiring, schedule-image, text-fit(함수를 떼어 고정 문서에서 돈다), today-mark, uniqueness,
+web-split((8) 합친 문서 모양 자체를 지킨다), xml-retirement, xml-wording.
+
+(나) 합친 글로 부팅하던 것 가운데 메인 문서로 바꿔도 그대로 도는 것: 바꿨다. 통째로 바꾼 40개는 `loadAppSource` 를 더 부르지 않는다(이 목록 밖).
+관리 기능을 보는 시험은 관리 창 문서와 관리 창 주소로 옮겼다(user-admin, trash-web, org-title-web, member-org-order, scroll-stability, data-table, inline-edit-guard,
+ui-copy-punct, ui-shift-fix, xlsx-export, admin-hub, admin-hub-3, admin-hub-4, admin-window, project-order-web, same-name-ident, shared-rooms, app-context, user-info 등).
+
+(다) 한 파일 안에서 일부가 합친 글에 남는 것과 이유:
+- 공식 과제 단독 찾아보기와 편입 칸(`offSubHtml`, `offSubscribeFromCatalog`, ✓ 와 `.subbed`, 단독 `officialModal`): admin-hub (R3, J3)와 (R6, H13) 앞부분, admin-hub-3 (R1) 둘과 변이(R)①,
+  admin-window (R) 읽기 전용 찾아보기, project-order-web 순서(R)② 와 변이(R)②, same-name-ident 표시 이름(R)② 와 변이(R)②, app-context 카탈로그 상세.
+  이 화면은 메인 문서에는 모달이 없고 관리 문서에는 편입 함수가 없어 **어느 실제 창에도 없다**(앱에서 여는 길 없음, docs/WEB-SPLIT.md 3.B.9). 지울지는 사용자 결정 대기라
+  시험 이름에 `[합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기]` 를 달아 그대로 둔다. 지우기로 하면 이 시험들을 함께 지운다.
+- 두 화면 모두를 보는 정적 계약: admin-hub, admin-hub-3, admin-hub-4, admin-window, shared-rooms 의 (S) 소스 검사, item-order 의 `ordDragInit` 부르는 곳 셋(관리 창 포함),
+  ui-shift-fix 의 바쁨 단추와 고친 자리 14곳, data-table 의 공통 표 CSS 와 정렬 전환, scroll-stability S1~S7, inline-edit-guard 의 `#otShowHidden` 배선 부재, xlsx-export 의 부재 검사 둘,
+  personal-panel 의 정적 검사와 변이 M②g, M⑨, report-hours-v22 의 S.noDropped, S.font, `confirmBox` 수, user-login 의 부재 검사와 `offEditGuard` 수, xml-import-removal-1126 X1~X3,
+  project-order-web (S)④⑤⑥. 한 함수나 규칙이 어느 파일로 갔든 앱 전체에서 한 번만, 또는 빠짐없이 있어야 한다는 뜻이라 모든 화면을 합친 글이 맞는 대상이다.
+- app-context 의 관리 창 몫 일부는 관리 문서를 브라우저 모드(HOST=false)로 띄운다. 실제로는 없는 조합이지만 원래 시험이 브라우저 갈래를 보던 것이라 그대로 두었다.
+
+통째로 메인 문서로 바꾼 40개의 부재 검사("X 가 없다")는 이제 메인 창 문서만 본다(admin.js 는 보지 않는다). 관리 창 쪽 부재는 web-split (6), (7), (11)과 관리 창으로 옮긴 시험이 본다.
+
+## web-split-pages.test.mjs: 실제 창 문서 점검 (2026-12-15)
+
+- (10) 관리 창 문서만 띄우고(가짜 `hostRequest`, `chrome.webview.postMessage` 가로채기) 메뉴 11개를 차례로 열어 검색, 편집 폼 열고 닫기, 저장, 숨김과 확인, 복구, 영구 삭제(입력 확인),
+  순서 편집, 탭 전환, 엑셀 내보내기, 전체 메시지 보내기를 돌린다. 잡히지 않은 오류(jsdomError), `console.error`, 처리되지 않은 거절(창 안과 Node 쪽 둘 다)이 0 이어야 하고,
+  메뉴마다 보낸 명령 이름이 손으로 적은 기대 표(가르기 전 ce0f120 의 같은 조작이 보내던 이름)를 다 담아야 한다. 변이⑩: 발주처 추가 길에 `renderAll()`(메인 몫)을 넣으면, 명령 이름을 바꾸면 잡는다.
+- (11) 정의 없이 부르는 이름: core.js + admin.js(관리 창), core.js + main.js(메인 창)의 주석, 문자열, 정규식을 걷어 낸 글에서 `이름(` 호출을 모아, 두 파일의 정의와 브라우저 전역 어디에도 없고
+  `typeof 이름 === 'function'` 가드도 없는 것을 찾는다. try 안에서 삼켜지는 참조 오류도 여기서 잡힌다. 관리 창의 `connSuspect`, `hideLoginGate`, `connSyncUi` 는 core 의 죽은 갈래라 이름을 적은 예외다. 변이⑪.
+- (12) 호스트가 창에 부르는 함수: `widget/*.cs` 에서 창에 실행하는 스크립트의 `window.__x` 와 `__x(` 를 받는 창(메인, 관리, 근태, 열람)별로 모아, 받는 창 문서에 정의가 있거나
+  호스트가 `window.X && window.X(...)` 로 먼저 묻는지 본다. 가드가 있는데 정의가 없는 넷(`__projectSaved` 메인, `__netcusCreds`, `__netcusCredsCheck`, `__netcusCredsResult`)은 이유를 적은 예외다. 변이⑫.
+- (13) 파일 사이 CSS 순서: core.css 가 먼저 읽혀 main.css(또는 admin.css)의 같은 명시도, 다른 값 규칙에 지는 쌍 가운데 한 요소에 함께 걸릴 수 있는 것을 찾는다. 메인 30쌍은 가르기 전에도 같은 순서였음을 확인한 표,
+  관리 창은 0. 구성원 보기 마지막 행(`.mb-row.is-link:last-child`)은 실제 메인 문서로 부팅해 계산된 아래 선이 0 인지도 본다. 변이⑬, ⑬-b.
 
 ## 작성 규칙
 

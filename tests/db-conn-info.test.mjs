@@ -1,4 +1,5 @@
 // 설정 → 「과제 DB」 접속 대상 표시 (2026-07-30)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 왜 이 테스트가 있나:
 //   DeployConfig.DbHost 가 "localhost" 인 채로 배포되면 다른 PC 에서는 위젯을 아예 못 쓴다
@@ -13,9 +14,9 @@
 //       그래서 ⑥-c의 단언은 '그대로 있다'에서 '되돌아오지 않는다'로 뒤집혔다.
 //
 // 검사 함수(checks)를 테스트와 변이 주입이 공유한다 — 검사가 실제로 잡는지 증명하기 위해서다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
-const src  = loadAppSource();
+const src  = loadPageSource('main');
 const main = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url));
 
 // ── 소스 슬라이서 ──────────────────────────────────────────────────────

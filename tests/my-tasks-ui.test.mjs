@@ -7,9 +7,12 @@
 //       기록 수는 숫자만(0 은 zero 클래스, title) · 아래 단추가 과제 추가 창을 연다 ·
 //       일반 줄 ⋯ 메뉴에 「공식 과제로 연결…」이 있고 누르면 연결 창이 열린다.
 //   (c) 변이: 표를 모든 줄에 붙이거나, 푸터를 되살리거나, 단추 sticky 를 지우면 같은 검사가 실패한다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+// 문서: 정적 검사, 변이, jsdom 부팅 모두 메인 창 문서(loadPageSource('main'))로 돈다. CSS 검사는 그 문서의 <style> 둘(core, main)을 이어 본다.
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (doc) => [...doc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 
 function mutate(from, to, base) {
   const out = base.replace(from, to);
@@ -23,7 +26,7 @@ function modalBlock(app) {
 }
 const noHtmlComments = (s) => s.replace(/<!--[\s\S]*?-->/g, '');
 let css = '';
-const useCss = (app) => { css = app.slice(0, app.indexOf('</style>')); };
+const useCss = (app) => { css = cssOf(app); };
 const rule = (sel) => {
   const i = css.indexOf('\n' + sel + '{');
   assert.ok(i >= 0, `CSS 규칙 ${sel} 이 없다`);

@@ -1,4 +1,5 @@
 // 같은 통상명칭 과제의 근태(구조 26), docs/SAME-NAME-IDENT.md 결정 6, 7 과 6절 근태(2026-12-07 사용자 결정: 늘 한 블록).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 지키는 것(jsdom 브라우저, HOST=false):
 //   ① 묶음: 통상명칭이 같은 내 과제는 표시 이름이 있든 없든 근태 목록에 한 줄(통상명칭, 첫 과제 자리)이다. 근태 창 payload 로도 같고
@@ -19,12 +20,12 @@
 //   (M) 변이: 위 계약이 각각 한 줄 변이로 깨진다(mutate + throwsBy).
 // ★ 회사 사이트에는 아무것도 보내지 않는다. 과제 이름은 가짜다. jsdom 창은 시험마다 닫는다.
 // 생략 규약: jsdom 이 없으면 등록되지 않고 skip(판정 없음)으로 계수된다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const app = loadAppSource();
+const app = loadPageSource('main');
 const reportDb = readText(join(ROOT, 'widget', 'ReportDb.cs'));
 
 function mutate(text, find, repl) {

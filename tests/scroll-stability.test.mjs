@@ -4,11 +4,19 @@
 // (과제 탭 pcRender, pcRenderWeek), 비동기 회신을 기다리는 동안 목록을 비우지 않는다(관리 목록 셋). 스크롤 위치를 저장했다 되돌리는 코드는 없다.
 //   (S) 정적 계약  (J) jsdom 행동  (M) 변이(옛 코드로 되돌리면 실패)
 // jsdom 은 레이아웃이 없어 실제 scrollTop 수치는 못 잰다. 그 수치는 브라우저에서 따로 잰다(문서 10절).
-import { test, skip, assert, loadAppSource, extractFunction, extractCodeIdsBlock, importOptional, SKIP_NO_JSDOM } from './harness.mjs';
+// 단계 B 셋째 걸음(어느 시험이 어느 문서로 도는가):
+//   (S) 정적 계약은 메인 화면 함수와 관리 목록 함수를 함께 보므로 모든 화면을 합친 글(allSrc)에 둔다(글만 읽는다).
+//   (J) J1~J4 는 메인 창 문서(mainSrc)에서 함수를 떼어 심고, J5, J6 은 메인 창 문서를 메인 주소로 띄운다.
+//       J7(관리 목록 셋, 관리 창의 화면)은 관리 창 문서(adminSrc)에서 함수를 뗀다.
+//   (M) 변이는 같은 변이를 정적 계약에는 합친 글에, 행동 시험에는 그 시험이 쓰는 창 문서에 건다.
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, extractCodeIdsBlock, importOptional, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+const allSrc = loadAppSource();
+const mainSrc = loadPageSource('main');
+const adminSrc = loadPageSource('admin');
+const PAGE_SRC = { main: mainSrc, admin: adminSrc };
 
-function mutate(from, to, base = src) {
+function mutate(from, to, base = allSrc) {
   const out = base.replace(from, to);
   assert.notStrictEqual(out, base, `변이가 원본을 바꾸지 못했다(대상 문자열 없음): ${String(from).slice(0, 80)}`);
   return out;
@@ -100,13 +108,13 @@ const S = {
     }
   },
 };
-test('스크롤S1: style.height = auto 는 taGrow 안에 한 번뿐이고 부모 잠금 뒤, 해제는 높이 대입 뒤다', () => S.S1(src));
-test('스크롤S2: atBlocksRender 는 innerHTML 전에 잠그고 메모 칸 뒤에 풀며, 체크 목록 자리(atAddPlace)는 다시 잡지 않는다', () => S.S2(src));
-test('스크롤S3: pcRenderWeek 는 스크롤 상자를 없을 때만 만들고 표만 갈아 끼운다', () => S.S3(src));
-test('스크롤S4: pcRender 는 껍데기 열쇠가 다를 때만 껍데기를 새로 만든다', () => S.S4(src));
-test('스크롤S5: 관리 목록 셋은 fresh 일 때만 스피너, 열기와 탭 바꾸기는 fresh, 저장 성공은 인자 없음', () => S.S5(src));
-test('스크롤S6: 고친 함수 안에 scrollTop 저장과 복원이 없다', () => S.S6(src));
-test('스크롤S7: 새 함수와 새 주석에 엠 대시, en 대시, 낫표, 띄어 쓴 가운데 점이 없다', () => S.S7(src));
+test('스크롤S1: style.height = auto 는 taGrow 안에 한 번뿐이고 부모 잠금 뒤, 해제는 높이 대입 뒤다', () => S.S1(allSrc));
+test('스크롤S2: atBlocksRender 는 innerHTML 전에 잠그고 메모 칸 뒤에 풀며, 체크 목록 자리(atAddPlace)는 다시 잡지 않는다', () => S.S2(allSrc));
+test('스크롤S3: pcRenderWeek 는 스크롤 상자를 없을 때만 만들고 표만 갈아 끼운다', () => S.S3(allSrc));
+test('스크롤S4: pcRender 는 껍데기 열쇠가 다를 때만 껍데기를 새로 만든다', () => S.S4(allSrc));
+test('스크롤S5: 관리 목록 셋은 fresh 일 때만 스피너, 열기와 탭 바꾸기는 fresh, 저장 성공은 인자 없음', () => S.S5(allSrc));
+test('스크롤S6: 고친 함수 안에 scrollTop 저장과 복원이 없다', () => S.S6(allSrc));
+test('스크롤S7: 새 함수와 새 주석에 엠 대시, en 대시, 낫표, 띄어 쓴 가운데 점이 없다', () => S.S7(allSrc));
 
 /* ══ (J) jsdom ═══════════════════════════════════════════════════════ */
 const jsdomMod = await importOptional('jsdom');
@@ -166,9 +174,9 @@ if (!JSDOM) {
     assert.strictEqual(r.h, 'auto', 'scrollHeight 가 0 이면 height 는 auto 로 남아야 한다');
     assert.strictEqual(r.min, '');
   };
-  test('스크롤J1: taGrow 는 재는 순간 부모 높이를 잠그고 글 칸을 접으며, 끝나면 풀고 높이를 넣는다', () => j1(src));
-  test('스크롤J2: ceGrow 는 +2, 줄바꿈은 공백, 커서 자리 그대로, 글자 수 표시 그대로, 잠금 사용', () => j2(src));
-  test('스크롤J3: scrollHeight 0 이면 height 는 auto 로 남는다', () => j3(src));
+  test('스크롤J1: taGrow 는 재는 순간 부모 높이를 잠그고 글 칸을 접으며, 끝나면 풀고 높이를 넣는다', () => j1(mainSrc));
+  test('스크롤J2: ceGrow 는 +2, 줄바꿈은 공백, 커서 자리 그대로, 글자 수 표시 그대로, 잠금 사용', () => j2(mainSrc));
+  test('스크롤J3: scrollHeight 0 이면 height 는 auto 로 남는다', () => j3(mainSrc));
 
   //  ── J4: atBlocksRender ────────────────────────────────────────────
   const AT_FIX = '<!doctype html><html><body><div id="atBlocks"></div></body></html>';
@@ -216,7 +224,7 @@ if (!JSDOM) {
     assert.ok(r.replaced && r.sameEl, '다시 그린 뒤 포커스가 같은 칸으로 돌아오지 않았다');
     assert.deepStrictEqual(r.sel, [2, 4], '커서 선택 범위가 복원되지 않았다');
   };
-  test('스크롤J4: atBlocksRender 는 그리는 동안 #atBlocks 를 잠그고 끝나면 풀며, 칸 값과 포커스와 선택을 지킨다', () => j4(src));
+  test('스크롤J4: atBlocksRender 는 그리는 동안 #atBlocks 를 잠그고 끝나면 풀며, 칸 값과 포커스와 선택을 지킨다', () => j4(mainSrc));
 
   //  ── J5, J6: 과제 탭 껍데기 ────────────────────────────────────────
   const P1 = '11111111-1111-4111-8111-111111111111', P3 = '33333333-3333-4333-8333-333333333333';
@@ -249,7 +257,7 @@ if (!JSDOM) {
       },
     };
   }
-  async function boot(source = src) {
+  async function boot(source = mainSrc) {
     const clock = fakeClock(); const posts = [];
     const dom = new JSDOM(source, {
       runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/', virtualConsole: quietConsole(),
@@ -338,7 +346,7 @@ if (!JSDOM) {
     assert.ok(W.doc.activeElement && W.doc.activeElement !== fkEl && W.doc.activeElement.dataset.fk === fk && W.doc.activeElement.isConnected, '다시 그린 뒤 data-fk 포커스가 복원되지 않았다');
     same('포커스 복원 pcRender()');
   };
-  test('스크롤J5: 과제 탭 주간은 다시 그려도 스크롤 상자, 왼쪽 목록, 껍데기가 같은 요소이고 안만 바뀐다', () => withBoot(src, j5));
+  test('스크롤J5: 과제 탭 주간은 다시 그려도 스크롤 상자, 왼쪽 목록, 껍데기가 같은 요소이고 안만 바뀐다', () => withBoot(mainSrc, j5));
 
   const j6 = async (W) => {
     await enter(W);
@@ -369,7 +377,7 @@ if (!JSDOM) {
     assert.ok(!W.q('#pcDrawer'), '서랍을 닫았는데 서랍이 남아 있다');
     assert.ok(W.q('#pcView .pc-main') === mainN && W.q('#pcWScroll') === scN, '서랍을 닫을 때 껍데기나 스크롤 상자가 새로 만들어졌다');
   };
-  test('스크롤J6: 월간에서 주간으로, 넓은 폭에서 좁은 폭으로, 서랍 열고 닫기는 껍데기와 주간 스크롤 상자를 그대로 둔다', () => withBoot(src, j6));
+  test('스크롤J6: 월간에서 주간으로, 넓은 폭에서 좁은 폭으로, 서랍 열고 닫기는 껍데기와 주간 스크롤 상자를 그대로 둔다', () => withBoot(mainSrc, j6));
 
   //  ── J7: 관리 목록 ─────────────────────────────────────────────────
   const KINDS = {
@@ -429,29 +437,32 @@ if (!JSDOM) {
     assert.strictEqual(r.msgs.length, 0, `${k.fn}: 상자에 문장을 넣었는데 메시지 줄도 불렀다`);
   };
   for (const kind of ['cust', 'code', 'ra']) {
-    test(`스크롤J7(${KINDS[kind].fn}): 줄이 있으면 비우지 않고 회신 뒤 바꾼다, fresh 는 스피너, 실패는 줄을 지키며 기존 문장으로 알린다`, () => j7(src, kind));
+    test(`스크롤J7(${KINDS[kind].fn}): 줄이 있으면 비우지 않고 회신 뒤 바꾼다, fresh 는 스피너, 실패는 줄을 지키며 기존 문장으로 알린다`, () => j7(adminSrc, kind));
   }
 
   /* ══ (M) 변이 ═════════════════════════════════════════════════════ */
   const M = [
-    ['M1 taGrow 의 holdHeight 지우기', () => mutateFn(src, 'taGrow', 'const release = holdHeight(t.parentElement); ', 'const release = () => {}; '), [['S1', S.S1], ['J1', j1]]],
-    ['M2 release() 지우기', () => mutateFn(src, 'taGrow', "'px'; release(); }", "'px'; }"), [['J1', j1]]],
-    ['M3 atGrow 를 옛 한 줄로', () => mutate('function atGrow(t){ taGrow(t, 0); }', "function atGrow(t){ if(!t) return; t.style.height = 'auto'; const h = t.scrollHeight; if(h > 0) t.style.height = h + 'px'; }"), [['S1', S.S1]]],
-    ['M4 ceGrow 를 옛 꼴로', () => mutate('  taGrow(t, 2);   // +2', "  t.style.height = 'auto';\n  if(t.scrollHeight) t.style.height = (t.scrollHeight + 2) + 'px';   // +2"), [['S1', S.S1], ['J2', j2]]],
-    ['M5 atBlocksRender 의 holdHeight(box) 지우기', () => mutateFn(src, 'atBlocksRender', 'const release = holdHeight(box);', 'const release = () => {};'), [['S2', S.S2], ['J4', j4]]],
-    ['M9 atBlocksRender 의 release() 지우기', () => mutateFn(src, 'atBlocksRender', 'atGrow(mt); }\n  release();\n', 'atGrow(mt); }\n'), [['S2', S.S2]]],
-    ['M6 pcRenderWeek 상자를 늘 새로 만들기', () => mutateFn(src, 'pcRenderWeek', "if(!sc || sc.id !== 'pcWScroll'){ body.innerHTML", '{ body.innerHTML'), [['S3', S.S3]], j5],
-    ['M7 pcRender 가 껍데기 판정 없이 늘 다시 쓰기', () => mutateFn(src, 'pcRender', 'if(!main0 || !main0.classList.contains(\'pc-main\') || main0.dataset.shell !== shellKey){', 'if(true){'), [['S4', S.S4]], j5],
-    ...['reloadCustomerList', 'reloadCodeList', 'raReload'].map((fn, i) => [`M8 ${fn} 에서 if(fresh) 지우기`, () => mutateFn(src, fn, 'if(fresh) box.innerHTML = `<div class="cust-empty">${ICON.spinner}', 'box.innerHTML = `<div class="cust-empty">${ICON.spinner}'),
-      [['S5', S.S5], ['J7', (s) => j7(s, ['cust', 'code', 'ra'][i])]]]),
-    ['M10 switchCodeKind 에서 fresh 빼기', () => mutateFn(src, 'switchCodeKind', 'reloadCodeList({ fresh: true })', 'reloadCodeList()'), [['S5', S.S5]]],
-    ['M11 taGrow 에 scrollTop 저장 복원 끼우기', () => mutateFn(src, 'taGrow', "t.style.height = 'auto';", "const st = t.parentElement && t.parentElement.scrollTop; t.style.height = 'auto';"), [['S6', S.S6]]],
+    ['M1 taGrow 의 holdHeight 지우기', (b) => mutateFn(b, 'taGrow', 'const release = holdHeight(t.parentElement); ', 'const release = () => {}; '), [['S1', S.S1], ['J1', j1]]],
+    ['M2 release() 지우기', (b) => mutateFn(b, 'taGrow', "'px'; release(); }", "'px'; }"), [['J1', j1]]],
+    ['M3 atGrow 를 옛 한 줄로', (b) => mutate('function atGrow(t){ taGrow(t, 0); }', "function atGrow(t){ if(!t) return; t.style.height = 'auto'; const h = t.scrollHeight; if(h > 0) t.style.height = h + 'px'; }", b), [['S1', S.S1]]],
+    ['M4 ceGrow 를 옛 꼴로', (b) => mutate('  taGrow(t, 2);   // +2', "  t.style.height = 'auto';\n  if(t.scrollHeight) t.style.height = (t.scrollHeight + 2) + 'px';   // +2", b), [['S1', S.S1], ['J2', j2]]],
+    ['M5 atBlocksRender 의 holdHeight(box) 지우기', (b) => mutateFn(b, 'atBlocksRender', 'const release = holdHeight(box);', 'const release = () => {};'), [['S2', S.S2], ['J4', j4]]],
+    ['M9 atBlocksRender 의 release() 지우기', (b) => mutateFn(b, 'atBlocksRender', 'atGrow(mt); }\n  release();\n', 'atGrow(mt); }\n'), [['S2', S.S2]]],
+    ['M6 pcRenderWeek 상자를 늘 새로 만들기', (b) => mutateFn(b, 'pcRenderWeek', "if(!sc || sc.id !== 'pcWScroll'){ body.innerHTML", '{ body.innerHTML'), [['S3', S.S3]], j5],
+    ['M7 pcRender 가 껍데기 판정 없이 늘 다시 쓰기', (b) => mutateFn(b, 'pcRender', 'if(!main0 || !main0.classList.contains(\'pc-main\') || main0.dataset.shell !== shellKey){', 'if(true){'), [['S4', S.S4]], j5],
+    ...['reloadCustomerList', 'reloadCodeList', 'raReload'].map((fn, i) => [`M8 ${fn} 에서 if(fresh) 지우기`, (b) => mutateFn(b, fn, 'if(fresh) box.innerHTML = `<div class="cust-empty">${ICON.spinner}', 'box.innerHTML = `<div class="cust-empty">${ICON.spinner}'),
+      [['S5', S.S5], ['J7', (s) => j7(s, ['cust', 'code', 'ra'][i])]], null, 'admin']),
+    ['M10 switchCodeKind 에서 fresh 빼기', (b) => mutateFn(b, 'switchCodeKind', 'reloadCodeList({ fresh: true })', 'reloadCodeList()'), [['S5', S.S5]]],
+    ['M11 taGrow 에 scrollTop 저장 복원 끼우기', (b) => mutateFn(b, 'taGrow', "t.style.height = 'auto';", "const st = t.parentElement && t.parentElement.scrollTop; t.style.height = 'auto';"), [['S6', S.S6]]],
   ];
-  for (const [name, make, checks, j5mut] of M) {
+  //  make(바탕 글): 정적 계약(S)은 합친 글에 건 변이를, 행동 시험(J)은 그 시험의 창 문서(jPage, 기본 메인)에 건 변이를 본다.
+  for (const [name, make, checks, j5mut, jPage = 'main'] of M) {
     test(`스크롤${name}: 옛 코드로 되돌리면 ${checks.map((c) => c[0]).join(', ')}${j5mut ? ', J5' : ''} 가 실패한다`, async () => {
-      const bad = make();
-      for (const [id, fn] of checks) assert.ok(await failsAssert(() => fn(bad)), `${name}: ${id} 가 변이를 잡지 못했다`);
-      if (j5mut) assert.ok(await failsAssert(() => withBoot(bad, j5)), `${name}: J5 가 변이를 잡지 못했다`);
+      for (const [id, fn] of checks) {
+        const bad = make(id.startsWith('S') ? allSrc : PAGE_SRC[jPage]);
+        assert.ok(await failsAssert(() => fn(bad)), `${name}: ${id} 가 변이를 잡지 못했다`);
+      }
+      if (j5mut) assert.ok(await failsAssert(() => withBoot(make(mainSrc), j5)), `${name}: J5 가 변이를 잡지 못했다`);
     });
   }
 }

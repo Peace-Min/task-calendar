@@ -11,10 +11,13 @@
 //       일요일 칸 막기를 빼면 실패.
 // ★ 회사 사이트에는 아무것도 보내지 않는다(주 고르기 화면만 연다).
 // 생략 규약: jsdom 이 없으면 (B)(M 의 화면 변이)는 등록되지 않고 skip(판정 없음)으로 계수된다.
+// 문서: 모든 시험(정적, 변이, jsdom 부팅)이 메인 창 문서(loadPageSource('main'))로 돈다. 칸 CSS 검사는 그 문서의 <style> 둘(core, main)을 이어 본다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, extractCalCommon, calCommonRanges, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, extractCalCommon, calCommonRanges, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (doc) => [...doc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 100));
@@ -183,7 +186,7 @@ test('(S) 주간보고 제목 칸은 readonly 이고 손으로 고친 제목 기
 test('(S) 주 고르기는 일요일 칸과 앞뒤 달 날짜를 막는다(정적)', () => statics.pickerBlocksOutOfRange(app));
 //  칸 디자인 CSS 는 .cal-c 공용 블록 하나뿐. 화면별 주말, 흐림, 오늘 규칙이 다시 생기면 실패한다.
 statics.calCssOnce = function(src) {
-  const css = src.slice(0, src.indexOf('</style>'));
+  const css = cssOf(src);
   const bad = css.match(/\.(cell|pc-day|pc-wday|at-day|cal-pk td|pc-whday|wr-hd|wr-c)\.(wknd-(sun|sat)|dim\b|today \.num)|\.cal-pk td\.(wknd-|dim|today)|\.(cell|pc-day|at-day|pc-whday)\.today \.num/);
   assert.ok(!bad, '화면별 칸 디자인 규칙이 있다(공용 .cal-c 블록 하나만): ' + (bad && bad[0]));
   const blk = (css.match(/\.cal-c\.wknd-sat:not/g) || []).length;

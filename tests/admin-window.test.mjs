@@ -22,9 +22,15 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const app = loadAppSource();
+//  어느 문서로 도는가(docs/WEB-SPLIT.md 단계 B 셋째 걸음):
+//   관리 창 부팅(A)과 관리 창 웹 정적 검사(허용 목록, 편집 폼의 autoSub)는 관리 창 문서(appAdmin), 메인 창 부팅(M)은 메인 창 문서(appMain).
+//   합친 글(allSrc)은 공식 과제 단독 찾아보기 한 건만 쓴다. 실제 창에 없는 조합이다(메인 창 문서에는 openOfficialModal 이 없다),
+//   앱에서 여는 길 없음, 지울지 사용자 결정 대기.
+const allSrc = loadAppSource();
 //  관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일, docs/WEB-SPLIT.md 단계 B). 관리 창 부팅은 이 문서로 한다.
 const appAdmin = loadPageSource('admin');
+//  메인 창이 실제로 여는 문서(task-calendar-prototype.html 과 core, main 파일).
+const appMain = loadPageSource('main');
 const CS = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url)).replace(/\r/g, '');
 const AW = readText(new URL('../widget/AppWindow.cs', import.meta.url)).replace(/\r/g, '');
 const GH = readText(new URL('../widget/GateHost.cs', import.meta.url)).replace(/\r/g, '');
@@ -163,20 +169,20 @@ const S = {
   },
 };
 test('(S) 창 종류 등록: 열람 창과 관리 창(주소, 제목, 최소 720x520, 처음 1200x800, aw:, 준비 알림, 목록 알림, 닫기 확인, 자리 키)', () => S.registry(AW, CS));
-test('(S) 관리 창 허용 목록 = 관리 화면이 쓰는 명령(웹과 호스트가 같다) · 금지 명령 없음 · 열람 창 목록은 그대로', () => S.whitelist(CS, app));
+test('(S) 관리 창 허용 목록 = 관리 화면이 쓰는 명령(웹과 호스트가 같다) · 금지 명령 없음 · 열람 창 목록은 그대로', () => S.whitelist(CS, appAdmin));
 test('(S) 거름과 회신: 종류 목록 밖은 거절 · 메인 창의 aw: 번호는 버림 · adminOpen 은 메인 창에서만 · aw: 회신은 보낸 창으로만', () => S.filter(CS));
 test('(S) 관리 창 열기: 세션의 사람이 관리자일 때만(DB 확인) · 열려 있으면 앞으로 가져오기만 · 권한은 웹으로 내려보내지 않는다', () => S.openGate(CS));
 test('(S) 목록 갱신 알림은 메인 창과 관리 창 둘 다로 · 관문 상태도 · 새 과제는 메인 창에 자동 편입 대상을 먼저 알린다', () => S.pushes(CS, GH));
 test('(S) 파일 대화상자: 관리 창이 연 엑셀 저장의 주인은 관리 창', () => S.dialogOwner(CS));
 test('(S) 새 과제 자동 편입은 편집 폼의 새 과제 저장에서만(autoSub) · 폼이 아닌 saveProject(루프의 직접 전송)는 편입하지 않는다', () => {
-  const a = app.indexOf('function offEdSaveNow(');
+  const a = appAdmin.indexOf('function offEdSaveNow(');
   assert.ok(a >= 0, 'offEdSaveNow 를 찾지 못했다');
-  assert.match(app.slice(a, app.indexOf('\n}\n', a)), /cmd: 'saveProject',[\s\S]*autoSub: !offEdUid,\s*\};/, '편집 폼의 저장이 새 과제일 때 편입 표시(autoSub)를 싣지 않는다');
+  assert.match(appAdmin.slice(a, appAdmin.indexOf('\n}\n', a)), /cmd: 'saveProject',[\s\S]*autoSub: !offEdUid,\s*\};/, '편집 폼의 저장이 새 과제일 때 편입 표시(autoSub)를 싣지 않는다');
   assert.throws(() => S.pushes(mutate(CS, 'if (ok && autoSub && string.IsNullOrEmpty(uid))', 'if (ok && string.IsNullOrEmpty(uid))'), GH), /폼이 아닌 저장도 편입한다/);
 });
 test('(S) 닫기 전 확인: 창 테두리의 ✕ 는 웹에 묻는다(답이 없으면 3초 뒤 닫는다) · 웹이 확인한 window.close 는 바로 닫는다', () => S.closeAsk(AW));
 test('(M) 호스트: 관리 창 목록에 쓰기 명령을 넣거나, 목록 알림을 메인 창 하나로 되돌리거나, 닫기 전 확인을 빼면 잡는다', () => {
-  assert.throws(() => S.whitelist(mutate(CS, '"trashGet", "trashRestore", "trashDelete",', '"trashGet", "trashRestore", "trashDelete", "saveState",'), app), /관리 화면이 쓰는 명령과 다르다/);
+  assert.throws(() => S.whitelist(mutate(CS, '"trashGet", "trashRestore", "trashDelete",', '"trashGet", "trashRestore", "trashDelete", "saveState",'), appAdmin), /관리 화면이 쓰는 명령과 다르다/);
   assert.throws(() => S.pushes(mutate(CS, 'CatalogPush("window.__applyProjects && window.__applyProjects(', 'JsCall("window.__applyProjects && window.__applyProjects('), GH), /__applyProjects/);
   assert.throws(() => S.closeAsk(mutate(AW, 'if (Kind.AskBeforeClose && !_closeOk && _ready && Core != null)', 'if (false)')), /닫기 전에 웹에 묻지 않는다/);
   assert.throws(() => S.openGate(mutate(CS, '                ReplyOnUi(reqId, new { ok = false, admin = false, msg = "관리자만 사용할 수 있습니다" });\n                return;\n', '')), /관리자가 아니어도 연다/);
@@ -358,12 +364,12 @@ if (!JSDOM) {
     }
     assert.ok(ids.every((id) => /^aw:[0-9a-z]{6,}:trashGet-1$/.test(id)), '관리 창 번호 모양이 다르다: ' + ids.join(' / '));
     assert.notStrictEqual(ids[0], ids[1], '두 관리 창의 첫 번호가 같다(창 소금이 없다)');
-    const M = boot(app, MAIN_URL);
+    const M = boot(appMain, MAIN_URL);
     try { M.posted.length = 0; M.ev("hostRequest('trashGet', {}, 50)"); assert.ok(/^trashGet-\d+$/.test(M.msgs().pop().reqId), '메인 창 번호에 머리가 붙었다'); } finally { M.close(); }
     await settle(80);
   });
 
-  function checkOpenFill(src, mainSrc = app) {
+  function checkOpenFill(src, mainSrc = appMain) {
     return (async () => {
       const A = boot(src, ADMIN_URL, { stub: true });
       const M = boot(mainSrc, MAIN_URL);
@@ -389,8 +395,9 @@ if (!JSDOM) {
           'orgTitleModal', 'roomAdminModal', 'toastWrap', 'trashModal', 'userAdminModal', 'userEditModal', 'vgGate'], '관리 창 allowlist 가 허브, 붙는 화면, 편집 폼, 확인 창, 토스트, 관문 카드가 아니다');
         assert.ok(shown.includes('userEditModal') && shown.includes('confirmModal'), '허브 위의 편집 폼, 확인 창이 관리 창에서 보이지 않는다');
         A.ev("document.getElementById('cfOk').click()"); await settle(FADE);
-        //  메인 창에는 이 규칙이 서지 않는다
-        assert.notStrictEqual(M.w.getComputedStyle($(M, '#adminHub > .ah-modal')).width, '100%', '메인 창에서도 허브가 창 전체 규칙을 탄다');
+        //  메인 창에는 이 규칙이 서지 않는다(단계 B: 메인 창 문서에는 허브가 아예 없다. 있으면 규칙을 타지 않아야 한다)
+        const mHub = $(M, '#adminHub > .ah-modal');
+        assert.ok(!mHub || M.w.getComputedStyle(mHub).width !== '100%', '메인 창에서도 허브가 창 전체 규칙을 탄다');
         //  이미 열린 관리 창: 호스트가 다른 항목을 넘기면 그 항목으로만 옮긴다(항목이 없으면 그대로)
         await openAdmin(A, 'trash'); assert.strictEqual(navOn(A), 'trash');
         await openAdmin(A, ''); assert.strictEqual(navOn(A), 'trash', '항목 없이 앞으로 가져왔는데 항목이 바뀌었다');
@@ -418,13 +425,21 @@ if (!JSDOM) {
         M.ev(`__hostReply(${JSON.stringify(sent[0].reqId)}, { ok:false, admin:false, msg:'관리자만 사용할 수 있습니다' })`); await settle(40);
         assert.ok(/관리자만 사용할 수 있습니다/.test($(M, '#toastWrap').textContent), '거절이 토스트로 뜨지 않았다');
         assert.ok($(M, '#mmAdmin').classList.contains('hidden'), '거절 뒤에도 ⋯ 메뉴에 ⚙ 관리가 남았다');
-        //  읽기 전용 찾아보기(전원)는 메인 창 모달 그대로
-        M.ev('openOfficialModal()'); await settle(40);
-        assert.ok(isOpen(M, 'officialModal') && !$(M, '#officialModal').classList.contains('docked'), '공식 과제 찾아보기가 메인 창 모달로 뜨지 않는다');
+        assert.deepStrictEqual(M.errors, []);
       } finally { M.close(); }
     })();
   }
-  test('(R) 메인 창: ⋯ 의 ⚙ 관리와 내 과제 링크는 adminOpen 만 보낸다(허브를 열지 않는다) · 거절이면 토스트와 입구 숨김 · 찾아보기는 메인 창 그대로', () => checkMainEntry(app));
+  test('(R) 메인 창: ⋯ 의 ⚙ 관리와 내 과제 링크는 adminOpen 만 보낸다(허브를 열지 않는다) · 거절이면 토스트와 입구 숨김', () => checkMainEntry(appMain));
+  //  실제 창에 없는 조합(합친 글을 메인 주소로), 앱에서 여는 길 없음, 지울지 사용자 결정 대기. 메인 창 문서에는 openOfficialModal 이 없다.
+  test('(R) [합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기] 읽기 전용 찾아보기(공식 과제 단독)는 메인 주소에서 모달 그대로', async () => {
+    const M = boot(allSrc, MAIN_URL);
+    try {
+      M.ev('currentUser = ' + JSON.stringify(ME) + '; ahNoteRole(true)');
+      M.ev('openOfficialModal()'); await settle(40);
+      assert.ok(isOpen(M, 'officialModal') && !$(M, '#officialModal').classList.contains('docked'), '공식 과제 찾아보기가 메인 창 모달로 뜨지 않는다');
+      assert.deepStrictEqual(M.errors, []);
+    } finally { M.close(); }
+  });
 
   test('(R) 관리자가 아니면(확인 회신 viewer) 관리 창의 틀이 열리지 않고 토스트 뒤 창을 닫는다 · 권한이 내려가면 열린 틀도 내린다', async () => {
     const A = boot(appAdmin, ADMIN_URL, { stub: true });
@@ -479,7 +494,7 @@ if (!JSDOM) {
   test('(R) 닫기 전 확인: 저장 안 한 입력이 있으면 같은 확인(ask), [취소]는 남고 [닫기]는 닫는다, 허브 닫기도 같은 길, 저장 중이면 busy, Esc 로 닫지 않는다', () => closeAsk(appAdmin));
 
   test('(R) 목록 알림: 관리 창에도 반영된다(공식 과제 개수) · 메인 창은 새 과제 자동 편입 대상을 받는다(관리 창은 받지 않는다)', async () => {
-    const A = boot(appAdmin, ADMIN_URL, { stub: true }), M = boot(app, MAIN_URL);
+    const A = boot(appAdmin, ADMIN_URL, { stub: true }), M = boot(appMain, MAIN_URL);
     try {
       await openAdmin(A, 'projects');
       A.w.__applyProjects(JSON.stringify([{ uid: 'U1', project_name: 'zz과제', customer: 'zzC', customerId: 7, sectionId: 1 }]));
@@ -517,7 +532,7 @@ if (!JSDOM) {
     //  (단계 B) 관리 창 문서에는 메인 부팅 코드(main.js)가 없어 봉인을 빼도 부팅 명령은 넷 그대로다. 그래서 checkBoot 로는 잡지 않는다.
     //  봉인은 위 sealedOut 이, 부팅 명령은 checkBoot 와 web-split(9)가 따로 지킨다.
     checkBoot(noSeal);
-    const inMain = mutate(app, "  if(!ADMINWIN){ if(typeof adminWinOpen === 'function') adminWinOpen(item); return; }\n", '');
+    const inMain = mutate(appMain, "  if(!ADMINWIN){ if(typeof adminWinOpen === 'function') adminWinOpen(item); return; }\n", '');
     await assert.rejects(() => checkMainEntry(inMain), /adminOpen\) 하나만 보내지 않는다|메인 창 안에 관리 화면이 열렸다/);
     const noDirty = mutate(appAdmin, "  if(!ov) return 'close';\n  __awAsking = true;", "  return 'close';\n  __awAsking = true;");
     await assert.rejects(() => closeAsk(noDirty), /묻지 않았다/);

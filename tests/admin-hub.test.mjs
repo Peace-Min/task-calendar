@@ -16,9 +16,17 @@
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
 import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
-const app = loadAppSource();
+//  어느 문서로 도는가(docs/WEB-SPLIT.md 단계 B 셋째 걸음):
+//   관리 창 부팅(B, 허브, 도킹, 변이 둘)은 관리 창 문서(appAdmin), 메인 창 부팅(M, ⋯ 입구, 내 과제, ☰, 사용자 정보, 변이 하나)은 메인 창 문서(appMain).
+//   정적 검사(S, 테마 토큰)는 글만 읽으므로 모든 화면을 합친 글(allSrc)에 둔다.
+//   공식 과제 단독 찾아보기 두 건((R3·J3) 찾아보기 읽기 전용, (R6·H13) 하단 버튼)은 합친 글을 메인 주소로 띄운 창(SA)에서 돈다.
+//   실제 창에 없는 조합(합친 글)이다. 메인 창 문서에는 officialModal 과 openOfficialModal 이 없고, 관리 창 문서에는 편입(catIsSubscribed)이 없어
+//   앱에서 단독 찾아보기를 여는 길이 없다. 그 코드를 지울지는 사용자 결정 대기다.
+const allSrc = loadAppSource();
 //  관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일, docs/WEB-SPLIT.md 단계 B). 관리 창 부팅은 이 문서로 한다.
 const appAdmin = loadPageSource('admin');
+//  메인 창이 실제로 여는 문서(task-calendar-prototype.html 과 core, main 파일).
+const appMain = loadPageSource('main');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -162,12 +170,12 @@ const S = {
     assert.ok(/if\(typeof ahRouteOpen === 'function' && ahRouteOpen\(ov\)\) return;/.test(extractFunction(src, 'openModal')), 'openModal 이 도킹 판정을 하지 않는다(H4)');
   },
 };
-test('(정적) H1·H2: 관리 화면 마크업 — 머리 · 묶음 버튼 둘(tablist) · 항목 4+5 · 고르기 상자 · 위치 줄 · 빈 오른쪽 칸', () => S.structure(app));
-test('(정적) H4: 관리 화면은 도킹 대상 모달·확인창보다 앞에 선다(안에서 연 창이 위에 쌓인다)', () => S.position(app));
-test('(정적) H3·R2: B′ CSS — 선택은 accent 한 가지 · 안 고른 쪽 채움 없음 · 왼쪽 바탕 = 패널 · 회색 상태 없음 · hex 없음', () => S.bPrimeCss(app));
-test('(정적) H4: 도킹 CSS — 자기 배경막·그림자·둥근 테두리·× ·[닫기] 를 걷는다', () => S.dockCss(app));
-test('(정적) H10·R7: 「내 과제」 — 툴바 · ⋯ · 모달 제목·부제 · 사용설명서 · 보이는 문자열에 「과제 관리」 없음', () => S.rename(app));
-test('(정적) H13: 새 호스트 명령 없음(userInfoGet · 호스트 메뉴뿐) · HTML 주입 없음 · 문 버튼 배선 그대로', () => S.noNewHostCommand(app));
+test('(정적) H1·H2: 관리 화면 마크업 — 머리 · 묶음 버튼 둘(tablist) · 항목 4+5 · 고르기 상자 · 위치 줄 · 빈 오른쪽 칸', () => S.structure(allSrc));
+test('(정적) H4: 관리 화면은 도킹 대상 모달·확인창보다 앞에 선다(안에서 연 창이 위에 쌓인다)', () => S.position(allSrc));
+test('(정적) H3·R2: B′ CSS — 선택은 accent 한 가지 · 안 고른 쪽 채움 없음 · 왼쪽 바탕 = 패널 · 회색 상태 없음 · hex 없음', () => S.bPrimeCss(allSrc));
+test('(정적) H4: 도킹 CSS — 자기 배경막·그림자·둥근 테두리·× ·[닫기] 를 걷는다', () => S.dockCss(allSrc));
+test('(정적) H10·R7: 「내 과제」 — 툴바 · ⋯ · 모달 제목·부제 · 사용설명서 · 보이는 문자열에 「과제 관리」 없음', () => S.rename(allSrc));
+test('(정적) H13: 새 호스트 명령 없음(userInfoGet · 호스트 메뉴뿐) · HTML 주입 없음 · 문 버튼 배선 그대로', () => S.noNewHostCommand(allSrc));
 
 //  테마 5종 대비(R11 의 토큰 몫) — 선택 글자(--accent-2 / --accent-soft) ≥ 4.5 · 막대·테두리(--accent / --panel) ≥ 3 ·
 //   안 고른 글자(--muted / --panel) ≥ 4.5. 테마 블록은 :root 를 덮어쓰는 리맵이라 :root 값 위에 겹쳐 푼다.
@@ -193,7 +201,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
 //   ★ 테두리·막대는 **바깥 패널**과 맞닿는 경계다(1.4.11 — 인접색은 --panel). 자기 채움(--accent-soft)과의 대비는 보지 않는다:
 //     선택은 채움 + 테두리 + 글자 셋이 함께 말하고, 포레스트는 accent/accent-soft 가 2.9 라 그 기준이면 테마 토큰을 바꿔야 한다(범위 밖).
 test('(정적) H13·R11: 테마 5종 — 고른 글자 accent-2/accent-soft ≥ 4.5 · 막대 accent/panel ≥ 3 · 흐린 글자 muted/panel ≥ 4.5', () => {
-  const T = themeTokens(app);
+  const T = themeTokens(allSrc);
   for (const [name, t] of Object.entries(T)) {
     assert.ok(ratio(t['accent-2'], t['accent-soft']) >= 4.5, `${name}: 고른 글자 대비 ${ratio(t['accent-2'], t['accent-soft']).toFixed(2)}`);
     assert.ok(ratio(t['accent-2'], t.panel) >= 4.5, `${name}: 묶음 이름(패널 위) 대비 ${ratio(t['accent-2'], t.panel).toFixed(2)}`);
@@ -327,10 +335,12 @@ if (!JSDOM) {
   const closeCalls = (B) => B.ev('window.__closeCalls');
   const adminOpens = (X) => calls(X, 'adminOpen').map((c) => c[1].item);
 
-  let B = null, M = null;
+  let B = null, M = null, SA = null;
+  //  단독 찾아보기 창: 실제 창에 없는 조합(합친 글을 메인 주소로), 앱에서 여는 길 없음, 지울지 사용자 결정 대기. 쓰는 시험에서 처음 띄운다.
+  const standalone = () => (SA || (SA = boot(allSrc, MAIN_URL)));
   test('(R) 부팅: 관리 창(?win=admin)과 메인 창(위젯 · 로그인 phmin)이 오류 없이 뜨고 관리 화면은 닫혀 있다 · 도킹된 창이 없다', () => {
     B = boot(appAdmin);
-    M = boot(app, MAIN_URL);
+    M = boot(appMain, MAIN_URL);
     assert.strictEqual(B.ev('HOST'), true);
     assert.strictEqual(B.ev('ADMINWIN'), true, '관리 창 모드가 아니다');
     assert.strictEqual(M.ev('ADMINWIN'), false, '메인 창이 관리 창 모드다');
@@ -587,6 +597,7 @@ if (!JSDOM) {
     //  웹 쪽 ☰ 메뉴가 뜨지 않는다. 숨어 있는 메뉴(월간 그림 칸 메뉴 #asPop, 2026-11-10 시안 A)는 ☰ 와 상관없다
     assert.deepStrictEqual([...M.doc.querySelectorAll('[role="menu"]')].filter((e) => !e.closest('.hidden')).length, 0, '☰ 를 누르니 웹 쪽 메뉴가 떴다');
     assert.strictEqual(M.ev('typeof window.__openAdminHub'), 'undefined', '쓰는 곳이 없는 호스트→웹 창구가 남았다');
+    assert.strictEqual(B.ev('typeof window.__openAdminHub'), 'undefined', '쓰는 곳이 없는 호스트→웹 창구가 관리 창 문서에 남았다');
     assert.strictEqual(isOpen(M, 'adminHub'), false);
     const cs = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url));
     assert.match(cs, /case "menu": ShowSettingsMenu\(\); break;/, '호스트의 menu 처리가 원래대로가 아니다');
@@ -631,7 +642,8 @@ if (!JSDOM) {
   // ── R3(ADMIN-HUB-2) · J3 — 찾아보기(단독 공식 과제)는 모두에게 읽기 전용 · 도킹은 편집 가능 ──
   const ZZCAT = { id: 'db-zz1', name: 'zz과제', color: '#3e5be0', source: 'db', customer: 'zzC', section: '일반계약', status: '진행중',
     startDate: '2026-01-01', endDate: '2026-12-31', devEndDate: '', projectName: 'zz과제', contractName: '', commonName: 'zz과제' };
-  test('(R3·J3) 찾아보기(공식 과제 · 단독, 내 과제 위)는 관리자여도 읽기 전용 — 새 공식 과제·편집/숨김·하단 관리 버튼 없음 · 「캘린더에 추가」·새로고침·닫기는 그대로', async () => {
+  test('(R3·J3) [합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기] 찾아보기(공식 과제 · 단독, 내 과제 위)는 관리자여도 읽기 전용 — 새 공식 과제·편집/숨김·하단 관리 버튼 없음 · 「캘린더에 추가」·새로고침·닫기는 그대로', async () => {
+    const M = standalone();
     await reset(M);
     M.ev(`dbCatalog = [${JSON.stringify(ZZCAT)}];`);
     $(M, '#btnCatsTop').focus(); $(M, '#btnCatsTop').click(); await settle(40);
@@ -663,7 +675,8 @@ if (!JSDOM) {
     assert.strictEqual(navOn(B), 'section'); assert.strictEqual(docked(B), 'codeModal'); assert.deepStrictEqual(stack(B), ['adminHub']);
   });
 
-  test('(R6·H13) 관리자 확인 전에는 공식 과제 창 하단 버튼이 지금처럼 그 위에 뜬다(일반 사용자 화면 불변) · 관문(오프라인)은 그대로', async () => {
+  test('(R6·H13) [메인 쪽은 합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기] 관리자 확인 전에는 공식 과제 창 하단 버튼이 지금처럼 그 위에 뜬다(일반 사용자 화면 불변) · 관문(오프라인)은 그대로', async () => {
+    const M = standalone();
     await reset(M, { admin: false });
     M.ev('openOfficialModal()'); await settle(40);
     $(M, '#offCustMgr').click(); await settle(60);
@@ -821,7 +834,7 @@ if (!JSDOM) {
     } finally { M.close(); }
   });
   test('(M) 변이: ⋯ 메뉴 「⚙ 관리」의 관리자 판정을 빼면 일반 사용자에게 보인다(R1 이 잡는다)', async () => {
-    const bad = mutate(app, "if(mm) mm.classList.toggle('hidden', !on);", "if(mm) mm.classList.toggle('hidden', false);");
+    const bad = mutate(appMain, "if(mm) mm.classList.toggle('hidden', !on);", "if(mm) mm.classList.toggle('hidden', false);");
     const M = boot(bad, MAIN_URL);
     try {
       await reset(M, { admin: false });
@@ -833,6 +846,7 @@ if (!JSDOM) {
   test('(R) 마무리: 시험 중 페이지 오류 없음', () => {
     assert.deepStrictEqual(B.errors, [], '페이지 오류');
     assert.deepStrictEqual(M.errors, [], '페이지 오류(메인 창)');
-    B.close(); M.close();
+    if (SA) assert.deepStrictEqual(SA.errors, [], '페이지 오류(단독 찾아보기, 합친 글)');
+    B.close(); M.close(); if (SA) SA.close();
   });
 }

@@ -1,4 +1,5 @@
 // 근태 탭과 근태 보고 창(docs/ATTENDANCE-PLAN.md, 2026-10-29), §5 웹 시험과 §12.5 과제 블록(결정 12) 시험.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: 근태 창 허용 목록(ATTENDWIN_CMD)이 열(attendWinReady, attendNav, reportDailyList, netcusSubmit, attendSourceReq, netcusViewMonth, attendCatNew,
@@ -24,9 +25,9 @@
 // ★ 회사 사이트에는 아무것도 보내지 않는다. Platform.report.submitDaily 와 chrome.webview.postMessage 를 가로채 보기만 한다.
 // 생략 규약: jsdom 이 없으면 (B)(W)(A)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const NL = String.fromCharCode(10);
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

@@ -67,6 +67,12 @@
  *
  * 종료코드: 0 = 전부 통과 · 1 = 위반 있음 · 2 = 판정 없음(전제 미충족)
  * 배포 게이트: **무작위 시드 5회 연속 통과**(설계 §8-8). 실패하면 1부터 다시 센다.
+ *
+ * ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다. 실위젯으로 돌려 보지 못했다.
+ *   관리 창은 web/admin.html?win=admin(core + admin 만)이다. 고친 곳: 사용자 정보의 권한 다시 읽기(loadUserPerm, main.js 몫)와
+ *   그 화면의 문(#usUserAdmin, #usTrash) 부재 확인을 메인 창(mainCdp)으로 옮겼다(C00 ③, C08 ①과 복원).
+ *   편입과 해제(appSubscribe, appUnsubscribe)는 전부터 메인 창에서 main.js 의 offSubscribeFromCatalog 를 부른다. 앱 화면에는 그 함수를
+ *   부르는 길이 없다(공식 과제 단독 찾아보기의 편입 칸이 메인 창 문서에 없다). 그 함수를 지우면 C01 등 편입을 쓰는 케이스가 깨진다.
  * ===================================================================================== */
 
 import { spawnSync } from 'node:child_process';
@@ -463,8 +469,21 @@ const subCat = async (uid) => JSON.parse(await mainCdp.ev(`(function(){
 /** 앱 자신의 편입/해제 경로(카탈로그 화면의 [추가]/[제거])를 그대로 부른다.
  *  ★ SQL 로 심지 않는 이유: 앱은 DB 모드라 cal_category 를 스스로 소유한다. 뒤에서 행을 만들거나 지우면
  *    앱의 state 와 갈리고, 다음 저장이 지운 행을 되살리거나 심은 행을 지운다(잔재의 씨앗). */
-const appSubscribe = (uid) => mainCdp.ev(`(offSubscribeFromCatalog('db-' + ${J(uid)}), 1)`);
-const appUnsubscribe = (uid) => mainCdp.ev(`(offUnsubscribeFromCatalog('db-' + ${J(uid)}), 1)`);
+//  ★ 단계 B 셋째 걸음: 두 함수는 main.js 에 정의가 남아 있어 메인 창에서 그대로 돈다. 다만 앱 화면에는 이것을 부르는 길이 없다
+//    (편입 칸 offSubHtml 을 그리는 공식 과제 화면이 메인 창 문서에 없다). 없으면 판정 없이 지나가지 않게 예외로 드러낸다.
+const appSubscribe = (uid) => mainCdp.ev(`(function(){ if(typeof offSubscribeFromCatalog !== 'function') throw new Error('메인 창에 offSubscribeFromCatalog 가 없다(편입 경로가 지워졌다)'); offSubscribeFromCatalog('db-' + ${J(uid)}); return 1; })()`);
+const appUnsubscribe = (uid) => mainCdp.ev(`(function(){ if(typeof offUnsubscribeFromCatalog !== 'function') throw new Error('메인 창에 offUnsubscribeFromCatalog 가 없다(편입 경로가 지워졌다)'); offUnsubscribeFromCatalog('db-' + ${J(uid)}); return 1; })()`);
+//  ★ 단계 B 셋째 걸음: 사용자 정보(권한 회신 loadUserPerm, #userModal)는 main.js 몫이라 관리 창(cdp) 문서에 없다.
+//    권한 다시 읽기와 그 화면의 문 부재(#usUserAdmin, #usTrash)는 메인 창에서 본다. 관리 창에서 보면 문서에 그 요소가 원래 없어 늘 참이 된다.
+const mainLoadUserPerm = () => mainCdp.ev(`(function(){ if(typeof loadUserPerm !== 'function') throw new Error('메인 창에 loadUserPerm 이 없다'); return Promise.resolve(loadUserPerm()).then(function(){ return 1; }); })()`);
+async function mainWaitTrue(expr, { timeout = 15000, interval = 100 } = {}) {
+  const t = Date.now();
+  for (;;) {
+    if (await mainCdp.ev(expr)) return true;
+    if (Date.now() - t > timeout) return false;
+    await sleep(interval);
+  }
+}
 /** cal_category 가 DB 에 실제로 앉을 때까지 기다린다(dbSave 는 비동기 왕복이다). */
 async function waitSqlCount(q, want, { timeout = 15000, what = 'DB 반영 대기' } = {}) {
   const t = Date.now();
@@ -749,9 +768,10 @@ async function main() {
   const door1 = await waitPage((x) => x.uaTrash === true, { timeout: 15000 });
   await ev(`(typeof closeModal==='function' && closeModal('#userAdminModal'), 1)`);
   //   ③ 「사용자 정보」에는 휴지통이 **없다**(2026-09-18) — 권한 회신 뒤에도 그 줄에 문이 나지 않아야 한다.
-  await ev(`loadUserPerm()`);
-  const entry0 = await waitPage((x) => x.usAdmin === true, { timeout: 15000 });
-  const usTrashGone = await ev(`(document.getElementById('usTrash') === null)`);
+  //    ★ 단계 B 셋째 걸음: 메인 창에서 권한을 다시 읽고 메인 창 DOM 을 본다(사용자 정보는 메인 창에만 있다).
+  await mainLoadUserPerm();
+  const entry0 = await mainWaitTrue(`!document.getElementById('usUserAdmin') && !!document.getElementById('usEditRole')`, { timeout: 15000 });
+  const usTrashGone = await mainCdp.ev(`(document.getElementById('usTrash') === null && !!document.getElementById('usEditRole'))`);
 
   /* ── C00 전제 · 회신 모양 ───────────────────────────────────────────── */
   await runCase('C00', '전제 · 진입 문 둘 · trashGet 회신 모양', async () => {
@@ -1529,7 +1549,8 @@ async function main() {
       await ev(`(typeof closeModal==='function' && closeModal('#userAdminModal'), 1)`);
       //  ★ 「구성원 편집」 진입 버튼은 권한과 무관하게 그대로 서 있다(2026-09-18 사용자 결정 · 공개 문) —
       //    이 시험이 볼 것은 휴지통 쪽 문과 호스트의 거부다. 문의 유무는 USER-ADMIN 계약⑦-c 가 진다.
-      await ev(`loadUserPerm()`);
+      //  ★ 단계 B 셋째 걸음: loadUserPerm 은 메인 창 몫이다(관리 창에서 부르면 예외로 C08 이 중간에 끝났다).
+      await mainLoadUserPerm();
 
       //  ② 버튼이 없다고 경로가 없는 것은 아니다 — 함수를 직접 불러 본다.
       const g = (await trashGet()).data;
@@ -1573,8 +1594,9 @@ async function main() {
       //  화면도 관리자 상태로 되돌려 둔다(다음 사람이 위젯을 그대로 쓸 수 있게).
       try {
         await ev(`(typeof closeModal==='function' && closeModal('#trashModal'), 1)`);
-        await ev(`loadUserPerm()`);
-        await waitPage((x) => x.usAdmin === true, { timeout: 15000 });
+        //  ★ 단계 B 셋째 걸음: 권한 다시 읽기는 메인 창에서(관리 창에서는 예외로 아래 문 확인까지 건너뛰었다).
+        await mainLoadUserPerm();
+        await mainWaitTrue(`!document.getElementById('usUserAdmin')`, { timeout: 15000 });
         //  퇴사자 쪽 문도 다시 서 있어야 한다 — 그래야 아래 대역 관리자 정리가 관리자 경로로 돈다.
         await ev(`openUserAdmin()`);
         await waitPage((x) => x.uaTrash === true, { timeout: 15000 });

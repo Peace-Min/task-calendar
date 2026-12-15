@@ -1,4 +1,5 @@
 // 주간 보고 과제별 입력과 가져오기 개편(docs/WEEKLY-BLOCKS.md W1~W11, 2026-11-18 회의 14, 15번) 시험.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //   화면 기준 시안은 docs/prototypes/weekly-ref-daily.html(목록 + 편집).
 //
 // 이 파일이 지키는 것:
@@ -17,12 +18,12 @@
 //   (M) 변이: 자유 입력에도 미처리사항을 실으면, 빈 진행 - 를 빼면, 공통 글을 버리면(다시 열기, 가져오기), 자유 입력 가져오기가 미처리사항을 넣으면,
 //       가져오기 달력이 편집 중인 주를 받으면, 일간 보고 모으기가 같은 줄을 거르지 않으면, 가져온 시간을 더하면(F20), 머리 글 Esc 가 되돌리지 않으면(F21) 같은 검사가 잡는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. 과제, 사람 이름은 가짜다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 100));

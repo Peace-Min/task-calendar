@@ -1,4 +1,5 @@
 // 근태 탭 취합(docs/ATTEND-SUMMARY.md, 2026-11-03)과 주간보고 목록 찾기 시험.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 //   (S) 정적: 보고서 버튼과 창이 없고, 취합 화면(#atSum)이 근태 탭 안에 있고, 출처는 둘(netcus 일간 없음), 기간 빠른 단추 없음,
 //       윗줄은 불러오기만(실적 글자 단추, 출처, 읽어 오기), 월간 문서 값은 결과 칸 머리 줄(2026-11-10 시안 v4 결정 14~16, 21.
@@ -10,9 +11,9 @@
 //       collectReportData 와 회사 사이트 명령 0, 빈 결과 문구), 진입하면 문서 머리 줄과 왼쪽 상자가 보인다, 주간보고 목록의 기간 겹침과 찾기와 쪽.
 //   (M) 변이: 보고서 버튼, netcus 일간 출처, 결과 형태 탭과 복사와 서식 칸 되살림, 기간 취합 함수 되살림, 주간보고 제목 넣기 빠짐, 상자 처음 숨김, 겹침 판정, 찾기 범위, 포함 항목 칸, 일정 모으기, 읽기 함수 두 벌, 나눠 읽기 빼기, 주 겹침 판정 빼기, hours 무시를 되살리면 위 검사가 실패한다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다(hostRequest 를 가로챈다).
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 80));

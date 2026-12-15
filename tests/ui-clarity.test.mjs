@@ -1,4 +1,5 @@
 // 화면 혼란 3건 정리(docs/UI-CLARITY-2026-10-01.md U1–U6 · V1–V4) — 이름·전송 모드·중복 버튼.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적 계약 — 「넓게 보기」 → 「맨 앞에 띄우기」(제목줄·☰ 메뉴·안내 · 과거 패치노트는 그대로) · 아이콘 교체 ·
@@ -10,10 +11,10 @@
 //   (M) 변이 — #hbHide 복원 · dryRun:true · 옛 이름 복귀 · 예전 저장값 다시 읽기를 각각 잡는다.
 //
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, stripCsComments,
+import { test, skip, assert, loadPageSource, extractFunction, stripCsComments,
          importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const mainwin = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url));
 
 const OLD = '넓게 보기';

@@ -12,11 +12,13 @@
 //   (M) 변이 — 할 일 탭 재숨김 · payload 에 taskHours · PEER 할 일 체크 무방비 · 밀도 키 공유를 각각 잡는다.
 //
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, extractCsMember, stripCsComments,
+import { test, skip, assert, loadPageSource, extractFunction, extractCsMember, stripCsComments,
          importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
 const caldb = readText(new URL('../widget/CalendarDb.cs', import.meta.url));
-const app = loadAppSource();
+// 문서: 부팅(열람 프레임 ?peer=1 등)과 웹 정적 검사 모두 메인 창 문서(loadPageSource('main')).
+//   메인 문서는 <style> 이 둘(core.css, main.css)이라 cssRules 는 문서의 <style> 을 모두 이어 본다.
+const app = loadPageSource('main');
 
 // 앵커 하나를 정확히 한 번 바꾼다 — 없거나 여럿이면 실패(조용히 통과하는 껍데기 변이를 막는다).
 function mutate(text, find, repl) {
@@ -140,9 +142,9 @@ test('변이 H4: 열람 조회가 remind 를 싣는 변환(withRemind:true)을 �
 // ══════════════════════════════════════════════════════════════════════
 // (W) 웹 정적 계약
 // ══════════════════════════════════════════════════════════════════════
-// <style> 본문(주석 제거)에서 규칙을 [선택자 목록, 선언] 으로 뽑는다.
+// 문서의 모든 <style> 본문(주석 제거)에서 규칙을 [선택자 목록, 선언] 으로 뽑는다.
 function cssRules(src) {
-  const css = src.slice(src.indexOf('<style>'), src.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   const out = [];
   const re = /([^{}]+)\{([^{}]*)\}/g;
   let m;

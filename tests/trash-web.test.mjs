@@ -19,9 +19,15 @@
 //   ★ 앱 전체를 부팅하지 않는다 — 그리는 함수만 떼어 내 빈 문서에 심는다. 부팅하면 호스트 브리지·
 //     세션·타이머가 딸려 와 이 계약과 무관한 이유로 깨진다.
 //   ★ 검사와 변이가 **같은 함수**를 쓴다. 변이로 안 깨지는 검사는 장식이다.
-import { test, skip, assert, loadAppSource, extractFunction, extractBindAll, extractCodeIdsBlock, importOptional, useJsdom, runInJsdom, SKIP_NO_JSDOM } from './harness.mjs';
+//   ★ 단계 B 셋째 걸음: 휴지통은 관리 창에만 있다. 형태 계약, 떼어 심는 함수와 마크업, 변이는 관리 창 문서(app = loadPageSource('admin'))에서 본다.
+//     계약⑥-b(들어가는 문)만 두 화면에 걸친다: 사용자 정보 창(메인 창)에 휴지통이 없다는 것은 메인 창 문서에서,
+//     #offTrash 와 #uaTrash 는 관리 창 문서에서 본다(pages = 두 실제 창 문서. 합친 글이 아니다).
+import { test, skip, assert, loadPageSource, pagePair, mutatePair, ADMIN_SHARED_MARK, extractFunction, extractCodeIdsBlock, importOptional, useJsdom, runInJsdom, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('admin');
+const pages = pagePair();
+//  관리 창 문서의 배선 글(bind 와 그 창에 있는 묶음). 관리 창에는 bindMain 이 없다(메인 창 몫).
+const adminBindAll = (web) => ['bind', 'bindHead', 'bindAdmin', 'bindTail'].map((n) => extractFunction(web, n)).join('\n');
 
 function mutate(base, from, to) {
   const out = base.replace(from, to);
@@ -39,7 +45,7 @@ function sliceMarkup(web, startMark, endMark, label) {
   return web.slice(s, e);
 }
 const trashModalMarkup = (web) =>
-  sliceMarkup(web, '<div class="overlay hidden" id="trashModal">', '<!-- ===== 자세한 사용설명서', '#trashModal')
+  sliceMarkup(web, '<div class="overlay hidden" id="trashModal">', ADMIN_SHARED_MARK, '#trashModal')
     .replace(/<!--[\s\S]*?-->/g, '');
 const confirmTypedMarkupRaw = (web) =>
   sliceMarkup(web, '<div class="overlay hidden" id="confirmTypedModal">', '<div id="toastWrap">', '#confirmTypedModal');
@@ -109,14 +115,16 @@ const checks = {
   //   ㆍ퇴사자 → 「구성원 편집」 상단 막대의 #uaTrash — 관리자에게만, 그리고 순서 편집이 아닐 때만 **생긴다**.
   //   ㆍ「사용자 정보」에는 휴지통이 **없다**. 그 줄에 있을 때 바로 위 구성원 안내문에 딸린 것처럼 읽혀
   //     「퇴사자 휴지통」으로 오해됐고(TRASH-DELETE §11-32), 이제 그 이름의 문은 실제로 구성원 쪽에만 있다.
-  trashEntryDoorsAreDomainScreens(web) {
+  //  pg = { main: 메인 창 문서, admin: 관리 창 문서 }
+  trashEntryDoorsAreDomainScreens(pg) {
+    const web = pg.admin;
     // ── ① 「사용자 정보」에는 없다(만드는 코드에도, 마크업에도)
     //  ★ 2026-09-18 사용자 결정으로 「구성원 편집」 버튼은 #usMemberBtns 줄에 상주하는 정적 공개 문이 됐고,
     //    그 「관리」 줄을 짓던 usAdminBtnSync 는 사라졌다(USER-ADMIN §11-38). 그래서 볼 것은 둘이다 —
     //    그 함수가 되살아나지 않았는가, 그리고 「사용자 정보」 마크업에 「휴지통」이 없는가.
-    assert.ok(!/usAdminBtnSync/.test(web),
+    assert.ok(!/usAdminBtnSync/.test(pg.main) && !/usAdminBtnSync/.test(pg.admin),
       'usAdminBtnSync 가 되살아났다 — 「사용자 정보」의 관리 줄을 JS 가 다시 지으면 휴지통도 그 줄로 돌아온다(USER-ADMIN §11-38)');
-    const um = sliceMarkup(web, '<div class="overlay hidden" id="userModal">',
+    const um = sliceMarkup(pg.main, '<div class="overlay hidden" id="userModal">',
       '<div class="overlay hidden" id="membersModal">', '#userModal').replace(/<!--[\s\S]*?-->/g, '');
     assert.ok(!/휴지통/.test(um),
       '「사용자 정보」 마크업에 「휴지통」이 들어왔다 — 그 자리는 구성원 안내문에 딸려 읽힌다(§11-32). 휴지통은 그 도메인의 화면이 연다(#offTrash · #uaTrash)');
@@ -129,13 +137,13 @@ const checks = {
       "offSyncExportBtn 이 #offTrash 의 노출을 동기화하지 않는다 — 브라우저에서 열어도 위젯 전용 문이 서 있게 된다");
     assert.ok(/HOST \? '' : 'none'/.test(ex),
       '#offTrash 의 노출 규칙이 위젯 여부(HOST)가 아니다 — ＋발주처 관리와 같은 한 규칙이어야 한다');
-    const bind = extractBindAll(web);
+    const bind = adminBindAll(web);
     assert.ok(/\$\('#offTrash'\)/.test(bind), '#offTrash 가 배선되지 않았다 — 눌러도 아무 일이 없다');
     assert.ok(/offEditGuard\(\(\) => openTrash\('project'\)\)/.test(bind),
       "#offTrash 가 같은 관문(offEditGuard: 위젯·온라인)을 지나 openTrash('project') 를 열지 않는다 — 과제 쪽 조작과 다른 길이 생긴다");
 
     // ── ③ 인력 쪽 문 — 「구성원 편집」 상단 막대의 #uaTrash(관리자에게만 **생긴다**)
-    assert.ok(!/id="uaTrash"/.test(web),
+    assert.ok(!/id="uaTrash"/.test(pg.main) && !/id="uaTrash"/.test(pg.admin),
       '「휴지통」(사람 쪽 · #uaTrash) 버튼이 마크업에 있다 — 비관리자 DOM 에 남는다(숨김 ≠ 부재). uaAdminBar 가 만들어야 한다');
     const bar = extractFunction(web, 'uaAdminBar');
     //  ★ 문구는 「휴지통」이다(ADMIN-HUB-3 M5 · 2026-10-02 — 「퇴사자 휴지통」→「휴지통」: 안에 소속·직급 탭도 있다).
@@ -401,7 +409,7 @@ const checks = {
 
 // ── 형태 계약 ────────────────────────────────────────────────────────
 test('계약⑥-a: #trashModal 마크업에는 탭·[영구 삭제] 가 없다(빈 자리뿐)', () => checks.trashMarkupHasNoControls(app));
-test('계약⑥-b: 휴지통 진입은 도메인 화면의 두 문이다 — 「사용자 정보」에는 없다', () => checks.trashEntryDoorsAreDomainScreens(app));
+test('계약⑥-b: 휴지통 진입은 도메인 화면의 두 문이다 — 「사용자 정보」에는 없다', () => checks.trashEntryDoorsAreDomainScreens(pages));
 test('계약⑥-c: 휴지통 렌더는 목록을 다시 정렬하지 않는다(순서는 호스트가 정한다)', () => checks.renderDoesNotReorder(app));
 test('계약⑥-d: 관리자 여부는 호스트 회신이 정하고, 열 때 낡은 값을 비운다', () => checks.adminFlagComesFromHost(app));
 test('계약⑥-e: 숨김 확인창이 「휴지통」을 가리킨다(설계 §5.4)', () => checks.hideConfirmPointsToTrash(app));
@@ -523,34 +531,34 @@ test('변이⑥-a: 마크업에 탭 버튼을 하나 적으면 계약⑥-a 가 �
 
 //  ★ 퇴사자 쪽 문을 **비관리자 조기 return 앞**으로 올리면 숨김이 아니라 부재여야 할 것이 DOM 에 남는다.
 test('변이⑥-b: 「퇴사자 휴지통」을 비관리자 분기 앞에서 만들면 계약⑥-b 가 실패한다(숨김 ≠ 부재)', () => {
-  const bad = mutate(app, "  if(!__uaAdmin) return;   // ★ 비관리자",
+  const bad = mutatePair(pages, "  if(!__uaAdmin) return;   // ★ 비관리자",
     "  mk('휴지통', 'uaTrash', 'btn sm', () => openTrash('user')).disabled = __uaSaving;\n  if(!__uaAdmin) return;   // ★ 비관리자");
   assert.throws(() => checks.trashEntryDoorsAreDomainScreens(bad), /비관리자 조기 return \*\*앞\*\*에서 만들어진다/);
-  assert.doesNotThrow(() => checks.trashEntryDoorsAreDomainScreens(app));   // 통제군
+  assert.doesNotThrow(() => checks.trashEntryDoorsAreDomainScreens(pages));   // 통제군
 });
 
 test('변이⑥-b2: 「퇴사자 휴지통」을 마크업에 적으면 계약⑥-b 가 실패한다', () => {
-  const bad = mutate(app, '      <div id="uaAdmin"></div>',
+  const bad = mutatePair(pages, '      <div id="uaAdmin"></div>',
     '      <div id="uaAdmin"><button type="button" class="btn sm" id="uaTrash">휴지통</button></div>');
   assert.throws(() => checks.trashEntryDoorsAreDomainScreens(bad), /마크업에 있다/);
-  assert.doesNotThrow(() => checks.trashEntryDoorsAreDomainScreens(app));   // 통제군
+  assert.doesNotThrow(() => checks.trashEntryDoorsAreDomainScreens(pages));   // 통제군
 });
 
 //  ★ 옛 자리(「사용자 정보」)로 문을 되돌리면 계약⑥-b 가 실패한다 — 그 자리가 곧 §11-32 의 오해다.
 test('변이⑥-b3: 「사용자 정보」에 휴지통을 되살리면 계약⑥-b 가 실패한다(§11-32 의 자리로 되돌아간다)', () => {
   //  ★ 앵커 갱신(2026-10-02 · ADMIN-HUB-2 J5) — 「구성원 편집」 버튼이 사용자 정보에서 사라져, 남은 「지금 새로고침」 옆에 끼운다.
   //  ★ 앵커 갱신(2026-12-11 시안 B): [지금 새로고침]이 DB 줄 끝으로 옮겨 #usPermMsg 와 한 줄에 붙었다.
-  const bad = mutate(app, '>지금 새로고침</button><span id="usPermMsg"',
+  const bad = mutatePair(pages, '>지금 새로고침</button><span id="usPermMsg"',
     '>지금 새로고침</button><button type="button" class="btn sm" id="usTrash">휴지통</button><span id="usPermMsg"');
   assert.throws(() => checks.trashEntryDoorsAreDomainScreens(bad), /「휴지통」이 들어왔다/);
-  assert.doesNotThrow(() => checks.trashEntryDoorsAreDomainScreens(app));   // 통제군
+  assert.doesNotThrow(() => checks.trashEntryDoorsAreDomainScreens(pages));   // 통제군
 });
 
 //  ★ 과제 쪽 문의 노출 규칙을 발주처 관리와 다르게 만들면(무조건 보이게) 계약⑥-b 가 실패한다.
 test('변이⑥-b4: 과제 쪽 문의 배선을 떼면 계약⑥-b 가 실패한다(눌러도 아무 일이 없다)', () => {
-  const bad = mutate(app, "  { const b = $('#offTrash'); if(b) b.addEventListener('click', () => { offEditGuard(() => openTrash('project')); }); }\n", '');
+  const bad = mutatePair(pages, "  { const b = $('#offTrash'); if(b) b.addEventListener('click', () => { offEditGuard(() => openTrash('project')); }); }\n", '');
   assert.throws(() => checks.trashEntryDoorsAreDomainScreens(bad), /배선되지 않았다|같은 관문/);
-  assert.doesNotThrow(() => checks.trashEntryDoorsAreDomainScreens(app));   // 통제군
+  assert.doesNotThrow(() => checks.trashEntryDoorsAreDomainScreens(pages));   // 통제군
 });
 
 test('변이⑦: 대조에 trim 을 끼우면 계약⑦ 이 실패한다', () => {

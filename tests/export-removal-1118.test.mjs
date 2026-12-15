@@ -10,10 +10,13 @@
 //   (M) 변이: 지운 것을 하나 되살린 사본을 같은 검사에 넣으면 실패한다.
 //   (R) jsdom: 위젯 모드로 앱을 띄워 ⋯ 메뉴를 열면 내보내기 단추가 없다. 지운 함수가 전역에 없다.
 // 생략 규약: jsdom 이 없으면 (R)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
+// 문서: (R) 부팅과 변이는 메인 창 문서(loadPageSource('main')). (S) 의 웹 검사는 실제 창 문서 둘을 본다. 지운 것은 메인과 관리 창 문서 모두에 없어야 하고,
+//   남길 것 중 공식 과제 Excel 추출(#offExport)은 관리 창 문서에, 전체 데이터 초기화와 월간 보고 문서는 메인 창 문서에 있어야 한다.
 import { readdirSync } from 'node:fs';
-import { test, skip, assert, loadAppSource, readText, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, readText, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
+const adminDoc = loadPageSource('admin');
 const R = (p) => new URL('../' + p, import.meta.url);
 const hosts = readdirSync(R('widget/')).filter((f) => f.endsWith('.cs')).sort()
   .map((f) => ({ name: 'widget/' + f, code: readText(R('widget/' + f)) }));
@@ -46,10 +49,11 @@ const checks = {
     const vis = visibleOf(src);
     assert.ok(!vis.includes('XML로 내보내기'), '화면 문구에 "XML로 내보내기"가 남았다(사본을 남기라는 안내도 정리 대상)');
   },
-  webKept(src) {
-    assert.ok(/<button id="btnClear" class="danger">/.test(src), '전체 데이터 초기화 단추가 사라졌다');
-    assert.ok(/id="offExport"/.test(src) && /hostRequest\('exportProjectsXlsx'/.test(src), '공식 과제 Excel 추출(#offExport, exportProjectsXlsx)이 사라졌다');
-    assert.ok(/hostRequest\('exportMonthlyDocx'/.test(src), '월간 보고 문서(exportMonthlyDocx)가 사라졌다');
+  //  main: 메인 창 문서, admin: 관리 창 문서(공식 과제 Excel 추출은 관리 창의 공식 과제 화면에 있다)
+  webKept(main, admin) {
+    assert.ok(/<button id="btnClear" class="danger">/.test(main), '전체 데이터 초기화 단추가 사라졌다');
+    assert.ok(/id="offExport"/.test(admin) && /hostRequest\('exportProjectsXlsx'/.test(admin), '공식 과제 Excel 추출(#offExport, exportProjectsXlsx)이 관리 창에서 사라졌다');
+    assert.ok(/hostRequest\('exportMonthlyDocx'/.test(main), '월간 보고 문서(exportMonthlyDocx)가 사라졌다');
   },
   hostGone(list) {
     const bad = [];
@@ -68,8 +72,11 @@ const checks = {
   },
 };
 
-test('(S) 웹: XML 내보내기, 과제 데이터 내보내기의 단추, 창, 함수, 호스트 호출이 없고 화면 문구에 "XML로 내보내기"가 없다', () => checks.webGone(app));
-test('(S) 웹: 전체 데이터 초기화, 공식 과제 Excel 추출, 월간 보고 문서는 남는다', () => checks.webKept(app));
+test('(S) 웹: XML 내보내기, 과제 데이터 내보내기의 단추, 창, 함수, 호스트 호출이 없고 화면 문구에 "XML로 내보내기"가 없다(메인, 관리 창 문서)', () => {
+  checks.webGone(app);
+  checks.webGone(adminDoc);
+});
+test('(S) 웹: 전체 데이터 초기화, 공식 과제 Excel 추출, 월간 보고 문서는 남는다', () => checks.webKept(app, adminDoc));
 test('(S) 호스트: widget/*.cs 에 case "exportResearch" 와 RunResearchExport 가 없다', () => checks.hostGone(hosts));
 test('(S) 호스트: exportProjectsXlsx, exportMonthlyDocx 명령은 남는다', () => checks.hostKept(mainCs()));
 
@@ -99,7 +106,12 @@ test('변이 E4: 호스트에 case "exportResearch" 를 되살리면 호스트 �
 });
 test('변이 E5: 전체 데이터 초기화 단추를 같이 지우면 남길 것 검사가 실패한다(과잉 삭제 방지)', () => {
   const bad = mutate(app, '<button id="btnClear" class="danger">', '<button id="btnClearX" class="danger">');
-  assert.throws(() => checks.webKept(bad), /초기화/);
+  assert.throws(() => checks.webKept(bad, adminDoc), /초기화/);
+});
+test('변이 E6: 관리 창 문서에서 공식 과제 Excel 추출 단추를 지우면 남길 것 검사가 실패한다(관리 창 문서를 실제로 본다)', () => {
+  const bad = adminDoc.replace(/id="offExport"/, 'id="offExportX"');
+  assert.notStrictEqual(bad, adminDoc, '변이 앵커를 찾지 못했다: id="offExport"');
+  assert.throws(() => checks.webKept(app, bad), /Excel 추출/);
 });
 
 // ── (R) jsdom ────────────────────────────────────────────────────────

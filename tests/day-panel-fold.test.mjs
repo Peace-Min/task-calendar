@@ -13,10 +13,13 @@
 //       머리 누르기: 위에 붙은 일정 머리는 일정 맨 위로, 아래에 붙은 할 일 머리와 위에 붙은 할 일 머리는 할 일 처음으로(접지 않음), 제자리면 접는다.
 //       붙은 머리의 읽히는 이름과 그림자. 접기와 줄이기 뒤 누른 것이 같은 자리(출렁임 없음). 접기 기억. 달력 칩 강조(카드 강조, 5개 밖이면 더 보기, 접혔으면 편다).
 //   (M) 변이: 5개 제한, 날짜 바뀜 정리, 접기 기억, 강조 더 보기, 붙은 머리 이동, 출렁임 맞춤, 남은 개수, 꼬리표 섞는 몫을 망가뜨리면 위 시험이 잡는다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+// 문서: 정적 검사, 변이, jsdom 부팅 모두 메인 창 문서(loadPageSource('main'))로 돈다. CSS 검사는 그 문서의 <style> 둘(core, main)을 이어 본다.
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
-const css = app.slice(0, app.indexOf('</style>'));
+const app = loadPageSource('main');
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (doc) => [...doc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const css = cssOf(app);
 const ymdAdd = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 test('(S) 좁은 폭 터치 하한: 시트 닫기 손잡이는 위아래 10px(높이 24px), 참여자 팝업 조직 경로 단추도 사람 고르기와 같은 32px 규칙(2026-11-06 loop-ui-visual V7)', () => {
@@ -35,7 +38,7 @@ function mutate(text, find, repl) {
 // ══════════════════════════════════════════════════════════════════════
 const THEMES = { light: /\n:root\{/, dark: /\nhtml\.dark\{/, forest: /\n:root\[data-theme="forest"\]\{/, sepia: /\n:root\[data-theme="sepia"\]\{/, contrast: /\n:root\[data-theme="contrast"\]\{/ };
 function themeTokens(src) {
-  const c = src.slice(0, src.indexOf('</style>'));
+  const c = cssOf(src);
   const block = (re) => { const m = re.exec(c); assert.ok(m, '테마 토큰 블록을 찾지 못했다: ' + re); return c.slice(m.index, c.indexOf('}', m.index)); };
   const read = (b, name) => { const m = new RegExp('--' + name + ':\\s*([^;]+);').exec(b); return m ? m[1].trim() : null; };
   const root = block(THEMES.light), out = {};
@@ -130,7 +133,7 @@ test('(S) 새 함수와 CSS: 금지 기호 없음, hex 색 없음(토큰만)', (
 });
 //  할 일 제목 자르기(docs/DAY-PANEL-TODO-TITLE.md): 날짜 패널은 자르지 않고 첫 줄 맞춤, 할 일 목록 팝업만 두 줄까지
 function checkTodoClamp(src) {
-  const c = src.slice(0, src.indexOf('</style>'));
+  const c = cssOf(src);
   const pop = /\n#todoAllModal \.dp-todos \.todo-text\{([^}]*)\}/.exec(c);
   assert.ok(pop && /-webkit-line-clamp:2/.test(pop[1]) && /overflow:hidden/.test(pop[1]), '할 일 목록 팝업의 할 일 제목이 두 줄 자르기가 아니다');
   const dp = /\n#dpBody \.dp-todos \.todo-text\{([^}]*)\}/.exec(c);

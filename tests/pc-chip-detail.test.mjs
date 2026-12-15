@@ -1,4 +1,5 @@
 // 과제 일정 칩을 누르면 바로 상세 창(docs/PC-CHIP-DETAIL.md, 2026-11-30)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: pcOnViewClick 의 칩 갈래가 누른 칸 날짜를 고르고(pcSelectDate(pcClickedDate)) 그 일정(회차)의 상세 창(pcOpenDetail(uid, occ))을 연다.
@@ -8,9 +9,9 @@
 //       칩에 말풍선이 떠 있으면 누를 때 닫힌다.
 //   (M) 변이: 칩 갈래를 그날 목록으로 되돌리거나, occ 를 빼거나, 날짜 고르기를 빼면 위 시험이 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 80));

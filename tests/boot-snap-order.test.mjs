@@ -1,11 +1,12 @@
 // 부팅(다시 읽기) 스냅샷은 화면에 넣기가 성공한 뒤에만 바꾼다(0.28.0, docs/ITEM-ORDER.md §5 F3 뒤 검토).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 왜 있나
 //   BootFromDbAsync 가 서버 스냅샷을 먼저 _calSnap 에 넣고 화면 주입(ExecuteScriptAsync)이 실패하면,
 //   스냅샷에는 있고 화면에는 없는 행(예: 방금 [개인 일정에 등록]한 일정)이 생긴다.
 //   바뀐 행만 쓰는 저장은 "스냅샷에 있었는데 화면에 없는 행"을 지운 것으로 보고 DB 에서 지운다.
 //   그래서 주입 결과가 'ok' 일 때만 스냅샷을 바꾸는지 본다(웹 안의 예외도 'err' 로 돌려받는다).
-import { test, skip, assert, readText, loadAppSource, importOptional, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, readText, loadPageSource, importOptional, SKIP_NO_JSDOM } from './harness.mjs';
 
 const cs = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url));
 
@@ -68,7 +69,7 @@ test('변이: 주입 뒤 진행 중 표시를 풀지 않으면 잡힌다', () =>
 });
 
 //  웹 쪽: __applyState 는 적용하면 true, 안에서 실패해 옛 화면을 두면 false 를 돌려준다(호스트가 이것으로 가른다)
-const app = loadAppSource();
+const app = loadPageSource('main');
 const JSDOM = (await importOptional('jsdom'))?.JSDOM || null;
 async function applyResults(src) {
   const { window: w } = new JSDOM(src, {

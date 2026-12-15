@@ -8,9 +8,16 @@
 //       Esc 는 메뉴만 닫고 ⋯ 로 포커스, 상태 체크박스는 상태표에서 만들고 이 PC 에 기억되며 Excel 부제에 뺀 상태를 적는다.
 //   (M) 변이, 위 계약이 각각 한 줄 변이로 깨진다(안 깨지면 그 검사는 장식이다).
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, extractCodeIdsBlock, importOptional, countTestsBelow, SKIP_NO_JSDOM, pagePair, pickPageSrc, mutatePair, PAGES } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, extractCodeIdsBlock, importOptional, countTestsBelow, SKIP_NO_JSDOM, pagePair, pickPageSrc, mutatePair, PAGES } from './harness.mjs';
 
-const app = loadAppSource();
+//  어느 문서로 도는가(docs/WEB-SPLIT.md 단계 B 셋째 걸음):
+//   (S)①②③ 과 그 변이는 관리 함수(offOrderTarget, offDropIndex, offGroups)를 떼어 심으므로 관리 창 문서(appAdmin)에서 뗀다.
+//   (S)④⑤⑥ 과 그 변이는 글만 읽는 정적 검사라 모든 화면을 합친 글(allSrc)에 둔다(앱 전체에 한 곳뿐인지, 두 화면의 자리 등).
+//   jsdom 은 pagePair 다: 관리 창 주소는 관리 창 문서, 메인 주소는 메인 창 문서. (R)⑧ 의 재연결 고르기는 메인 창 문서다.
+//   단독 찾아보기 두 건((R)② 단독, 변이(R)②)은 합친 글을 메인 주소로 띄운다. 실제 창에 없는 조합이다(메인 창 문서에는 openOfficialModal 이 없다),
+//   앱에서 여는 길 없음, 지울지 사용자 결정 대기.
+const allSrc = loadAppSource();
+const appAdmin = loadPageSource('admin');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -80,23 +87,23 @@ const statics = {
     assert.ok(/const OFF_ST_KEY = 'tc_projStatusOff';/.test(src), '상태 체크박스 기억 열쇠가 tc_projStatusOff 하나가 아니다');
   },
 };
-test('순서(S)①: 맨 위로, 한 칸 위로, 한 칸 아래로, 맨 아래로, N번째 자리', () => statics.target(app));
-test('순서(S)②: 끌어 놓은 자리 = 놓은 줄의 자리', () => statics.drop(app));
-test('순서(S)③: 구분 순서, sortNo(빈 값은 뒤), 이름순', () => statics.order(app));
-test('순서(S)④: 순서 저장 명령은 한 함수(offOrderSend) 한 곳에서 { sectionId, uids } 로', () => statics.oneHelper(app));
-test('정리(S)⑤: 참조 id, 진행중만, 상태 셀렉트, 코드 행 보호가 없고 상태 체크박스 자리가 있다', () => statics.removed(app));
-test('정리(S)⑥: 상태 체크박스 기억은 tc_projStatusOff 하나, 읽기와 쓰기 모두 try', () => statics.storageGuarded(app));
+test('순서(S)①: 맨 위로, 한 칸 위로, 한 칸 아래로, 맨 아래로, N번째 자리', () => statics.target(appAdmin));
+test('순서(S)②: 끌어 놓은 자리 = 놓은 줄의 자리', () => statics.drop(appAdmin));
+test('순서(S)③: 구분 순서, sortNo(빈 값은 뒤), 이름순', () => statics.order(appAdmin));
+test('순서(S)④: 순서 저장 명령은 한 함수(offOrderSend) 한 곳에서 { sectionId, uids } 로', () => statics.oneHelper(allSrc));
+test('정리(S)⑤: 참조 id, 진행중만, 상태 셀렉트, 코드 행 보호가 없고 상태 체크박스 자리가 있다', () => statics.removed(allSrc));
+test('정리(S)⑥: 상태 체크박스 기억은 tc_projStatusOff 하나, 읽기와 쓰기 모두 try', () => statics.storageGuarded(allSrc));
 test('변이(S)①: 한 칸 위로를 아래로 바꾸면 (S)① 이 잡는다', () => {
-  assert.throws(() => statics.target(mutate(app, "  if(how === 'up') return Math.max(0, from - 1);", "  if(how === 'up') return Math.min(n - 1, from + 1);")), /자리가 틀렸다/);
+  assert.throws(() => statics.target(mutate(appAdmin, "  if(how === 'up') return Math.max(0, from - 1);", "  if(how === 'up') return Math.min(n - 1, from + 1);")), /자리가 틀렸다/);
 });
 test('변이(S)③: 빈 sortNo 를 앞에 두면 (S)③ 이 잡는다', () => {
-  assert.throws(() => statics.order(mutate(app, '    if(x !== y){ if(x == null) return 1; if(y == null) return -1; return x - y; }', '    if(x !== y){ if(x == null) return -1; if(y == null) return 1; return x - y; }')), /빈 값은 뒤/);
+  assert.throws(() => statics.order(mutate(appAdmin, '    if(x !== y){ if(x == null) return 1; if(y == null) return -1; return x - y; }', '    if(x !== y){ if(x == null) return -1; if(y == null) return 1; return x - y; }')), /빈 값은 뒤/);
 });
 test('변이(S)④: 순서 저장을 다른 곳에서 또 부르면 (S)④ 가 잡는다', () => {
-  assert.throws(() => statics.oneHelper(mutate(app, 'function offOrderReload(){', "function offOrderX(){ return hostRequest('projectReorder', {}, 1); }\nfunction offOrderReload(){")), /한 함수/);
+  assert.throws(() => statics.oneHelper(mutate(allSrc, 'function offOrderReload(){', "function offOrderX(){ return hostRequest('projectReorder', {}, 1); }\nfunction offOrderReload(){")), /한 함수/);
 });
 test('변이(S)⑤: 참조 id 줄을 되살리면 (S)⑤ 가 잡는다', () => {
-  assert.throws(() => statics.removed(mutate(app, '    + `</dl>`\n', '    + `</dl>`\n    + `<div class="off-d-ref">참조 id: ${esc(c.id)}</div>`\n')), /참조 id/);
+  assert.throws(() => statics.removed(mutate(allSrc, '    + `</dl>`\n', '    + `</dl>`\n    + `<div class="off-d-ref">참조 id: ${esc(c.id)}</div>`\n')), /참조 id/);
 });
 
 // ══ (R) jsdom ═════════════════════════════════════════════════════════
@@ -107,7 +114,7 @@ if (!JSDOM) {
        `이 파일의 test( 호출 ${countTestsBelow(import.meta.url, 'if (!JSDOM) {')}곳이 등록되지 않았다(정적 계수)`);
 } else {
   //  (단계 B, docs/WEB-SPLIT.md) 관리 창 주소로 띄우는 창은 관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일)로,
-  //  메인 주소는 합친 글로 띄운다. 변이는 그 글이 들어 있는 쪽에 건다(tests/harness.mjs 의 pagePair, pickPageSrc, mutatePair).
+  //  메인 주소는 메인 창이 실제로 여는 문서로 띄운다(단독 찾아보기만 합친 글, 아래). 변이는 그 글이 들어 있는 쪽에 건다(tests/harness.mjs 의 pagePair, pickPageSrc, mutatePair).
   const PAIR = pagePair();
   const ME = { loginId: 'phmin', name: '박현민', title: '수석연구원', orgUnit: 'SW 3팀' };
   const EMPTY = { categories: [], entries: [], todos: [], rooms: [], taskHours: {}, attendance: {}, gitAuthor: '', svnAuthor: '' };
@@ -194,6 +201,9 @@ if (!JSDOM) {
         assert.strictEqual($$(B, '#offList [data-offdrag]').length, 6, '관리 화면 줄마다 끌기 손잡이가 서지 않았다');
         assert.ok($(B, '#offList').classList.contains('ord'), '관리 화면 목록에 .ord 가 없다(칸 배치)');
       });
+    },
+    //  R2 의 단독 찾아보기 쪽. 실제 창에 없는 조합(합친 글을 메인 주소로), 앱에서 여는 길 없음, 지울지 사용자 결정 대기.
+    async dockOnlyStandalone(src) {
       await withB(src, MAIN_URL, async (B) => {
         B.ev('openOfficialModal()'); await settle(60);
         assert.ok(!$(B, '#officialModal').classList.contains('docked'), '전제: 단독으로 열리지 않았다');
@@ -345,7 +355,8 @@ if (!JSDOM) {
     },
   };
   test('순서(R)①: No 칸은 구분 안 순서(1부터), 상태를 꺼서 줄이 빠져도 전체 기준', () => dom.noColumn(PAIR));
-  test('순서(R)②: 손잡이와 ⋯ 는 관리 화면(도킹)에만, 단독 찾아보기는 No 만', () => dom.dockOnly(PAIR));
+  test('순서(R)②: 손잡이와 ⋯ 는 관리 화면(도킹, 관리 창 문서)에 선다', () => dom.dockOnly(PAIR));
+  test('순서(R)② [합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기]: 단독 찾아보기는 No 만(손잡이와 ⋯ 없음, 순서 저장 없음)', () => dom.dockOnlyStandalone(allSrc));
   test('순서(R)③: 필터를 쓰면 끌기만 꺼지고(이유 title) ⋯ 는 전체 목록 기준으로 된다', () => dom.dragOffUnderFilter(PAIR));
   test('순서(R)④: ⋯ 의 맨 위로, 한 칸 위로, 한 칸 아래로, 맨 아래로, N번째가 그 구분 전체 uid 순서를 한 번에 보낸다', () => dom.menuMoves(PAIR));
   test('순서(R)⑤: stale 회신이면 되돌리고 알리고 목록을 새로 받는다', () => dom.staleReload(PAIR));
@@ -355,8 +366,8 @@ if (!JSDOM) {
 
   test('변이(R)①: No 를 보이는 줄 기준으로 매기면 (R)① 이 잡는다', () => assert.rejects(() => dom.noColumn(
     mutatePair(PAIR, '  for(const [, rows] of offGroups(dbCatalog)) rows.forEach((c, i) => m.set(c.id, i + 1));', '  for(const [, rows] of offGroups(dbCatalog.filter(c => offMatches(c, offFilters())))) rows.forEach((c, i) => m.set(c.id, i + 1));')), /다시 매겨졌다/));
-  test('변이(R)②: 단독 찾아보기에도 순서 옮기기를 세우면 (R)② 가 잡는다', () => assert.rejects(() => dom.dockOnly(
-    mutatePair(PAIR, "  return !!(HOST && m && m.classList.contains('docked'));", '  return !!HOST;')), /단독 찾아보기/));
+  test('변이(R)② [합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기]: 단독 찾아보기에도 순서 옮기기를 세우면 (R)② 단독이 잡는다', () => assert.rejects(() => dom.dockOnlyStandalone(
+    mutate(allSrc, "  return !!(HOST && m && m.classList.contains('docked'));", '  return !!HOST;')), /단독 찾아보기/));
   test('변이(R)③: 필터 중에도 끌기를 켜 두면 (R)③ 이 잡는다', () => assert.rejects(() => dom.dragOffUnderFilter(
     mutatePair(PAIR, '  const filt = offActiveFilterCount(__offF || offFilters()) > 0, sorted = offSorted();', '  const filt = false, sorted = offSorted();')), /손잡이가 켜져 있다/));
   test('변이(R)④: 옮긴 과제를 늘 맨 뒤에 넣으면 (R)④ 가 잡는다', () => assert.rejects(() => dom.menuMoves(

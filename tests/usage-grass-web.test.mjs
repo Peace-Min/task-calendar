@@ -1,4 +1,5 @@
 // 내 기록 잔디 웹(docs/USAGE-GRASS.md, 2026-12-10, 12/11 해마다)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: 구획은 사용자 정보 창의 권한, 휴가 구획 아래, 전환 단추는 기존 .seg/.seg-b, 잔디 오른쪽 연도 목록(해만, 처음은 비어 있고 최근 1년 없음), 범례 적음 많음,
@@ -18,9 +19,9 @@
 //   (M) 변이: 위 단언마다 앱을 하나씩 깨면 같은 검사가 실패한다.
 // 사람 이름은 지어낸 것이다.
 // 생략 규약: jsdom 이 없으면 (R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
+import { test, skip, assert, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 80));

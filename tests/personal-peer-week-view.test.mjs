@@ -1,4 +1,5 @@
 // 개인 일정 및 다른 사람 일정 월간/주간 모드 계약(docs/PERSONAL-PEER-WEEK-VIEW.md).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적 및 단위 계약:
@@ -19,9 +20,9 @@
 //       주간 모드에서 #btnPrev / #btnNext 클릭 시 ±7일 이동하고, 월간 모드에서는 기존처럼 ±1달 이동함
 //   (M) 변이 시험(mutation test):
 //       calViewKey 에서 PEER 분기 제거, calWeekRange 의 월요일 시작 오프셋 변경, stepCal 에서 moveWeek 호출 제거 시 실패 검증.
-import { test, skip, assert, loadAppSource, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

@@ -1,4 +1,5 @@
 // 새 버전 알림(docs/NOTIFY-BELL.md 2.4, 2026-12-11 사용자 결정, 시안 dist/proto/release-notice/variants.html 의 A)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (H) 호스트 정적(widget/NoticeDb.cs, NoticeRules.cs, MainWindow.xaml.cs, db/deploy/grants-calendar.sql):
@@ -24,10 +25,10 @@
 //   (M) 변이: 위 계약을 하나씩 깨면 해당 검사가 잡는다.
 // 사람과 과제 이름은 지어낸 것이다.
 // 생략 규약: jsdom 이 없으면 (R)(M) 의 jsdom 쪽은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, readText, extractCsMember, stripCsComments, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, readText, extractCsMember, stripCsComments, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const R = (p) => new URL('../' + p, import.meta.url);
-const app = loadAppSource();
+const app = loadPageSource('main');
 const cs = {
   ndb: readText(R('widget/NoticeDb.cs')),
   rules: readText(R('widget/NoticeRules.cs')),

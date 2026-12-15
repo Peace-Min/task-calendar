@@ -1,4 +1,5 @@
 // 월간 보고 문서(docs/MONTHLY-REPORT-PLAN.md §5, docs/ATTEND-SUMMARY.md): §10.1 의 monthly-report 시험.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 2026-11-03 구조 변경: 보고서 창(#reportModal)과 그 안의 [월간 보고] 탭(#rptMonthlyPane)은 없다. 월간 보고는 근태 탭 [취합] 화면(#atSum)의
 // 결과 [월간 보고 문서] 로 합쳤다. 진입은 `pcSetTab('attend'); atKindSet('sum');`, 새로 열기는 atSumInit().
@@ -25,9 +26,9 @@
 //   (M) 변이: 위 정적 계약을 되돌리면 같은 검사기가 잡는다.
 // ★ 실제 netcus 읽기, 그림 올리기, 파일 저장은 없다. 호스트 회신은 __hostReply 로 흉내 낸다. 회사로 보내는 함수는 가로채 0 회를 본다.
 // 생략 규약: jsdom 이 없으면 (W)(B)는 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 120));

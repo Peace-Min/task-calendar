@@ -1,4 +1,5 @@
 // 작성 보조: 근태 본문 수준과 문단 모양(docs/WRITING-ASSIST.md, 이슈 #19). 시안 writing-assist-v3 의 시험(wa-test-v3 핵심, wa-dom-v3 화면)을 앱으로 옮겼다.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: wa-core 구역 표지, 도구 자리 두 곳(일간 머리 [패널 접기] 왼쪽, 주간 머리 오른쪽 끝), 저장 키 tc_attOutline:, 정리 고리(닫기, 화면 전환, 숨기기, 보내는 중, Esc).
@@ -14,9 +15,9 @@
 //       옛 시험 가운데 새 계약과 어긋난 것(M2 기호 우선, L2 늘 읽는 번호, 본문 Enter 들여쓰기 잇기, 이어 쓰기 줄 Tab 은 자식 등)은 새 계약으로 고쳐 두었다.
 // 생략 규약: jsdom 이 없으면 (B)는 등록되지 않고 skip(판정 없음)으로 계수된다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const CORE_A = '/* ----- wa-core 시작', CORE_B = '/* ----- wa-core 끝 ----- */';
 
 // ══ (S) 정적 ══════════════════════════════════════════════════════════

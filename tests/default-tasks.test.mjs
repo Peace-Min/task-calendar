@@ -1,4 +1,5 @@
 // 기본 과제 휴가, 기타(docs/DEFAULT-TASKS.md §2~§6)의 웹 쪽 계약.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것(설계 §6 의 새 시험 목록과 같은 순서):
 //   ① 부팅 뒤 휴가, 기타가 정확히 하나씩 있다. 이미 있으면 새로 만들지 않는다. 열람 창(PEER)에서는 만들지 않는다.
@@ -17,10 +18,10 @@
 //      (이관 도구 xml-to-db 의 같은 규칙 시험은 2026-11-06 구조 22 에서 도구와 함께 없앴다. 남은 것은 폴더가 없다는 확인이다.)
 //
 // 검사 함수를 시험과 변이 시험이 함께 쓴다(같은 함수를 변이된 소스에 돌려 정말 잡는지 증명한다).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 import { existsSync } from 'node:fs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
 
 function mutate(from, to, base) {
   const out = base.replace(from, to);

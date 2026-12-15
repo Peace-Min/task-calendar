@@ -12,9 +12,10 @@
 //
 // ★ 실제 줄 높이(레이아웃)는 jsdom 에 없다. 실측은 dist/rehearsal/window-ui/task2-* 캡처(넘친 칩 188 → 0, 격자 scrollHeight 711 → 1591).
 // 생략 규약: jsdom 이 없으면 (R)과 jsdom 변이는 등록되지 않고 skip(판정 없음)으로 계수된다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+// 문서: 정적 사슬 판정, 변이, jsdom 부팅(열람 창 ?peer=1) 모두 메인 창 문서(loadPageSource('main'))로 돈다. CSS 는 그 문서의 <style> 둘(core, main)을 이어 본다.
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -28,10 +29,11 @@ function mutate(text, find, repl) {
 // ══════════════════════════════════════════════════════════════════════
 // (S) 정적 계약
 // ══════════════════════════════════════════════════════════════════════
+//  문서의 <style> 블록을 모두 이어 본다(메인 창 문서는 core.css, main.css 두 블록. 적힌 순서 그대로).
 function styleOf(src) {
-  const s = src.indexOf('<style>'), e = src.indexOf('</style>', s);
-  assert.ok(s >= 0 && e > s, '<style> 블록을 찾지 못함');
-  return src.slice(s + 7, e).replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocks = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
+  assert.ok(blocks.length > 0, '<style> 블록을 찾지 못함');
+  return blocks.join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 // @media 안의 규칙도 함께 나온다(바깥 @media 머리는 선택자로 잡히지 않는다). 선택자 목록은 쉼표로 편다.
 // 괄호 안의 쉼표(:is(a, b), :not(...))로는 자르지 않는다.

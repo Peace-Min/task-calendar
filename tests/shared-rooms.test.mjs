@@ -17,7 +17,9 @@
 import { test, skip, assert, loadAppSource, extractFunction, extractConstTable, stripCsComments, listCsMembers, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, loadPageSource, PAGES } from './harness.mjs';
 
 const R = (p) => readText(new URL('../' + p, import.meta.url)).replace(/\r+\n/g, '\n');
-const app = loadAppSource();
+//  어느 문서로 도는가(docs/WEB-SPLIT.md 단계 B 셋째 걸음): 웹 정적 검사와 그 변이(R1, R2)는 글만 읽으므로 모든 화면을 합친 글(allSrc)에 둔다.
+//  jsdom 의 메인 기능(부팅, 장소 칸, 직접 입력, 옛 일정, 빠른 추가)은 메인 창 문서(B), 관리 화면 › 회의실과 관리자 관문은 관리 창 문서(A)로 띄운다.
+const allSrc = loadAppSource();
 const projectDb = R('widget/ProjectDb.cs');
 const mainWindow = R('widget/MainWindow.xaml.cs');
 const calDb = R('widget/CalendarDb.cs');
@@ -214,10 +216,10 @@ checks.fragment = (text, st) => {
   assert.strictEqual(norm(mine[1]).replace(/''/g, "'"), norm(canon[1]), '이관 조각의 room_code 정의가 정본(schema-structure.sql)과 다르다');
 };
 
-test('일반 화면: 회의실 관리 진입점 넷과 개인 회의실 상태, (미등록) 옵션이 없다', () => checks.noUserEntry(app));
-test('장소 칸: #qaLoc, #pcfLoc 는 글자 입력 콤보박스(↑↓ Enter Esc Tab, 강조), 저장은 적은 그대로', () => checks.locCombo(app));
-test('loadCodes: 공용 회의실을 세 번째 목록으로 싣는다(호스트와 웹)', () => checks.codesCarryRooms(app, mainWindow));
-test('관리 화면: 일정 › 회의실이 #roomAdminModal 을 도킹하고 다섯 명령으로 조작한다', () => checks.adminPanel(app, mainWindow));
+test('일반 화면: 회의실 관리 진입점 넷과 개인 회의실 상태, (미등록) 옵션이 없다', () => checks.noUserEntry(allSrc));
+test('장소 칸: #qaLoc, #pcfLoc 는 글자 입력 콤보박스(↑↓ Enter Esc Tab, 강조), 저장은 적은 그대로', () => checks.locCombo(allSrc));
+test('loadCodes: 공용 회의실을 세 번째 목록으로 싣는다(호스트와 웹)', () => checks.codesCarryRooms(allSrc, mainWindow));
+test('관리 화면: 일정 › 회의실이 #roomAdminModal 을 도킹하고 다섯 명령으로 조작한다', () => checks.adminPanel(allSrc, mainWindow));
 test('호스트: 회의실 쓰기 넷은 관리자 관문만, 추가는 끝에, 순서는 전체 집합 대조', () => checks.hostWrites(projectDb));
 test('캘린더 읽기, 쓰기, XML 이관 도구가 cal_room 과 rooms 를 다루지 않는다', () => checks.calendarNoRooms(calDb, calWrite, xmlToDb));
 test('정본: room_code 가 있고 cal_room 이 없으며 구조 번호 15, 권한 파일이 맞물린다', () =>
@@ -226,11 +228,11 @@ test('이관 조각 v15: 머리, 건너뛰기, 닫힘 확인, 모으기, 검증,
 
 // ── 변이 ─────────────────────────────────────────────────────────────
 test('변이R1: ⋯ 메뉴의 회의실 관리를 되살리면 진입점 검사가 잡는다', () => {
-  const bad = mutate(app, '<button id="btnUpdateCheck">업데이트 확인</button>', '<button id="btnUpdateCheck">업데이트 확인</button><button id="btnRooms">회의실 관리</button>');
+  const bad = mutate(allSrc, '<button id="btnUpdateCheck">업데이트 확인</button>', '<button id="btnUpdateCheck">업데이트 확인</button><button id="btnRooms">회의실 관리</button>');
   assert.throws(() => checks.noUserEntry(bad), /#btnRooms/);
 });
 test('변이R2: 장소 칸을 select 로 되돌리면 콤보박스 검사가 잡는다', () => {
-  const bad = mutate(app, '<input type="text" class="loc-in" id="qaLoc"', '<select id="qaLoc"></select><input type="text" class="loc-in" id="qaLocX"');
+  const bad = mutate(allSrc, '<input type="text" class="loc-in" id="qaLoc"', '<select id="qaLoc"></select><input type="text" class="loc-in" id="qaLocX"');
   assert.throws(() => checks.locCombo(bad), /#qaLoc 가 글자 입력 콤보박스가 아니다/);
 });
 test('변이R3: 회의실 추가를 쓰기 관문으로 내리면 호스트 검사가 잡는다', () => {
@@ -323,7 +325,7 @@ if (!JSDOM) {
 
   let B = null, A = null;
   test('(R) 부팅: 오류 없이 뜨고 공용 회의실 셋이 sharedRooms 에 실린다(개인 state.rooms 없음)', () => {
-    B = boot(app);
+    B = boot(loadPageSource('main'));   // 메인 창이 실제로 여는 문서(단계 B)
     assert.deepStrictEqual(B.errors, [], '부팅 중 페이지 오류');
     assert.deepStrictEqual(B.evJSON('sharedRooms.map(function(r){ return r.name; })'), ['대회의실', '소회의실 A', '3층 세미나실']);
     assert.strictEqual(B.ev('typeof state.rooms'), 'undefined', '개인 회의실 상태가 남았다');

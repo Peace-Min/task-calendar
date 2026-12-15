@@ -1,4 +1,5 @@
 // 근태 보고 프리셋: 자주 쓰는 글 9칸을 Ctrl+1~9 로 본문에 넣는다(docs/REPORT-PRESET.md, 채택 B안 시안 report-preset-v2.html#B-open).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: [프리셋] 단추는 waToolsHtml 한 벌로 일간, 주간 머리 줄 모두에 [문단 모양] 바로 뒤, 저장 키 tc_attPreset:,
@@ -10,9 +11,9 @@
 //   변이: Shift+숫자로 바꾸기, 넣은 글을 문단 모양으로 다시 그리기, value 대입으로 넣기(되돌리기 깨짐)를 같은 검사가 잡는다.
 // 생략 규약: jsdom 이 없으면 (B)와 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const CORE_A = '/* ----- wa-core 시작', CORE_B = '/* ----- wa-core 끝 ----- */';
 const fnBody = (name) => { const i = app.indexOf('function ' + name + '('); assert.ok(i > 0, name + ' 가 없다'); return app.slice(i, app.indexOf('\n}', i)); };
 

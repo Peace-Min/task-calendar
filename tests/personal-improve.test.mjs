@@ -17,9 +17,16 @@
 //
 // 검사 함수를 시험과 변이 시험이 공유한다. 변이는 '되돌아가면 안 되는 판'을 만들고, 같은 검사가 그것을 잡는지 본다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, extractBindAll, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+// 문서: 부팅과 정적 검사 모두 메인 창 문서(loadPageSource('main')). 메인 문서는 <style> 둘(core.css, main.css),
+//   <script> 셋(winmark, core, main)이라 마크업은 모든 <script> 블록을 뺀 글, CSS 는 모든 <style> 블록을 이은 글로 본다.
+const src = loadPageSource('main');
+//   폼 검증(checkValidity)을 부르지 않는다는 검사만 관리 창 몫까지 보려고 합친 글(allSrc, 모든 화면)도 함께 본다.
+const allSrc = loadAppSource();
+// 메인 창의 bind 와 그것이 부르는 묶음(관리 창 몫 bindAdmin 은 관리 창 문서에만 있다. harness 의 extractBindAll 은 bindAdmin 까지 찾는다).
+const extractBindMain = (text) => ['bind', 'bindHead', 'bindMain', 'bindTail'].map((n) => extractFunction(text, n)).join('\n');
+const cssOf = (text) => [...text.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 
 function mutate(from, to, base = src) {
   const i = base.indexOf(from);
@@ -35,7 +42,7 @@ function rule(text, anchor) {
   return text.slice(s, text.indexOf('}', s) + 1);
 }
 //  마크업 부분(스크립트 앞). 시각 칸, 폼 칸을 셀 때 스크립트의 문자열(주석의 예시 등)을 세지 않게 한다.
-const markupOf = (app) => app.slice(0, app.indexOf('<script>'));   // 앱 본체 스크립트 앞까지(<head> 의 창 구분 스크립트 <script id="tcWinMark"> 는 건너뛴다, docs/WEB-SPLIT.md)
+const markupOf = (app) => app.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');   // 모든 <script> 블록을 뺀 글(창 구분, core, main 스크립트, docs/WEB-SPLIT.md)
 
 /* ── (P) 순수 계산 ───────────────────────────────────────────────────── */
 const PURE = ['pmMonthCap', 'pmLayoutWeek', 'pmFitWeek', 'shiftByGrab'];
@@ -113,10 +120,10 @@ const statics = {
     const inputs = mk.match(/<input[^>]*\sdata-time-field[^>]*>/g) || [];
     assert.strictEqual(inputs.length, TIME_IDS.length, '앱 시각 칸(data-time-field) 수가 다르다: ' + inputs.length);
     for (const id of TIME_IDS) assert.ok(inputs.some((t) => t.includes(`id="${id}"`) && /type="text"/.test(t)), `시각 칸 #${id} 가 앱 시각 칸(data-time-field)이 아니다`);
-    assert.ok(/\n  timeFieldAll\(\);/.test(extractBindAll(app)), 'bind 가 시각 칸을 앱 고르기로 바꾸지 않는다(timeFieldAll)');
+    assert.ok(/\n  timeFieldAll\(\);/.test(extractBindMain(app)), 'bind 가 시각 칸을 앱 고르기로 바꾸지 않는다(timeFieldAll)');
     assert.ok(/\nconst TF_STEP = 10;/.test(app), '분 목록이 10분 단위(TF_STEP = 10)가 아니다');
     assert.ok(!/id="(qa|f)(Start|End)[HM]"/.test(mk) && !/class="timepick"/.test(mk), '예전 시/분 고르기(select)가 남아 있다');
-    assert.ok(!/\.(checkValidity|reportValidity)\(/.test(app), '앱이 폼 검증을 부른다: step 어긋남(11:35)이 저장을 막을 수 있다');
+    assert.ok(![app, allSrc].some((t) => /\.(checkValidity|reportValidity)\(/.test(t)), '앱이 폼 검증을 부른다: step 어긋남(11:35)이 저장을 막을 수 있다');
   },
   //  결정 6, 8: 한 화면 폼. 옵션 더보기와 자세히 편집이 없고 모든 칸이 마크업에 있다. 반복은 안 함, 매주, 매월 셋.
   oneScreenForm(app) {
@@ -329,7 +336,7 @@ if (!JSDOM) {
         const ts = tm.getAttribute('style') || '';
         assert.ok(/border-left-color:\s*#/i.test(ts) && /background:\s*rgba\(/i.test(ts), '하루 시간 일정에 과제 색 띠(인라인 왼쪽 선과 옅은 바탕)가 없다: ' + ts);
         //  띠 인라인 색을 CSS 가 !important 로 지우지 않는다(예전 .chip-timed 의 투명 바탕), 접기 문턱은 바깥 103(막대 칩은 자기 내용 폭 89)
-        const css = source.slice(0, source.indexOf('</style>'));
+        const css = cssOf(source);
         assert.ok(!/\.chip\.chip-timed\{[^}]*(transparent|!important)/.test(css), '.chip-timed 가 띠 색을 투명(!important)으로 덮는다');
         assert.ok(/@container \(min-width:103px\)\{ \.chip\.chip-timed \.chip-t\{display:block\} \}/.test(css)
           && /@container \(min-width:89px\)\{ \.chip\.chip-bar\.chip-timed \.chip-t\{display:block\} \}/.test(css)

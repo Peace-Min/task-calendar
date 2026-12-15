@@ -1,6 +1,6 @@
 # 화면별 파일 나누기 (WEB-SPLIT)
 
-상태: 단계 A 커밋(2c93159), 단계 B 첫 걸음 커밋(ce0f120), 둘째 걸음(파일 가르기, 3.B.8) 구현(2026-12-15, 커밋 전, 실위젯 확인 전). 셋째 걸음(메인 주소로 관리 함수를 부르는 시험과 실위젯 루프 이전) 남음. 브랜치 feat/web-split.
+상태: 단계 A 커밋(2c93159), 단계 B 첫 걸음 커밋(ce0f120), 둘째 걸음(파일 가르기, 3.B.8) 구현(2026-12-15, 커밋 전, 실위젯 확인 전). 둘째 걸음 커밋(72bd1aa). 셋째 걸음(시험을 실제 창 문서로, 3.B.9) 2026-12-15, 커밋 전, 실위젯과 실DB 루프 확인 전. 브랜치 feat/web-split.
 
 ## 1. 왜 하는가
 
@@ -255,6 +255,20 @@ try 로 감싼 곳에서 삼켜지는 ReferenceError 는 세지 못했다.
 - 게이트: 전체 strict(`TC_TEST_STRICT=1 node tests/run-tests.mjs`) 4628 pass, 0 fail, 0 skip, exit 0. Debug, Release 컴파일 성공. 시간은 주석 정리 전 스타일로 쟀다(규칙 글은 같다).
 - 남은 것(셋째 걸음): 메인 주소로 관리 함수를 부르는 시험(user-admin, trash-web, org-title-web 의 DOM 부분, member-org-order, scroll-stability, data-table, inline-edit-guard, ui-copy-punct, ui-shift-fix, xlsx-export, admin-hub 와 admin-hub-3 의 단독 찾아보기, project-order-web 와 same-name-ident 의 단독 찾아보기)은 합친 글로 그대로 돈다. 실DB 루프(`tests/loop-admin-hub.mjs`, `loop-adminwin`, `loop-org-title`, `loop-trash`, `loop-user-admin`, `loop-ui-visual`, `loop-ui-integrity`, `loop-text-fit`, `loop-same-name`)는 아직 옛 주소와 합친 문서 가정이다. 공식 과제 단독 찾아보기와 편입 칸(#2~#4)은 실제 메인 창 문서에 없으므로 시험 이전과 함께 지운다. 실위젯 확인, 실DB 루프, 위젯에서 잰 시간.
 - 확인하지 못한 것: 실위젯 동작(관리 창이 새 주소로 뜨는지, 닫기 확인, 창 재사용), 폐쇄망 빌드, 위젯 안 시간.
+
+#### 3.B.9 셋째 걸음 결과(2026-12-15, 시험을 실제 창 문서로, 커밋 전)
+
+- 앱 소스는 이 걸음에서 고치지 않았다. 다만 같은 날 PM 이 `web/main.css` 에 `.mb-row.is-link:last-child{border-bottom:0}` 을 더했다(core.css 의 `.mb-row:last-child` 와 main.css 의 `.mb-row.is-link` 가 같은 명시도라, 가른 뒤 읽는 순서가 뒤집혀 구성원 보기 마지막 행에 선이 생겼다).
+- 관리 창 문서와 관리 창 주소로 옮긴 시험: user-admin, trash-web, org-title-web(DOM 부분), member-org-order, scroll-stability, data-table, inline-edit-guard, ui-copy-punct(메뉴 11개 훑기 둘), ui-shift-fix, xlsx-export, admin-hub, admin-hub-3, admin-hub-4, admin-window, project-order-web, same-name-ident, shared-rooms, app-context, user-info. 메인 기능을 보는 부분은 메인 창 문서로 돈다. 변이는 실제 파일 글에 건다.
+- 메인 창 문서로 바꾼 시험: 합친 글로 부팅하던 40개를 통째로 `loadPageSource('main')` 로 바꿨다(파일 머리에 한 줄씩 적음). 그 밖에 cal-common, category-order, day-panel-fold, export-removal-1118, filter-multi, item-order, month-todo-close, my-tasks-ui, nav-layout-c, pc-watch, pc-watch-2, pc-watch-7, peer-expand-scroll, peer-overlay-redesign, peer-picker, peer-side-by-side, peer-view-full, personal-improve, personal-panel, project-calendar-web, report-hours-v22, task-add, topbar-nav-search, user-login, xml-import-removal-1126 은 부팅을 메인 문서로 하고 앱 전체를 봐야 하는 정적 검사만 합친 글에 남겼다. `pagePair()` 의 main 도 합친 글에서 메인 창 문서로 바꿨다.
+- 합친 글에 남은 시험과 이유: `tests/README.md` "합친 글(loadAppSource)에 남은 시험". 요약하면 (가) 정적 시험 40개, (다) 단독 찾아보기 시험(아래)과 앱 전체를 봐야 하는 정적 계약.
+- 공식 과제 단독 찾아보기와 편입 칸(3.B.7 의 #2~#4): 실제 창에서 여는 길이 **없다**. 메인, 근태, 열람 창(메인 문서)에는 `#officialModal` 이 없고 `openOfficialModal` 은 admin.js 에만 있다. main.js 의 `offSubHtml`, `offSubscribeFromCatalog`, `offUnsubscribeFromCatalog` 를 부르는 곳은 main.js 안에 없다(정의와 주석뿐). 관리 창은 `officialModal` 을 늘 허브에 도킹해 열고, 편입 칸과 ✓ 는 `typeof offSubHtml`, `typeof catIsSubscribed` 가드 뒤라 그리지 않는다. `widget/*.cs` 에도 이 화면을 여는 호출이 없다. 단추, 메뉴, 단축키 모두 없다. 지울지는 사용자 결정 대기다. 지우면 영향받는 시험: admin-hub (R3, J3)(R6, H13), admin-hub-3 (R1) 둘과 변이(R)①, admin-window (R), project-order-web 순서(R)② 와 변이(R)②, same-name-ident 표시 이름(R)② 와 변이(R)②, app-context 카탈로그 상세, offline-web 의 함수 이름 목록. 루프: loop-trash C01(`appSubscribe`, `appUnsubscribe` 는 main.js 에 남는 함수라 그대로 둬야 한다. 지우면 `catAddOfficial` 길로 바꾼다), loop-ui-visual(`officialModal.subbed` 건너뜀, `.off-subtick` 면제), loop-admin-hub H3b, loop-same-name SL4(판정 불가로 둔 칸). CSS: core.css `.off-row.subbed`, `.off-subtick`, main.css `.off-sub-state`, admin.css 의 도킹 숨김 규칙.
+- 새 검사(`tests/web-split-pages.test.mjs`, 12건, 변이 포함): (10) 관리 창 메뉴 11개 조작(오류 0, 기대 명령 표), (11) 정의 없이 부르는 이름(관리, 메인), (12) 호스트가 창에 부르는 함수(메인, 관리, 근태, 열람), (13) 파일 사이 CSS 순서(메인 30쌍은 가르기 전과 같은 순서임을 확인한 표, 관리 0쌍)와 구성원 보기 마지막 행 부팅 확인. 변이 ⑩, ⑪, ⑫, ⑬, ⑬-b.
+- 찾은 문제: 앱 결함은 PM 이 고친 `.mb-row` 순서 하나뿐이다. (12) 에서 호스트가 가드를 달고 부르지만 웹에 정의가 없는 이름 넷(`__projectSaved` 메인 창, `__netcusCreds`, `__netcusCredsCheck`, `__netcusCredsResult`)은 가르기 전부터의 남은 호출이라 이유를 적은 예외로 두었다. (11) 의 관리 창 예외 셋(`connSuspect`, `hideLoginGate`, `connSyncUi`)은 core 의 죽은 갈래다.
+- 루프: loop-admin-hub, loop-adminwin, loop-org-title, loop-trash, loop-user-admin, loop-ui-integrity, loop-ui-visual, loop-text-fit, loop-same-name 을 코드만 읽고 고쳤다(관리 함수는 관리 창 대상에서, `loadUserPerm` 같은 메인 함수는 메인 창 대상에서). **실위젯으로 돌려 보지 못했다.** loop-same-name 은 SL4(단독 찾아보기)가 판정 불가라 결정 전까지 exit 2 로 끝난다. loop-ui-integrity, loop-text-fit 은 관리자 계정이 있어야 한다.
+- 도구: `tools/audit-app-context.mjs` 가 부모 저장소 경로를 박아 두어 워크트리에서도 부모 checkout 을 감사하던 것을 이 저장소 기준으로 고치고, 변이마다 app-context 한 파일만 돌게 했다. A6 한 건으로 확인(기준선 127 pass, 변이 잡음). A1 은 앵커 없음(메모 내보내기가 예전에 빠져 생긴 낡은 항목, 이번 걸음과 무관).
+- 게이트: 전체 strict 4648 pass, 0 fail, 0 skip, exit 0(2026-12-15, 약 27분).
+- 못 돌린 것: 실위젯, 실DB 루프, 감사 도구 전체 실행.
 
 ## 4. 위험과 막는 법
 

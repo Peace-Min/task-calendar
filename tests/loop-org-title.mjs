@@ -64,6 +64,9 @@
  *
  * 종료코드: 0 = 전부 통과 · 1 = 위반 있음 · 2 = 판정 없음(전제 미충족 · GRANT 미적용 포함)
  * 배포 게이트: **무작위 시드 5회 연속 통과**(설계 §7). 실패하면 1부터 다시 센다.
+ *
+ * ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다. 실위젯으로 돌려 보지 못했다.
+ *   관리 창은 web/admin.html?win=admin(core + admin 만)이다. 고친 곳: C10 끝의 loadUserPerm(main.js 몫)을 메인 창에서 부른다.
  * ===================================================================================== */
 
 import { spawnSync } from 'node:child_process';
@@ -1278,8 +1281,10 @@ async function main() {
       okq('C10 로그인 계정 admin 복원 확인(DB 재조회)', true);
       rebase('C10 복원 — 기준을 강등 전으로 되돌린다');
       //  화면도 관리자 상태로 되돌려 둔다(다음 사람이 위젯을 그대로 쓸 수 있게).
+      //  ★ 단계 B 셋째 걸음: loadUserPerm 은 main.js 몫이라 관리 창(cdp) 문서에 없다. 전에는 여기서 예외가 나
+      //    아래 openMembers 까지 조용히 건너뛰었다. 권한 다시 읽기는 메인 창에서, 구성원 편집 확인은 관리 창에서 한다.
+      try { await mainCdp.ev(`Promise.resolve(typeof loadUserPerm === 'function' ? loadUserPerm() : 0).then(function(){ return 1; })`); } catch (_) { }
       try {
-        await ev(`loadUserPerm()`);
         await openMembers();
         await waitPage((x) => x.uaOrgTitle === true, { timeout: 15000 });
         await ev(`(typeof closeModal==='function' && closeModal('#userAdminModal'), 1)`);

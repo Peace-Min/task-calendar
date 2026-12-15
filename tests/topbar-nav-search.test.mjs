@@ -21,9 +21,11 @@
 //     ③ 월별 주간보고(F23): 주간에서 이동 단추와 제목이 보이고(at-nodate 아님) ◀ ▶ 오늘과 단축키가 그 달을 읽는다. 기간 자리에는 월간 실적 단추만.
 //     ④ 근태 보고 검색(F15): 일간 메모, 줄, 옛 글과 주간 칸에서 찾기, 최근 것부터, 누르면 그 보고, 브라우저는 결과 없음.
 //   (M) 변이: 위 검사가 실제로 무는지 원본을 고쳐 본다.
-import { test, skip, assert, loadAppSource, extractFunction, readText, extractCsMember, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, readText, extractCsMember, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END } from './harness.mjs';
 
-const app = loadAppSource();
+// 문서: 부팅과 웹 정적 검사 모두 메인 창 문서(loadPageSource('main')). 메인 문서는 <style> 이 둘(core.css, main.css)이라
+//   cssOf 는 문서의 <style> 을 모두 이어 본다.
+const app = loadPageSource('main');
 const R = (p) => new URL('../' + p, import.meta.url);
 const pcdb = readText(R('widget/ProjectCalendarDb.cs'));
 const mainCs = readText(R('widget/MainWindow.xaml.cs'));
@@ -36,7 +38,7 @@ function mutate(text, find, repl) {
 }
 //  변이 앵커를 못 찾은 것은 검사가 문 것이 아니다. 그 오류는 그대로 올려 시험을 깨뜨린다.
 const throwsBy = (fn, re) => assert.throws(fn, (e) => { if (/^변이 앵커/.test(e.message)) throw e; return re.test(e.message); });
-const cssOf = (src) => src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+const cssOf = (src) => [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const PUNCT = [[/—/, '엠 대시'], [/–/, 'en 대시'], [/「|」/, '낫표'], [/(^|\s)·|·(\s|$)/, '띄어 쓴 가운데 점']];
 const punctBad = (t) => PUNCT.filter(([re]) => re.test(t)).map(([, n]) => n);
 

@@ -9,12 +9,17 @@
 //       왼쪽 두 탭: 탭은 목록만 바꾸고 달력은 두 탭 체크의 합, 탭 기억(pcPrefs side, 옛 값은 내 과제), 키보드(좌우), 서랍(좁은 폭)도 같은 탭, 관심 과제 0개면 빈 안내와 추가 단추.
 //       개인 보기 팝업은 공용 함수로 옮긴 뒤에도 마크업, 클래스, id, aria, 키보드가 같다.
 //   (M) 변이: 관심 과제에 구분 색을 되살리거나, 탭이 달력까지 거르거나, 개인 보기 팝업 출처가 바뀌면 위 시험이 잡는다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+// 문서: 정적 검사, 변이, jsdom 부팅 모두 메인 창 문서(loadPageSource('main'))로 돈다. CSS 검사는 그 문서의 <style> 둘(core, main)을 이어 본다.
+//   이름① 의 "옛 이름 없음, 보는 중은 하나" 는 관리 창 문서(loadPageSource('admin'))도 본다(관리 창에는 옛 이름도 "보는 중"도 없어야 한다).
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
 const R = (p) => new URL('../' + p, import.meta.url);
-const src = loadAppSource();
+const src = loadPageSource('main');
+const adminDoc = loadPageSource('admin');
 const pcdb = readText(R('widget/ProjectCalendarDb.cs'));
-const css = src.slice(0, src.indexOf('</style>'));
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (doc) => [...doc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const css = cssOf(src);
 function mutate(from, to, base) {
   const out = base.replace(from, to);
   assert.notStrictEqual(out, base, `변이가 원본을 바꾸지 못했다(대상 문자열 없음): ${from.slice(0, 80)}`);
@@ -28,6 +33,9 @@ test('이름①: 화면 글자에 "보기만", "다른 과제 보기", "보기�
   const live = noComments(src);
   for (const gone of ['보기만', '다른 과제 보기', '보기로 넣었습니다', '보기 목록에서', '✓ 보는 중']) assert.ok(!live.includes(gone), `옛 이름 "${gone}" 이 화면 글자에 남았다`);
   assert.strictEqual((live.match(/보는 중/g) || []).length, 1, '"보는 중"이 사람 고르기 말고도 있다');
+  const liveAdmin = noComments(adminDoc);
+  for (const gone of ['보기만', '다른 과제 보기', '보기로 넣었습니다', '보기 목록에서', '✓ 보는 중']) assert.ok(!liveAdmin.includes(gone), `옛 이름 "${gone}" 이 관리 창 화면 글자에 남았다`);
+  assert.strictEqual((liveAdmin.match(/보는 중/g) || []).length, 0, '"보는 중"이 관리 창에도 있다(사람 고르기는 메인 창에만 있다)');
   assert.ok(extractFunction(src, 'pkRowEl').includes("' (보는 중)'"), '사람 고르기(다른 사람 일정 보기)의 "(보는 중)"이 사라졌다(다른 기능이라 그대로여야 한다)');
   for (const t of ["'관심 과제 추가' : '과제 추가'", "'개를 관심 과제로 넣었습니다'", '＋ 관심 과제 추가', "'관심 과제라 고칠 수 없습니다'", 'title="누르면 관심 과제에서 뺍니다">✓ 관심 과제<']) {
     assert.ok(src.includes(t), `새 이름 글자 ${t} 가 없다`);

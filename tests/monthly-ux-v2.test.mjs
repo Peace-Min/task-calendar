@@ -1,4 +1,5 @@
 // 근태 월간(옛 이름 취합)과 월간 보고 화면 시안 v4(docs/MONTHLY-UX-V2.md 끝 "v4 조정" 결정 14~21, 시안 dist/proto/monthly-ux-v4.html) 웹 쪽 시험.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //  v2(결정 1~13) 가운데 v4 가 바꾸지 않은 것(그림 1장, 양식 SW/HW, payload template, 텍스트 다이어트)도 여기서 본다.
 //  2026-11-10 v6(결정 22~25, dist/proto/monthly-ux-v6.html): 과제별 글 탭, [서식], 복사, 글꼴을 없앴다(결정 22). 머리 줄에 주간보고 제목 넣기(결정 23),
 //  미식별 콤보 처음 값 이름 미선택(결정 24). 탭을 오가던 시험은 '없음' 계약으로 바꿨다.
@@ -12,9 +13,9 @@
 //   2026-11-10 v7(결정 26~30): 상자 머리 모두 선택 체크(indeterminate), 탭 이름 월간, 읽기 전 과제와 기타 모두 체크와 빈 보고서 표(SW, HW),
 //       읽은 뒤 기록 있는 것만 체크와 기타 축소, 읽기 전 저장 막힘. 아래 'v7' 시험과 변이.
 // ★ 회사 사이트로 아무것도 보내지 않는다. 호스트 회신은 __hostReply 로 흉내 낸다. 과제와 사람 이름은 지어낸 (예시) 값이다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 100));

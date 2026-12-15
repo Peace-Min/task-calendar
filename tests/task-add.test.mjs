@@ -12,9 +12,11 @@
 //       끝 8자 보존 제거, 일반 추가 뒤 창이 안 닫힘, 합치기 체크 무시).
 //
 // 검사 함수를 시험과 변이 시험이 함께 쓴다(같은 함수를 변이된 소스에 돌려 정말 잡는지 증명한다).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+// 문서: 부팅과 정적 검사 모두 메인 창 문서(loadPageSource('main')). 메인 문서는 <style> 이 둘(core.css, main.css)이라
+//   정적 검사의 CSS 는 문서의 <style> 을 모두 이어 본다.
+const src = loadPageSource('main');
 
 function mutate(from, to, base) {
   const out = base.replace(from, to);
@@ -97,7 +99,7 @@ const statics = {
     assert.ok(/^<div class="modal-foot">\s*<button class="btn" data-close>닫기<\/button>/.test(foot), '추가 창 하단 왼쪽(첫 자리)이 [닫기] 가 아니다(D16)');
     assert.ok(!/안내|설명|선택하세요/.test(noHtmlComments(a).replace(/placeholder="[^"]*"/g, '')), '추가 창에 안내 문구가 있다(D9, D15)');
     //  표 칸이 열 줄이기의 기준이다(container, 680px 미만, 360px 미만)
-    const css = app.slice(0, app.indexOf('</style>'));
+    const css = [...app.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
     assert.ok(/\.ca-res\{[^}]*container-type:inline-size/.test(css), '추가 창 표 칸(.ca-res)이 container 가 아니다(D11)');
     //  열 줄이기는 공용 표(dtCreate)의 규칙이다: 열 정의 narrow:'hide' 는 680px 미만, tiny:'hide' 는 360px 미만에 숨는다(docs/DATA-TABLE.md D10)
     assert.ok(/@container \(max-width:679px\)\{[^@]*\.dt-nh\{display:none!important\}/.test(css) && /@container \(max-width:359px\)\{[^@]*\.dt-th\{display:none!important\}/.test(css), '공용 표의 좁은 창 열 숨김 규칙(.dt-nh, .dt-th)이 없다(D11)');

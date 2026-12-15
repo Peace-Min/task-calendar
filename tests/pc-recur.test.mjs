@@ -1,4 +1,5 @@
 // 과제 일정 반복(docs/PC-RECUR.md, 2026-11-02, DB 구조 20 에 합침)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적 계약
@@ -16,9 +17,9 @@
 //       개인 일정에 등록은 occDate 를 보낸다, 최근 변경의 이 날짜만 삭제와 반복 바뀜 표시.
 //   (M) 변이: 핵심 줄을 빼면 위 검사가 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, extractCsMember, stripCsComments, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, extractCsMember, stripCsComments, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
 const R = (p) => new URL('../' + p, import.meta.url);
 const host = readText(R('widget/ProjectCalendarDb.cs'));
 const canon = readText(R('db/deploy/schema-calendar.sql'));

@@ -15,7 +15,14 @@
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
 import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractFunction, extractConstTable, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+//  어느 문서로 도는가(docs/WEB-SPLIT.md 단계 B 셋째 걸음):
+//   정적 검사(S)와 그 변이는 글만 읽으므로 모든 화면을 합친 글(allSrc)에 둔다(관리 마크업, CSS, 함수 글을 한 번에 본다).
+//   jsdom 의 관리 화면(R1 도킹, R2, R3, R4)과 변이(R)②~④는 관리 창 문서(appAdmin)를 관리 창 주소로 띄운다.
+//   합친 글로 도는 셋은 실제 창에 없는 조합이다(앱에서 여는 길 없음, 지울지 사용자 결정 대기):
+//     (R1) 단독 찾아보기(합친 글을 메인 주소로, openOfficialModal 과 편입 칸 offSubHtml),
+//     (R1) 합친 글을 관리 창 모드로(편입 노드를 도킹 CSS 가 숨긴다), 변이(R)①(그 도킹 CSS 빼기).
+//   메인 창 문서에는 officialModal 과 openOfficialModal 이 없고, 관리 창 문서에는 offSubHtml 이 없어 이 코드를 실제 창에서 부를 길이 없다.
+const allSrc = loadAppSource();
 //  관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일, docs/WEB-SPLIT.md 단계 B). 관리 창 부팅은 이 문서로 한다.
 const appAdmin = loadPageSource('admin');
 
@@ -122,24 +129,24 @@ const statics = {
   },
 };
 
-test('(S) R2: 두 휴지통 항목 = 「🗑 휴지통」(id gone · trash 그대로) · AH_ITEMS 이름·여는 길', () => statics.itemNames(app));
-test('(S) M1: 도킹 공식 과제에서만 추가/추가됨/제거 · ✓ · 왼쪽 막대를 숨기는 CSS · 단독 규칙은 그대로', () => statics.dockedOfficialCss(app));
-test('(S) M3: 사람 휴지통 탭 표 = 구성원 · 소속 · 직급 + 안내 한 줄 · 과제 쪽 넷 그대로', () => statics.trashTabs(app));
-test('(S) M10: 소속·직급 조회·복구 = 직급·소속 화면의 명령 그대로(orgTitleGet · unitSetActive · titleSetActive) — 새 명령 없음', () => statics.noNewCommands(app));
-test('(S) M3: 소속·직급 줄 — 영구 삭제 없음(부재) · 상위 숨김 = 복구 끔 + 같은 이유 문장 · 정렬 없음', () => statics.orgRowsRules(app));
-test('(S) M4: 직급·소속 화면 = 쓰는 항목만 · 「숨긴 값도 표시」·[복구] 없음 · 숨김 토스트', () => statics.orgTitleScreen(app));
-test('(S) M5: 「퇴사자 휴지통」「삭제된 항목」 문구 없음 · 동작 이름은 그대로', () => statics.wording(app));
+test('(S) R2: 두 휴지통 항목 = 「🗑 휴지통」(id gone · trash 그대로) · AH_ITEMS 이름·여는 길', () => statics.itemNames(allSrc));
+test('(S) M1: 도킹 공식 과제에서만 추가/추가됨/제거 · ✓ · 왼쪽 막대를 숨기는 CSS · 단독 규칙은 그대로(단독 규칙과 편입 칸 부름은 실제 창에 없는 조합의 코드, 앱에서 여는 길 없음, 지울지 사용자 결정 대기)', () => statics.dockedOfficialCss(allSrc));
+test('(S) M3: 사람 휴지통 탭 표 = 구성원 · 소속 · 직급 + 안내 한 줄 · 과제 쪽 넷 그대로', () => statics.trashTabs(allSrc));
+test('(S) M10: 소속·직급 조회·복구 = 직급·소속 화면의 명령 그대로(orgTitleGet · unitSetActive · titleSetActive) — 새 명령 없음', () => statics.noNewCommands(allSrc));
+test('(S) M3: 소속·직급 줄 — 영구 삭제 없음(부재) · 상위 숨김 = 복구 끔 + 같은 이유 문장 · 정렬 없음', () => statics.orgRowsRules(allSrc));
+test('(S) M4: 직급·소속 화면 = 쓰는 항목만 · 「숨긴 값도 표시」·[복구] 없음 · 숨김 토스트', () => statics.orgTitleScreen(allSrc));
+test('(S) M5: 「퇴사자 휴지통」「삭제된 항목」 문구 없음 · 동작 이름은 그대로', () => statics.wording(allSrc));
 
 test('변이(S)①: 항목 이름을 「퇴사자」로 되돌리면 (S) R2 가 실패한다', () => {
-  const bad = mutate(app, 'tabindex="-1">휴지통<span class="ah-n" id="ahNgone">', 'tabindex="-1">퇴사자<span class="ah-n" id="ahNgone">');
+  const bad = mutate(allSrc, 'tabindex="-1">휴지통<span class="ah-n" id="ahNgone">', 'tabindex="-1">퇴사자<span class="ah-n" id="ahNgone">');
   assert.throws(() => statics.itemNames(bad), /사람 묶음의 휴지통 항목/);
 });
 test('변이(S)②: 소속·직급에 [영구 삭제]를 되살리면 (S) M3 가 실패한다', () => {
-  const bad = mutate(app, '    if(!def.org){\n    const db = document.createElement', '    if(true){\n    const db = document.createElement');
+  const bad = mutate(allSrc, '    if(!def.org){\n    const db = document.createElement', '    if(true){\n    const db = document.createElement');
   assert.throws(() => statics.orgRowsRules(bad), /영구 삭제 없음/);
 });
 test('변이(S)③: 「퇴사자 휴지통」 버튼 문구를 되살리면 (S) M5 가 실패한다', () => {
-  const bad = mutate(app, "mk('휴지통', 'uaTrash'", "mk('퇴사자 휴지통', 'uaTrash'");
+  const bad = mutate(allSrc, "mk('휴지통', 'uaTrash'", "mk('퇴사자 휴지통', 'uaTrash'");
   assert.throws(() => statics.wording(bad), /퇴사자 휴지통/);
 });
 
@@ -191,7 +198,7 @@ if (!JSDOM) {
   //  ★ 2026-10-22(docs/ADMIN-WINDOW.md) — 관리 화면은 관리 창(?win=admin)에서만 열린다. 허브 시험은 그 창에서, 단독 찾아보기는 메인 창에서 본다.
   //    관리 창의 window.close() 는 호스트가 창을 닫는 길이라 시험에서는 횟수만 센다.
   const ADMIN_URL = PAGES.admin.url, MAIN_URL = 'https://tcapp.local/';   // 관리 창 = web/admin.html?win=admin(단계 B)
-  const MERGED_ADMIN_URL = 'https://tcapp.local/?win=admin';   // 모든 화면을 합친 글(app)을 관리 창 모드로 띄울 때
+  const MERGED_ADMIN_URL = 'https://tcapp.local/?win=admin';   // 모든 화면을 합친 글(allSrc)을 관리 창 모드로 띄울 때
   function boot(src, url = ADMIN_URL) {
     const posted = [], errors = [];
     const vc = new jsdomMod.VirtualConsole();
@@ -272,10 +279,10 @@ if (!JSDOM) {
     btns: $$(B, '#offDetail button').filter((b) => B.w.getComputedStyle(b.closest('.off-d-sub') || b).display !== 'none' && !(b.closest('.off-d-sub') && B.w.getComputedStyle(b.closest('.off-d-sub')).display === 'none')).map((b) => b.textContent.trim()),
   });
   const dom = {
-    //  url: 관리 창 주소(관리 창 문서) 또는 MERGED_ADMIN_URL(합친 글). mainSrc: 단독 찾아보기(메인 창)를 띄울 글.
+    //  url: 관리 창 주소(관리 창 문서) 또는 MERGED_ADMIN_URL(합친 글, 실제 창에 없는 조합).
     //  (단계 B) 관리 창 문서는 편입 칸 함수(offSubHtml, 메인 화면 몫)를 읽지 않아 편입 칸과 ✓ 노드가 아예 없다(숨김이 아니라 부재).
     //  합친 글에서는 예전처럼 노드는 그리고 도킹 CSS 가 숨긴다. 둘 다 "관리 화면에 편입 표시가 보이지 않는다"는 같은 뜻이다.
-    async dockedOfficial(src, url = ADMIN_URL, mainSrc = src) {
+    async dockedOfficial(src, url = ADMIN_URL) {
       let B = boot(src, url);
       try {
         await reset(B); seedCatalog(B);
@@ -296,9 +303,12 @@ if (!JSDOM) {
         else assert.ok(!$(B, '#offDetail [data-offadd]'), '관리 창 문서에 캘린더 추가 단추 노드가 있다(편입 칸 함수를 읽지 않는 문서다)');
         assert.notStrictEqual(cs(B, '#offNew', 'display'), 'none', '관리 화면에 「＋ 새 공식 과제」가 사라졌다(R1 — 남는 것)');
         assert.deepStrictEqual(B.errors, [], '페이지 오류');
-        B.close();
-        //  단독(찾아보기, 메인 창) — 그대로다(이 표시들이 주인공)
-        B = boot(mainSrc, MAIN_URL);
+      } finally { B.close(); }
+    },
+    //  단독(찾아보기) — 그대로다(이 표시들이 주인공). 실제 창에 없는 조합(합친 글을 메인 주소로), 앱에서 여는 길 없음, 지울지 사용자 결정 대기.
+    async standaloneOfficial(mainSrc) {
+      const B = boot(mainSrc, MAIN_URL);
+      try {
         await reset(B); seedCatalog(B);
         B.ev('openOfficialModal()'); await settle(60);
         assert.ok(!$(B, '#officialModal').classList.contains('docked'), '전제: 단독으로 열리지 않았다');
@@ -437,16 +447,17 @@ if (!JSDOM) {
     },
   };
 
-  test('(R1) 도킹 공식 과제: 추가/추가됨/제거 · ✓ · 왼쪽 막대 0 · 편집·숨김·새 과제는 남는다 — 단독 찾아보기엔 그대로', () => dom.dockedOfficial(appAdmin, ADMIN_URL, app));
-  test('(R1) 합친 글을 관리 창 모드로: 편입 노드는 그리고 도킹 CSS 가 숨긴다(셋째 걸음에서 편입 칸을 정리할 때까지 같은 뜻을 지킨다)', () => dom.dockedOfficial(app, MERGED_ADMIN_URL, app));
+  test('(R1) 도킹 공식 과제(관리 창 문서): 추가/추가됨/제거, ✓, 왼쪽 막대가 없고 편집, 숨김, 새 과제는 남는다', () => dom.dockedOfficial(appAdmin, ADMIN_URL));
+  test('(R1) [합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기] 단독 찾아보기엔 추가/추가됨/제거, ✓, 왼쪽 막대가 그대로', () => dom.standaloneOfficial(allSrc));
+  test('(R1) [합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기] 합친 글을 관리 창 모드로: 편입 노드는 그리고 도킹 CSS 가 숨긴다', () => dom.dockedOfficial(allSrc, MERGED_ADMIN_URL));
   test('(R2) 왼쪽 항목·고르기 상자·위치 줄 = 「👥 사람 › 🗑 휴지통」 · 「📁 회사 과제 › 🗑 휴지통」 · 머리말 「휴지통」 · 회사 과제 휴지통 안은 그대로', () => dom.names(appAdmin));
   test('(R3) 사람 휴지통: 탭 셋 · 구성원 기존 동작 + 안내 · 소속/직급 복구(상위 숨김 = 끔 + 보이는 이유) · 영구 삭제 없음 + 안내 · 새 명령 없음', () => dom.peopleTrash(appAdmin));
   test('(R3) 소속·직급을 받기 전엔 — 와 「불러오는 중…」 · 못 읽으면 사유(빈 목록으로 말하지 않는다)', () => dom.orgPendingFail(appAdmin));
   test('(R4) 직급·소속 화면: 숨긴 항목 없음 · 숨김 → 휴지통 토스트 → 사람 휴지통 직급 탭에 나타난다', () => dom.orgTitleHide(appAdmin));
 
-  test('변이(R)①: 도킹 공식 과제 CSS 를 빼면 (R1) 이 실패한다', async () => {
-    const bad = mutate(app, '#adminHub .ah-slot > .overlay.docked .off-d-sub,#adminHub .ah-slot > .overlay.docked .off-subtick{display:none !important}', '');
-    await assert.rejects(() => dom.dockedOfficial(bad, MERGED_ADMIN_URL, bad), /관리 화면의 공식 과제 상세에 「✓ 추가됨 · 제거」가 보인다|목록에 ✓/);
+  test('변이(R)① [합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기]: 도킹 공식 과제 CSS 를 빼면 (R1) 합친 글 관리 창 모드가 실패한다', async () => {
+    const bad = mutate(allSrc, '#adminHub .ah-slot > .overlay.docked .off-d-sub,#adminHub .ah-slot > .overlay.docked .off-subtick{display:none !important}', '');
+    await assert.rejects(() => dom.dockedOfficial(bad, MERGED_ADMIN_URL), /관리 화면의 공식 과제 상세에 「✓ 추가됨 · 제거」가 보인다|목록에 ✓/);
   });
   test('변이(R)②: 상위 숨김 규칙을 빼면 (R3) 이 실패한다', async () => {
     const bad = mutate(appAdmin, "why: (p && p.active === false) ? '상위 조직을 먼저 복구하세요' : ''", "why: ''");

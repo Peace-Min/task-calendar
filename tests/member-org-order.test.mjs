@@ -1,6 +1,7 @@
-import { test, assert, loadAppSource, extractFunction, importOptional, skip, SKIP_NO_JSDOM } from './harness.mjs';
+// 구성원 편집(관리 창)의 소속별 목록. 함수와 마크업은 관리 창 문서(loadPageSource('admin'))에서 뗀다(단계 B 셋째 걸음).
+import { test, assert, loadPageSource, extractFunction, importOptional, skip, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('admin');
 const jsdom = await importOptional('jsdom');
 const functions = ['mbCmp', 'mbChildMap', 'uaVisible', 'uaRenderTree', 'uaApply', 'uaRender', 'uaRowActions',
   'uaEmptyText', 'uaMove', 'uaSyncControls', 'lockLineBtn', 'uaListTop', 'uaAdminBar', 'uaOrderToggle',

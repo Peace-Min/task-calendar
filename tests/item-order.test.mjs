@@ -10,10 +10,16 @@
 //       Esc 는 취소(배열, 저장, 접힘 그대로). 할 일도 같다. Alt+↑↓ 는 한 칸이고 포커스는 옮긴 항목에 남고 접힌 자리로 내리면 편다.
 //       열람 창에는 손잡이가 없고 Alt+↑↓ 도 아무것도 바꾸지 않는다. F1 배너, F6 칸 다시 그린 뒤 포커스.
 //   (M) 변이: 시각순 되살리기, 끌기 펼침 빼기, 저장 빼기를 망가뜨리면 위 시험이 잡는다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+// 문서: jsdom 부팅과 변이, 정적 검사는 메인 창 문서(loadPageSource('main'), CSS 는 그 문서의 <style> 둘을 이은 글)로 돈다.
+//   "공용 손 하나(ordDragInit)" 정적 검사만 합친 글(allSrc)로 본다. 부르는 곳 셋 중 공식 과제 목록이 관리 창(admin.js)에 있어 한 창 문서로는 셋을 다 못 본다.
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
-const css = app.slice(0, app.indexOf('</style>'));
+const app = loadPageSource('main');
+// 모든 화면을 합친 글. 여러 창에 걸친 정적 검사 하나만 쓴다.
+const allSrc = loadAppSource();
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (doc) => [...doc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const css = cssOf(app);
 const ymdAdd = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -57,7 +63,7 @@ test('(S) 손잡이 ⠿: 카드 맨 윗줄 과제 표 앞, 할 일 줄 체크 �
   assert.ok(!/[—–「」]/.test(fns) && !/(^|\s)·(\s|$)/m.test(fns), '새 함수에 엠 대시, 낫표, 띄어 쓴 가운데 점이 있다');
 });
 test('(S) 끌어서 순서 바꾸기는 공용 손 하나(ordDragInit): 내 과제, 공식 과제 목록, 날짜 패널이 모두 부르고 5px 문턱, 복제본, 놓을 자리 규칙의 사본이 없다', () => {
-  const script = app.slice(app.indexOf('</style>'));
+  const script = allSrc.slice(allSrc.indexOf('</style>'));
   assert.strictEqual((script.match(/function ordDragInit\(/g) || []).length, 1, '공용 손이 없거나 둘이다');
   assert.strictEqual((script.match(/ordDragInit\(\{/g) || []).length, 3, '공용 손을 부르는 곳이 셋(내 과제, 공식 목록, 날짜 패널)이 아니다');
   assert.ok(extractFunction(app, 'dpOrderInit').includes('ordDragInit({'), '날짜 패널이 공용 손을 부르지 않는다');

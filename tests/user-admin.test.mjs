@@ -23,11 +23,19 @@
 //     못 읽으면 통과가 아니라 실패다(판정 불가 ≠ 통과).
 import { readdirSync } from 'node:fs';
 import {
-  test, assert, loadAppSource, extractFunction, extractConstTable, extractBindAll, importOptional, SKIP_NO_JSDOM,
+  test, assert, loadPageSource, mutatePair, ADMIN_SHARED_MARK, extractFunction, extractConstTable, importOptional, SKIP_NO_JSDOM,
   stripCsComments, extractCsMember, useJsdom, runInJsdom, readText } from './harness.mjs';
 import { canonSchemaVersion, stripSqlComments } from './canon-schema.mjs';
 
-const app = loadAppSource();
+//  ★ 단계 B 셋째 걸음(어느 시험이 어느 문서로 도는가):
+//    구성원 편집, 직원 폼, 휴지통 문 등 관리 화면은 관리 창에만 있다. 형태 계약, 떼어 심는 함수와 마크업, 변이는 관리 창 문서(app)에서 본다.
+//    구성원 보기(#membersModal, renderMembers, mb*), 사용자 정보(#userModal), 검색 모달(#sInput), 메인 화면 CSS 는 메인 창 문서(mainSrc)에서 본다.
+//    두 화면에 걸친 계약(⑥, ⑦, ⑦-c, ⑪, ⑭-h4, ⑮-b)은 pages(두 실제 창 문서)를 받아 각 이름을 제 문서에서 찾는다. 변이도 그 앵커가 있는 문서에 건다(mutatePair).
+const app = loadPageSource('admin');
+const mainSrc = loadPageSource('main');
+const pages = { main: mainSrc, admin: app };
+//  창별 배선 글(bind 와 그 창에 있는 묶음). 메인 창에는 bindAdmin 이, 관리 창에는 bindMain 이 없다.
+const pageBindAll = (web, page) => ['bind', 'bindHead', page === 'main' ? 'bindMain' : 'bindAdmin', 'bindTail'].map((n) => extractFunction(web, n)).join('\n');
 const pdb = readText(new URL('../widget/ProjectDb.cs', import.meta.url));
 const main = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url));
 //  호스트 **전부**(widget/*.cs) — 사라진 이름을 볼 때는 한 파일만 보면 안 된다. 지운 방출부가 옆 파일로
@@ -107,8 +115,8 @@ function extractFn(web, name) {
 function userEditModalMarkup(web) {
   const s = web.indexOf('<div class="overlay hidden" id="userEditModal">');
   assert.ok(s >= 0, '#userEditModal 마크업을 찾지 못함');
-  const e = web.indexOf('<!-- ===== 자세한 사용설명서', s);
-  assert.ok(e > s, '#userEditModal 뒤의 사용설명서 모달을 찾지 못했다(판정 불가)');
+  const e = web.indexOf(ADMIN_SHARED_MARK, s);
+  assert.ok(e > s, '#userEditModal 뒤의 관리 요소 묶음 끝(같은 글 요소 표시)을 찾지 못했다(판정 불가)');
   return web.slice(s, e).replace(/<!--[\s\S]*?-->/g, '');
 }
 
@@ -406,7 +414,8 @@ const checks = {
   //     ★ 한 파일만 보지 않는다 — 지운 방출부가 옆 .cs 로 옮겨 앉으면 MainWindow 만 훑는 계약은 통과시킨다.
   //     ★ 통제군을 함께 본다: **살아 있는** 푸시(__applyProjects)는 그대로다. 이 계약이 '푸시가 하나도
   //       없다' 를 보는 것이 아니라 '이 푸시들만 없다' 를 보는 것임을 그 한 줄이 증명한다.
-  deadPushesAreGone(csFiles, web) {
+  //  pg = { main, admin } 두 실제 창 문서. 죽은 수신부는 어느 창 문서에도 없어야 한다.
+  deadPushesAreGone(csFiles, pg) {
     //  [이름, 호스트에서 되살아났을 때의 해악, 웹에서 되살아났을 때의 해악]
     const DEAD = [
       ['__applyMembers',
@@ -420,24 +429,24 @@ const checks = {
     ];
     //  ★ 주석은 지우고 본다(양쪽 다) — "이건 원래 푸시였다" 는 **역사 문장**이 계약을 깨뜨리면,
     //    남겨야 할 설명을 지우는 쪽으로 사람을 민다. 지우는 것은 코드이지 기억이 아니다.
-    const webCode = web.replace(/\/\/[^\n]*/g, '');
+    const webCodes = [pg.main, pg.admin].map((w) => w.replace(/\/\/[^\n]*/g, ''));
     for (const [dead, hostWhy, webWhy] of DEAD) {
       for (const [name, src] of csFiles) {
         assert.ok(!stripCs(src).includes(dead),
           `${name} 에 죽은 푸시(${dead})가 되살아났다 — ${hostWhy}`);
       }
-      assert.ok(!webCode.includes(dead),
+      assert.ok(!webCodes.some((c) => c.includes(dead)),
         `웹에 죽은 수신부(${dead})가 되살아났다 — ${webWhy}` +
         '(둘 중 어느 쪽이든 배달이 다시 둘로 갈린다)');
     }
     //  통제군 — 부탁하지 않은 갱신이 **정말 필요한** 자리(과제 카탈로그)의 푸시는 그대로 살아 있다.
     assert.ok(csFiles.some(([, s]) => stripCs(s).includes('window.__applyProjects')),
       '호스트에서 __applyProjects 푸시까지 사라졌다 — 이 계약은 "푸시가 하나도 없다"가 아니라 "이 푸시들만 없다"다');
-    assert.ok(/window\.__applyProjects = function/.test(web),
+    assert.ok(/window\.__applyProjects = function/.test(pg.main) && /window\.__applyProjects = function/.test(pg.admin),
       '웹에서 __applyProjects 수신부까지 사라졌다 — 통제군이 없으면 위 줄들은 아무것도 증명하지 못한다');
     //  ★ 통제군 하나 더 — 휴지통 목록을 **앉히는** 살아 있는 문(trSeat)은 그대로다. 위 줄이 지우는 것은
     //    '밀어 주는 길' 이지 '앉히는 길' 이 아니다. 이 줄이 없으면 trSeat 까지 통째로 지운 판이 초록으로 지난다.
-    assert.ok(/function\s+trSeat\s*\(\s*json\s*\)\s*\{/.test(web),
+    assert.ok(/function\s+trSeat\s*\(\s*json\s*\)\s*\{/.test(pg.admin),
       '웹에서 trSeat 까지 사라졌다 — 휴지통 목록을 앉히는 문은 회신 경로로 **살아 있어야** 한다');
   },
 
@@ -527,13 +536,15 @@ const checks = {
   },
 
   // ⑥ 정렬 — 호스트가 정하고 화면은 그대로 그린다. 두 곳이면 갈린다(§5.3).
-  orderIsHostOnly(cs, web) {
+  //  pg = { main, admin }: 구성원 보기(renderMembers, mb*)는 메인 창, 구성원 편집(ua*, 직원 폼)은 관리 창이다.
+  orderIsHostOnly(cs, pg) {
+    const web = pg.admin;
     assert.ok(/"ORDER BY o\.name, u\.sort_order IS NULL, u\.sort_order, u\.name"/.test(cs),
       '명부(보기) ORDER BY 가 §5.3(소속 → 순번(NULL 맨 뒤) → 이름)과 글자까지 같지 않다 — 편집용 리터럴은 계약⑥-c 가 본다');
     //  직급 서열을 끼우지 않는다 — 전사 서열이 직급을 이미 담고 있고, 끼우면 관리자가 정한 순서를 직급이 뒤엎는다.
     assert.ok(!/ORDER BY o\.name[^"]*t\.sort_order/.test(cs),
       '명부 ORDER BY 에 직급 서열이 끼었다 — 관리자가 정한 순서를 직급이 뒤엎는다(§5.3)');
-    const rm = extractFunction(web, 'renderMembers');
+    const rm = extractFunction(pg.main, 'renderMembers');
     assert.ok(!/\.sort\(/.test(rm),
       'renderMembers 가 목록을 다시 정렬한다 — 순서를 정하는 곳이 둘이 되면 반드시 갈린다(§5.3)');
     //  「구성원 편집」 화면도 같은 규칙이다 — 순서를 정하는 곳이 둘이면 반드시 갈린다.
@@ -542,8 +553,8 @@ const checks = {
       'uaRender 가 목록을 다시 정렬한다 — 화면은 호스트가 준 순서를 그대로 그린다(§5.3)');
     assert.ok(!/sortOrder/.test(ur),
       'uaRender 가 sortOrder 를 읽는다 — 명부(목록)에는 순번 숫자를 내지 않는다 — 편집 폼의 읽기전용 칸(#userEdSort)만 보여 준다(§5.2, 2026-09-10)');
-    for (const fn of ['mbVisible', 'mbApplyData', 'uaVisible', 'uaApplyData']) {
-      assert.ok(!/\.sort\(/.test(extractFunction(web, fn)),
+    for (const [fn, w] of [['mbVisible', pg.main], ['mbApplyData', pg.main], ['uaVisible', pg.admin], ['uaApplyData', pg.admin]]) {
+      assert.ok(!/\.sort\(/.test(extractFunction(w, fn)),
         `${fn} 이 명부를 다시 정렬한다 — 화면은 호스트가 준 순서를 그대로 그린다(§5.3)`);
     }
     // 순번 숫자는 **목록**에 표시하지 않는다(§5.1-a) — 관리자는 목록에서 순서만 정한다.
@@ -561,7 +572,8 @@ const checks = {
 
   // ⑦ 관리자 회신은 '호스트가 준 값'으로만 켜진다 — 화면이 스스로 관리자라고 판단하지 않는다.
   //    ★ 그 값을 읽는 곳은 이제 **「구성원 편집」 화면 하나**다(uaApplyData). 보기 화면은 읽지 않는다.
-  adminFlagComesFromHost(web) {
+  adminFlagComesFromHost(pg) {
+    const web = pg.admin;
     const b = extractFunction(web, 'uaApplyData');
     assert.ok(/__uaAdmin = d\.admin === true;/.test(b),
       '관리자 여부를 호스트 회신(d.admin)에서 그대로 받지 않는다 — 화면이 권한을 지어내면 반드시 낡는다');
@@ -573,7 +585,7 @@ const checks = {
     //  ★ 보기 화면은 admin 을 **아예 읽지 않는다**(2026-09-10 결정). 읽기 시작하면 그 값에 따라
     //    보기 화면 모습이 갈리고, "보기는 전원에게 같다"는 결정이 조용히 깨진다.
     for (const fn of ['mbApplyData', 'renderMembers', 'openMembers', 'mbApply', 'mbSelect']) {
-      const src = extractFunction(web, fn);
+      const src = extractFunction(pg.main, fn);
       assert.ok(!/\bd\.admin\b|__uaAdmin|__mbAdmin/.test(src),
         `${fn} 이 관리자 여부를 본다 — 「구성원 보기」는 권한과 무관하게 같은 모습이어야 한다(§5)`);
     }
@@ -619,16 +631,18 @@ const checks = {
   //      그 문이 하던 일(누구나 눌러 보고, 관리자가 아니면 호스트의 거절 한 줄)은 화면(#userAdminModal · openUserAdmin)이 그대로 한다 —
   //      입구는 관리 화면(⋯ 메뉴 · 관리자) 하나다. 권한은 여전히 호스트가 판정한다(membersGet 회신의 admin · 모든 쓰기는 OpenAdminAsync).
   //    ★ 옛 「관리」 줄(#usAdminBtns · usAdminBtnSync)도 되살아나지 않는다.
-  adminEntryLivesInHub(web) {
-    const s = web.indexOf('<div class="overlay hidden" id="userModal">'), e = web.indexOf('<!-- ===== 구성원 =====', s);
+  //  pg = { main, admin }: 사용자 정보는 메인 창, ⚙ 관리와 구성원 편집은 관리 창이다. 되살아나면 안 되는 것은 두 창 다 본다.
+  adminEntryLivesInHub(pg) {
+    const web = pg.admin, m = pg.main;
+    const s = m.indexOf('<div class="overlay hidden" id="userModal">'), e = m.indexOf('<!-- ===== 구성원 =====', s);
     assert.ok(s >= 0 && e > s, '#userModal 마크업 경계를 찾지 못했다');
-    const um = web.slice(s, e).replace(/<!--[\s\S]*?-->/g, '');
+    const um = m.slice(s, e).replace(/<!--[\s\S]*?-->/g, '');
     for (const id of ['usUserAdmin', 'usMembers', 'usMemberBtns', 'usMembersSec', 'usHubSec']) {
       assert.ok(!new RegExp('id="' + id + '"').test(um), `「사용자 정보」에 #${id} 가 남았다 — 구성원 입구는 J5 로 없앴다(사용자 정보 = 계정·권한·로그아웃)`);
     }
-    assert.ok(!/id="usAdminBtns"/.test(web), '#usAdminBtns(옛 「관리」 줄)가 되살아났다');
-    assert.ok(!/usAdminBtnSync/.test(web), 'usAdminBtnSync 가 되살아났다 — 문을 만들었다 없앴다 하지 않는다');
-    assert.ok(!/\$\('#usUserAdmin'\)/.test(extractBindAll(web)), 'bind 가 없앤 #usUserAdmin 을 아직 묶는다');
+    assert.ok(!/id="usAdminBtns"/.test(m) && !/id="usAdminBtns"/.test(web), '#usAdminBtns(옛 「관리」 줄)가 되살아났다');
+    assert.ok(!/usAdminBtnSync/.test(m) && !/usAdminBtnSync/.test(web), 'usAdminBtnSync 가 되살아났다 — 문을 만들었다 없앴다 하지 않는다');
+    assert.ok(!/\$\('#usUserAdmin'\)/.test(pageBindAll(m, 'main')) && !/\$\('#usUserAdmin'\)/.test(pageBindAll(web, 'admin')), 'bind 가 없앤 #usUserAdmin 을 아직 묶는다');
     //  ★ 입구는 「⚙ 관리」의 구성원 항목 — 같은 화면(openUserAdmin)을 그대로 부른다.
     assert.ok(/function openUserAdmin\(/.test(web), 'openUserAdmin 이 사라졌다 — 「구성원 편집」 화면은 남는다');
     assert.ok(/members:\s*\{[^}]*ov: 'userAdminModal' \}/.test(extractConstTable(web, 'AH_ITEMS')) && /members:\s+\(\) => openUserAdmin\(\),/.test(extractConstTable(web, 'AH_OPEN')),
@@ -704,11 +718,13 @@ const checks = {
   },
 
   // ⑪ 모달 폼의 세로 리듬 — 폼별 손질이 아니라 **토큰 한 곳**에서 정한다(2026-09-10 사용자 지적).
-  modalFormRhythm(web) {
+  //  pg = { main, admin }: 직원 폼(.row2 와 모달 라벨 규칙)은 관리 창 문서의 스타일에, .rem-block 과 과제 추가 창(.ca-pane)은 메인 창 문서의 스타일에 있어야 한다.
+  modalFormRhythm(pg) {
     //  ★ 주석을 먼저 지운다 — "옛 규칙은 …이었다"라고 **적어 둔 문장**이 규칙으로 세어지면 안 된다
     //    (이 파일이 C# 주석을 지우는 것과 같은 이유다. 반대로 주석이 계약을 통과시켜서도 안 된다).
-    const css = web.replace(/\/\*[\s\S]*?\*\//g, '');
-    assert.ok(!/\.modal label:first-child\{margin-top:0\}/.test(css),
+    const css = pg.admin.replace(/\/\*[\s\S]*?\*\//g, '');
+    const mainCss = pg.main.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(!/\.modal label:first-child\{margin-top:0\}/.test(css) && !/\.modal label:first-child\{margin-top:0\}/.test(mainCss),
       '.row2 셀의 첫 label 이 :first-child 라 윗여백이 0 이 되어 2열 행이 위 칸에 붙는다 — 2026-09-10 사용자 지적');
     assert.ok(/\.modal-body > label:first-child\{margin-top:0\}/.test(css),
       "윗여백을 지우는 예외가 '모달 본문의 첫 라벨' 하나로 좁혀져 있지 않다(.modal-body > label:first-child)");
@@ -718,10 +734,10 @@ const checks = {
       '.row2 의 칸 사이가 토큰(--sp-4)이 아니다');
     //  ★ 자기 윗여백을 이미 가진 묶음의 첫 라벨은 그 여백과 16px 이 겹쳐 32~40px 이 된다(2026-09-10).
     //    (.room-form 은 2026-10-21 회의실 관리 창과, .fsect 는 2026-10-26 기록 창과, .cat-form 은 2026-10-30 내 과제 입력 폼과 함께 없앴다)
-    assert.ok(/\.rem-block > label:first-child\{margin-top:0\}/.test(css),
+    assert.ok(/\.rem-block > label:first-child\{margin-top:0\}/.test(mainCss),
       '윗여백을 가진 묶음(.rem-block)의 첫 라벨 예외가 없다. 라벨 위가 두 벌로 쌓인다');
     //    과제 추가 창의 탭 칸(.ca-pane)은 모달 본문 안의 칸이라 첫 라벨이 '본문의 첫 라벨' 규칙에 걸리지 않는다. 같은 예외를 따로 둔다.
-    assert.ok(/\.ca-pane > label:first-child\{margin-top:0\}/.test(css),
+    assert.ok(/\.ca-pane > label:first-child\{margin-top:0\}/.test(mainCss),
       '과제 추가 창 탭 칸(.ca-pane)의 첫 라벨 예외가 없다. 일반 과제 탭의 첫 라벨 위가 비어 보인다');
     //  ★ 좁은 폭에서는 2열을 접는다 — 위젯 실폭에서 드롭다운 문구가 통째로 잘렸다.
     assert.ok(/@media \(max-width:420px\)\{ \.modal \.row2\{grid-template-columns:minmax\(0,1fr\)\} \}/.test(css),
@@ -1269,18 +1285,18 @@ test('계약⑤: 권한 파일이 app_user 에 SELECT·INSERT·UPDATE·DELETE �
   checks.grantFiles(userGrants, calGrants);
 });
 test('계약⑥: 명부 순서는 호스트가 정하고 화면은 다시 정렬하지 않는다(순번 숫자 비노출)', () => {
-  checks.orderIsHostOnly(pdb, app);
+  checks.orderIsHostOnly(pdb, pages);
 });
 test('계약⑥-f: 순서 저장은 숨긴 사람의 서열만 비우고, 낡은 명부는 통째로 거부한다(§7-1a · R1)', () => {
   checks.orderClearsOutsiders(pdb);
 });
 test('계약⑦: 관리자 여부는 호스트 회신으로만 켜지고, 두 모달 마크업에는 편집 컨트롤이 없다', () => {
-  checks.adminFlagComesFromHost(app);
-  checks.membersMarkupHasNoControls(app);
+  checks.adminFlagComesFromHost(pages);
+  checks.membersMarkupHasNoControls(mainSrc);
   checks.userAdminMarkupHasNoControls(app);
 });
 test('계약⑦-c: 「구성원 편집」의 입구는 「⚙ 관리」의 구성원 항목이다 — 「사용자 정보」에는 없다(2026-10-02 J5)', () => {
-  checks.adminEntryLivesInHub(app);
+  checks.adminEntryLivesInHub(pages);
 });
 test('계약⑦-e: 퇴사·복구는 편집 폼 하단에만 있고 행에는 없다(2026-09-10 사용자 결정)', () => {
   checks.retireLivesInForm(app);
@@ -1292,7 +1308,7 @@ test('계약⑩: 열람 범위·편집 권한은 드롭다운이고, 문구는 �
   checks.formPickers(app);
 });
 test('계약⑪: 모달 폼의 세로 리듬은 토큰 한 곳에서 정한다(.row2 셀 라벨이 위 칸에 붙지 않는다)', () => {
-  checks.modalFormRhythm(app);
+  checks.modalFormRhythm(pages);
 });
 test('계약⑫: 파괴 테두리·읽기전용 wash 는 다섯 테마 전부가 자기 토큰을 갖는다', () => checks.themeTokens(app));
 test('계약⑬: 순서 편집 ▲▼ 는 목록을 다시 그리지 않고 행 노드를 옮긴다(되돌릴 자리가 없다)', () => checks.moveDoesNotRedraw(app));
@@ -1313,8 +1329,8 @@ test('계약⑮-b: #uaSearch 는 글자마다 목록을 다시 만들지 않는�
     '#uaSearch 의 input 이 uaFilter 를 곧바로 부른다 — 글자마다 전체 재빌드다');
   assert.ok(/setTimeout\(uaFilter, 180\)/.test(line) && /clearTimeout\(/.test(line),
     '#uaSearch 가 180ms 디바운스로 미루지 않는다(#sInput 과 같은 기준)');
-  const s = app.indexOf("$('#sInput').addEventListener('input'");
-  assert.ok(s > 0 && /setTimeout\(runSearch, 180\)/.test(app.slice(s, s + 220)),
+  const s = mainSrc.indexOf("$('#sInput').addEventListener('input'");   // 검색 모달은 메인 창의 것이다
+  assert.ok(s > 0 && /setTimeout\(runSearch, 180\)/.test(mainSrc.slice(s, s + 220)),
     '대조군: 검색 모달(#sInput)도 180ms 디바운스다(기준이 두 벌이면 한쪽이 낡는다)');
 });
 test('계약⑯: 순서 편집 중에 미뤄 둔 남의 갱신 명부는 편집을 마칠 때 반영되고, 확정 명부가 앉으면 사라진다', () => checks.orderSurvivesForeignRoster(app));
@@ -1729,15 +1745,15 @@ test('계약⑭-h2: 순서 저장 회신의 명부는 성공·낡은 명부 거�
   checks.orderRosterPolicy(main, pdb));
 
 test('계약⑭-h4: 죽은 푸시(__applyMembers·__applyTrash)는 호스트에도 웹에도 없다(부르는 곳이 없어진 길은 지운다)', () =>
-  checks.deadPushesAreGone(widgetCs, app));
+  checks.deadPushesAreGone(widgetCs, pages));
 
 test('변이⑭-h4: 호스트에 __applyMembers 방출부를 되살리면 계약⑭-h4 가 실패한다(배달이 다시 둘로 갈린다)', () => {
   const bad = widgetCs.map(([n, s]) => (n !== 'MainWindow.xaml.cs' ? [n, s] : [n, mutate(s,
     'CatalogPush("window.__applyProjects && window.__applyProjects(',   // 2026-10-22: 목록 알림은 CatalogPush(메인 창과 관리 창)로 간다
     'JsCall("window.__applyMembers && window.__applyMembers(" + JsonSerializer.Serialize("") + ")");\n'
     + '            CatalogPush("window.__applyProjects && window.__applyProjects(')]));
-  assert.throws(() => checks.deadPushesAreGone(bad, app), /죽은 푸시\(__applyMembers\)가 되살아났다/);
-  assert.doesNotThrow(() => checks.deadPushesAreGone(widgetCs, app));   // 통제군
+  assert.throws(() => checks.deadPushesAreGone(bad, pages), /죽은 푸시\(__applyMembers\)가 되살아났다/);
+  assert.doesNotThrow(() => checks.deadPushesAreGone(widgetCs, pages));   // 통제군
 });
 
 //  ★ 휴지통 쪽 짝(2026-09-14 · TRASH-DELETE §11-31) — **웹 수신부만** 남아 있었으므로 그 쪽이 본진이다.
@@ -1748,22 +1764,22 @@ test('변이⑭-h4c: 호스트에 __applyTrash 방출부를 되살리면 계약�
     'CatalogPush("window.__applyProjects && window.__applyProjects(',   // 2026-10-22: 목록 알림은 CatalogPush(메인 창과 관리 창)로 간다
     'JsCall("window.__applyTrash && window.__applyTrash(" + JsonSerializer.Serialize("") + ")");\n'
     + '            CatalogPush("window.__applyProjects && window.__applyProjects(')]));
-  assert.throws(() => checks.deadPushesAreGone(bad, app), /죽은 푸시\(__applyTrash\)가 되살아났다/);
-  assert.doesNotThrow(() => checks.deadPushesAreGone(widgetCs, app));   // 통제군
+  assert.throws(() => checks.deadPushesAreGone(bad, pages), /죽은 푸시\(__applyTrash\)가 되살아났다/);
+  assert.doesNotThrow(() => checks.deadPushesAreGone(widgetCs, pages));   // 통제군
 });
 
 test('변이⑭-h4d: 웹에 __applyTrash 수신부를 되살리면 계약⑭-h4 가 실패한다(부를 사람 없는 죽은 함수다)', () => {
-  const bad = mutate(app, 'function trAfterWrite(r){',
+  const bad = mutatePair(pages, 'function trAfterWrite(r){',
     'window.__applyTrash = function(json){ trSeat(json); };\nfunction trAfterWrite(r){');
   assert.throws(() => checks.deadPushesAreGone(widgetCs, bad), /죽은 수신부\(__applyTrash\)가 되살아났다/);
-  assert.doesNotThrow(() => checks.deadPushesAreGone(widgetCs, app));   // 통제군
+  assert.doesNotThrow(() => checks.deadPushesAreGone(widgetCs, pages));   // 통제군
 });
 
 test('변이⑭-h4b: 웹에 __applyMembers 수신부를 되살리면 계약⑭-h4 가 실패한다(부를 사람 없는 죽은 함수다)', () => {
-  const bad = mutate(app, 'function trAfterWrite(r){',
+  const bad = mutatePair(pages, 'function trAfterWrite(r){',
     'window.__applyMembers = function(json){ uaSeatRoster(json); };\nfunction trAfterWrite(r){');
   assert.throws(() => checks.deadPushesAreGone(widgetCs, bad), /죽은 수신부\(__applyMembers\)가 되살아났다/);
-  assert.doesNotThrow(() => checks.deadPushesAreGone(widgetCs, app));   // 통제군
+  assert.doesNotThrow(() => checks.deadPushesAreGone(widgetCs, pages));   // 통제군
 });
 
 test('변이⑭-h1c: 쓰기 결과를 옛 푸시(__userSaved)로 되돌리면 계약⑭-h 가 실패한다(상관관계가 사라진다)', () => {
@@ -2078,21 +2094,21 @@ test('변이⑤-f: org_unit 에서 INSERT 를 빼면 계약⑤ 가 실패한다(
 
 test('변이⑥: 명부 ORDER BY 에서 순번을 빼면 계약⑥ 이 실패한다(관리자가 정한 서열이 사라진다)', () => {
   const bad = mutate(pdb, '"ORDER BY o.name, u.sort_order IS NULL, u.sort_order, u.name"', '"ORDER BY o.name, u.name"');
-  assert.throws(() => checks.orderIsHostOnly(bad, app), /§5\.3\(소속 → 순번/);
-  assert.doesNotThrow(() => checks.orderIsHostOnly(pdb, app));   // 통제군
+  assert.throws(() => checks.orderIsHostOnly(bad, pages), /§5\.3\(소속 → 순번/);
+  assert.doesNotThrow(() => checks.orderIsHostOnly(pdb, pages));   // 통제군
 });
 
 test('변이⑥-b: 화면이 명부를 다시 정렬하면 계약⑥ 이 실패한다', () => {
-  const bad = mutate(app, '  const arr = Array.isArray(rows) ? rows : [];',
+  const bad = mutatePair(pages, '  const arr = Array.isArray(rows) ? rows : [];',
                           '  const arr = (Array.isArray(rows) ? rows : []).sort((a,b) => 0);');
   assert.throws(() => checks.orderIsHostOnly(pdb, bad), /다시 정렬한다/);
-  assert.doesNotThrow(() => checks.orderIsHostOnly(pdb, app));   // 통제군
+  assert.doesNotThrow(() => checks.orderIsHostOnly(pdb, pages));   // 통제군
 });
 
 test('변이⑦: 화면이 스스로 관리자라고 판단하면 계약⑦ 이 실패한다', () => {
-  const bad = mutate(app, '  __uaAdmin = d.admin === true;', '  __uaAdmin = true;');
+  const bad = mutatePair(pages, '  __uaAdmin = d.admin === true;', '  __uaAdmin = true;');
   assert.throws(() => checks.adminFlagComesFromHost(bad), /호스트 회신\(d\.admin\)에서 그대로 받지 않는다/);
-  assert.doesNotThrow(() => checks.adminFlagComesFromHost(app));   // 통제군
+  assert.doesNotThrow(() => checks.adminFlagComesFromHost(pages));   // 통제군
 });
 
 test('변이⑦-b: 편집 컨트롤을 「구성원 편집」 마크업에 적으면 계약⑦ 이 실패한다(숨김 ≠ 부재)', () => {
@@ -2146,36 +2162,36 @@ test('변이⑩-b: 편집 권한 잠금을 상수로 바꾸면 계약⑩ 이 실
 });
 
 test('변이⑪: 옛 선택자(.modal label:first-child)로 되돌리면 계약⑪ 이 실패한다', () => {
-  const bad = mutate(app, '.modal-body > label:first-child{margin-top:0}', '.modal label:first-child{margin-top:0}');
+  const bad = mutatePair(pages, '.modal-body > label:first-child{margin-top:0}', '.modal label:first-child{margin-top:0}');
   assert.throws(() => checks.modalFormRhythm(bad), /2열 행이 위 칸에 붙는다/);
-  assert.doesNotThrow(() => checks.modalFormRhythm(app));   // 통제군
+  assert.doesNotThrow(() => checks.modalFormRhythm(pages));   // 통제군
 });
 
 test('변이⑦-c: 보기 화면이 admin 을 다시 읽기 시작하면 계약⑦ 이 실패한다(두 화면이 도로 엉킨다)', () => {
-  const bad = mutate(app, '  __mbSel = mbDefaultSel(__mbUnits);',
+  const bad = mutatePair(pages, '  __mbSel = mbDefaultSel(__mbUnits);',
                           '  __mbSel = d.admin === true ? null : mbDefaultSel(__mbUnits);');
   assert.throws(() => checks.adminFlagComesFromHost(bad), /mbApplyData 이 관리자 여부를 본다/);
-  assert.doesNotThrow(() => checks.adminFlagComesFromHost(app));   // 통제군
+  assert.doesNotThrow(() => checks.adminFlagComesFromHost(pages));   // 통제군
 });
 
 test('변이⑦-d: 「사용자 정보」에 「구성원 편집」 버튼을 되살리면 계약⑦-c 가 실패한다(J5 로 없앤 입구)', () => {
-  const bad = mutate(app, '<button type="button" class="btn sm" id="usPermReload">지금 새로고침</button>',
+  const bad = mutatePair(pages, '<button type="button" class="btn sm" id="usPermReload">지금 새로고침</button>',
     '<button type="button" class="btn sm" id="usPermReload">지금 새로고침</button><button type="button" class="btn sm" id="usUserAdmin">구성원 편집</button>');
   assert.throws(() => checks.adminEntryLivesInHub(bad), /#usUserAdmin 가 남았다/);
-  assert.doesNotThrow(() => checks.adminEntryLivesInHub(app));   // 통제군
+  assert.doesNotThrow(() => checks.adminEntryLivesInHub(pages));   // 통제군
 });
 
 test('변이⑦-e: 옛 「관리」 줄(#usAdminBtns)을 도로 두면 계약⑦-c 가 실패한다', () => {
-  const bad = mutate(app, '          <div class="hidden" id="usPermSec" role="group" aria-label="권한">',
+  const bad = mutatePair(pages, '          <div class="hidden" id="usPermSec" role="group" aria-label="권한">',
                           '      <div class="us-mem-row" id="usAdminBtns"></div>\n          <div class="hidden" id="usPermSec" role="group" aria-label="권한">');
   assert.throws(() => checks.adminEntryLivesInHub(bad), /되살아났다/);
-  assert.doesNotThrow(() => checks.adminEntryLivesInHub(app));   // 통제군
+  assert.doesNotThrow(() => checks.adminEntryLivesInHub(pages));   // 통제군
 });
 
 test('변이⑦-e2: 「⚙ 관리」의 구성원 항목이 openUserAdmin 을 부르지 않으면 계약⑦-c 가 실패한다(입구가 사라진다)', () => {
-  const bad = mutate(app, '  members:   () => openUserAdmin(),', '  members:   () => {},');
+  const bad = mutatePair(pages, '  members:   () => openUserAdmin(),', '  members:   () => {},');
   assert.throws(() => checks.adminEntryLivesInHub(bad), /구성원 항목이 openUserAdmin 을 부르지 않는다/);
-  assert.doesNotThrow(() => checks.adminEntryLivesInHub(app));   // 통제군
+  assert.doesNotThrow(() => checks.adminEntryLivesInHub(pages));   // 통제군
 });
 
 // ══════════════════════════════════════════════════════════════════════
@@ -2737,7 +2753,7 @@ const ROWS = [
 //    JSON 왕복이 필요한 이유: jsdom 의 Array 는 다른 realm 이라 deepStrictEqual 이
 //    프로토타입 불일치로 항상 실패한다(값은 같은데 판정이 거짓말을 한다).
 const FILL_FIXTURE = '<!doctype html><html><body><select id="sel"></select></body></html>';
-const probeView = (src = app) => runInJsdom(VIEW_FIXTURE, viewHarnessJs(src), '__probe', ROWS);
+const probeView = (src = mainSrc) => runInJsdom(VIEW_FIXTURE, viewHarnessJs(src), '__probe', ROWS);
 const probeAdmin = (admin, order, src = app) => runInJsdom(ADMIN_FIXTURE, adminHarnessJs(src), '__probe', ROWS, admin, order);
 const probePending = (pending, src = app) => runInJsdom(ADMIN_FIXTURE, adminHarnessJs(src), '__probePending', ROWS, pending);
 const probeSaving = (order, saving, src = app) => runInJsdom(ADMIN_FIXTURE, adminHarnessJs(src), '__probeSaving', ROWS, order, saving);
@@ -2903,7 +2919,7 @@ if (!jsdom) {
 
   test('변이⑦-DOM: 두 계약이 각각 한 줄 변이로 깨진다(안 깨지면 그 검사는 장식이다)', () => {
     // (a) 보기 화면에 조작 버튼을 다는 한 줄
-    const badA = mutate(app, '    list.appendChild(row);\n  }',
+    const badA = mutate(mainSrc, '    list.appendChild(row);\n  }',
       '    var __l = document.createElement("div"); __l.className = "mba-line";' +
       ' __l.appendChild(row); __l.appendChild(uaRowActions(m, arr)); list.appendChild(__l);\n  }');
     const ra = probeView(badA);
@@ -3696,7 +3712,8 @@ test("변이⑧-b: 바깥 catch 의 Log 를 지우면 계약⑧ 이 실패한다
 // ── 계약⑥-c: 「구성원 편집」은 팀과 무관하게 전사 서열순 — 호스트의 두 번째 ORDER BY(flatOrder)를 편집 화면만 부른다 ──
 //   사용자 결정 2026-09-10. 정렬 리터럴은 호스트에 둘뿐이고(보기: 소속→순번→이름 / 편집: 순번→이름), 화면은 어느 쪽도 재정렬하지 않는다.
 const FLAT_ORDER = '"ORDER BY u.sort_order IS NULL, u.sort_order, u.name"';
-const callSite = (fn) => { const body = extractFunction(app, fn); const m = /hostRequest\('membersGet',\s*\{([^}]*)\}/.exec(body); return m ? m[1] : null; };
+//  보기 화면(openMembers)은 메인 창 문서, 편집 화면(uaReload, openUserAdmin)은 관리 창 문서에서 찾는다.
+const callSite = (fn, src = fn === 'openMembers' ? mainSrc : app) => { const body = extractFunction(src, fn); const m = /hostRequest\('membersGet',\s*\{([^}]*)\}/.exec(body); return m ? m[1] : null; };
 test('계약⑥-c: 편집 화면(uaReload·openUserAdmin)은 flat:true 로 부르고 보기 화면(openMembers)은 부르지 않으며, 호스트에 그 ORDER BY 가 있다', () => {
   assert.ok(pdb.includes(FLAT_ORDER), 'ProjectDb 에 편집용 ORDER BY(순번→이름)가 없다 — 편집 화면이 팀별로 묶인다');
   assert.ok(/flatOrder \? "ORDER BY u\.sort_order IS NULL/.test(pdb), 'flatOrder 가 편집용 ORDER BY 를 고르지 않는다');
@@ -3719,10 +3736,10 @@ test('변이⑥-c: uaReload 에서 flat:true 를 빼면 계약⑥-c 가 실패�
   assert.ok(m0 && /\bflat:\s*true\b/.test(m0[1]), '통제군: 원본은 통과해야 한다');
 });
 test('변이⑥-d: openMembers 에 flat:true 를 넣으면 계약⑥-c 가 실패한다(보기 화면까지 전사 서열이 된다)', () => {
-  const body = extractFunction(app, 'openMembers'); const bad = app.replace(body, body.replace('{ includeInactive: false }', '{ includeInactive: false, flat: true }'));
-  assert.notStrictEqual(bad, app, '변이가 적용되지 않았다');
+  const body = extractFunction(mainSrc, 'openMembers'); const bad = mainSrc.replace(body, body.replace('{ includeInactive: false }', '{ includeInactive: false, flat: true }'));
+  assert.notStrictEqual(bad, mainSrc, '변이가 적용되지 않았다');
   const m = /hostRequest\('membersGet',\s*\{([^}]*)\}/.exec(extractFunction(bad, 'openMembers'));
   assert.ok(m && /\bflat\b/.test(m[1]), '변이본이 계약⑥-c 를 통과한다 — 검사가 무효');
-  const m0 = /hostRequest\('membersGet',\s*\{([^}]*)\}/.exec(extractFunction(app, 'openMembers'));
+  const m0 = /hostRequest\('membersGet',\s*\{([^}]*)\}/.exec(extractFunction(mainSrc, 'openMembers'));
   assert.ok(m0 && !/\bflat\b/.test(m0[1]), '통제군: 원본은 통과해야 한다');
 });

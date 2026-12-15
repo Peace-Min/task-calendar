@@ -11,7 +11,9 @@
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
 import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractFunction, extractConstTable, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+//  어느 문서로 도는가(docs/WEB-SPLIT.md 단계 B 셋째 걸음): 정적 검사(S)와 그 변이는 글만 읽으므로 모든 화면을 합친 글(allSrc)에 둔다.
+//  jsdom 시험(R, 관문)과 그 변이는 모두 관리 창 문서(appAdmin)를 관리 창 주소로 띄운다. 메인 창 부팅은 없다.
+const allSrc = loadAppSource();
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -65,10 +67,10 @@ const statics = {
     assert.ok(!/hostRequest|hpost/.test(c), '개수를 얻으려고 조회를 보낸다(H2 · N4 — 이미 받은 데이터만)');
   },
 };
-test('(S) N4: 왼쪽 항목 9개(사람 4 · 회사 과제 5) · 직급/소속 · 구분/상태 = 같은 모달을 그 탭으로 · 도킹 창 → 항목은 열린 탭', () => statics.groups(app));
-test('(S) N4: 도킹 중 모달 안 탭 전환을 숨기는 CSS · 단독 모달 마크업은 그대로', () => statics.dockCss(app));
-test('(S) N5: 옛 항목 id 별칭(orgtitle → title · codes → section) — 기억 · openAdminHub · ahSelect', () => statics.alias(app));
-test('(S) N4: 직급 · 소속 · 구분 · 상태 개수 규칙 — 이미 받은 데이터만(조회 없음)', () => statics.counts(app));
+test('(S) N4: 왼쪽 항목 9개(사람 4 · 회사 과제 5) · 직급/소속 · 구분/상태 = 같은 모달을 그 탭으로 · 도킹 창 → 항목은 열린 탭', () => statics.groups(allSrc));
+test('(S) N4: 도킹 중 모달 안 탭 전환을 숨기는 CSS · 단독 모달 마크업은 그대로', () => statics.dockCss(allSrc));
+test('(S) N5: 옛 항목 id 별칭(orgtitle → title · codes → section) — 기억 · openAdminHub · ahSelect', () => statics.alias(allSrc));
+test('(S) N4: 직급 · 소속 · 구분 · 상태 개수 규칙 — 이미 받은 데이터만(조회 없음)', () => statics.counts(allSrc));
 //  ADMIN-HUB-4 후속(2026-10-06 PM) — 편집 화면은 숨김만(발주처 · 구분 · 상태도) · 같은 토스트 · 칸별 아랫줄 안내
 const follow = {
   hideOnly(src) {
@@ -93,19 +95,19 @@ const follow = {
     assert.ok(!/발주처는 <b>이름만<\/b> 관리합니다/.test(src), '발주처 아랫줄 설명 문단이 남았다');
   },
 };
-test('(S) 후속: 발주처 · 구분 · 상태 = 쓰는 항목과 [숨김]뿐 · 「숨긴 값도 표시」·제자리 [복구] 없음 · 숨김 토스트 = 직급·소속과 같은 말', () => follow.hideOnly(app));
-test('(S) 후속: 아랫줄 안내 = 지금 칸의 문장만(직급 · 소속 · 구분 · 상태) · 발주처 안내가 복구 자리를 말한다', () => follow.notes(app));
+test('(S) 후속: 발주처 · 구분 · 상태 = 쓰는 항목과 [숨김]뿐 · 「숨긴 값도 표시」·제자리 [복구] 없음 · 숨김 토스트 = 직급·소속과 같은 말', () => follow.hideOnly(allSrc));
+test('(S) 후속: 아랫줄 안내 = 지금 칸의 문장만(직급 · 소속 · 구분 · 상태) · 발주처 안내가 복구 자리를 말한다', () => follow.notes(allSrc));
 test('변이(S)③: 구분·상태 목록이 숨긴 값을 다시 그리면 (S) 후속이 실패한다', () => {
-  assert.throws(() => follow.hideOnly(mutate(app, '  const rows = codeList.filter(c => c.active);', '  const rows = codeList.filter(c => c);')), /숨긴 값까지 그린다/);
+  assert.throws(() => follow.hideOnly(mutate(allSrc, '  const rows = codeList.filter(c => c.active);', '  const rows = codeList.filter(c => c);')), /숨긴 값까지 그린다/);
 });
 test('변이(S)④: 칸별 안내 고르기를 빼면 (S) 후속 안내가 실패한다', () => {
-  assert.throws(() => follow.notes(mutate(app, "  const ov = document.getElementById('codeModal'); if(ov) ov.dataset.noteTab = codeKind;", '')), /구분·상태 화면이 지금 칸을/);
+  assert.throws(() => follow.notes(mutate(allSrc, "  const ov = document.getElementById('codeModal'); if(ov) ov.dataset.noteTab = codeKind;", '')), /구분·상태 화면이 지금 칸을/);
 });
 test('변이(S)①: 도킹 탭 숨김 CSS 를 빼면 (S) N4 CSS 가 실패한다', () => {
-  assert.throws(() => statics.dockCss(mutate(app, '#adminHub .ah-slot > #orgTitleModal.docked .code-tabs,#adminHub .ah-slot > #codeModal.docked .code-tabs{display:none}', '')), /전환을 숨기지 않는다/);
+  assert.throws(() => statics.dockCss(mutate(allSrc, '#adminHub .ah-slot > #orgTitleModal.docked .code-tabs,#adminHub .ah-slot > #codeModal.docked .code-tabs{display:none}', '')), /전환을 숨기지 않는다/);
 });
 test('변이(S)②: 별칭 표를 비우면 (S) N5 가 실패한다', () => {
-  assert.throws(() => statics.alias(mutate(app, "const AH_ALIAS = { orgtitle: 'title', codes: 'section' };", 'const AH_ALIAS = {};')), /별칭 표가 없다/);
+  assert.throws(() => statics.alias(mutate(allSrc, "const AH_ALIAS = { orgtitle: 'title', codes: 'section' };", 'const AH_ALIAS = {};')), /별칭 표가 없다/);
 });
 
 // ══════════════════════════════════════════════════════════════════════
@@ -119,8 +121,8 @@ if (!JSDOM) {
        `이 파일의 test( 호출 ${countTestsBelow(import.meta.url, 'if (!JSDOM) {')}곳이 등록되지 않았다(정적 계수)`);
 } else {
   //  (단계 B, docs/WEB-SPLIT.md) 이 구역의 시험은 모두 관리 창에서 돈다. 관리 창이 실제로 여는 문서(web/admin.html 과 core, admin 파일)를 쓴다.
-  //  바깥의 app(모든 화면을 합친 글)은 위의 정적 시험이 쓴다.
-  const app = loadPageSource('admin');
+  //  바깥의 allSrc(모든 화면을 합친 글)는 위의 정적 시험이 쓴다.
+  const appAdmin = loadPageSource('admin');
   const ME = { loginId: 'phmin', name: '박현민', title: '수석연구원', orgUnit: 'SW 3팀' };
   const EMPTY = { categories: [], entries: [], todos: [], rooms: [], taskHours: {}, attendance: {}, gitAuthor: '', svnAuthor: '' };
   const settle = (ms = 30) => new Promise((r) => setTimeout(r, ms));
@@ -254,16 +256,16 @@ if (!JSDOM) {
       } finally { B.close(); }
     },
   };
-  test('(R3) 직급 · 소속 항목 = 같은 화면을 그 탭으로 도킹 · 머리 제목 · 탭 전환 숨김 · 위치 줄 · 개수 · 닫으면 단독 그대로', () => dom.orgItems(app));
-  test('(R3) 구분 · 상태 항목 = 같은 화면을 그 탭으로 도킹 · 머리 제목 · 탭 전환 숨김 · 조회 kind · 닫으면 단독 그대로', () => dom.codeItems(app));
-  test('(R4) 옛 항목 id·기억값 별칭 — codes → 구분 · orgtitle → 직급 · ahSelect 도', () => dom.aliases(app));
+  test('(R3) 직급 · 소속 항목 = 같은 화면을 그 탭으로 도킹 · 머리 제목 · 탭 전환 숨김 · 위치 줄 · 개수 · 닫으면 단독 그대로', () => dom.orgItems(appAdmin));
+  test('(R3) 구분 · 상태 항목 = 같은 화면을 그 탭으로 도킹 · 머리 제목 · 탭 전환 숨김 · 조회 kind · 닫으면 단독 그대로', () => dom.codeItems(appAdmin));
+  test('(R4) 옛 항목 id·기억값 별칭 — codes → 구분 · orgtitle → 직급 · ahSelect 도', () => dom.aliases(appAdmin));
 
   test('변이(R)①: 도킹 중 머리 제목을 그 항목 이름으로 바꾸지 않으면 (R3) 이 실패한다', async () => {
-    const bad = mutate(app, "  h.textContent = (it && it.tab) ? it.t : ov.__ahHead;", "  h.textContent = ov.__ahHead;");
+    const bad = mutate(appAdmin, "  h.textContent = (it && it.tab) ? it.t : ov.__ahHead;", "  h.textContent = ov.__ahHead;");
     await assert.rejects(() => dom.orgItems(bad), /머리 제목이 「직급」이 아니다/);
   });
   test('변이(R)②: 닫을 때 제목을 되돌리지 않으면 (R3) 의 단독 모달 계약이 실패한다', async () => {
-    const bad = mutate(app, "  { const h = ov.querySelector('.modal-head h2'); if(h && ov.__ahHead != null){ h.textContent = ov.__ahHead; ov.__ahHead = null; } }", '');
+    const bad = mutate(appAdmin, "  { const h = ov.querySelector('.modal-head h2'); if(h && ov.__ahHead != null){ h.textContent = ov.__ahHead; ov.__ahHead = null; } }", '');
     await assert.rejects(() => dom.orgItems(bad), /원래대로 돌아오지 않았다/);
   });
   //  ── 관문(2026-10-06 사용자 지적) — 관리자가 아니면 관리 화면의 틀조차 열리지 않는다 · 토스트 한 줄 ──
@@ -311,22 +313,22 @@ if (!JSDOM) {
       } finally { B.close(); }
     },
   };
-  test('(관문) 관리자 아님으로 확인된 viewer — 어떤 입구로도 틀이 열리지 않는다 · 입구마다 토스트 한 줄', () => guard.denied(app, 'viewer', null));
-  test('(관문) 모름 → 확인 회신 editor — 열리지 않는다 · 토스트 한 줄 · 확인은 한 번', () => guard.denied(app, null, INFO('editor')));
-  test('(관문) 모름 → 확인 회신 viewer — 열리지 않는다', () => guard.denied(app, null, INFO('viewer')));
-  test('(관문) 모름 → 확인 실패(회신 없음) — 열리지 않는다(모르면 열지 않는다)', () => guard.denied(app, null, null));
-  test('(관문) 모름 → 확인 회신 admin — 열린다 · 열 때 다시 확인해 회수됐으면 틀을 닫는다', () => guard.allowed(app));
+  test('(관문) 관리자 아님으로 확인된 viewer — 어떤 입구로도 틀이 열리지 않는다 · 입구마다 토스트 한 줄', () => guard.denied(appAdmin, 'viewer', null));
+  test('(관문) 모름 → 확인 회신 editor — 열리지 않는다 · 토스트 한 줄 · 확인은 한 번', () => guard.denied(appAdmin, null, INFO('editor')));
+  test('(관문) 모름 → 확인 회신 viewer — 열리지 않는다', () => guard.denied(appAdmin, null, INFO('viewer')));
+  test('(관문) 모름 → 확인 실패(회신 없음) — 열리지 않는다(모르면 열지 않는다)', () => guard.denied(appAdmin, null, null));
+  test('(관문) 모름 → 확인 회신 admin — 열린다 · 열 때 다시 확인해 회수됐으면 틀을 닫는다', () => guard.allowed(appAdmin));
   test('변이(관문)①: 관리자 아님 갈래를 빼면 (관문) viewer 가 실패한다', async () => {
-    const bad = mutate(app, "    if(role === false){ ahDeny(); return; }\n", '');
+    const bad = mutate(appAdmin, "    if(role === false){ ahDeny(); return; }\n", '');
     await assert.rejects(() => guard.denied(bad, 'viewer', null), /틀이 열렸다/);
   });
   test('변이(관문)②: 모름 갈래(확인 뒤 열기)를 빼면 (관문) 모름 → editor 가 실패한다', async () => {
-    const bad = mutate(app, "    if(role === null){\n      ahProbe().then(ok => { if(ok === true) openAdminHub(item, opt); else ahDeny(); });\n      return;\n    }\n", '');
+    const bad = mutate(appAdmin, "    if(role === null){\n      ahProbe().then(ok => { if(ok === true) openAdminHub(item, opt); else ahDeny(); });\n      return;\n    }\n", '');
     await assert.rejects(() => guard.denied(bad, null, INFO('editor')), /틀이 열렸다|토스트|구성원 조회가 나갔다/);   // 관리 창은 열린 틀을 바로 내리므로 먼저 나간 조회가 잡는다
   });
 
   test('변이(R)③: 도킹 창 → 항목 판정이 열린 탭을 보지 않으면 「소속」 항목이 직급으로 칠해진다', async () => {
-    const bad = mutate(app, "  if(id === 'orgTitleModal') return (__otTab === 'unit') ? 'unit' : 'title';", '');
+    const bad = mutate(appAdmin, "  if(id === 'orgTitleModal') return (__otTab === 'unit') ? 'unit' : 'title';", '');
     await assert.rejects(() => dom.orgItems(bad), /Expected|unit|title/);
   });
 }

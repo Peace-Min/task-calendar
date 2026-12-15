@@ -1,4 +1,5 @@
 // 마우스 올림 말풍선 공용 부품과 과제 일정 말풍선(docs/HOVER-TIP.md, 2026-11-30)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: 층 하나(#hoverTip, .hover-tip, role tooltip)의 CSS(폭 360px, 높이 창 - 16px, 마우스 안 받음, 넘치면 흐림과 …, 새 hex 없음),
@@ -11,9 +12,9 @@
 //       글쓴이와 마지막 수정은 없음. 월 칩, 주 칩, 그날 목록 줄에 올리면 뜨고, 다시 그리기와 팝업 열기에 닫힌다.
 //   (M) 변이: 위 규칙을 하나씩 깨면 해당 시험이 잡는다.
 // 생략 규약: jsdom 이 없으면 (B)(R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 80));

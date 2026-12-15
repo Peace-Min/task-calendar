@@ -4,9 +4,10 @@
 //   (U) 단위: calTitleLabel, pcRangeLabel (월간, 같은 달 주, 달이 걸친 주, 해가 걸친 주 2026-12-28)
 //   (R) 런타임(jsdom): 월간 주간 전환에도 제목 글자와 최소 폭이 같고 필터 묶음 자리가 그대로, 열람 창도 같다
 //   (M) 변이: 주간 제목을 범위로 되돌림, 필터 묶음을 날짜 줄 밖으로 뺌, 제목 폭을 1월 하나만 잼, 600px 단추 폭 규칙을 되살림
-import { test, skip, assert, loadAppSource, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+// 문서: 정적 검사, 단위(떼어 심는 함수), 변이, jsdom 부팅 모두 메인 창 문서(loadPageSource('main'))로 돈다. CSS 검사는 그 문서의 <style> 둘(core, main)을 이어 본다.
+import { test, skip, assert, loadPageSource, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -17,7 +18,8 @@ function mutate(text, find, repl) {
   return out;
 }
 
-const cssOf = (src) => src.slice(0, src.indexOf('</style>'));
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (src) => [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 function navHtml(src) {
   const i = src.indexOf('<div class="nav">');
   assert.ok(i > 0, '.nav 를 찾지 못했다');

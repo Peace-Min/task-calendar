@@ -29,11 +29,21 @@
  *   node tests/loop-ui-integrity.mjs --no-offline          # 오프라인 시나리오 생략(계정 잠금 권한 없을 때)
  *
  * 종료코드: 위반 0 → 0, 아니면 1.
+ *
+ * ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다. 실위젯으로 돌려 보지 못했다.
+ *   관리 화면(구분, 상태, 발주처, 휴지통, 구성원 편집)은 이제 관리 창 문서(web/admin.html?win=admin, core + admin)에만 있다.
+ *   메인 창 문서에는 #codeModal, #customerModal, #offCodeMgr 등이 없다. 그래서 이 루프는 두 창에 붙는다:
+ *     cdp     = 관리 창. 코드값, 발주처, 휴지통, 구성원 편집 조작과 판정(전에 메인 창에서 하던 것)은 여기서 한다.
+ *     mainCdp = 메인 창. 관리 창을 여는 입구(openAdminHub), 구성원 보기(#membersModal), 관계 고르기의 #rlpStChecks 를 본다.
+ *   관리 창은 관리자에게만 열린다. 열리지 않으면 판정 없음(exit 2)이다(editor 계정으로는 이제 관리 화면 자체가 없다).
+ *   관리 창에는 설정 창의 '지금 새로고침'(#dbReload)이 없다. forceReload 는 그 단추가 보내는 명령(loadProjects)을 관리 창에서 보낸다.
+ *   드롭다운 소스 판정(I6)은 편집한 창(관리 창)의 것을 본다(전에도 편집한 창의 것이었다). 메인 창 전파는 보지 않는다.
  * ===================================================================================== */
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { isAdminWinUrl, isMainWinUrl, openAdminWindow, ADMIN_HUB_OPEN_JS, HIDE_HUB_JS, closeAdminWindow } from './loop-adminwin.mjs';
 
 /* ────────────────────────────── 0. 설정·인자 ────────────────────────────── */
 
@@ -490,7 +500,8 @@ process.on('uncaughtException', (e) => { console.error(e); emergencyUnlock(); sw
 class Cdp {
   #ws = null; #id = 0; #pending = new Map(); #handlers = new Map(); #closed = false;
 
-  static async attach(port) {
+  //  ★ 단계 B 셋째 걸음: kind 'admin' = 관리 창(web/admin.html?win=admin). 'main' 은 예전 고르기 그대로다.
+  static async attach(port, kind = 'main') {
     let list;
     try {
       const res = await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(5000) });
@@ -501,9 +512,17 @@ class Cdp {
         `  → 위젯을 TC_DEBUG_PORT=${port} 환경변수와 함께 먼저 띄운 뒤 다시 실행하세요.\n` +
         `  (이 스크립트는 위젯을 직접 실행하지 않습니다.)  원인: ${e.message}`);
     }
+    if (kind === 'admin') {
+      const ta = (Array.isArray(list) ? list : []).find((t) => t.type === 'page' && t.webSocketDebuggerUrl && isAdminWinUrl(t.url));
+      if (!ta) throw new Error(`관리 창(?win=admin) page 타겟이 없습니다(포트 ${port}).`);
+      const ca = new Cdp();
+      await ca.#connect(ta.webSocketDebuggerUrl);
+      ca.target = ta;
+      return ca;
+    }
     const pages = (Array.isArray(list) ? list : []).filter((t) => t.type === 'page' && t.webSocketDebuggerUrl && !/peerwin=1|[?&]win=/.test(t.url || ''));   // 열람 창(?peerwin=1, WINDOW-UI §4)은 메인 창이 아니다
     if (!pages.length) throw new Error(`CDP page 타겟이 없습니다(포트 ${port}). 위젯 WebView2가 준비됐는지 확인하세요.`);
-    const t = pages.find((p) => /tcapp\.local/i.test(p.url || '')) || pages[0];
+    const t = pages.find((p) => isMainWinUrl(p.url)) || pages[0];
     const c = new Cdp();
     await c.#connect(t.webSocketDebuggerUrl);
     c.target = t;
@@ -767,12 +786,16 @@ const INSTALL_JS = `(function(){
 
 /* ────────────────────────────── 7. 페이지 드라이버 ────────────────────────────── */
 
-let cdp = null;
+let cdp = null;        // 관리 창(단계 B 셋째 걸음부터. 관리 화면 조작과 판정)
+let mainCdp = null;    // 메인 창(관리 창 입구, 구성원 보기, 관계 고르기)
 const consoleErrors = [];   // CDP Runtime/Log 채널로 수집한 콘솔 에러(페이지 리스너와 별도)
 
 const ev = (expr) => cdp.evaluate(expr);
 const jstr = (v) => JSON.stringify(v);   // 페이지로 넘길 문자열 리터럴(한글·따옴표 안전)
 const state = () => ev('__lt.state()');
+//  ★ 단계 B 셋째 걸음: 메인 창에서 평가한다(구성원 보기 #membersModal, #rlpStChecks 는 메인 창 문서에만 있다).
+const mev = (expr) => mainCdp.evaluate(expr);
+const mstate = () => mev('__lt.state()');
 
 async function waitFor(pred, { timeout = 25000, interval = 120, desc = '' } = {}) {
   const t0 = Date.now();
@@ -1052,10 +1075,11 @@ const CODE_BOX = '#codeList', CUST_BOX = '#custList';
  *  ★ 2026-10-26 까지는 #codeModal 이 아니면 전부 발주처 창(custOpen)을 봤다. 그래서 구성원 편집, 직원 폼,
  *    구성원 보기는 닫히지 않고 남았고, 다음 실행이 지난 실행의 명부와 켜진 퇴사자 보기로 U3, U4 를 냈다.
  *    모든 모달은 하단에 [data-close] 버튼이 있다(닫기 또는 취소). */
-async function closeIfOpen(modalSel) {
-  const isOpen = () => ev(`__lt.isOpen(${jstr(modalSel)})`);
+//  ★ 단계 B 셋째 걸음: evf 로 어느 창에서 닫을지 고른다(기본 관리 창. 메인 창의 #membersModal 은 mev).
+async function closeIfOpen(modalSel, evf = ev) {
+  const isOpen = () => evf(`__lt.isOpen(${jstr(modalSel)})`);
   if (!(await isOpen())) return true;
-  await ev(`__lt.click(${jstr(modalSel + ' .modal-foot [data-close]')})`);
+  await evf(`__lt.click(${jstr(modalSel + ' .modal-foot [data-close]')})`);
   for (const t0 = Date.now(); Date.now() - t0 < 4000; await sleep(120)) if (!(await isOpen())) return true;
   return false;
 }
@@ -1427,8 +1451,14 @@ const GUARD_MSG = '편집하려면 서버 연결이 필요합니다';
 const scenariosRun = new Set();
 
 /** 앱이 '연결 안 됨'을 인지하게 만든다 — 설정의 '지금 새로고침' 실제 클릭 */
+//  ★ 단계 B 셋째 걸음: 판정하는 창은 관리 창인데, 관리 창에는 설정 창(#dbReload)이 없다. 그 단추가 하는 일은
+//    hpost({cmd:'loadProjects'}) 하나다(main.js 의 #dbReload 처리, admin.js 의 adminWinLoadCatalog 도 같은 명령).
+//    단추가 있는 문서면 예전처럼 실제로 누르고, 없으면 같은 명령을 관리 창에서 보낸다. 판정(dbOnline 이 바뀌는가)은 그대로다.
+//    온라인으로 되돌릴 때는 메인 창도 한 번 새로고침해 둔다(판정에는 쓰지 않는다. 다음 루프가 끊긴 메인 창을 받지 않게).
 async function forceReload(wantOnline, timeout = 40000) {
-  await ev("__lt.click('#dbReload')");
+  const clicked = await ev(`(function(){ var b = document.getElementById('dbReload'); if(b){ b.click(); return true; } hpost({ cmd: 'loadProjects' }); return false; })()`);
+  vlog(`forceReload(${wantOnline}): ${clicked ? '#dbReload 클릭' : '관리 창에서 loadProjects 전송'}`);
+  if (wantOnline && mainCdp) { try { await mev(`(function(){ var b = document.getElementById('dbReload'); if(b) b.click(); return 1; })()`); } catch (_) { } }
   const s = await waitFor((x) => x.dbOnline === wantOnline, { timeout });
   return s;
 }
@@ -1723,16 +1753,28 @@ async function phaseFixedCodes(snap) {
   await closeIfOpen('#customerModal');
 
   // (0) 페이지 전체: 지운 것은 없고, 새 체크박스 묶음은 있다
+  //  ★ 단계 B 셋째 걸음: '페이지'가 두 문서로 갈렸다. 지운 이름과 칸, 잠금 표식은 두 창 모두에 없어야 하고,
+  //    체크박스 묶음은 제 창에 있어야 한다(#offStChecks 는 공식 과제 화면이라 관리 창, #rlpStChecks 는 관계 고르기라 메인 창).
   {
-    const g = await ev(`(function(){
+    const PAGE_JS = (need) => `(function(){
       var gone = { offEdApplySectionRule: typeof offEdApplySectionRule, CODE_PROTECT_WHY: typeof CODE_PROTECT_WHY,
                    codeProtectedWhy: typeof codeProtectedWhy };
       var left = ['offActiveOnly', 'rlpActiveOnly', 'offStatus', 'rlpStatus'].filter(function(id){ return !!document.getElementById(id); });
-      var boxes = ['offStChecks', 'rlpStChecks'].filter(function(id){ return !document.getElementById(id); });
+      var boxes = ${jstr(need)}.filter(function(id){ return !document.getElementById(id); });
       return { gone: gone, left: left, missing: boxes, locks: document.querySelectorAll('[data-codelock]').length };
-    })()`);
-    const back = Object.entries((g && g.gone) || {}).filter(([, t]) => t !== 'undefined').map(([k]) => k);
-    const left = (g && g.left) || [], missing = (g && g.missing) || [], locks = (g && g.locks) || 0;
+    })()`;
+    const ga = await ev(PAGE_JS(['offStChecks']));
+    const gm = await mev(PAGE_JS(['rlpStChecks']));
+    const g = { gone: {}, left: [], missing: [], locks: 0 };
+    for (const [w, x] of [['관리 창', ga], ['메인 창', gm]]) {
+      if (!x) { g.missing.push(`(${w} 판정 실패)`); continue; }
+      for (const [k, t] of Object.entries(x.gone || {})) if (t !== 'undefined') g.gone[`${w}:${k}`] = t;
+      g.left.push(...(x.left || []).map((id) => `${w}:${id}`));
+      g.missing.push(...(x.missing || []).map((id) => `${w}:${id}`));
+      g.locks += x.locks || 0;
+    }
+    const back = Object.keys(g.gone);
+    const left = g.left, missing = g.missing, locks = g.locks;
     if (back.length) violate('P', `지운 보호와 잠금 코드가 페이지에 남아 있다: ${back.join(', ')}`, g.gone);
     if (left.length) violate('P', `지운 필터 칸(진행중만, 상태 드롭다운)이 남아 있다: ${left.join(', ')}`);
     if (missing.length) violate('P', `상태 체크박스 묶음이 없다: ${missing.join(', ')}`);
@@ -1993,12 +2035,18 @@ async function openUserAdminModal() {
 }
 
 // 「구성원 보기」 열기 — 이 화면에는 편집 컨트롤이 하나도 없어야 한다(관리자에게도).
+//  ★ 단계 B 셋째 걸음: 구성원 보기(openMembers, #membersModal)는 main.js 몫이라 메인 창에서 연다.
 async function openMembersModal() {
-  const s0 = await state();
+  const s0 = await mstate();
   if (s0.mbOpen) return s0;
-  await ev(`(openMembers(), 1)`);   // J5 — 「구성원 보기」 입구는 없어졌다(창·함수는 남음)
-  const s = await waitFor((x) => x.mbOpen && !x.mbBusy, { timeout: 20000, desc: '구성원 명부 열림' });
-  return s || (await state());
+  await mev(`(openMembers(), 1)`);   // J5 — 「구성원 보기」 입구는 없어졌다(창·함수는 남음)
+  const t0 = Date.now();
+  for (;;) {
+    const s = await mstate();
+    if (s.mbOpen && !s.mbBusy) return s;
+    if (Date.now() - t0 > 20000) return s;
+    await sleep(120);
+  }
 }
 
 /** 조작 뒤 공통 검증 — DB 와 화면을 같은 시점에 본다. */
@@ -2031,7 +2079,7 @@ async function phaseUserAdmin() {
       if (e.uops > 0) violate('U6', `「구성원 보기」에 조작 버튼(data-uop)이 ${e.uops}개 있다 — 관리자에게도 없어야 한다`);
       if (!e.bar && !e.lines && !e.uops) ok('「구성원 보기」에 편집 컨트롤 0(관리자에게도)');
     }
-    await closeIfOpen('#membersModal');
+    await closeIfOpen('#membersModal', mev);   // 단계 B 셋째 걸음: 메인 창의 창
   }
 
   let s = await openUserAdminModal();
@@ -2286,8 +2334,22 @@ async function main() {
 
   log(`루프 UI 정합성 테스트 시작 — seed=${OPT.seed} ops=${OPT.ops} port=${OPT.port} offline=${OPT.offline}`);
 
-  cdp = await Cdp.attach(OPT.port);
-  log(`CDP 연결: ${cdp.target.url}`);
+  //  ★ 단계 B 셋째 걸음: 메인 창에 붙어 관리 창을 열고(openAdminHub), 관리 창에 따로 붙는다. 조작과 판정은 관리 창(cdp)에서 한다.
+  //    허브는 내리고(HIDE_HUB_JS) 단독 흐름으로 돈다(loop-trash, loop-user-admin 과 같은 길, tests/loop-adminwin.mjs).
+  mainCdp = await Cdp.attach(OPT.port, 'main');
+  log(`CDP 연결(메인 창): ${mainCdp.target.url}`);
+  try { await openAdminWindow(OPT.port, (e) => mainCdp.evaluate(e), 'section'); }
+  catch (e) { console.error('\n[판정 없음] ' + e.message + '\n  관리 화면(구분, 상태, 발주처)은 관리 창에만 있다. 관리자(admin) 계정으로 로그인해 돌린다.'); process.exit(2); }
+  for (let t = 0; ; t++) {
+    try { cdp = await Cdp.attach(OPT.port, 'admin'); break; }
+    catch (e) { if (t >= 30) { console.error('\n[판정 없음] ' + e.message); process.exit(2); } await sleep(500); }
+  }
+  for (let i = 0; i < 100 && !(await ev(ADMIN_HUB_OPEN_JS)); i++) await sleep(150);
+  await ev(HIDE_HUB_JS);
+  //  허브를 내리면 붙어 있던 화면(구분·상태)이 단독으로 열린 채 남는다. 예전처럼 모달이 닫힌 상태에서 시작한다(허브는 이미 숨어 있어 건드리지 않는다).
+  await ev(`(function(){ document.querySelectorAll('.overlay').forEach(function(o){ if(o.id !== 'adminHub' && isOverlayOpen(o)) closeOverlay(o); }); return 1; })()`);
+  await sleep(300);
+  log(`CDP 연결(관리 창): ${cdp.target.url}`);
   cdp.on('Runtime.exceptionThrown', (p) => {
     const d = (p && p.exceptionDetails) || {};
     consoleErrors.push({ src: 'exceptionThrown', phase: curPhase, op: curOp, text: `${d.text || ''} ${(d.exception && (d.exception.description || d.exception.value)) || ''}`.trim() });
@@ -2305,7 +2367,8 @@ async function main() {
   try { await cdp.send('Log.enable'); } catch (_) { /* WebView2 버전에 따라 없을 수 있음 */ }
 
   const installed = await ev(INSTALL_JS);
-  log(`페이지 헬퍼 __lt 주입: ${installed}`);
+  log(`페이지 헬퍼 __lt 주입(관리 창): ${installed}`);
+  log(`페이지 헬퍼 __lt 주입(메인 창): ${await mev(INSTALL_JS)}`);   // 단계 B 셋째 걸음: 구성원 보기, 관계 고르기 판정용
 
   /* ── 사전조건 확인(인증은 하지 않는다 — 확인만) ── */
   curPhase = 'preflight';
@@ -2414,13 +2477,18 @@ async function main() {
       violate('FIN', `종료 시 모달이 열린 채로 남았다(휴지통=${leak.trOpen} · 이름대조 확인창=${leak.ctOpen})`);
     }
     //  직원 관리 창도 본다. 남으면 다음 실행의 직원 관리 구간이 낡은 명부로 시작한다(2026-10-26 U3, U4 의 원인).
-    if (leak && (leak.uaOpen || leak.ueOpen || leak.mbOpen)) {
-      violate('FIN', `종료 시 직원 관리 창이 열린 채로 남았다(구성원 편집=${leak.uaOpen}, 직원 폼=${leak.ueOpen}, 구성원 보기=${leak.mbOpen})`);
+    //  단계 B 셋째 걸음: 구성원 보기는 메인 창에 있다. 메인 창 상태에서 읽는다.
+    let mbLeak = false; try { mbLeak = !!(await mstate()).mbOpen; } catch (_) { }
+    if (leak && (leak.uaOpen || leak.ueOpen || mbLeak)) {
+      violate('FIN', `종료 시 직원 관리 창이 열린 채로 남았다(구성원 편집=${leak.uaOpen}, 직원 폼=${leak.ueOpen}, 구성원 보기=${mbLeak})`);
     }
+    //  누수가 없으면 관리 창을 닫는다(허브 닫기 = 창 닫기). 누수가 있으면 '누가 열어 두었나'를 보게 그대로 둔다.
+    else if (leak && !leak.trOpen && !leak.ctOpen) { try { await closeAdminWindow(OPT.port, (e) => cdp.evaluate(e)); } catch (_) { } }
   } catch (_) { }
 
   printSummary(snap);
   cdp.close();
+  try { mainCdp.close(); } catch (_) { }
   process.exit(violations.length ? 1 : 0);
 }
 

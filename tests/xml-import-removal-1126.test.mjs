@@ -12,9 +12,12 @@
 //   (R) jsdom: 위젯 모드로 앱을 띄워 ⋯ 메뉴에 XML 항목이 없고, 부팅이 legacyXmlProbe 를 보내지 않는다.
 // 생략 규약: jsdom 이 없으면 (R)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
 import { readdirSync, existsSync } from 'node:fs';
-import { test, skip, assert, loadAppSource, readText, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, readText, stripCsComments, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+// 문서: (R) 부팅은 메인 창 문서(app = loadPageSource('main')). 웹 정적 검사 (S)와 그 변이 X1~X3 는 합친 글(allSrc = loadAppSource(), 모든 화면).
+//   웹 어디에도 없어야 하고(관리 창 몫 포함), 남길 공식 과제 Excel 추출은 관리 창 몫(web/admin.js)에 있어서다.
+const app = loadPageSource('main');
+const allSrc = loadAppSource();
 const R = (p) => new URL('../' + p, import.meta.url);
 const hosts = readdirSync(R('widget/')).filter((f) => f.endsWith('.cs')).sort()
   .map((f) => ({ name: 'widget/' + f, code: readText(R('widget/' + f)) }));
@@ -70,8 +73,8 @@ const checks = {
   },
 };
 
-test('(S) 웹: XML 가져오기의 단추, 창, 함수, 호스트 호출이 없고 화면 문구에 "XML 가져오기"가 없다', () => checks.webGone(app));
-test('(S) 웹: 전체 데이터 초기화와 그 전량 교체 저장, 공식 과제 Excel 추출은 남는다', () => checks.webKept(app));
+test('(S) 웹: XML 가져오기의 단추, 창, 함수, 호스트 호출이 없고 화면 문구에 "XML 가져오기"가 없다', () => checks.webGone(allSrc));
+test('(S) 웹: 전체 데이터 초기화와 그 전량 교체 저장, 공식 과제 Excel 추출은 남는다', () => checks.webKept(allSrc));
 test('(S) 호스트: widget/*.cs 에 가져오기 명령, 메서드, 원본 개명이 없고 LegacyXmlProbe.cs 가 없다', () => {
   checks.hostGone(hosts);
   assert.ok(!existsSync(R('widget/LegacyXmlProbe.cs')), 'widget/LegacyXmlProbe.cs 가 남았다');
@@ -100,15 +103,15 @@ function mutate(text, find, repl) {
   return text.slice(0, a) + repl + text.slice(a + find.length);
 }
 test('변이 X1: ⋯ 메뉴에 XML 가져오기 단추를 되살리면 웹 검사가 실패한다', () => {
-  const bad = mutate(app, '<button id="btnClear" class="danger">', '<button id="btnImport">XML 가져오기… (이전 기록)</button>\n        <button id="btnClear" class="danger">');
+  const bad = mutate(allSrc, '<button id="btnClear" class="danger">', '<button id="btnImport">XML 가져오기… (이전 기록)</button>\n        <button id="btnClear" class="danger">');
   assert.throws(() => checks.webGone(bad), /btnImport/);
 });
 test('변이 X2: fromXML 을 되살리면 웹 검사가 실패한다', () => {
-  const bad = mutate(app, 'async function clearAll(){', 'function fromXML(text){ return null; }\nasync function clearAll(){');
+  const bad = mutate(allSrc, 'async function clearAll(){', 'function fromXML(text){ return null; }\nasync function clearAll(){');
   assert.throws(() => checks.webGone(bad), /가져오기 함수/);
 });
 test('변이 X3: 부팅이 legacyXmlProbe 를 다시 부르면 웹 검사가 실패한다', () => {
-  const bad = mutate(app, 'async function clearAll(){', "function _p(){ return hostRequest('legacyXmlProbe', {}); }\nasync function clearAll(){");
+  const bad = mutate(allSrc, 'async function clearAll(){', "function _p(){ return hostRequest('legacyXmlProbe', {}); }\nasync function clearAll(){");
   assert.throws(() => checks.webGone(bad), /호스트 명령/);
 });
 test('변이 X4: 호스트에 case "pickImportXml" 을 되살리면 호스트 검사가 실패한다', () => {

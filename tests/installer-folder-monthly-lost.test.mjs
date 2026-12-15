@@ -1,4 +1,5 @@
 // 설치 파일 폴더와 월간 빠진 글(docs/INSTALLER-FOLDER-AND-MONTHLY-LOST.md 1~3절)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 //   (P) 파서: parseNetcusWeekly 가 버리던 것을 주마다 lost: [{ period, text }] 로 돌려준다.
 //       머리 앞 글(빈 줄과 '-' 만인 줄 뺀 원문, 들여쓰기 유지), 남는 과제가 없는 시간 줄(원문, 시간 0 은 버린 것이 없어 뺀다),
@@ -11,10 +12,10 @@
 //   (W) jsdom 위젯 모드: 읽기 전 숨김, 읽은 뒤 주 수 배지와 주 기간, 원문 그대로, 결과 줄 ', 빠진 글 k주' 와 풍선, 없으면 숨김, 메뉴 단추 명령.
 //   (M) 변이: 위 검사에 망가뜨린 소스를 넣어 실패를 확인한다.
 // ★ 날짜는 고정 값만 쓴다(오늘에 기대지 않는다). 과제 이름은 지어낸 (예시) 값이다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM,
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM,
   stripCsComments as stripCs, extractCsMember as csMember, readText } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const R = (rel) => readText(new URL('../' + rel, import.meta.url));
 const host = { upd: R('widget/Update.cs'), main: R('widget/MainWindow.xaml.cs') };
 const HEAD_CASES = JSON.parse(R('tests/fixtures/weekly-head-cases.json')).cases;

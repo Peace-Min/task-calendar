@@ -1,4 +1,5 @@
 // 사람 고르기 — [사람 | 조직도] 탭 · 「내 부서」 기본 표시 · 조직도(docs/PEER-PICKER-ORG.md G1–G10 · 수용 R1–R9).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // tests/peer-picker.test.mjs 가 K1–K12(입구 · 검색 · 즐겨찾기 · 최근 · 바꾸기)를 지킨다면, 이 파일은
 // "검색어를 몰라도 **내 부서부터** 보이고, 다른 부서는 **조직도**로 찾아 들어갈 수 있는가" 를 지킨다:
@@ -14,9 +15,9 @@
 // ★ R10(실 DB)은 tests/loop-peer-frame.mjs 「사람 고르기 · 조직도」 라운드 · R11(테마 대비 · 실 위젯)은 실 위젯 캡처.
 // ★ jsdom 은 레이아웃이 없다 — 「넓음/좁음」은 창 폭(window.innerWidth) · 열람 창 머리 폭(clientWidth)을 시험이 세워서 본다.
 // 생략 규약: jsdom 이 없으면 (R)은 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

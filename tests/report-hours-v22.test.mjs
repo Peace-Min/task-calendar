@@ -15,14 +15,17 @@
 //       거절되면 그 과제는 그대로 두고 이유를 알림), 글꼴 저장.
 // ★ 실제 DB 리허설(MySQL 8.4)과 이관 조각 시험은 DB 쪽 시험이 맡는다. 여기서는 C# 을 그대로 컴파일한 프로브와 정적 계약으로 본다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, extractCsMember, stripCsComments,
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, extractCsMember, stripCsComments,
          importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const app = loadAppSource();
+// 문서: 부팅(메인 창, 근태 창 ?win=attend)과 그 변이, 공식 과제 연결(runRelink) 정적 검사는 메인 창 문서(app = loadPageSource('main')).
+//   웹 전체에 없어야 하는 것(작성 중 시간, 서식, 보고 글꼴)과 모든 확인 창 호출 검사는 합친 글(allSrc = loadAppSource(), 모든 화면)로 본다.
+const app = loadPageSource('main');
+const allSrc = loadAppSource();
 //  앱 팔레트(PALETTE) 색 목록. 공식 과제의 처음 색이 팔레트 색인지 볼 때 쓴다(F24)
 const X_PALETTE = app.slice(app.indexOf('const PALETTE = ['), app.indexOf('];', app.indexOf('const PALETTE = ['))).match(/#[0-9a-fA-F]{6}/g).map((c) => c.toLowerCase());
 const rd = (p) => readText(new URL('../widget/' + p, import.meta.url)).replace(/\r/g, '');
@@ -360,8 +363,8 @@ const S = {
     assert.ok(/catMoveRefs\(fromId, toId\)/.test(extractFunction(src, 'moveCategoryData')), '합치기와 연결이 같은 옮기기(catMoveRefs)를 쓰지 않는다');
   },
 };
-test('(S) 웹: 작성 중 시간, 서식 저장, state 글꼴, 옛 XML <prefs>, <taskHours> 가 없다', () => S.noDropped(app));
-test('(S) 웹: 보고 글꼴(tc_rptFont, 고르기)이 없다(v6 결정 22)', () => S.font(app));
+test('(S) 웹: 작성 중 시간, 서식 저장, state 글꼴, 옛 XML <prefs>, <taskHours> 가 없다', () => S.noDropped(allSrc));
+test('(S) 웹: 보고 글꼴(tc_rptFont, 고르기)이 없다(v6 결정 22)', () => S.font(allSrc));
 test('(S) 웹: 공식 과제로 연결 순서(reportRelink 먼저, 성공한 과제만 옮기기, 저장, 지움)와 확인 문구', () => S.relink(app));
 test('(S) 변이: 연결이 실패해도 옛 과제를 지우거나, 글꼴을 state 에 두거나, 확인 문구를 빼면 잡는다', () => {
   assert.throws(() => S.relink(mutate(app, RL_MOVE_FIRST[0], RL_MOVE_FIRST[1])), /순서가|공수 옮기기 전에/);
@@ -369,8 +372,8 @@ test('(S) 변이: 연결이 실패해도 옛 과제를 지우거나, 글꼴을 s
   assert.throws(() => S.relink(mutate(app, "fails.push([nm, '공수는 옮겼지만 일정을 저장하지 못했습니다. 다시 연결하세요']); continue; }", "fails.push([nm, '공수는 옮겼지만 일정을 저장하지 못했습니다. 다시 연결하세요']); }")), /저장이 실패해도 옛 과제를 지운다/);
   assert.throws(() => S.relink(mutate(app, '원래 과제는 지웁니다. 이번', '이번')), /원래 과제는 지웁니다/);
   assert.throws(() => S.relink(mutate(app, ' 이번 판 전에 보낸 일간보고의 시간은 옮기지 않습니다.', '')), /옛 보고 시간/);
-  assert.throws(() => S.noDropped(app + '\nstate.reportFont = 1;'), /서식이나 글꼴/);
-  assert.throws(() => S.font(app + "\nconst RPT_FONT_PREFIX = 'tc_rptFont:';"), /보고 글꼴/);
+  assert.throws(() => S.noDropped(allSrc + '\nstate.reportFont = 1;'), /서식이나 글꼴/);
+  assert.throws(() => S.font(allSrc + "\nconst RPT_FONT_PREFIX = 'tc_rptFont:';"), /보고 글꼴/);
 });
 
 // ══ (U)(A)(W) jsdom ═════════════════════════════════════════════════════
@@ -540,12 +543,12 @@ if (!JSDOM) {
   });
 
   test('(S) 확인 창: [취소]는 창의 기본 단추 하나뿐이다(confirmBox 의 둘째 단추로 취소를 또 넘기지 않는다), 저장하지 않고 닫기는 [취소] 와 [닫기]', () => {
-    const calls = [...app.matchAll(/confirmBox\(([^;]*?)\)(?=\s*(?:\.then|;))/g)].map((m) => m[1]);
+    const calls = [...allSrc.matchAll(/confirmBox\(([^;]*?)\)(?=\s*(?:\.then|;))/g)].map((m) => m[1]);
     assert.ok(calls.length >= 15, `확인 창 호출을 찾지 못했다(판정 불가): ${calls.length}`);
     const dup = calls.filter((c) => /,\s*'취소'\s*(,\s*\{[^}]*\})?$/.test(c.trim()));
     assert.deepStrictEqual(dup, [], '둘째 단추로 [취소]를 넘겨 [취소]가 두 개 나온다');
-    assert.ok(!/confirmBox\('저장하지 않고 닫기'[^\n]*'계속 편집'/.test(app), '저장하지 않고 닫기 창에 [취소]와 같은 일인 [계속 편집]이 남았다');
-    assert.ok(/일정과 할 일 \$\{items\}건 변경 예정/.test(app), '공식 과제 연결 창 아래 줄 문구가 규칙대로가 아니다');
+    assert.ok(!/confirmBox\('저장하지 않고 닫기'[^\n]*'계속 편집'/.test(allSrc), '저장하지 않고 닫기 창에 [취소]와 같은 일인 [계속 편집]이 남았다');
+    assert.ok(/일정과 할 일 \$\{items\}건 변경 예정/.test(allSrc), '공식 과제 연결 창 아래 줄 문구가 규칙대로가 아니다');
   });
 
   test('(U) 새 보고와 옛 보고 가르기(memo): 문자열이면 메모 칸과 줄(id 로만), null 이면 글 해석. 줄이 0개인 새 보고도 새 보고다', () => {

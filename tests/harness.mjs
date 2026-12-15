@@ -365,11 +365,11 @@ export function loadAppSource() {
 }
 
 // ── 관리 창과 메인 창을 함께 띄우는 시험의 글 한 쌍(단계 B) ──────────────
-// 관리 창 주소(?win=admin)로 띄울 때는 관리 창이 실제로 여는 문서(loadPageSource('admin')), 그 밖의 주소는 합친 글(loadAppSource())을 쓴다.
-//   pagePair()            { main: 합친 글, admin: 관리 창 문서 }
+// 관리 창 주소(?win=admin)로 띄울 때는 관리 창이 실제로 여는 문서(loadPageSource('admin')), 그 밖의 주소는 메인 창 문서(loadPageSource('main'))를 쓴다(셋째 걸음).
+//   pagePair()            { main: 메인 창 문서, admin: 관리 창 문서 }
 //   pickPageSrc(src, url) src 가 쌍이면 url 에 맞는 쪽을, 글이면 그대로 돌려준다
 //   mutatePair(pair, from, to)  from 이 들어 있는 쪽마다 바꾼다. 어느 쪽에도 없거나 한 글에 여러 곳이면 실패(변이가 아무것도 안 바꾼 채 통과하지 않게)
-export function pagePair() { return { main: loadAppSource(), admin: loadPageSource('admin') }; }
+export function pagePair() { return { main: loadPageSource('main'), admin: loadPageSource('admin') }; }
 export function pickPageSrc(src, url) {
   if (typeof src === 'string') return src;
   return /[?&]win=admin(&|$)/.test(String(url || '')) ? src.admin : src.main;

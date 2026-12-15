@@ -1,4 +1,5 @@
 // 근태 보고 설정 창(docs/ATTEND-SETTINGS.md, 2026-11-30) 시험.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: 톱니 단추가 일간, 주간 머리의 같은 자리(작성 보조 도구 줄 바로 뒤, 같은 모양), 창 마크업(앱 모달, 제목 근태 보고 설정),
@@ -23,9 +24,9 @@
 //   (M) 변이: 주간 설정 무시, 이전 보고 잠금 빼기, 주간 핀 다시 칠하기 빼기, 팝업이 블록을 더함, storage 받기 빼기, 계정 me, 선택 n개 안 고침, 팝업 Esc,
 //       선택지 굵게, 정적 계정 me 를 같은 검사가 잡는다.
 // 날짜는 harness 의 pinToday(PIN_MONTH_END) 로 고정한다. 과제 이름은 가짜다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 100));

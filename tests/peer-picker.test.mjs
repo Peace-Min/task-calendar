@@ -18,9 +18,11 @@
 // ★ jsdom 은 iframe 을 불러오지 않는다(load 이벤트가 없다). 그래서 열람 프레임의 두 함수(__applyState · peerViewNow)를 시험이 대신 세우고
 //   load 를 직접 쏜다(landFrame) — 부모 쪽 계약(언제 기록하나 · 무엇을 meta 로 넘기나)만 본다. 프레임 쪽 잇기는 PEER 부팅으로 따로 본다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+// 문서: 부팅(내 창, 열람 창 ?peerwin=1, 열람 프레임 ?peer=1)과 정적 검사 모두 메인 창 문서(loadPageSource('main')).
+//   메인 문서는 <style> 이 둘(core.css, main.css)이라 styleOf 는 문서의 <style> 을 모두 이어 본다.
+const app = loadPageSource('main');
 
 // 앵커 하나를 정확히 한 번 바꾼다 — 없거나 여럿이면 실패(조용히 통과하는 껍데기 변이를 막는다).
 function mutate(text, find, repl) {
@@ -38,9 +40,9 @@ const body = (src, fn) => stripJsComments(extractFunction(src, fn));
 // (S) 정적 계약
 // ══════════════════════════════════════════════════════════════════════
 function styleOf(src) {
-  const s = src.indexOf('<style>'), e = src.indexOf('</style>', s);
-  assert.ok(s >= 0 && e > s, '<style> 블록을 찾지 못함');
-  return src.slice(s + 7, e).replace(/\/\*[\s\S]*?\*\//g, '');
+  const parts = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]);
+  assert.ok(parts.length, '<style> 블록을 찾지 못함');
+  return parts.join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 const cssRules = (src) => [...styleOf(src).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 const PK_FNS = ['pkMe', 'pkKey', 'pkParse', 'pkList', 'pkSave', 'pkIsFav', 'pkNoteRecent', 'pkToggleFav', 'pkForget', 'pvSyncFav',
@@ -72,7 +74,7 @@ test('(정적) K1: 좁은 폭 — ≤1279px 라벨 접기(알림 종 뒤 1199 �
 test('(정적) K9·K10: 열람 창 제목 옆 「▾ 사람 바꾸기」(aria-haspopup) · ☆ 즐겨찾기(aria-pressed) — 열람 껍데기(#peerWin) 마크업에 있다', () => {
   const at = app.indexOf('<div class="pv-win hidden" id="peerWin">');
   assert.ok(at > 0, '#peerWin 껍데기를 찾지 못했다');
-  const pm = app.slice(at, app.indexOf('<!-- ===== 구성원 편집'));
+  const pm = app.slice(at, app.indexOf('\n</div>\n', at)); // 껍데기(#peerWin) 한 덩이(안쪽 줄은 들여 써 있다)
   assert.ok(!/id="peerModal"/.test(app), '옛 열람 모달(#peerModal)이 남았다');
   assert.ok(!/data-close/.test(pm), '열람 창 껍데기에 닫기 단추가 있다(닫기는 Windows 창 테두리가 맡는다)');
   assert.match(pm, /<h2 id="pvTitle">/);

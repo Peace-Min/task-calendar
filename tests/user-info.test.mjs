@@ -11,9 +11,13 @@
 //      OpenReadAsync 여야 한다 — 쓰기 관문을 쓰면 viewer 가 자기 권한을 확인조차 못 한다.
 //
 // 검사 함수(checks)를 테스트와 변이 주입이 공유한다 — 검사가 실제로 잡는지 증명하기 위해서다.
-import { test, skip, assert, loadAppSource, extractFunction, extractCsMember, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, extractCsMember, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
-const src  = loadAppSource();
+// 문서: 부팅(jsdom)과 정적 검사 모두 메인 창 문서(src = loadPageSource('main')). 관리 창 함수(offEditGuard)를 보는 ⑪ 의 한 줄만
+//   관리 창 문서(adminSrc = loadPageSource('admin'))에서 뗀다. 메인 문서는 <style> 이 둘(core.css, main.css)이라 styleText 로 모두 이어 본다.
+const src  = loadPageSource('main');
+const adminSrc = loadPageSource('admin');
+const styleText = (source) => [...source.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const main = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url));
 const pdb  = readText(new URL('../widget/ProjectDb.cs', import.meta.url));
 const caldb = readText(new URL('../widget/CalendarDb.cs', import.meta.url));
@@ -115,7 +119,7 @@ function permSecMarkup(source) {
 
 // CSS 규칙 한 덩이 — `<selector>{...}` (중첩 없음).
 function cssRule(source, selector) {
-  const css = source.slice(source.indexOf('<style>'), source.indexOf('</style>'));
+  const css = styleText(source);
   const i = css.indexOf('\n' + selector + '{');
   assert.ok(i >= 0, `CSS 규칙 ${selector}{...} 를 찾지 못함`);
   const open = css.indexOf('{', i), close = css.indexOf('}', open);
@@ -188,7 +192,7 @@ const checks = {
 
   // ② 아주 좁은 폭(≤440px)에서는 보조 버튼과 함께 접힌다 — 액션 줄이 nowrap 이라 안 접으면 잘린다.
   narrowHidden(source) {
-    const css = source.slice(source.indexOf('<style>'), source.indexOf('</style>'));
+    const css = styleText(source);
     // ≤440px 블록은 여럿이다(모달 터치 하한 등) — 접기 규칙(.mm-fold)이 든 그 블록만 본다.
     const blk = mediaBlocks(css, '@media (max-width:440px){').find((b) => /\.mm-fold\{display:block\}/.test(b));
     assert.ok(blk, '≤440px 접기 블록(.mm-fold{display:block})을 찾지 못함 — ⋯ 메뉴가 열리지 않으면 접힌 버튼은 도달 불가다');
@@ -306,11 +310,11 @@ const checks = {
   },
 
   // 표시 전용 — 이 값으로 화면이 무엇도 막지 않는다(판정은 호스트가 요청 시점에 한다).
-  displayOnly(source) {
+  displayOnly(source, admin = adminSrc) {
     const b = jsBody(source, 'loadUserPerm');
     assert.ok(!/disabled\s*=|classList\.(add|toggle)\('disabled'/.test(b),
       '권한 값으로 컨트롤을 잠근다 — 캐시된 역할로 미리 막으면 낡는 순간 반드시 틀린다(USER-LOGIN §3.3)');
-    const g = jsBody(source, 'offEditGuard');
+    const g = jsBody(admin, 'offEditGuard');   // 공식 과제 편집 게이트는 관리 창 몫(web/admin.js)
     assert.ok(!/US_EDIT_ROLE|edit_role|usEditRole/.test(g), '편집 게이트가 표시용 권한을 보기 시작했다');
   },
 
@@ -648,7 +652,7 @@ const checks = {
     // 진입점 자체는 있어야 한다 — 예고만 있고 누를 수 없으면 그것도 거짓말이다.
     assert.ok(/id="mbSoon"/.test(md), '#mbSoon 예고 줄이 사라졌다 — 누르기 전에 알릴 자리가 없다');
     assert.ok(/mb-row is-link/.test(b), 'renderMembers 가 누를 수 있는 행(.mb-row.is-link)을 만들지 않는다');
-    const css = source.slice(source.indexOf('<style>'), source.indexOf('</style>'));
+    const css = styleText(source);
     assert.ok(!/cursor:pointer/.test(cssRule(source, '.mb-row')),
       '.mb-row 맨 클래스에 cursor:pointer 가 붙었다 — 못 누르는 행(=나 자신)까지 눌리는 것처럼 보인다');
     assert.ok(!/\.mb-row:hover/.test(css),
@@ -708,7 +712,7 @@ const checks = {
   // ㉞ 셰브론(›)은 CSS ::after 다 — content 는 CSS 리터럴이라 DB 문자열이 섞일 여지가 없다.
   //    JS 가 그리기 시작하면 그 순간 '행에 마크업을 넣는 경로'가 생기고, 다음 사람은 거기에 이름을 붙인다.
   membersChevronCssOnly(source) {
-    const css = source.slice(source.indexOf('<style>'), source.indexOf('</style>'));
+    const css = styleText(source);
     assert.ok(/\.mb-row\.is-link::after\{[^}]*content:'›'/.test(css),
       ".mb-row.is-link::after 의 셰브론(content:'›')이 없다 — 누를 수 있는 행이라는 표시가 사라진다");
     const b = jsBody(source, 'renderMembers');
@@ -1077,7 +1081,7 @@ function acctColumn(source) {
     assert.ok(col.includes(`id="${id}"`), `#${id} 가 왼쪽 계정 칸에 없다`);
   }
   assert.ok(!/<div class="set-lb">권한/.test(md), '권한이 따로 머리를 단 구획으로 남았다');
-  const css = source.slice(source.indexOf('<style>'), source.indexOf('</style>'));
+  const css = styleText(source);
   assert.ok(/\n\.us-acct\{flex:1 1 \d+px;min-width:0/.test(css), '휴가 칸이 숨을 때 계정 칸이 전체 폭으로 늘어나지 않는다');
 }
 test('사용자정보: 위쪽 두 칸의 왼쪽 칸에 계정과 권한이 다 있고, 휴가 칸이 없으면 전체 폭', () => acctColumn(src));
@@ -1104,7 +1108,7 @@ function acctTable(source) {
   assert.ok(db[1].indexOf('id="usDbLine"') >= 0 && db[1].indexOf('id="usDbLine"') < db[1].indexOf('id="usPermReload"'), '[지금 새로고침]이 DB 줄 끝(연결 정보 뒤)에 없다');
   assert.ok(/<span class="us-db-act hidden" id="usPermAct"><button type="button" class="btn sm" id="usPermReload">/.test(db[1]), '[지금 새로고침]이 로그인 전에 숨는 묶음(#usPermAct) 안에 없다');
   assert.ok(!/set-form-foot/.test(col), '권한 아래 따로 떨어진 [지금 새로고침] 줄이 남았다');
-  const css = source.slice(source.indexOf('<style>'), source.indexOf('</style>'));
+  const css = styleText(source);
   assert.ok(/\n\.us-kv\{display:grid;grid-template-columns:\d+px 1fr;/.test(css), '계정 표 라벨 칸 폭이 고정이 아니다(줄마다 값 자리가 어긋난다)');
   assert.ok(/\n#usTitle:empty\{display:none\}/.test(css), '직급이 없을 때 빈 칸 자리가 남는다');
   const u = extractFunction(source, 'updateUserUi');

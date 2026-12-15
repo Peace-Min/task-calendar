@@ -1,4 +1,5 @@
 // 일간 보고 창 회의 피드백 1차(docs/FEEDBACK-1118-ATTEND.md 7절, 항목 7, 8, 9, 10, 12, 상태 모델 docs/ATTEND-DAILY-STATES.md 4, 4-1).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것(jsdom 브라우저, HOST=false):
 //   7  가져오기 출처 이름은 "개인 일정"(내부 값 cal 그대로), 일간 창에 "캘린더 기록" 글이 없다.
@@ -10,9 +11,9 @@
 //      보내기 성공 뒤 새 처음 상태와 화면은 보낸 블록만.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. 과제 이름은 가짜다.
 // 생략 규약: jsdom 이 없으면 등록되지 않고 skip(판정 없음)으로 계수된다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 
 const jsdomMod = await importOptional('jsdom');
 const JSDOM = jsdomMod?.JSDOM || null;

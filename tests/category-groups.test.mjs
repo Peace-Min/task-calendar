@@ -1,4 +1,5 @@
 // 내 과제 묶음(docs/CATEGORY-GROUPS.md §4, 2026-11-13)의 웹 쪽 계약.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 //   순서 규칙: state.categories 는 늘 공식(DB 과제), 일반, 휴가, 기타 순이다. 묶음 안 순서는 사용자가 정한다.
 //   이 파일이 지키는 것(§4 의 항목 순서):
@@ -11,9 +12,9 @@
 //     ⑦ 기본 선택 상자(#qaCat, #sCatSelect)도 묶음 머리(optgroup)로 나뉜다(FEEDBACK-1118 1). 자리표시와 보존 옵션은 묶음 밖.
 //   판 데이터 단계(배포 SQL) 시험은 release-sql.test.mjs 의 데이터 단계e~g.
 //   (c) 변이: 정리를 빼거나, 추가가 맨 뒤에 붙이거나, 대상 거르기를 빼면 같은 검사가 실패한다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
 
 function mutate(from, to, base) {
   const out = base.replace(from, to);

@@ -1,13 +1,14 @@
 // 개인 달력: 보이는 다른 달 칸을 눌러도 달을 옮기지 않기(docs/PERSONAL-OUTMONTH-SELECT.md, 2026-12-02).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 지키는 것:
 //   ① 월 화면에서 지금 그리드에 보이는 다른 달 칸을 클릭이나 Enter, Space 로 고르면 달은 그대로, 선택과 패널만 그 날(O1, O2).
 //   ② 달력에서 직접 고르는 곳(칸, 칩, +n, 칸 Enter, 나란히 보기 오른쪽)만 stay 를 넘긴다. 검색 열기, 할 일 목록 열기, 놓기는 지금처럼 그 달로(정적, O4).
 //   ③ 그리드에 없는 날짜는 stay 여도 그 달로 간다(O5). ‹ › 는 보는 달 기준(O6). 주 화면으로 바꿔도 고른 날 그대로(O7).
 // 날짜는 고정 값(show 로 달과 선택을 정한다, 오늘에 기대지 않는다).
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
 
 function mutate(from, to, base) {
   const out = base.replace(from, to);

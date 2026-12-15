@@ -1,4 +1,5 @@
 // 일간 보고 창 고정 과제(docs/FEEDBACK-1118-ATTEND.md 6절 11 "B 블록 핀", 7절 11, 상태 모델 docs/ATTEND-DAILY-STATES.md 4).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것(jsdom 브라우저, HOST=false):
 //   a 블록 머리 핀(시간 칸 바로 왼쪽): 켜면 tc_attPin:<계정> 에 과제 id, 끄면 빠진다. 블록은 그대로, 고친 것으로 보지 않는다.
@@ -11,9 +12,9 @@
 //   h 빈 고정 블록은 보낼 글에 들어가지 않는다(항목 12).
 // ★ 회사 사이트에는 아무것도 보내지 않는다. 과제 이름은 가짜다.
 // 생략 규약: jsdom 이 없으면 등록되지 않고 skip(판정 없음)으로 계수된다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 
 const jsdomMod = await importOptional('jsdom');
 const JSDOM = jsdomMod?.JSDOM || null;

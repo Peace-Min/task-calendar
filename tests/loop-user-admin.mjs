@@ -55,6 +55,11 @@
  *   node tests/loop-user-admin.mjs [--seed=N] [--port=9222] [--budget=60] [-v]
  *
  * 종료코드: 0 = 전부 통과 · 1 = 위반 있음 · 2 = 판정 없음(전제 미충족)
+ *
+ * ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다. 실위젯으로 돌려 보지 못했다.
+ *   관리 창은 web/admin.html?win=admin(core + admin 만), 메인 창 문서에는 관리 이름이 없다. 고친 곳:
+ *   PSTATE 를 두 창에서 평가할 수 있게 typeof 로 감쌌다(관리 창에 __mbBusy, __mbMembers 가 없고 메인 창에 __ua* 가 없다).
+ *   사용자 정보(loadUserPerm, #usUserAdmin, #usMembers, #usMemberBtns, #usTrash)는 메인 창에서 본다(관리 창에서는 요소가 원래 없어 늘 참이었다).
  * ===================================================================================== */
 
 import { spawnSync } from 'node:child_process';
@@ -307,10 +312,16 @@ const INSTALL_JS = `(function(){
 })()`;
 
 /** 페이지 상태 한 덩어리 — 폴링은 전부 이걸로 한다(왕복 수를 줄인다). */
+//  ★ 단계 B 셋째 걸음: 이 식은 관리 창(구성원 편집)과 메인 창(C16 구성원 보기, 사용자 정보)에서 함께 평가한다.
+//    __ua*(admin.js)는 메인 창에, __mb*(main.js)는 관리 창에 없다. 없는 이름은 typeof 로 '없음' 값이 된다.
+//    hasUserInfo 는 사용자 정보 화면(#usEditRole)이 이 문서에 있는가. 없으면 entryBtn 판정은 뜻이 없다(관리 창).
 const PSTATE = `JSON.stringify({
-  r: __ua.replies.length, a: __ua.applies,
-  saving: !!__uaSaving, busy: !!__uaBusy, admin: !!__uaAdmin, inact: !!__uaInactive, order: !!__uaOrder,
-  n: __uaMembers.length,
+  r: (typeof __ua !== 'undefined' && __ua) ? __ua.replies.length : 0, a: (typeof __ua !== 'undefined' && __ua) ? __ua.applies : 0,
+  saving: typeof __uaSaving !== 'undefined' && !!__uaSaving, busy: typeof __uaBusy !== 'undefined' && !!__uaBusy,
+  admin: typeof __uaAdmin !== 'undefined' && !!__uaAdmin, inact: typeof __uaInactive !== 'undefined' && !!__uaInactive,
+  order: typeof __uaOrder !== 'undefined' && !!__uaOrder,
+  n: typeof __uaMembers !== 'undefined' ? __uaMembers.length : 0,
+  hasUserInfo: !!document.getElementById('usEditRole'),
   uaOpen: (function(){ var e=document.getElementById('userAdminModal'); return !!e && !e.classList.contains('hidden'); })(),
   lines: document.querySelectorAll('#uaList .mba-line').length,
   barBtns: document.querySelectorAll('#uaAdmin button').length,
@@ -320,7 +331,7 @@ const PSTATE = `JSON.stringify({
   memberRowKids: (function(){ var e=document.getElementById('usMemberBtns'); return e ? e.children.length : 0; })(),
   ueOpen: (function(){ var e=document.getElementById('userEditModal'); return !!e && !e.classList.contains('hidden'); })(),
   mbOpen: (function(){ var e=document.getElementById('membersModal'); return !!e && !e.classList.contains('hidden'); })(),
-  mbBusy: !!__mbBusy, mbN: __mbMembers.length,
+  mbBusy: typeof __mbBusy !== 'undefined' && !!__mbBusy, mbN: typeof __mbMembers !== 'undefined' ? __mbMembers.length : 0,
   mbLines: document.querySelectorAll('#mbList .mba-line').length,
   mbUops: document.querySelectorAll('#mbList [data-uop]').length,
   mbHasBar: !!document.getElementById('mbAdmin')
@@ -348,6 +359,18 @@ async function waitPage(pred, { timeout = 15000, interval = 80, desc = '' } = {}
     await sleep(interval);
   }
 }
+//  ★ 단계 B 셋째 걸음: 사용자 정보(권한 회신 loadUserPerm, main.js 몫)는 메인 창에만 있다. 같은 PSTATE 를 메인 창에서 읽는다.
+const mainState = async () => JSON.parse(await mainCdp.ev(PSTATE));
+async function mainWaitPage(pred, { timeout = 15000, interval = 80 } = {}) {
+  const t = Date.now();
+  for (;;) {
+    const s = await mainState();
+    if (pred(s)) return s;
+    if (Date.now() - t > timeout) return null;
+    await sleep(interval);
+  }
+}
+const mainLoadUserPerm = () => mainCdp.ev(`(function(){ if(typeof loadUserPerm !== 'function') throw new Error('메인 창에 loadUserPerm 이 없다'); return Promise.resolve(loadUserPerm()).then(function(){ return 1; }); })()`);
 
 /** 호스트 쓰기 1건 — uaSend 로 보내고 **그 왕복이 끝날 때까지** 기다린다.
  *  ★ 2026-09-14(좌석 일원화) — 기다릴 것이 **하나**로 줄었다. cdp.ev 는 awaitPromise 라 이 await 는
@@ -651,8 +674,10 @@ async function main() {
   const bar0 = await evj(`JSON.stringify({
     ids: Array.prototype.map.call(document.querySelectorAll('#uaAdmin button'), function(b){ return String(b.id||''); }),
     trashText: (function(){ var b=document.getElementById('uaTrash'); return b ? String(b.textContent||'') : ''; })(),
-    check: !!document.querySelector('#uaAdmin #uaInactive'),
-    usTrash: !!document.getElementById('usTrash') })`);
+    check: !!document.querySelector('#uaAdmin #uaInactive') })`);
+  //  ★ 단계 B 셋째 걸음: #usTrash 는 사용자 정보(메인 창)의 자리다. 관리 창 문서에서 보면 늘 없어 판정이 비었다. 메인 창에서 본다.
+  bar0.usTrash = await mainCdp.ev(`!!document.getElementById('usTrash')`);
+  if (!(await mainCdp.ev(`!!document.getElementById('usEditRole')`))) note('메인 창 문서에 사용자 정보(#usEditRole)가 없다. #usTrash 부재 판정이 뜻을 잃는다');
   okq('상단 막대는 「순서 편집」 · 「휴지통」 · 「직급·소속 관리」 셋이다', JSON.stringify(bar0.ids) === JSON.stringify(['uaOrderEdit', 'uaTrash', 'uaOrgTitle']), JSON.stringify(bar0.ids));
   okq('「휴지통」 문구가 계약대로다(M5)', bar0.trashText === '휴지통', JSON.stringify(bar0.trashText));
   okq('「퇴사자 보기」 체크박스가 그 뒤에 남아 있다', bar0.check === true, String(bar0.check));
@@ -664,8 +689,9 @@ async function main() {
   }
   //  ★ 2026-10-02(docs/ADMIN-HUB-2.md J5) — 「사용자 정보」의 「구성원 편집」 입구(#usUserAdmin)는 없어졌다. 편집 화면은
   //    openUserAdmin() 으로 연다(「⚙ 관리」의 구성원 항목이 부르는 그 함수). 여기서는 그 입구가 **없는지**만 본다(되살아나면 J5 회귀).
-  await ev(`loadUserPerm()`);
-  const entry0 = await waitPage((x) => x.entryBtn === true, { timeout: 15000 });
+  //  ★ 단계 B 셋째 걸음: 사용자 정보는 메인 창에만 있다. 권한을 메인 창에서 다시 읽고 메인 창 DOM 을 본다.
+  await mainLoadUserPerm();
+  const entry0 = await mainWaitPage((x) => x.hasUserInfo && x.entryBtn === true, { timeout: 15000 });
   if (!entry0) { console.error("[위반] 「사용자 정보」에 구성원 입구(#usUserAdmin/#usMembers)가 남아 있다 — J5 로 없앴다"); process.exit(1); }
   log('「사용자 정보」에 구성원 입구 없음 확인(J5) — 편집 화면은 openUserAdmin() 으로 연다');
 
@@ -1313,10 +1339,11 @@ async function main() {
       //  ① 진입 버튼은 **그대로 서 있다**(2026-09-18 사용자 결정 · 문은 공개, 방은 호스트가 지킨다).
       //    권한 회신을 다시 받아도 문은 사라지지 않고, 그 줄의 자식도 보기+편집 둘 그대로다.
       await ev(`(typeof closeModal === 'function' && closeModal('#userAdminModal'), 1)`);
-      await ev(`loadUserPerm()`);
-      const gs = (await waitPage((x) => x.entryBtn === true, { timeout: 15000 })) || (await pstate());
+      //  ★ 단계 B 셋째 걸음: 사용자 정보는 메인 창 몫이다(관리 창에서 loadUserPerm 을 부르면 예외로 C13 이 여기서 끝났다).
+      await mainLoadUserPerm();
+      const gs = (await mainWaitPage((x) => x.hasUserInfo && x.entryBtn === true, { timeout: 15000 })) || (await mainState());
       //  ★ J5(2026-10-02) — 사용자 정보의 구성원 줄은 없다(관리자든 아니든). 그 사실이 권한 회신 뒤에도 그대로인지 본다.
-      okq('C13 「사용자 정보」에 구성원 입구가 없다(J5 — 비관리자 회신 뒤에도)', gs.entryBtn === true,
+      okq('C13 「사용자 정보」에 구성원 입구가 없다(J5 — 비관리자 회신 뒤에도)', gs.hasUserInfo === true && gs.entryBtn === true,
         gs.entryBtn === true ? '' : '#usUserAdmin/#usMembers 가 되살아났다 — J5 로 없앤 입구다');
       okq('C13 구성원 줄(#usMemberBtns)이 없다(J5)', gs.memberRowKids === 0, `자식 ${gs.memberRowKids}개 — 0 이어야 한다`);
 
@@ -1358,7 +1385,8 @@ async function main() {
       //  화면도 관리자 상태로 되돌려 둔다(다음 사람이 위젯을 그대로 쓸 수 있게).
       //  ★ 진입 버튼도 함께 되살린다 — loadUserPerm 이 다시 admin 을 읽어야 버튼이 돌아온다.
       try {
-        await ev(`loadUserPerm()`);
+        //  ★ 단계 B 셋째 걸음: 권한 다시 읽기는 메인 창에서. 관리 창의 구성원 편집은 다시 열어 관리자 회신을 받는다.
+        try { await mainLoadUserPerm(); } catch (_) { }
         await ev(`openUserAdmin()`);
         await waitPage((x) => x.uaOpen && !x.busy && x.admin === true && x.entryBtn === true, { timeout: 15000 });
       } catch (_) { }

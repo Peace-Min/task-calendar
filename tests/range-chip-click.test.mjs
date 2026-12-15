@@ -1,4 +1,5 @@
 // 버그 — 기간 칩을 누르면 달이 바뀐다(docs/BUG-RANGE-CHIP-CLICK.md — B1~B5 · 수용 K1~K7)의 웹 쪽 계약.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   ① 그리드 칩 클릭은 **누른 칸의 날짜**를 고른다(B1). 칩의 data-occ 는 그 발생의 시작일이라 기간 막대의
@@ -13,9 +14,9 @@
 //   시험도 그에 맞게 막대를 그 날짜 칸 가운데 좌표로 누른다(pressAt: 주 줄의 크기를 700px 로 두고 clientX 를 준다).
 //
 // 검사 함수를 테스트와 변이 시험이 공유한다 — 검사가 정말 잡는지 같은 함수를 변이된 소스에 다시 돌려 증명한다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('main');
 
 function mutate(from, to, base) {
   const out = base.replace(from, to);

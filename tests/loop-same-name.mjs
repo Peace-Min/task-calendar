@@ -22,6 +22,11 @@
  *  정리(finally): 이 루프가 만든 가짜 과제 둘을 키 조건(id)으로 지우고 목록을 다시 읽는다.
  *  실행: TC_TEST_DB_ADMIN_PW=… node tests/loop-same-name.mjs [--port=9222] [--seed=N]
  *  종료코드: 0 통과, 1 실패, 2 판정 없음(전제 불충족, 초록 아님)
+ *
+ *  ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다. 실위젯으로 돌려 보지 못했다.
+ *    메인 창 문서에는 공식 과제 창(openOfficialModal, #officialModal)과 겹침 수(offDupClashIds, admin.js)가 없다.
+ *    SL3 의 겹침 수는 관리 창에서 본다(SL5 와 같이, 관리자만). SL4(메인 창 찾아보기)는 새 구조에서 열 길이가 없어
+ *    판정 불가로 센다(통과로 세지 않는다. 그래서 이 루프는 SL4 를 지우거나 옮기기 전까지 종료코드 2 다).
  * ==========================================================================*/
 import { spawnSync } from 'node:child_process';
 import { isAdminWinUrl, openAdminWindow, ADMIN_HUB_OPEN_JS, closeAdminWindow } from './loop-adminwin.mjs';
@@ -117,11 +122,20 @@ async function main() {
       lab.a === '북부' && lab.b === COMMON && lab.h === '북부', S(lab));
 
     // SL3 같은 이름 묶음, 겹침 수, 표시 이름 찾기
-    const dup = await M.J(`({ has: offDupNames(dbCatalog).has(${S(COMMON)}), clash: [...offDupClashIds(dbCatalog)].filter(id => id === ${S(idA)} || id === ${S(idB)}), hit: offMatches(dbCatalogById(${S(idA)}), { q: offNorm('북부'), stOff: new Set() }), miss: offMatches(dbCatalogById(${S(idB)}), { q: offNorm('북부'), stOff: new Set() }) })`);
-    ok('SL3 같은 이름 묶음, A 와 B 는 화면 이름이 달라 겹침 수에 들지 않는다, 표시 이름으로 A 만 찾힌다',
-      dup.has && dup.clash.length === 0 && dup.hit === true && dup.miss === false, S(dup));
+    //  ★ 단계 B 셋째 걸음: offDupClashIds(겹침 수)는 admin.js 몫이라 메인 창에 없다. 메인 창에서는 묶음과 찾기(core)를 보고,
+    //    겹침 수는 관리 창에서 본다(clashIn). 함수가 메인 창에 있는 옛 빌드면 예전처럼 여기서 함께 본다.
+    const CLASH_JS = `[...offDupClashIds(dbCatalog)].filter(id => id === ${S(idA)} || id === ${S(idB)})`;
+    const dup = await M.J(`({ has: offDupNames(dbCatalog).has(${S(COMMON)}), clash: (typeof offDupClashIds === 'function') ? ${CLASH_JS} : null, hit: offMatches(dbCatalogById(${S(idA)}), { q: offNorm('북부'), stOff: new Set() }), miss: offMatches(dbCatalogById(${S(idB)}), { q: offNorm('북부'), stOff: new Set() }) })`);
+    const clashLater = dup.clash === null;
+    ok(clashLater ? 'SL3 같은 이름 묶음, 표시 이름으로 A 만 찾힌다(겹침 수는 관리 창에서 SL3b)' : 'SL3 같은 이름 묶음, A 와 B 는 화면 이름이 달라 겹침 수에 들지 않는다, 표시 이름으로 A 만 찾힌다',
+      dup.has && (clashLater || dup.clash.length === 0) && dup.hit === true && dup.miss === false, S(dup));
 
     // SL4 메인 창 찾아보기
+    //  ★ 단계 B 셋째 걸음: 메인 창에는 공식 과제 창이 없다(관리 창 web/admin.html 에만 있다). 앱에 메인 창 찾아보기를 여는 길이 없으므로
+    //    판정 불가로 드러낸다(통과로 세지 않는다). 옛 빌드(메인 창에 openOfficialModal 이 있다)면 예전처럼 본다.
+    if (!(await M.ev(`typeof openOfficialModal === 'function' && !!document.getElementById('officialModal')`))) {
+      undecide('SL4 메인 창 찾아보기', '새 구조에서 열 길이 없어 건너뜀(메인 창 문서에 #officialModal, openOfficialModal 이 없다, 단계 B)');
+    } else {
     const view = await M.J(`(async () => { openOfficialModal(); await new Promise(r => setTimeout(r, 400));
       const s = document.getElementById('offSearch'); s.value = ${S(TAG)}; s.dispatchEvent(new Event('input', { bubbles: true }));
       await new Promise(r => setTimeout(r, 300));
@@ -129,6 +143,7 @@ async function main() {
       const out = { a: cell(${S(idA)}), b: cell(${S(idB)}), dupHidden: document.getElementById('offDupWrap').classList.contains('hidden') };
       s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); closeModal('#officialModal'); return out; })()`);
     ok('SL4 찾아보기: 표시 이름 열에 A 의 표시 이름, B 는 빈 칸, 같은 이름 체크는 없다', view.a === '북부' && view.b === '' && view.dupHidden === true, S(view));
+    }
 
     // SL6, SL7 근태(6절, 12/07 늘 한 블록). 내 캘린더에 넣지 않고(저장 없음) 실제 목록 값으로 근태 함수만 돌린다. 보내기와 저장 단추는 누르지 않는다.
     //  L = 근태 창 payload 와 같은 꼴의 과제 목록(이 두 과제만, ord = 실제 dbCatalog 자리 = 관리 화면 순서). rep = 그 순서에서 앞선 과제
@@ -164,12 +179,22 @@ async function main() {
 
     // SL5 관리 창(관리자만)
     const role = await M.J(`(async () => { const r = await hostRequest('userInfoGet', {}, 15000); return r && r.ok && r.info ? r.info.edit_role : null; })()`);
-    if (role !== 'admin') { undecide('SL5 관리 창', '로그인한 사람이 관리자가 아니다(' + role + ')'); return; }
+    if (role !== 'admin') {
+      undecide('SL5 관리 창', '로그인한 사람이 관리자가 아니다(' + role + ')');
+      if (clashLater) undecide('SL3b 겹침 수(관리 창)', '로그인한 사람이 관리자가 아니라 관리 창을 열 수 없다');
+      return;
+    }
     const at = await openAdminWindow(PORT, M.ev, 'projects');
     if (!at || !isAdminWinUrl(at.url)) throw new Error('관리 창 대상을 받지 못했다');
     admin = await attach(at.webSocketDebuggerUrl);
     if (!(await admin.waitFor(ADMIN_HUB_OPEN_JS, 20000))) throw new Error('관리 창의 허브가 열리지 않았다');
     await admin.waitFor(`(!!dbCatalogById(${S(idB)}))`, 20000);
+    //  ★ 단계 B 셋째 걸음: SL3 에서 미룬 겹침 수(offDupClashIds 는 관리 창 몫). B 의 표시 이름은 SL7 뒤 빈 값으로 돌렸다(SL3 때와 같은 값).
+    if (clashLater) {
+      await admin.waitFor(`((dbCatalogById(${S(idB)}) || {}).ident === '')`, 20000);
+      const clash = await admin.J(`(typeof offDupClashIds === 'function') ? ${CLASH_JS} : null`);
+      ok('SL3b 관리 창: A 와 B 는 화면 이름이 달라 겹침 수에 들지 않는다', Array.isArray(clash) && clash.length === 0, S(clash));
+    }
     const ad = await admin.J(`(async () => { const s = document.getElementById('offSearch'); s.value = ${S(TAG)}; s.dispatchEvent(new Event('input', { bubbles: true }));
       await new Promise(r => setTimeout(r, 300));
       const r = document.querySelector('#offList .off-row[data-id="' + ${S(idB)} + '"] .off-idn');

@@ -9,9 +9,13 @@
 //       칩 누르면 날짜 선택과 강조(탭 전환 없음), 주간 줄, 기억(옛 done, star 값은 무시), 좁은 창 시트 안 [+ 추가], 열람 프레임 읽기 전용.
 //   (M) 변이: 일정 끔 무시, 기한 초과 기준(끝 날짜), 맨 아래 줄 기한 없음 개수와 흐린 모양 되살리기, 완료 접힘, 기록 종류 고르기, 칸 안 순서, ★ 정렬, 종류 기본값, 열람 프레임 [+ 추가], 기억을 되돌리면 위 시험이 실패한다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다(호스트 postMessage 는 버린다).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+// 문서: 부팅(jsdom)과 부팅에 거는 변이, 순수 함수 떼기는 메인 창 문서(app = loadPageSource('main')).
+//   정적 검사 (S)와 그 변이(M②), 할 일 구역 흔적 검사는 합친 글(allSrc = loadAppSource(), 모든 화면). 지운 흔적과 옛 문구가
+//   관리 창 몫에도 없다는 뜻이라서다(noteTab 주석 참고). CSS 는 문서의 <style> 을 모두 이어 본다(메인 문서는 둘).
+const app = loadPageSource('main');
+const allSrc = loadAppSource();
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
@@ -45,7 +49,7 @@ function checkStatic(src) {
     assert.ok(!live.includes(gone), `지운 패널 탭의 흔적 ${gone} 이 남았다`);
   }
   assert.ok(!/(^|[^.\w])noteTab\b/m.test(live), '패널 탭 상태(noteTab)가 남았다');   // 관리 창의 dataset.noteTab 은 다른 것이라 점 앞은 뺀다
-  const css = src.slice(0, src.indexOf('</style>'));
+  const css = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   assert.ok(!/\.dp-tab[,.{:\s]/.test(css), '.dp-tab 규칙이 남았다');
   //  "＋ 새 기록" 단추가 없다(날짜 두 번 누르기는 남는다)
   assert.ok(!live.includes('id="btnNew"') && !live.includes("'btnNew'") && !live.includes('#btnNew'), '＋ 새 기록 단추(btnNew)가 남았다');
@@ -107,7 +111,7 @@ function checkStatic(src) {
   assert.ok(mine.length >= 12, '새 CSS 규칙을 찾지 못했다');
   assert.ok(mine.every((l) => !/#[0-9a-fA-F]{3,8}\b/.test(l)), '새 CSS 에 hex 색이 있다: ' + mine.find((l) => /#[0-9a-fA-F]{3,8}\b/.test(l)));
 }
-test('(S) 패널 탭과 새 기록 단추가 없고, 패널과 보기 팝업의 구성이 계약대로다', () => checkStatic(app));
+test('(S) 패널 탭과 새 기록 단추가 없고, 패널과 보기 팝업의 구성이 계약대로다', () => checkStatic(allSrc));
 
 // ══════════════════════════════════════════════════════════════════════
 // (U) 단위
@@ -176,8 +180,8 @@ test('(U) 칸 안 하루짜리 순서(pmCellCmp): 일정이 먼저, 그다음 �
   //  발생 복제본({...e})도 id 로 원래 자리를 찾는다
   const C2 = mk({ entries: [{ id: 'y' }, { id: 'x' }], todos: [] });
   assert.deepStrictEqual([E('x'), E('y')].sort(C2).map((x) => x.occ.id), ['y', 'x'], '발생 복제본이 배열 자리를 찾지 못했다');
-  assert.ok(!/pmTodoZone|todoCount|tdcnt/.test(app), '할 일 구역(pmTodoZone)이나 개수 칩 코드가 남아 있다');
-  assert.ok(!/\.td-sep|\.chip-tdcnt/.test(app), '할 일 구역 점선이나 개수 칩 CSS 가 남아 있다');
+  assert.ok(!/pmTodoZone|todoCount|tdcnt/.test(allSrc), '할 일 구역(pmTodoZone)이나 개수 칩 코드가 남아 있다');
+  assert.ok(!/\.td-sep|\.chip-tdcnt/.test(allSrc), '할 일 구역 점선이나 개수 칩 CSS 가 남아 있다');
 });
 
 // ══════════════════════════════════════════════════════════════════════
@@ -734,11 +738,11 @@ if (!JSDOM) {
     await assert.rejects(() => checks.footLine(bad), /흐린 글자/);
   });
   test('변이M②g: 화면 문구에 옛 이름이나 도움말 지남 문장을 되살리면 정적 시험이 실패한다', () => {
-    assert.throws(() => checkStatic(mutate(app, '<h2>할 일 목록</h2>', '<h2>밀린 할 일</h2>')), /팝업 제목/);
-    assert.throws(() => checkStatic(mutate(app, "label: '기한 초과'", "label: '기한 지남'")), /묶음 이름|지남/);
-    assert.throws(() => checkStatic(mutate(app, "'기한 없는 할 일은 패널 맨 아래 할 일 목록에서 확인합니다.'", "'기한 없는 할 일은 패널 맨 아래 밀린 할 일에서 확인합니다.'")), /밀린 할 일/);
+    assert.throws(() => checkStatic(mutate(allSrc, '<h2>할 일 목록</h2>', '<h2>밀린 할 일</h2>')), /팝업 제목/);
+    assert.throws(() => checkStatic(mutate(allSrc, "label: '기한 초과'", "label: '기한 지남'")), /묶음 이름|지남/);
+    assert.throws(() => checkStatic(mutate(allSrc, "'기한 없는 할 일은 패널 맨 아래 할 일 목록에서 확인합니다.'", "'기한 없는 할 일은 패널 맨 아래 밀린 할 일에서 확인합니다.'")), /밀린 할 일/);
     const helpAnchor = '날짜 있는 할 일을 누르면 그 날짜로 이동합니다.</li>';
-    assert.throws(() => checkStatic(mutate(app, helpAnchor, helpAnchor + '\n          <li>지난 기한의 미완료 할 일은 ‘지남’으로 강조됩니다.</li>')), /지남/);
+    assert.throws(() => checkStatic(mutate(allSrc, helpAnchor, helpAnchor + '\n          <li>지난 기한의 미완료 할 일은 ‘지남’으로 강조됩니다.</li>')), /지남/);
   });
   test('변이M③: 칸 안에서 할 일을 일정보다 먼저 놓으면 칸 시험이 실패한다', async () => {
     const bad = mutate(app, "if(!!a.todo !== !!b.todo) return a.todo ? 1 : -1;", "if(!!a.todo !== !!b.todo) return a.todo ? -1 : 1;");
@@ -766,10 +770,10 @@ if (!JSDOM) {
   });
   test('변이M⑨: 정적 계약이 되살린 탭과 새 기록 단추를 잡는다', () => {
     for (const bad of [
-      app.replace('<div class="dp-head" id="dpHead"></div>', '<div class="dp-tabs" id="dpTabs"></div><div class="dp-head" id="dpHead"></div>'),
-      app.replace('<aside class="day-panel" id="dayPanel">', '<button class="btn primary" id="btnNew">＋ 새 기록</button><aside class="day-panel" id="dayPanel">'),
-      app.replace('<div class="seg vp-seg" role="group"', '<label class="vp-ck"><input type="checkbox" data-vo="done"> 완료한 할 일 표시</label><div class="seg vp-seg" role="group"'),
-      app.replace('<h2>할 일 목록</h2>', '<h2>할 일 전체</h2>'),
+      allSrc.replace('<div class="dp-head" id="dpHead"></div>', '<div class="dp-tabs" id="dpTabs"></div><div class="dp-head" id="dpHead"></div>'),
+      allSrc.replace('<aside class="day-panel" id="dayPanel">', '<button class="btn primary" id="btnNew">＋ 새 기록</button><aside class="day-panel" id="dayPanel">'),
+      allSrc.replace('<div class="seg vp-seg" role="group"', '<label class="vp-ck"><input type="checkbox" data-vo="done"> 완료한 할 일 표시</label><div class="seg vp-seg" role="group"'),
+      allSrc.replace('<h2>할 일 목록</h2>', '<h2>할 일 전체</h2>'),
     ]) assert.throws(() => checkStatic(bad));
   });
 }

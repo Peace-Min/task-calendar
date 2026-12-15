@@ -10,10 +10,13 @@
 //       §2 팝업마다(#fbPop, #peerPicker, #awWCal, #pcPop, #pcDrawer, #caWhoPop) 머리줄 × 가 있고, 누르면 닫히고, 포커스는 연 단추로, 고른 상태는 그대로.
 //   (M) 변이: 칸 안에서 할 일을 일정보다 먼저 놓거나, × 를 받는 갈래를 빼면 위 시험이 실패한다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다(호스트 postMessage 는 시험 안에서 버리거나 가짜로 답한다).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
+// 문서: 정적 검사, 변이, jsdom 부팅 모두 메인 창 문서(loadPageSource('main'))로 돈다. CSS 검사는 그 문서의 <style> 둘(core, main)을 이어 본다.
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END, PIN_MONTH_START } from './harness.mjs';
 
-const app = loadAppSource();
-const css = app.slice(0, app.indexOf('</style>'));
+const app = loadPageSource('main');
+// 문서의 <style> 글을 모두 이어 준다(메인 창 문서는 core.css, main.css 두 블록).
+const cssOf = (doc) => [...doc.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+const css = cssOf(app);
 const ymdAdd = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

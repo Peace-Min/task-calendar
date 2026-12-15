@@ -1,4 +1,5 @@
 // 근태 창 탭: 일간 보고와 주간 보고 오가기(docs/ATTEND-TABS.md, 2026-12-11). 정적 검사(S), jsdom 근태 창(A), 변이(M).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 지키는 것:
 //   R1, R2  탭을 바꿔도 두 편집 상태(ATE, AWE)가 살아 있다. 떠날 때 임시 저장을 쓰고 작은 창을 닫는다.
@@ -13,9 +14,9 @@
 //   R10     탭 줄의 ← → 는 초점만 옮기고 전역 단축키로 새지 않는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. chrome.webview.postMessage 와 hostRequest 를 가로채 보기만 한다.
 // 생략 규약: jsdom 이 없으면 (A)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다.
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END } from './harness.mjs';
+import { test, skip, assert, loadPageSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, pinToday, PIN_MONTH_END } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다: ' + find.slice(0, 100));

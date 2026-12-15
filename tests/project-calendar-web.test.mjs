@@ -19,9 +19,12 @@
 //   (M) 변이: 핵심 줄을 빼면 위 검사가 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, loadPageSource } from './harness.mjs';
+import { test, skip, assert, extractFunction, extractCalCommon, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, loadPageSource } from './harness.mjs';
 
-const src = loadAppSource();
+// 문서: 부팅과 정적 검사 모두 메인 창 문서(loadPageSource('main')). 화면⑮의 관리 창만 관리 창 문서(loadPageSource('admin'))로 띄운다.
+//   메인 문서는 <style> 이 둘(core.css, main.css)이라 정적 검사의 CSS 는 문서의 <style> 을 모두 이어 본다(cssOf).
+const src = loadPageSource('main');
+const cssOf = (text) => [...text.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const R = (p) => new URL('../' + p, import.meta.url);
 const hostCs = readText(R('widget/ProjectCalendarDb.cs'));
 const canon = readText(R('db/deploy/schema-calendar.sql'));
@@ -93,7 +96,7 @@ const statics = {
     assert.ok(/if\(!PEER\) pcOnBootApplied\(\);/.test(app), '부팅 주입이 과제 탭에 계정을 알리지 않는다');
     assert.ok(/ov\.id==='pcFormModal'/.test(extractFunction(app, 'isGuardedModal')), '과제 일정 폼이 닫기 확인(Esc, 배경 누름) 대상이 아니다');
     assert.ok(/<section class="pc-view" id="pcView"/.test(app) && /<div class="pc-tabs" id="pcTabs" role="tablist"/.test(app), '탭 줄이나 과제 화면 자리가 마크업에 없다');
-    const css = app.slice(app.indexOf('<style>'), app.indexOf('</style>'));
+    const css = cssOf(app);
     for (const sel of ['body.pc-on main > .cal', 'body.pc-on #dayPanel']) assert.ok(css.includes(sel), `과제 탭에서 ${sel} 를 숨기지 않는다`);
     //  2026-11-18(docs/TOPBAR-NAV-SEARCH.md): 상단바 이동 줄(.nav)은 개인 탭과 과제 탭이 같이 쓰고, 검색은 과제 탭에서 과제 일정 검색이다. 둘을 숨기는 규칙이 없다.
     for (const sel of ['body.pc-on .topbar .nav', 'body.pc-on #btnSearch', 'body.pc-on #btnSearchFold']) assert.ok(!css.includes(sel), `과제 탭에서 ${sel} 를 숨긴다(공유 이동 줄과 과제 일정 검색)`);
@@ -138,7 +141,7 @@ const statics = {
       [/pc-dl-foot/, '하단 등록 단추(.pc-dl-foot)', app], [/pc-dl-empty|pc-dl-none/, '빈 날 칸', app], [/이 날짜에 일정 등록/, '"이 날짜에 일정 등록" 단추', fns]]) {
       assert.ok(!re.test(where), `걷은 ${what}이 남아 있다`);
     }
-    const css = app.slice(app.indexOf('<style>'), app.indexOf('</style>'));
+    const css = cssOf(app);
     const pop = /\n\.pc-pop\{([^}]*)\}/.exec(css);
     assert.ok(pop && /width:320px/.test(pop[1]) && /max-height:440px/.test(pop[1]) && /flex-direction:column/.test(pop[1]), '목록 창이 폭 320, 최대 높이 440 의 세로 칸이 아니다');
     assert.ok(/\n\.pc-dl\{[^}]*overflow-y:auto/.test(css), '날짜 머리 아래 목록만 스크롤하지 않는다');
@@ -1435,7 +1438,7 @@ if (!JSDOM) {
 
 //  창 복귀 새로고침(pcLoad)과 목록 열기가 겹치면 다시 그리기가 목록을 닫았다(2026-10-22 실제 앱). 열려 있던 날짜 목록은 다시 연다.
 test('다시 읽기가 끝나도 열려 있던 그날 일정 목록을 다시 연다', () => {
-  const html = loadAppSource();
+  const html = src;
   assert.ok(/PCAL\.pop\.day = \{ ds, projectUid/.test(html), '목록이 날짜를 기억한다(다시 열 때 같은 날짜와 과제 힌트)');
   assert.ok(/const keepDay = PCAL\.pop && PCAL\.pop\.day;\n\s+if\(pcOn\(\)\)\{ pcRender\(\); if\(keepDay\) pcReopenDay\(keepDay\); \}/.test(html), 'pcLoad 가 그린 뒤 목록을 다시 연다');
 });

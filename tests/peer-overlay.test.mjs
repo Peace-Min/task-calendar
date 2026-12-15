@@ -1,4 +1,5 @@
 // C4.1 「내 일정 겹쳐보기」 — 타인 일정 열람 창(`?peer=1`)에 **내 일정을 한 겹** 얹는 기능의 계약.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 기능이 왜 시험하기 까다로운가:
 //   · 열람 창은 **봉인된 창**이다(호스트로 나가는 문이 둘뿐이고 둘 다 잠겨 있다). 내 일정을
@@ -10,7 +11,7 @@
 //
 // 층위: (1) jsdom 없이 도는 순수·정적 계약 → (2) jsdom 부팅 계약 → (3) 변이 시험.
 // 생략 규약: jsdom 이 없으면 (2)(3)은 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 // ══════════════════════════════════════════════════════════════════════
 // 0. 소스 변이 헬퍼 — 이 저장소 관례(app-context.test.mjs 의 withMutatedApp)와 같은 규칙:
@@ -20,7 +21,7 @@ import { test, skip, assert, loadAppSource, extractFunction, importOptional, cou
 //      1회 ≈ 0.4초를 아끼면서도 겨냥하는 것은 **실제 제품 텍스트** 그대로다.
 // ══════════════════════════════════════════════════════════════════════
 function mutateSource(find, replace) {
-  const src = loadAppSource();
+  const src = loadPageSource('main');
   const at = src.indexOf(find);
   assert.ok(at >= 0, '변이 앵커를 앱 소스에서 찾지 못했다(리팩터로 사라졌다면 앵커를 갱신할 것): ' + find);
   assert.strictEqual(at, src.lastIndexOf(find),
@@ -66,7 +67,7 @@ const PARENT_ENTRIES = Object.freeze([
 ]);
 
 test('(순수) buildMineOverlay: 결과 객체의 키는 허용 목록과 정확히 일치한다(늘지도 줄지도 않는다)', () => {
-  const fn = overlayFnFrom(loadAppSource());
+  const fn = overlayFnFrom(loadPageSource('main'));
   const out = fn(PARENT_ENTRIES);
   assert.strictEqual(out.length, 2, '빈 칸을 뺀 2건이 나와야 한다: ' + JSON.stringify(out.map(e => e.id)));
   for (const o of out) {
@@ -76,7 +77,7 @@ test('(순수) buildMineOverlay: 결과 객체의 키는 허용 목록과 정확
 });
 
 test('(순수) buildMineOverlay: 메모·장소·알림·공수·커밋·생성시각은 한 건도 넘어가지 않는다', () => {
-  const fn = overlayFnFrom(loadAppSource());
+  const fn = overlayFnFrom(loadPageSource('main'));
   const out = fn(PARENT_ENTRIES);
   const leaked = [];
   for (const o of out) for (const k of FORBIDDEN_KEYS) if (k in o) leaked.push(`${o.id}.${k}`);
@@ -89,13 +90,13 @@ test('(순수) buildMineOverlay: 메모·장소·알림·공수·커밋·생성�
 });
 
 test('(순수) buildMineOverlay: 빈 칸(null)은 겹에서 건너뛴다', () => {
-  const fn = overlayFnFrom(loadAppSource());
+  const fn = overlayFnFrom(loadPageSource('main'));
   const ids = fn(PARENT_ENTRIES).map(e => e.id);
   assert.deepStrictEqual(ids, ['e-m1', 'e-m2'], '빈 칸이 겹을 깨뜨렸거나 섞였다: ' + JSON.stringify(ids));
 });
 
 test('(순수) buildMineOverlay: 모든 항목이 _mine:true · categoryId:null 이다(과제 구분 없는 한 겹)', () => {
-  const fn = overlayFnFrom(loadAppSource());
+  const fn = overlayFnFrom(loadPageSource('main'));
   for (const o of fn(PARENT_ENTRIES)) {
     assert.strictEqual(o._mine, true, `_mine 태그가 없다(id=${o.id}) — 렌더가 내 겹을 구분하지 못한다`);
     assert.strictEqual(o.categoryId, null, `categoryId 가 남았다(id=${o.id}) — 내 과제가 상대 필터바로 샌다`);
@@ -103,7 +104,7 @@ test('(순수) buildMineOverlay: 모든 항목이 _mine:true · categoryId:null 
 });
 
 test('(순수) buildMineOverlay: recur 는 freq/interval/until/count 만 복사하고 예외일은 recurExcept 로 간다', () => {
-  const fn = overlayFnFrom(loadAppSource());
+  const fn = overlayFnFrom(loadPageSource('main'));
   const out = fn(PARENT_ENTRIES);
   const m1 = out.find(e => e.id === 'e-m1'), m2 = out.find(e => e.id === 'e-m2');
   assert.strictEqual(m1.recur, null, '반복 없는 일정의 recur 는 null 이어야 한다');
@@ -119,14 +120,14 @@ test('(순수) buildMineOverlay: recur 는 freq/interval/until/count 만 복사�
 });
 
 test('(순수) buildMineOverlay: 비배열 입력은 [] 를 돌려준다(부모 state 가 아직 안 섰을 때 방어)', () => {
-  const fn = overlayFnFrom(loadAppSource());
+  const fn = overlayFnFrom(loadPageSource('main'));
   for (const bad of [null, undefined, 0, '', 'entries', {}, { length: 2 }]) {
     assert.deepStrictEqual(fn(bad), [], '비배열 입력에서 [] 가 아니다: ' + JSON.stringify(bad));
   }
 });
 
 test('(순수) buildMineOverlay: 입력 배열·항목·예외일 배열을 변형하지 않는다(부모 state 는 읽기만)', () => {
-  const fn = overlayFnFrom(loadAppSource());
+  const fn = overlayFnFrom(loadPageSource('main'));
   const before = JSON.stringify(PARENT_ENTRIES);
   const out = fn(PARENT_ENTRIES);
   // 결과를 마음껏 헤집어도 부모가 안 흔들려야 한다 — 참조로 넘기면 여기서 터진다.
@@ -157,7 +158,7 @@ function peerFrameWiringHasFilter(src) {
 }
 
 test('(정적) 배선: 내 겹은 메인 창에서 buildMineOverlay 로 걸러 내보내고, 열람 창도 받은 것을 다시 걸러 mountPeerFrame 이 붙인다', () => {
-  const src = loadAppSource();
+  const src = loadPageSource('main');
   assert.ok(peerFrameWiringHasFilter(src),
     '내 겹의 거름 자리(메인 __peerMineSnapshot, 열람 창 pvMineGet) 중 하나가 빠졌거나 mountPeerFrame 이 state.entries 를 직접 붙인다');
   assert.ok(/if\(PEER \|\| PEERWIN\) return \[\];/.test(peerMineSnapshotSrc(src)),
@@ -165,7 +166,7 @@ test('(정적) 배선: 내 겹은 메인 창에서 buildMineOverlay 로 걸러 �
 });
 
 test('(순수) buildMineOverlay: _cat 은 내 과제의 키, 이름, 색만 싣는다(공식 db-<uid>, 개인 m:<id>). 받은 쪽 두 번째 거름도 그 셋만 남기고 categoryId 는 null', () => {
-  const fn = overlayFnFrom(loadAppSource());
+  const fn = overlayFnFrom(loadPageSource('main'));
   const cats = [{ id: 'db-u1', source: 'db', name: '공식 과제', color: '#3e7be0', memo: 'x' }, { id: 'c-me-B', name: '개인 과제', color: '#c4447a' }];
   const ents = [{ id: 'a', date: '2026-10-26', categoryId: 'db-u1', title: 't' }, { id: 'b', date: '2026-10-27', categoryId: 'c-me-B', title: 't' }, { id: 'c', date: '2026-10-28', categoryId: null, title: 't' }];
   const out = fn(ents, cats);
@@ -177,7 +178,7 @@ test('(순수) buildMineOverlay: _cat 은 내 과제의 키, 이름, 색만 싣�
 
 // ── 변이③ buildMineOverlay 가 memo 를 복사한다 → 최소 payload 계약이 깨진다 ──
 test('변이③: buildMineOverlay 가 memo 를 복사하면 최소 payload 계약이 깨진다(개인 기록 유출)', () => {
-  const ok = overlayFnFrom(loadAppSource())(PARENT_ENTRIES);
+  const ok = overlayFnFrom(loadPageSource('main'))(PARENT_ENTRIES);
   assert.ok(!JSON.stringify(ok).includes('발표자료 인쇄'), '사전조건: 정상 앱은 메모를 안 보낸다');
 
   const fn = overlayFnFrom(mutateSource(
@@ -198,7 +199,7 @@ test('변이③: buildMineOverlay 가 memo 를 복사하면 최소 payload 계�
 // ── 변이④ buildMineOverlay 가 빈 칸을 안 거른다 → 손상된 칸 하나가 겹 전체를 깨뜨린다(열람 창이 안 뜬다) ──
 //    (예전 앵커 `e.source === 'git'` 는 2026-10-26 Git 기능과 함께 없앴다. 걸러내는 자리는 이 한 줄이다.)
 test('변이④: buildMineOverlay 가 빈 칸을 안 거르면 빈 칸 계약이 깨진다', () => {
-  assert.deepStrictEqual(overlayFnFrom(loadAppSource())(PARENT_ENTRIES).map(e => e.id), ['e-m1', 'e-m2'],
+  assert.deepStrictEqual(overlayFnFrom(loadPageSource('main'))(PARENT_ENTRIES).map(e => e.id), ['e-m1', 'e-m2'],
     '사전조건: 정상 앱은 빈 칸을 겹에서 뺀다');
 
   const fn = overlayFnFrom(mutateSource(
@@ -210,7 +211,7 @@ test('변이④: buildMineOverlay 가 빈 칸을 안 거르면 빈 칸 계약이
 
 // ── 변이⑤ 부모가 state.entries 를 그대로 concat → 걸러지지 않은 내 데이터가 통째로 간다 ──
 test('변이⑤: 메인 창이 buildMineOverlay 를 건너뛰고 state.entries 를 그대로 내보내면 배선 계약이 깨진다', () => {
-  assert.ok(peerFrameWiringHasFilter(loadAppSource()), '사전조건: 정상 앱은 걸러서 보낸다');
+  assert.ok(peerFrameWiringHasFilter(loadPageSource('main')), '사전조건: 정상 앱은 걸러서 보낸다');
   const mutated = mutateSource('return buildMineOverlay((state && state.entries) || [], cs)', 'return ((state && state.entries) || [])');
   assert.ok(!peerFrameWiringHasFilter(mutated),
     '변이했는데도 배선 계약이 통과한다 — 계약이 __peerMineSnapshot 본문을 안 본다');
@@ -303,7 +304,7 @@ if (!JSDOM) {
 
   let P = null, C = null, bootErr = null;
   try {
-    const src = loadAppSource();
+    const src = loadPageSource('main');
     P = boot(src, PEER_URL);
     C = boot(src, MAIN_URL);
   } catch (e) {
@@ -434,7 +435,7 @@ if (!JSDOM) {
     });
 
     test('P 토글: 새로 뜬 열람 창은 저장된 설정을 읽는다(꺼 뒀으면 꺼진 채로 뜬다)', async () => {
-      const P2 = boot(loadAppSource(), PEER_URL);
+      const P2 = boot(loadPageSource('main'), PEER_URL);
       try {
         await settle();
         P2.ev('localStorage.setItem("tc_peerOverlay","0");');   // 지난번에 꺼 두고 닫았다

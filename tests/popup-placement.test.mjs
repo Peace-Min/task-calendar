@@ -1,4 +1,5 @@
 // 열린 채 고르는 팝업의 자리 규칙(2026-11-26, docs/FEEDBACK-1126.md F5, docs/POPUP-PLACEMENT.md)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 규칙: 열 때 한 번 자리(왼쪽, 위), 높이, 위아래 방향을 정하고, 열려 있는 동안은 다시 붙이지 않는다(안에서 스크롤).
 //       다시 잡는 것은 창 크기가 바뀔 때뿐이다(시각 고르기는 그때와 바깥 스크롤 때 닫는다). 본보기는 #caWhoPop(caWhoPlace).
@@ -11,9 +12,9 @@
 //       창 크기가 바뀌면 다시 잡는다(시각 고르기는 닫힌다).
 //   (M) 변이: 다시 붙이는 호출을 되살리면 (B) 가 잡는다.
 // jsdom 은 배치를 계산하지 않는다. 기준 칸의 getBoundingClientRect 와 창 크기를 꾸며 넣는다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const fn = (name) => extractFunction(app, name);
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

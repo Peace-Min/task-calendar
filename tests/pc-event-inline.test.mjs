@@ -1,4 +1,5 @@
 // 과제 일정 바로 고치기, 결과, 참여자(docs/PC-EVENT-INLINE.md, 구조 23, 2026-11-19).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (D) DB: 정본 cal_project_event 의 결과 칸 세 줄과 v23 조각의 ADD COLUMN 이 글자까지 같다(작은따옴표 두 겹만 다르다).
@@ -19,10 +20,10 @@
 //       등록, 수정 창 참여자 상자(2026-11-26): 입력 칸 모양(CSS 대조), 오른쪽 사람 더하기 단추, 사람 수, 과제 전 흐림.
 // 생략 규약: jsdom 이 없으면 (R)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, stripCsComments, extractCsMember } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, stripCsComments, extractCsMember } from './harness.mjs';
 
 const R = (p) => new URL('../' + p, import.meta.url);
-const src = loadAppSource();
+const src = loadPageSource('main');
 const pcdb = readText(R('widget/ProjectCalendarDb.cs'));
 const canon = readText(R('db/deploy/schema-calendar.sql'));
 const frag = readText(R('db/deploy/migrations/v23-pc-event-inline.sql'));

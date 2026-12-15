@@ -6,9 +6,15 @@
 //          Shift+Tab으로 덮개 뒤 버튼이 눌림 / 자격 저장 실패를 삼키고 성공 회신 / 로그아웃과
 //          백그라운드 갱신이 경합해 삭제된 세션 부활 / 실패 code 7종인데 분기 0곳 / 자격 출처 2개.
 // 관례(기억)로는 반드시 다시 뚫린다. 아래 불변식은 전부 '실제로 났던 사고'를 기계가 잡게 한 것이다.
-import { test, skip, assert, loadAppSource, extractFunction, extractCsMember, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, extractCsMember, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
-const src         = loadAppSource();
+// 문서: 부팅(jsdom)과 메인 화면 정적 검사는 메인 창 문서(src = loadPageSource('main')).
+//   관리 창 함수 offEditGuard 의 본문과 시그니처는 관리 창 문서(adminSrc = loadPageSource('admin'))에서 뗀다.
+//   웹 전체에 없어야 하는 것(폐기 대상, 자격증명 UI 잔재, 옛 계정 섹션, 관리자 비밀번호 문구)과 offEditGuard 등장 수는
+//   합친 글(allSrc = loadAppSource(), 모든 화면)로 본다(관리 창 몫까지 세는 뜻이라서다).
+const src         = loadPageSource('main');
+const adminSrc    = loadPageSource('admin');
+const allSrc      = loadAppSource();
 const mainWindow  = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url));
 const netcus      = readText(new URL('../widget/NetcusService.cs', import.meta.url));
 const projectDb   = readText(new URL('../widget/ProjectDb.cs', import.meta.url));
@@ -366,7 +372,7 @@ test('부팅에 app_user 백그라운드 재조회가 없다(로그아웃과 경
   assert.ok(!/LoadAppUserJsonAsync/.test(b), '부팅에서 app_user를 다시 읽는다 — 로그아웃과 경합한다');
   for (const dead of ['RefreshUserFromDbAsync', '__userRefreshed']) {
     assert.ok(!mainWindow.includes(dead), `폐기 대상이 호스트에 남아 있다: ${dead}`);
-    assert.ok(!src.includes(dead), `폐기 대상이 웹에 남아 있다: ${dead}`);
+    assert.ok(!allSrc.includes(dead), `폐기 대상이 웹에 남아 있다: ${dead}`);
   }
   // 재조회가 없으므로 경합 방어(세대 토큰)도 필요 없다 — 있으면 재조회가 되살아났다는 뜻이다.
   assert.ok(!/_userGen|userGeneration/.test(mainWindow), '세대 토큰이 생겼다 = 경합하는 백그라운드 갱신이 돌아왔다');
@@ -502,12 +508,12 @@ test('app_user 조회: 파라미터 바인딩 · 3분기 반환(행 / "{}" / nul
 test('설정창: netcus 자격증명 UI가 흔적 없이 제거됐다', () => {
   for (const dead of ['ncId', 'ncPw', 'ncSave', 'ncSaveMsg', 'ncPwState', 'ncBadge', 'ncForm',
                       'netcusSaveCreds', 'netcusCredsGet', '__netcusCreds']) {
-    assert.ok(!src.includes(dead), `자격증명 UI 잔재가 남아 있다: ${dead}`);
+    assert.ok(!allSrc.includes(dead), `자격증명 UI 잔재가 남아 있다: ${dead}`);
   }
   // 「회사 일간보고」 섹션 자체는 남는다(안내·구조 캡처가 거기 있다). 전송 모드 라디오는 없앴다(UI-CLARITY U3).
   assert.ok(/회사 일간보고 \(netcus\)/.test(src), 'netcus 섹션이 통째로 사라졌다');
   assert.ok(/id="ncProbeRow"/.test(src), 'netcus 섹션의 구조 캡처 행이 사라졌다');
-  assert.ok(!/name="ncMode"/.test(src), '전송 모드 라디오가 남아 있다(2026-10-01 UI-CLARITY U3 — 늘 실제 제출)');
+  assert.ok(!/name="ncMode"/.test(allSrc), '전송 모드 라디오가 남아 있다(2026-10-01 UI-CLARITY U3 — 늘 실제 제출)');
 });
 
 // ★ 이 검사는 설정창 「계정」 섹션을 보던 것이다. 그 섹션은 2026-08-03에 상단바 👤 「사용자 정보」
@@ -523,7 +529,7 @@ test('「사용자 정보」 모달: 이름+직급 · 소속 · 로그아웃뿐 
   for (const id of ['usState', 'usInfoBlock', 'usName', 'usTitle', 'usOrg', 'usLogout']) {
     assert.ok(new RegExp('id="' + id + '"').test(sec), `사용자 정보 모달에 #${id}가 없다`);
   }
-  assert.ok(!/id="accountSection"/.test(src), '설정창 「계정」 섹션이 되살아났다 — 표면이 둘이면 하나는 반드시 낡는다');
+  assert.ok(!/id="accountSection"/.test(allSrc), '설정창 「계정」 섹션이 되살아났다 — 표면이 둘이면 하나는 반드시 낡는다');
   // 권한은 이제 '표시'한다(추후 열람 기능의 자리). 다만 표시 전용이다 — 화면이 이 값으로 편집을 막지 않는다.
   assert.ok(/id="usEditRole"/.test(sec) && /id="usViewScope"/.test(sec), '권한 표시 자리가 없다');
   assert.ok(!/disabled/.test(sec), '권한 구획이 컨트롤을 잠근다 — 판정은 쓰기 요청 시점에 호스트가 한다(§3.3)');
@@ -539,7 +545,7 @@ test('사용자 표기: DB에서 온 값은 textContent로만 넣는다(innerHTM
 // ══ ⑪-B 편집 게이트는 '힌트'다 — 권한은 호스트가 판정한다 (§3.3) ══════
 
 test('offEditGuard: HOST·dbOnline만 보고 권한은 보지 않는다', () => {
-  const b = jsBody('offEditGuard');
+  const b = stripComments(extractFunction(adminSrc, 'offEditGuard'));   // 관리 창 몫(web/admin.js)
   assert.ok(b.indexOf('!HOST') < b.indexOf('!dbOnline'), '위젯 검사가 온라인 검사보다 뒤에 있다');
   // 권한 판정의 흔적이 하나라도 남으면 낡은 캐시로 미리 막게 된다 — 그 캐시는 반드시 틀린다.
   assert.ok(!/getRole|admin|role|editRole|currentUser/.test(b),
@@ -553,12 +559,12 @@ test('offEditGuard: HOST·dbOnline만 보고 권한은 보지 않는다', () => 
 test('offEditGuard: 인자는 fn 하나 — 폐지된 관리자 비밀번호를 언급하는 죽은 문자열이 없다', () => {
   // 2단계 전에는 (fn, desc)였고 desc가 "…관리자 비밀번호가 필요합니다."를 담았다. 관리자 자격이
   // 폐지된 뒤 그 문자열은 화면에 뜨지도 않으면서 코드에 거짓 정보를 남긴다 → 인자째 제거했다.
-  assert.ok(/function offEditGuard\(fn\)\{/.test(src), '시그니처가 (fn) 이 아니다');
+  assert.ok(/function offEditGuard\(fn\)\{/.test(adminSrc), '시그니처가 (fn) 이 아니다');
   // ★ 패치노트(#patchModal)는 제외한다(2026-08-03). 이 검사가 막으려는 건 '화면에 뜨지도 않으면서
   //   코드에 거짓 정보를 남기는' 죽은 문자열이다. 변경 안내는 정반대다 — 화면에 뜨고, 내용도 참이며
   //   ("공용 관리자 비밀번호가 없어졌습니다"), 없어진 기능을 이름으로 못 부르면 안내가 성립하지 않는다.
   //   패치노트는 역사 기록이라 폐지된 기능명이 계속 남는 게 정상이다. 그 외 전 구간은 그대로 금지.
-  assert.ok(!/관리자 비밀번호/.test(withoutPatchModal(src)),
+  assert.ok(!/관리자 비밀번호/.test(withoutPatchModal(allSrc)),
     '폐지된 관리자 비밀번호를 언급하는 문자열이 남아 있다(패치노트 밖)');
   // 호출 지점 자체는 늘거나 줄지 않아야 한다(인자만 뺐지 편집 게이트를 옮긴 게 아니다).
   //  ★ 2026-09-18 — 「공식 과제 (DB)」 하단 줄에 「🗑 휴지통」(#offTrash)이 생기면서 호출이 하나 늘었다.
@@ -573,7 +579,7 @@ test('offEditGuard: 인자는 fn 하나 — 폐지된 관리자 비밀번호를 
   //  ★ 2026-10-06(ADMIN-HUB-4 후속) — 발주처·구분·상태의 제자리 [복구](custDoShow · codeDoShow)가 없어져 호출이 둘 줄었다(16 → 14):
   //    복구는 회사 과제 휴지통(#offTrash — 이미 이 관문을 지난다)이 한다. 게이트를 비운 것이 아니라 그 문이 휴지통 하나로 모였다.
   //  ★ 2026-10-26(PROJECT-ADMIN-UX §1.1) — 공식 과제 순서 옮기기(offOrderMove: ⋯ 메뉴와 끌기가 함께 쓰는 한 곳)가 **같은 관문**을 지난다(14 → 15).
-  const hits = [...src.matchAll(/offEditGuard\(/g)].length;
+  const hits = [...allSrc.matchAll(/offEditGuard\(/g)].length;
   assert.strictEqual(hits, 21, `offEditGuard 등장이 ${hits}곳이다(정의 1 + 호출 15 + 주석 5 = 21이어야 한다)`);
 });
 

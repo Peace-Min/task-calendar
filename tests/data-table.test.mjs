@@ -16,9 +16,17 @@
 // ★ jsdom 에는 레이아웃이 없다. getBoundingClientRect 와 offsetParent 를 대역으로 세워(글자 수 x 10px, 점이 있으면 + 12px)
 //   "무엇을 재는가, 어디에 싣는가, 걸러도 그대로인가"만 본다. 실제 픽셀 폭, 말줄임 모양, 글꼴이 칸과 같은지는
 //   실제 Chromium(QA 의 실위젯 확인)에서만 볼 수 있다.
-import { test, skip, assert, loadAppSource, extractFunction, extractCodeIdsBlock, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+//
+// 단계 B 셋째 걸음(어느 시험이 어느 문서로 도는가):
+//   앱을 띄우는 시험: 공식 과제 관리(관리 창의 화면) 셋은 관리 창 문서(adminSrc)를 관리 창 주소로 띄워 열기 함수를 부르고,
+//     과제 추가 창, 내 과제, 근태 주간보고는 메인 창 문서(mainSrc)를 메인 주소로 띄운다.
+//   함수를 떼어 심는 시험(순수 함수, dtFitWidth, dtCreate, sortNext)은 메인 창 문서에서 뗀다(떼는 함수가 core 와 main 에 있다).
+//   정적 검사(소스 글, CSS 를 첫 <style> 로 잘라 보기)는 메인과 관리 화면 글을 함께 보므로 모든 화면을 합친 글(allSrc)에 둔다.
+import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractFunction, extractCodeIdsBlock, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const allSrc = loadAppSource();
+const mainSrc = loadPageSource('main');
+const adminSrc = loadPageSource('admin');
 
 //  한 줄 const 선언을 원본 그대로(값을 시험에 베끼지 않는다)
 function constLine(src, name) {
@@ -47,13 +55,13 @@ const order = (body, a, b, what) => {
 
 /* ── (a) 정적 ──────────────────────────────────────────────────────────── */
 test('data-table: 상태, 구분 칸 폭이 CSS 변수이고 둘째 값이 옛 폭이다(D1, 못 재면 지금 모양)', () => {
-  const css = cssOf(app);
+  const css = cssOf(allSrc);
   //  과제 추가 창과 보기 모드(2단계): 상태 칸은 공용 표 열 정의의 내용 폭(w:'fit', 좁으면 점만). 옛 고정 템플릿과 --ca-st-w 는 없다(폭을 정하는 곳이 하나)
-  assert.ok(!/--ca-st-w|\.ca-grid\{[^}]*grid-template-columns|\.ca-grid\.ca-w\{grid-template-columns/.test(app), '과제 추가 표에 옛 고정 열 템플릿이나 --ca-st-w 가 남았다');
-  assert.ok(/key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide'/.test(extractFunction(app, 'caColsCommon')), '과제 추가, 보기 모드 상태 칸이 내용 폭 열(fit, 좁으면 점만)이 아니다');
+  assert.ok(!/--ca-st-w|\.ca-grid\{[^}]*grid-template-columns|\.ca-grid\.ca-w\{grid-template-columns/.test(allSrc), '과제 추가 표에 옛 고정 열 템플릿이나 --ca-st-w 가 남았다');
+  assert.ok(/key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide'/.test(extractFunction(allSrc, 'caColsCommon')), '과제 추가, 보기 모드 상태 칸이 내용 폭 열(fit, 좁으면 점만)이 아니다');
   //  공식 과제 관리 목록(2차, 7절): 구분, 상태, 계약기간도 공용 표 열 정의의 내용 폭. 옛 고정 템플릿과 --off-sec-w, --off-st-w 는 없다(폭을 정하는 곳이 하나)
-  const ot = extractFunction(app, 'offTable');
-  assert.ok(!/--off-sec-w|--off-st-w|#offList \.off-row\{grid-template-columns| 72px 96px 148px/.test(app), '공식 과제 관리 표에 옛 고정 열 템플릿이나 --off-sec-w, --off-st-w 가 남았다');
+  const ot = extractFunction(allSrc, 'offTable');
+  assert.ok(!/--off-sec-w|--off-st-w|#offList \.off-row\{grid-template-columns| 72px 96px 148px/.test(allSrc), '공식 과제 관리 표에 옛 고정 열 템플릿이나 --off-sec-w, --off-st-w 가 남았다');
   assert.ok(/key: 'sec', label: '구분', w: 'fit', narrow: 'hide'/.test(ot) && /key: 'st', label: '상태', w: 'fit', narrow: 'text', tiny: 'hide'/.test(ot) && /key: 'per', label: '계약기간', w: 'fit', narrow: 'hide'/.test(ot), '공식 과제 관리 구분, 상태, 계약기간 칸이 내용 폭 열이 아니다');
   assert.ok(/max-width:var\(--rlp-sec-w, 10em\)/.test(rule(css, '.rlp-sec')), '연결 과제 고르기 구분 표의 최대 폭이 var(--rlp-sec-w, 10em) 가 아니다');
   //  좁은 폭(680 미만) 점만 남기는 규칙은 공용 표의 것(.dt-nt 칸의 .dt-t 글자를 숨긴다)
@@ -61,18 +69,18 @@ test('data-table: 상태, 구분 칸 폭이 CSS 변수이고 둘째 값이 옛 �
 });
 
 test('data-table: 공식 과제 관리 표의 상태 칸이 옆 칸으로 넘치지 않는다(말줄임과 title)', () => {
-  const css = cssOf(app);
+  const css = cssOf(allSrc);
   //  2차(7절): 칸은 공용 표 칸(.dt-c, overflow:hidden, 말줄임)이고 title 은 칸에(열의 text). 점(.off-st)은 칸 폭을 넘지 않고 글자(.off-stx)만 말줄임
   assert.ok(css.includes('.off-c-st .off-st{max-width:100%}') && /\.dt-c\{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;/.test(css), '공식 과제 관리 상태 칸이 칸 폭 안에서 말줄임되지 않는다(긴 상태가 계약기간 칸을 침범한다)');
   assert.ok(/\.off-stx\{min-width:0;overflow:hidden;text-overflow:ellipsis\}/.test(css) && /\.ca-stx\{min-width:0;overflow:hidden;text-overflow:ellipsis\}/.test(css), '상태 글자(.off-stx, .ca-stx)가 말줄임되지 않는다');
-  assert.ok(app.includes('const offStHtml = (k, t) => `<span class="off-st ${k}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="off-stx dt-t">${esc(t)}</span></span>`;'), '공식 과제 관리 줄의 상태 글자가 .off-stx(좁으면 숨는 .dt-t)로 감싸이지 않았다');
-  assert.ok(/text: c => offTrim\(c\.status\) \|\| '미정', cell: c => offStHtml\(/.test(extractFunction(app, 'offTable')), '공식 과제 관리 상태 칸에 title(열의 text)이 없거나 offStHtml 이 아니다');
+  assert.ok(allSrc.includes('const offStHtml = (k, t) => `<span class="off-st ${k}"><i class="off-dot ${k}" aria-hidden="true"></i><span class="off-stx dt-t">${esc(t)}</span></span>`;'), '공식 과제 관리 줄의 상태 글자가 .off-stx(좁으면 숨는 .dt-t)로 감싸이지 않았다');
+  assert.ok(/text: c => offTrim\(c\.status\) \|\| '미정', cell: c => offStHtml\(/.test(extractFunction(allSrc, 'offTable')), '공식 과제 관리 상태 칸에 title(열의 text)이 없거나 offStHtml 이 아니다');
 });
 
 test('data-table: 상태 점 색이 여섯 종류이고 옛 warn 갈래가 없다(D3)', () => {
-  const css = cssOf(app);
+  const css = cssOf(allSrc);
   assert.ok(!/\.(off-st|off-dot|rlp-st)\.warn\b/.test(css), '상태 점에 옛 .warn 규칙이 남았다');
-  assert.ok(!/return 'warn'/.test(extractFunction(app, 'offStatusKind')), "offStatusKind 가 아직 'warn' 을 돌려준다");
+  assert.ok(!/return 'warn'/.test(extractFunction(allSrc, 'offStatusKind')), "offStatusKind 가 아직 'warn' 을 돌려준다");
   for (const k of ['run', 'end', 'none', 'p0', 'p1', 'p2'])
     assert.ok(new RegExp('\\.off-dot\\.' + k + '\\b[^{]*\\{').test(css), `.off-dot.${k} 색 규칙이 없다`);
   for (const [sel, k] of [['.off-st', 'p0'], ['.off-st', 'p1'], ['.off-st', 'p2'], ['.rlp-st', 'p0'], ['.rlp-st', 'p1'], ['.rlp-st', 'p2'], ['#officialModal .off-st', 'p0'], ['#officialModal .off-st', 'p1'], ['#officialModal .off-st', 'p2']])
@@ -84,8 +92,8 @@ test('data-table: 상태 점 색이 여섯 종류이고 옛 warn 갈래가 없�
   assert.ok(/\.off-dot\.none\{background:none;border:1\.5px solid currentColor\}/.test(css), '상태 없음이 속이 빈 점이 아니다');
   assert.ok(/\.off-dot\.end\{background:var\(--faint\)\}/.test(css), '종료 점이 연회색(--faint)이 아니다');
   //  토큰: 밝게(:root)와 어둡게(html.dark) 둘 다
-  const root = app.slice(app.indexOf(':root{'), app.indexOf('}', app.indexOf(':root{')));
-  const dark = app.slice(app.indexOf('html.dark{'), app.indexOf('}', app.indexOf('html.dark{')));
+  const root = allSrc.slice(allSrc.indexOf(':root{'), allSrc.indexOf('}', allSrc.indexOf(':root{')));
+  const dark = allSrc.slice(allSrc.indexOf('html.dark{'), allSrc.indexOf('}', allSrc.indexOf('html.dark{')));
   for (const t of ['--st-blue:', '--st-violet:']) {
     assert.ok(root.includes(t), `밝은 테마에 ${t} 토큰이 없다`);
     assert.ok(dark.includes(t), `어두운 테마에 ${t} 토큰이 없다`);
@@ -94,22 +102,22 @@ test('data-table: 상태 점 색이 여섯 종류이고 옛 warn 갈래가 없�
 
 test('data-table: 그린 뒤와 창을 연 뒤에 잰다(숨은 창에서 재면 0)', () => {
   //  과제 추가 창, 보기 모드, 공식 과제로 연결은 공용 표가 그린 뒤 잰다(render 안에서 innerHTML 뒤 measure)
-  order(extractFunction(app, 'dtCreate'), 'o.root.innerHTML = ', 'measure(); apply(); refilter();', '공용 표가 그린 뒤 재지 않는다');
-  assert.ok(extractFunction(app, 'renderCaList').includes('caAddTable().render();') && extractFunction(app, 'renderCaWatchList').includes('caWatchTable().render();'), '과제 추가 창 표가 공용 표로 그려지지 않는다');
-  assert.ok(extractFunction(app, 'caFitCols').includes('caTable().remeasure()'), '과제 추가 창을 연 뒤 공용 표를 다시 재지 않는다');
-  order(extractFunction(app, 'openRelinkModal'), "openModal('#relinkModal');", 'rlTable().remeasure();', '공식 과제로 연결 창을 연 뒤 재지 않는다');
-  assert.ok(extractFunction(app, 'renderOfficialList').includes('offTable(canOrd).render();') && extractFunction(app, 'offFitCols').includes('.remeasure()'), '공식 과제 관리 표가 공용 표로 그려지지 않거나 창을 연 뒤 다시 재지 않는다');
-  order(extractFunction(app, 'renderRlpList'), 'box.innerHTML = html;', 'rlpFitCols();', '연결 과제 고르기가 그린 뒤 재지 않는다');
-  order(extractFunction(app, 'openCatAdd'), "openModal('#catAddModal');", 'caFitCols();', '과제 추가 창을 연 뒤 재지 않는다');
-  order(extractFunction(app, 'openOfficialModal'), "openModal('#officialModal');", 'offFitCols();', '공식 과제 관리를 연 뒤 재지 않는다');
-  order(extractFunction(app, 'openRelinkPick'), "openModal('#relinkPickModal');", 'rlpFitCols();', '연결 과제 고르기를 연 뒤 재지 않는다');
+  order(extractFunction(allSrc, 'dtCreate'), 'o.root.innerHTML = ', 'measure(); apply(); refilter();', '공용 표가 그린 뒤 재지 않는다');
+  assert.ok(extractFunction(allSrc, 'renderCaList').includes('caAddTable().render();') && extractFunction(allSrc, 'renderCaWatchList').includes('caWatchTable().render();'), '과제 추가 창 표가 공용 표로 그려지지 않는다');
+  assert.ok(extractFunction(allSrc, 'caFitCols').includes('caTable().remeasure()'), '과제 추가 창을 연 뒤 공용 표를 다시 재지 않는다');
+  order(extractFunction(allSrc, 'openRelinkModal'), "openModal('#relinkModal');", 'rlTable().remeasure();', '공식 과제로 연결 창을 연 뒤 재지 않는다');
+  assert.ok(extractFunction(allSrc, 'renderOfficialList').includes('offTable(canOrd).render();') && extractFunction(allSrc, 'offFitCols').includes('.remeasure()'), '공식 과제 관리 표가 공용 표로 그려지지 않거나 창을 연 뒤 다시 재지 않는다');
+  order(extractFunction(allSrc, 'renderRlpList'), 'box.innerHTML = html;', 'rlpFitCols();', '연결 과제 고르기가 그린 뒤 재지 않는다');
+  order(extractFunction(allSrc, 'openCatAdd'), "openModal('#catAddModal');", 'caFitCols();', '과제 추가 창을 연 뒤 재지 않는다');
+  order(extractFunction(allSrc, 'openOfficialModal'), "openModal('#officialModal');", 'offFitCols();', '공식 과제 관리를 연 뒤 재지 않는다');
+  order(extractFunction(allSrc, 'openRelinkPick'), "openModal('#relinkPickModal');", 'rlpFitCols();', '연결 과제 고르기를 연 뒤 재지 않는다');
   //  잴 이름은 코드표에서 뽑는다(보이는 줄, 거르기를 보지 않는다)
   for (const fn of ['offStatusFitNames', 'offSectionFitNames', 'rlpSectionFitHtml'])
-    assert.ok(!/catalogFilters|offMatches|offFilters|rlpFilters|querySelector/.test(extractFunction(app, fn)), `${fn} 가 거르기나 화면 줄을 본다(걸러지면 폭이 출렁인다)`);
+    assert.ok(!/catalogFilters|offMatches|offFilters|rlpFilters|querySelector/.test(extractFunction(allSrc, fn)), `${fn} 가 거르기나 화면 줄을 본다(걸러지면 폭이 출렁인다)`);
 });
 
 /* ── (b) 순수 함수 ──────────────────────────────────────────────────────── */
-function pureCtx(src = app) {
+function pureCtx(src = mainSrc) {
   const body = [extractCodeIdsBlock(src), escDecl(src), constLine(src, 'offTrim'), constLine(src, 'OFF_NO_STATUS'), constLine(src, 'offStKeyOf'), constLine(src, 'caStHtml'),
     'let offStatuses = [], offSections = [], dbCatalog = [];',
     ...['offStatusKind', 'offStOptions', 'offStatusFitNames', 'offSectionFitNames', 'rlpSectionFitHtml'].map((f) => extractFunction(src, f)),
@@ -147,10 +155,10 @@ test('data-table: 잴 이름은 코드표 전부 + 데이터에만 있는 이름
 
   //  과제 추가 창 상태 칸(2단계부터 공용 표가 칸과 재기에 같은 caStHtml 을 쓴다). 글자(.dt-t)는 좁을 때 숨는다
   assert.strictEqual(X.caStHtml('p1', '검수중'), '<span class="off-st p1"><i class="off-dot p1" aria-hidden="true"></i><span class="ca-stx dt-t">검수중</span></span>', '과제 추가 상태 칸 마크업(점 + 글자)이 다르다');
-  const cc = extractFunction(app, 'caColsCommon');
+  const cc = extractFunction(allSrc, 'caColsCommon');
   assert.ok(/values: \(\) => \{ fitK = new Map\(offStatusFitNames\(\)/.test(cc) && /html: v => caStHtml\(/.test(cc) && /cell: r => caStHtml\(/.test(cc), '상태 칸 폭을 코드표 이름 전부(offStatusFitNames)와 칸과 같은 마크업으로 재지 않는다');
   //  공식 과제 관리(2차): 상태 칸은 코드표 이름 전부(offStatusFitNames)를 칸과 같은 마크업(offStHtml)으로, 구분 칸은 offSectionFitNames 로 잰다
-  const ot = extractFunction(app, 'offTable');
+  const ot = extractFunction(allSrc, 'offTable');
   assert.ok(/values: \(\) => \{ fitK = new Map\(offStatusFitNames\(\)/.test(ot) && /html: v => offStHtml\(/.test(ot) && /fit: \{ values: offSectionFitNames \}/.test(ot), '공식 과제 관리 상태, 구분 칸 폭을 코드표 이름 전부와 칸과 같은 마크업으로 재지 않는다');
   assert.deepStrictEqual(X.rlpSectionFitHtml().slice(-2), ['<span class="rlp-sec">사업부관리 특수</span>', '<span class="rlp-sec rlp-mut">구분 없음</span>'], '연결 과제 고르기 구분 묶음이 다르다');
   //  이름은 이스케이프된다
@@ -181,7 +189,7 @@ if (!JSDOM) {
     const dom = new JSDOM('<!doctype html><div id="a"><span class="row">줄</span></div><div id="h" class="hidden"><div id="b"></div></div>', { runScripts: 'outside-only' });
     const w = dom.window;
     stubLayout(w);
-    w.eval([constLine(app, '__dtMeas'), constLine(app, 'DT_FIT_MAX'), extractFunction(app, 'dtFitWidth'), extractFunction(app, 'dtFitVar'),
+    w.eval([constLine(mainSrc, '__dtMeas'), constLine(mainSrc, 'DT_FIT_MAX'), extractFunction(mainSrc, 'dtFitWidth'), extractFunction(mainSrc, 'dtFitVar'),
       'window.__t = { dtFitWidth, dtFitVar };'].join('\n'));
     const T = w.__t, a = w.document.getElementById('a'), b = w.document.getElementById('b');
     assert.strictEqual(T.dtFitWidth(b, ['<span>긴 글자 열 자</span>']), 0, '숨은 표에서 0 이 아니다(부르는 쪽이 건너뛸 수 없다)');
@@ -223,9 +231,10 @@ if (!JSDOM) {
   const CODES_SEC = [{ id: 1, name: '일반계약' }, { id: 2, name: '선진행' }];
   const DATA = { categories: [{ id: 'c-p', name: '프로젝트', color: '#3e5be0', desc: '', createdAt: '2026-09-01T00:00:00Z' }], entries: [], todos: [], rooms: [] };
 
-  async function withApp(fn) {
-    const dom = new JSDOM(app, {
-      runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/',
+  //  page: 'main' 은 메인 창 문서를 메인 주소로, 'admin' 은 관리 창 문서를 관리 창 주소로 띄운다(관리 창에는 __applyState 가 없다. 목록 알림만 받는다).
+  async function withApp(fn, page = 'main') {
+    const dom = new JSDOM(page === 'admin' ? adminSrc : mainSrc, {
+      runScripts: 'dangerously', pretendToBeVisual: true, url: PAGES[page].url,
       virtualConsole: jsdomMod.VirtualConsole ? new jsdomMod.VirtualConsole() : undefined,
       beforeParse(win) {
         win.chrome = { webview: { postMessage() {}, addEventListener() {}, removeEventListener() {} } };
@@ -243,7 +252,8 @@ if (!JSDOM) {
     w.eval("hostRequest = function(){ return Promise.resolve({ ok: false, error: 'no handler' }); };");
     const W = { w, d: w.document, ev: (c) => w.eval(c), codes: (st) => w.eval('__applyCodes(' + JSON.stringify(JSON.stringify(CODES_SEC)) + ',' + JSON.stringify(JSON.stringify(st)) + ', "")') };
     try {
-      W.ev('__applyState(' + JSON.stringify(JSON.stringify(DATA)) + ',' + JSON.stringify(META) + ')');
+      if (page === 'main') W.ev('__applyState(' + JSON.stringify(JSON.stringify(DATA)) + ',' + JSON.stringify(META) + ')');
+      else if (W.ev('ADMINWIN') !== true) throw new Error('관리 창 주소에서 관리 창으로 부팅하지 않았다');
       await settle();
       W.codes(CODES_ST);
       W.ev('__applyProjects(' + JSON.stringify(JSON.stringify(CATALOG)) + ')');
@@ -301,7 +311,7 @@ if (!JSDOM) {
       assert.strictEqual(W.d.querySelector('#offList .off-row[data-id="db-1"]'), row1, '거르면서 줄을 다시 그렸다(D9: hidden 만)');
       assert.strictEqual(cols(), '31px minmax(101px, 1.6fr) 81px 101px 51px 83px 160px', '찾기로 거르자 구분, 상태 칸 폭이 바뀌었다');
       assert.strictEqual(box.querySelector('.dt-meas'), null, '재는 칸이 목록에 남았다');
-    });
+    }, 'admin');
   });
 
   /* ── 2차(docs/DATA-TABLE.md 7절): 관리 화면 공식 과제 목록, 내 과제, 근태 주간보고 목록이 공용 표다 ── */
@@ -334,7 +344,7 @@ if (!JSDOM) {
       //  줄 누름은 고르기(오른쪽 상세)
       r1.click();
       assert.ok(r1.classList.contains('on') && r1.getAttribute('aria-selected') === 'true' && W.ev('offSelId') === 'db-1', '줄 누름이 고르지 않았다');
-    });
+    }, 'admin');
   });
 
   test('data-table 2차: 공식 과제 관리 화면은 정렬 중에 끌기를 끄고 손잡이 자리만 남긴다, 정렬을 풀면 돌아온다', async () => {
@@ -355,7 +365,7 @@ if (!JSDOM) {
       const s = W.d.getElementById('offSearch');
       s.value = '관제'; s.dispatchEvent(new W.w.Event('input', { bubbles: true }));
       assert.ok(grips() === 0 && box.querySelector('.off-drag.off-drag-off'), '거르는 중인데 끌기가 켜져 있다');
-    });
+    }, 'admin');
   });
 
   test('data-table 2차: 내 과제 목록은 공용 표(열 정의 템플릿, 접지 않는 묶음 머리, 정렬과 경계 끌기 없음, 줄 하나만 다시)', async () => {
@@ -389,7 +399,7 @@ if (!JSDOM) {
     await withApp(async (W) => {
       W.ev("AWL.rows = []; awListRender();");
       assert.ok(!W.d.getElementById('awTbl') && W.d.getElementById('awCards') && !W.d.querySelector('#awList .dt'), '주간보고 목록에 공용 표가 남았거나 카드 상자가 없다');
-      assert.ok(!/function awTable\(|__awTblEl/.test(app), '주간보고 목록 표 함수가 남았다');
+      assert.ok(!/function awTable\(|__awTblEl/.test(allSrc), '주간보고 목록 표 함수가 남았다');
     });
   });
 }
@@ -398,7 +408,7 @@ if (!JSDOM) {
    표 하나(묶음 A, B 와 가짜 과제 여섯 줄)로 열 템플릿, 거르기, 묶음, 빈 줄, 정렬, 줄 하나 다시, reset, 경계 끌기, 펼침 줄을 본다.
    ★ 폭은 1단계와 같은 대역(재는 칸 글자 수 x 10, 점 + 12, 올림)이고 머리 칸 폭은 시험이 정한다. 실제 픽셀과 컨테이너 쿼리는 실제 Chromium 에서만 본다. */
 test('data-table: 공용 표 CSS 규칙(hidden 이 이기는 줄, 좁은 창 두 경계, 시안 E 칸 사이와 머리 올림 경계선, 경계 구분선 토큰 밝게와 어둡게)', () => {
-  const css = cssOf(app);
+  const css = cssOf(allSrc);
   assert.ok(css.includes('.dt-row[hidden]{display:none!important}'), '줄에 display:grid 를 주는데 hidden 이 이기지 않는다');
   assert.ok(/@container \(max-width:679px\)\{\s*\.dt-row\{grid-template-columns:var\(--dt-cols-n\)\}/.test(css) && /@container \(max-width:359px\)\{\s*\.dt-row\{grid-template-columns:var\(--dt-cols-t\)\}/.test(css), '좁은 창(680, 360) 템플릿 규칙이 없다');
   assert.ok(/@container \(max-width:679px\)\{[^@]*\.dt-rz\{pointer-events:none;cursor:auto\}/.test(css), '680px 미만에 경계 잡는 자리를 끄지 않는다(D4)');
@@ -415,15 +425,15 @@ test('data-table: 공용 표 CSS 규칙(hidden 이 이기는 줄, 좁은 창 두
   assert.ok(css.includes('.dt .dt-r:hover{background-color:var(--hover-bg)}') && css.includes('.dt .off-row.on{background-color:var(--accent-soft)}'), '줄 올림 공용 규칙이 없다');
   assert.ok(!/\.cat-row:hover\{background/.test(css) && !/(^|\})\.off-row:hover\{/.test(css), '표별 줄 올림 규칙이 공용 규칙과 겹쳐 남았다');
   //  본문 세로선 기능은 없다
-  assert.ok(!/dt-vlines|dt-near|--dt-vl-|--vl:/.test(app), '본문 세로선(vlines) CSS 나 토큰이 남았다');
-  const root = app.slice(app.indexOf(':root{'), app.indexOf('}', app.indexOf(':root{')));
-  const dark = app.slice(app.indexOf('html.dark{'), app.indexOf('}', app.indexOf('html.dark{')));
+  assert.ok(!/dt-vlines|dt-near|--dt-vl-|--vl:/.test(allSrc), '본문 세로선(vlines) CSS 나 토큰이 남았다');
+  const root = allSrc.slice(allSrc.indexOf(':root{'), allSrc.indexOf('}', allSrc.indexOf(':root{')));
+  const dark = allSrc.slice(allSrc.indexOf('html.dark{'), allSrc.indexOf('}', allSrc.indexOf('html.dark{')));
   assert.ok(root.includes('--rz-line:var(--faint)') && dark.includes('--rz-line:#4a5468'), '구분선 토큰이 밝게(--faint) 어둡게(한 단계 낮게) 둘 다 있지 않다');
   assert.ok(css.includes('.dt-end .sort-h{flex-direction:row-reverse}') && /\.sort-h:hover \.sort-ar:empty::before/.test(css), '오른쪽 맞춤 머리, 정렬 힌트 규칙이 없다');
 });
 
 test('data-table: sortNext(cur, first) 는 둘째 인자가 없으면 지금 그대로(내림 → 오름 → 기본), asc 면 오름 → 내림 → 기본', () => {
-  const sn = new Function(extractFunction(app, 'sortNext') + '\nreturn sortNext;')();
+  const sn = new Function(extractFunction(mainSrc, 'sortNext') + '\nreturn sortNext;')();
   assert.deepStrictEqual([null, 'desc', 'asc'].map((c) => sn(c)), ['desc', 'asc', null]);
   assert.deepStrictEqual([null, 'asc', 'desc'].map((c) => sn(c, 'asc')), ['asc', 'desc', null]);
   assert.deepStrictEqual([null, 'desc', 'asc'].map((c) => sn(c, 'desc')), ['desc', 'asc', null]);
@@ -446,8 +456,8 @@ if (JSDOM) {
     const dom = new JSDOM('<!doctype html><html><head></head><body><div id="wrap"><input id="q"><div id="r"></div></div></body></html>', { runScripts: 'outside-only' });
     const w = dom.window;
     stubLayout2(w);
-    w.eval([escDecl(app), constLine(app, '__dtMeas'), constLine(app, 'DT_FIT_MAX'), constLine(app, 'DT_GROW_MIN'), ...['DT_NAME_FLOOR', 'DT_NAME_WANT', 'DT_GAP_TIGHT', 'DT_NARROW'].map((k) => constLine(app, k)), constLine(app, 'DT_KO'), constLine(app, '__dtDot'),
-      ...['dtFitWidth', 'dtDotRule', 'dtShortRule', 'dtPlan', 'dtDetach', 'dtCreate', 'sortNext', 'sortAria', 'sortHeadHtml'].map((f) => extractFunction(app, f)),
+    w.eval([escDecl(mainSrc), constLine(mainSrc, '__dtMeas'), constLine(mainSrc, 'DT_FIT_MAX'), constLine(mainSrc, 'DT_GROW_MIN'), ...['DT_NAME_FLOOR', 'DT_NAME_WANT', 'DT_GAP_TIGHT', 'DT_NARROW'].map((k) => constLine(mainSrc, k)), constLine(mainSrc, 'DT_KO'), constLine(mainSrc, '__dtDot'),
+      ...['dtFitWidth', 'dtDotRule', 'dtShortRule', 'dtPlan', 'dtDetach', 'dtCreate', 'sortNext', 'sortAria', 'sortHeadHtml'].map((f) => extractFunction(mainSrc, f)),
       'window.dtCreate = dtCreate;'].join('\n'));
     return { w, d: w.document, root: w.document.getElementById('r'), q: w.document.getElementById('q') };
   }
@@ -588,15 +598,15 @@ if (JSDOM) {
     assert.deepStrictEqual(ids(E), ['a', 'b', 'c', 'd', 'e', 'f'], '정렬을 끈 표의 머리 누름이 정렬했다');
     //  앱: 켠 표는 과제 추가, 관심 과제 추가, 관리 목록, 주간보고 목록. 내 과제와 공식 과제로 연결은 끔
     for (const fn of ['caAddTable', 'caWatchTable', 'offTable'])   // awTable 은 F23 에서 걷었다
-    assert.match(extractFunction(app, fn), /sortable: true/, fn + ' 에 정렬이 켜지지 않았다');
-    for (const fn of ['catTable', 'rlTable']) assert.ok(!/sortable/.test(extractFunction(app, fn)), fn + ' 에 정렬이 켜졌다');
+    assert.match(extractFunction(allSrc, fn), /sortable: true/, fn + ' 에 정렬이 켜지지 않았다');
+    for (const fn of ['catTable', 'rlTable']) assert.ok(!/sortable/.test(extractFunction(allSrc, fn)), fn + ' 에 정렬이 켜졌다');
     //  내 과제, 공식 과제로 연결은 흡수 열이 이름 열(기본)이라 상한 옵션 없이 남는 폭을 받는다(docs/TEXT-FIT.md E5)
-    for (const fn of ['catTable', 'rlTable']) assert.ok(!/growMax|kind: '/.test(extractFunction(app, fn)), fn + ' 의 흡수 열이 이름 열이 아니거나 상한이 걸렸다');
+    for (const fn of ['catTable', 'rlTable']) assert.ok(!/growMax|kind: '/.test(extractFunction(allSrc, fn)), fn + ' 의 흡수 열이 이름 열이 아니거나 상한이 걸렸다');
   });
 
   test('data-table: 본문 세로선(vlines) 기능이 없다(옵션, setVlines, 근처 잡기)', () => {
-    const src = extractFunction(app, 'dtCreate');
-    assert.ok(!/vlines|setVlines|nearAt|S\.vl|dt-near/.test(src) && !/dt-vlines|dt-near/.test(extractFunction(app, 'dtDetach')), '세로선 코드가 남았다');
+    const src = extractFunction(allSrc, 'dtCreate');
+    assert.ok(!/vlines|setVlines|nearAt|S\.vl|dt-near/.test(src) && !/dt-vlines|dt-near/.test(extractFunction(allSrc, 'dtDetach')), '세로선 코드가 남았다');
     const E = dtEnv(); const { t } = mk(E, { o: { vlines: true } });
     t.render();
     assert.strictEqual(t.setVlines, undefined, 'setVlines 가 남았다');
@@ -784,8 +794,8 @@ if (JSDOM) {
   });
 
   test('data-table: 단추 칸(과제 추가 동작, 연결할 공식 과제)은 자르지 않고, 공식 과제로 연결 표에는 끌 수 있는 경계가 없다', () => {
-    assert.match(app, /\.dt-c\.ca-act,\.dt-c\.rl-c-to\{overflow:visible\}/, '단추 칸이 overflow:hidden 이라 포커스 테두리가 잘린다');
-    const rl = extractFunction(app, 'rlTable');
+    assert.match(allSrc, /\.dt-c\.ca-act,\.dt-c\.rl-c-to\{overflow:visible\}/, '단추 칸이 overflow:hidden 이라 포커스 테두리가 잘린다');
+    const rl = extractFunction(allSrc, 'rlTable');
     assert.match(rl, /key: 'n', [^\n]*resize: false/, '공식 과제로 연결 표의 사용 중 열이 끌 수 있어 보이는 세로선이 남는다(표가 늘 680px 미만이라 잡히지 않는다)');
   });
 

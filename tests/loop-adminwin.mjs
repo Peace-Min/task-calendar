@@ -5,10 +5,16 @@
  *   (loop-admin-hub, loop-user-admin, loop-trash, loop-org-title)이 가져다 쓴다.
  *
  * 2026-10-22 부터 관리 화면(⚙ 관리 허브와 거기 붙는 화면)은 메인 창 안이 아니라 **따로 뜨는 관리 창**에서 열린다.
- * 그 창은 같은 HTML 을 ?win=admin 으로 띄운 두 번째 page 대상이다(CDP /json 에 메인 창과 나란히 보인다).
+ * 그 창은 ?win=admin 이 붙은 두 번째 page 대상이다(CDP /json 에 메인 창과 나란히 보인다. 주소는 아래 단계 B 주석).
  *   - 메인 창 대상: tcapp.local 이고 열람 창(?peerwin=1), 열람 프레임(?peer=1), 관리 창(?win=admin)이 아닌 것.
  *   - 관리 창 대상: tcapp.local 이고 ?win=admin.
  * 관리 창은 메인 창의 입구(openAdminHub, 호스트 adminOpen)로만 열린다. 호스트가 세션의 사람이 관리자인지 보고 연다.
+ *
+ * ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다(주석만). 실위젯으로 돌려 보지 못했다.
+ *   단계 B 둘째 걸음부터 관리 창은 같은 HTML 이 아니라 https://tcapp.local/web/admin.html?win=admin 이고 core + admin 만 읽는다.
+ *   고르기 규칙(쿼리의 win=admin)은 그대로 맞는다. pathname 은 보지 않는다. 메인 창 고르기는 ?win= 이 붙은 창을 모두 뺀다.
+ *   관리 창 문서에는 main.js 의 이름(state, renderAll, save, loadUserPerm, openMembers, catIsSubscribed, offSubHtml 등)이 없고,
+ *   메인 창 문서에는 admin.js 의 이름과 관리 요소(#adminHub, #userAdminModal 등 11개)가 없다. 루프는 이름마다 맞는 창에서 부른다.
  * ===================================================================================== */
 
 export const isAdminWinUrl = (u) => /tcapp\.local/i.test(u || '') && /[?&]win=admin\b/.test(u || '');
@@ -38,7 +44,7 @@ export async function waitAdminTarget(port, { timeout = 20000, gone = false } = 
 export async function openAdminWindow(port, mainEv, item = null, { timeout = 20000 } = {}) {
   await mainEv(`(openAdminHub(${JSON.stringify(item)}), 1)`);
   const t = await waitAdminTarget(port, { timeout });
-  if (!t) throw new Error('관리 창(?win=admin)이 뜨지 않았다. 메인 창의 로그인 계정이 관리자인지, 위젯이 이 빌드인지 확인하세요');
+  if (!t) throw new Error('관리 창(web/admin.html?win=admin)이 뜨지 않았다. 메인 창의 로그인 계정이 관리자인지, 위젯이 이 빌드인지 확인하세요');
   return t;
 }
 

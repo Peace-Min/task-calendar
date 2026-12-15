@@ -3,9 +3,12 @@
 // 파일 바이트(xlsx) 자체는 호스트(C# XlsxWriter)가 만들므로 여기서는
 //  (1) '무엇을 뽑는가'(행 매핑·필터 요약·건수·버튼 상태)와
 //  (2) 웹이 보내는 키 ↔ 호스트 컬럼 정의가 어긋나지 않는지를 못박는다.
-import { test, assert, loadAppSource, extractFunction, extractCodeIdsBlock, readText } from './harness.mjs';
+// 단계 B 셋째 걸음: 추출과 공식 과제 관리, 발주처 관리는 관리 창에만 있다. 떼어 오는 함수, 마크업, 배선, 변이는 관리 창 문서(src)에서 본다.
+//   지운 것이 되살아나지 않았다는 부재 검사(인라인 추가 함수, 폼 링크 배선)만 모든 화면을 합친 글(allSrc)로 본다(어느 창에 되살아나도 잡히게).
+import { test, assert, loadAppSource, loadPageSource, extractFunction, extractCodeIdsBlock, readText } from './harness.mjs';
 
-const src = loadAppSource();
+const src = loadPageSource('admin');
+const allSrc = loadAppSource();
 
 // 한 줄짜리 const 선언을 소스에서 그대로 가져온다(값 드리프트 방지 — 테스트에 복제하지 않는다).
 function constLine(name) {
@@ -915,11 +918,11 @@ const codeMgrWired = (s) => /\$\('#offCodeMgr'\);[\s\S]{0,160}?offEditGuard\(\(\
 test('기준 정보 관리: 편집 폼에는 관리 링크가 하나도 없다(폼은 과제만 고친다)', () => {
   // 인라인 추가 함수·버튼·바인딩은 이미 사라졌고(계정 탈취 UI와 유사한 인라인 편집 표면 축소),
   // 2026-09-18 결정으로 '…관리…' 링크 둘까지 폼 밖으로 나갔다.
-  assert.ok(!/offEdInlineAddCustomer/.test(src), '인라인 추가 함수가 남아 있다');
+  assert.ok(!/offEdInlineAddCustomer/.test(allSrc), '인라인 추가 함수가 남아 있다');
   assert.deepStrictEqual(editFormMgrLinks(src), [],
     '편집 폼에 마스터 관리 링크가 남아 있다 — 문은 공식 과제 화면 하단 줄 하나뿐이어야 한다');
   // 배선도 함께 사라져야 한다(마크업만 지우면 죽은 핸들러가 남는다).
-  assert.ok(!/#offEdCustMgr/.test(src) && !/#offEdCodeMgr/.test(src), '폼 링크 배선이 남아 있다');
+  assert.ok(!/#offEdCustMgr/.test(allSrc) && !/#offEdCodeMgr/.test(allSrc), '폼 링크 배선이 남아 있다');
 });
 
 test('기준 정보 관리: 하단 줄에 새로고침·발주처·구분·상태·휴지통이 이 순서로 선다', () => {

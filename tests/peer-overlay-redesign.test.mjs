@@ -11,9 +11,11 @@
 //   (M) 변이 — 점선 복귀 · 순서 섞임 · 종일을 겹침으로 셈 · 토글 표시 어긋남 — 각각 잡힌다.
 //
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+// 문서: 부팅과 정적 검사 모두 메인 창 문서(loadPageSource('main'), 열람 창도 이 문서를 ?peer=1 로 연다).
+//   메인 문서는 <style> 이 둘(core.css, main.css)이라 styleOf 는 문서의 <style> 을 모두 이어 본다.
+const app = loadPageSource('main');
 
 // 앵커 하나를 정확히 한 번 바꾼다 — 없거나 여럿이면 실패(조용히 통과하는 껍데기 변이를 막는다).
 function mutate(text, find, repl) {
@@ -29,9 +31,9 @@ function mutate(text, find, repl) {
 // (S) 정적 계약
 // ══════════════════════════════════════════════════════════════════════
 function styleOf(src) {
-  const s = src.indexOf('<style>'), e = src.indexOf('</style>', s);
-  assert.ok(s >= 0 && e > s, '<style> 블록을 찾지 못함');
-  return src.slice(s + 7, e).replace(/\/\*[\s\S]*?\*\//g, '');
+  const parts = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]);
+  assert.ok(parts.length, '<style> 블록을 찾지 못함');
+  return parts.join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 // 가장 안쪽 규칙 { selector, body } 목록(@media/@container 안쪽 규칙도 selector 만 떼어 나온다).
 function cssRules(src) {

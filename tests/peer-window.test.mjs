@@ -1,4 +1,5 @@
 // 다른 사람 일정 보기 독립 창(docs/WINDOW-UI.md §4) — 호스트 PeerWindow 와 웹의 ?peerwin=1 모드.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 호스트: 열람 창의 웹 메시지는 메인 창과 같은 처리기(OnWebMessage)로 오고, 읽기 넷(PeerWinCommands)만 받는다.
@@ -19,14 +20,14 @@
 //       메인 창이 직접 조회하기, C# FitPeerRect 의 세 갈래를 각각 빼기, 보낸 창 확인 빼기, 보낸 창 기록 빼기,
 //       번호 없는 읽기 허용, 가르기를 try 밖으로, ProcessFailed 처리 빼기, 웹 소금 빼기를 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다. dotnet 이 없으면 (P)가 그렇다.
-import { test, skip, assert, loadAppSource, extractFunction, extractCsMember, stripCsComments,
+import { test, skip, assert, loadPageSource, extractFunction, extractCsMember, stripCsComments,
          importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const CS = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url)).replace(/\r/g, '');
 const PW = readText(new URL('../widget/AppWindow.cs', import.meta.url)).replace(/\r/g, '');
 

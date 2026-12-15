@@ -1,4 +1,5 @@
 // 과제 목록 묶음(docs/CATEGORY-LIST-GROUPS.md §3, 2026-11-13): 보기 팝업, 근태 추가 목록, 월간 상자.
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 //   묶음 규칙은 내 과제와 같다: 공식(catGroupRank 0), 일반(1), 기본(휴가 2, 기타 3, 머리 하나 "기본"), 묶음 안은 state.categories 순서.
 //   이 파일이 지키는 것:
@@ -11,9 +12,9 @@
 //         월간: 과제 상자 머리 class, 기타 상자 휴가 위 선(일반 과제가 있을 때만), 보고서 결과 불변.
 //     (M) 변이: 머리를 .fb-opt 로 그리거나, payload 에서 번호를 버리거나, 선 조건을 빼면 같은 검사가 실패한다.
 //   과제 이름은 모두 가짜다.
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

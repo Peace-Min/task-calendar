@@ -12,9 +12,12 @@
 //
 //   ★ 앱 전체를 부팅하지 않는다 — 판정 함수만 떼어 내 빈 문서에 심는다(trash-web.test.mjs 와 같은 방식).
 //   ★ 검사와 변이가 **같은 창구**를 쓴다. 변이로 안 깨지는 검사는 장식이다.
-import { test, skip, assert, loadAppSource, extractFunction, extractCodeIdsBlock, importOptional, useJsdom, runInJsdom, SKIP_NO_JSDOM } from './harness.mjs';
+//   ★ 단계 B 셋째 걸음: 떼어 심는 함수와 배선 줄은 관리 창 문서(loadPageSource('admin'))에서 본다(이 화면들은 관리 창에만 있다).
+//     숨김 표시 배선이 어디에도 없다는 검사만 모든 화면을 합친 글(allSrc)로 본다(어느 창에 되살아나도 잡히게).
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, extractCodeIdsBlock, importOptional, useJsdom, runInJsdom, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('admin');
+const allSrc = loadAppSource();
 
 //  async 선언은 extractFunction 이 'function 이름(' 부터 오려 내므로 async 가 떨어진다 — 원본을 보고 다시 붙인다.
 function extractFn(src, name) {
@@ -237,7 +240,7 @@ test('계약③: 탭 전환 네 배선이 모두 guardInlineEdit 를 지난다 �
   }
   //  ot 숨김 토글은 없다(M4) — 되살아나면 이 표에 다시 넣어야 한다(가드 없이 되살아나는 것을 막는다).
   for (const id of ['otShowHidden', 'custShowHidden', 'codeShowHidden']) {
-    assert.ok(!app.includes("$('#" + id + "')"), `「숨긴 값도 표시」(#${id}) 배선이 되살아났다 — 이 표(가드)에 없이 서면 편집 중인 행이 말없이 버려진다 · 복구는 🗑 휴지통이다`);
+    assert.ok(!allSrc.includes("$('#" + id + "')"), `「숨긴 값도 표시」(#${id}) 배선이 되살아났다 — 이 표(가드)에 없이 서면 편집 중인 행이 말없이 버려진다 · 복구는 🗑 휴지통이다`);
   }
 });
 

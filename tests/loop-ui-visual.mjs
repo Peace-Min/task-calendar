@@ -36,11 +36,20 @@
  *   node tests/loop-ui-visual.mjs --shot-all                # 위반 없어도 전부 캡처
  *
  * 종료코드: violation 0 → 0, 아니면 1. (warn·판정불가는 종료코드에 영향 없음)
+ *
+ * ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다. 실위젯으로 돌려 보지 못했다.
+ *   관리 화면(공식 과제, 편집 폼, 발주처, 구분·상태, 휴지통, 직급·소속, 이름 대조 확인창)은 관리 창 문서
+ *   (web/admin.html?win=admin, core + admin)에만 있다. 그 화면(SCREENS 의 win:'admin')은 메인 창에서 관리 창을 열어
+ *   관리 창 대상에서 연다(허브는 내리고 단독 흐름, tests/loop-adminwin.mjs). 폭, 테마, 데이터 주입, 캡처도 그 창에 한다.
+ *   테마는 localStorage 로 두 창이 서로 따라가므로 창을 바꿀 때마다 다시 칠한다.
+ *   officialModal.subbed 는 새 구조에서 열 길이가 없다(편입 칸 offSubHtml 과 편입 판단은 main.js, 공식 과제 화면은 관리 창).
+ *   그 상태는 '새 구조에서 열 길이 없어 건너뜀(판정 없음)' 으로 스킵에 적는다(통과로 세지 않는다).
  * ===================================================================================== */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isAdminWinUrl, openAdminWindow, ADMIN_HUB_OPEN_JS, HIDE_HUB_JS, closeAdminWindow } from './loop-adminwin.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -74,14 +83,19 @@ const SCREENS = [
   { id: 'catAddModal.watchWho',    enter: '__vt.closeAll(); openCatAdd("watch"); __vt.caWatchDemo(); caWhoOpen(document.getElementById("caWho"))', needsCatalog: true },
   //  과제 탭 왼쪽 목록의 [내 과제 | 관심 과제] 두 탭(관심 과제 탭을 연 모양)과 관심 과제 일정의 회색 점선. 가짜 목록은 화면에만 둔다(__vt.pcWatchDemo).
   { id: 'pcWatchSide',             enter: '__vt.closeAll(); pcSetTab("project"); __vt.pcWatchDemo()' },
-  { id: 'officialModal',           enter: '__vt.closeAll(); openOfficialModal()' },
-  { id: 'officialModal.unsubbed',  enter: '__vt.closeAll(); __vt.ensureUnsub(0); openOfficialModal(); __vt.offSelect(0)', needsCatalog: true },
-  { id: 'officialModal.subbed',    enter: '__vt.closeAll(); __vt.ensureSub(0); openOfficialModal(); __vt.offSelect(0)', needsCatalog: true },
-  { id: 'officialEditModal.new',   enter: '__vt.closeAll(); offEditOpen("")' },
-  { id: 'officialEditModal.edit',  enter: '__vt.closeAll(); offEditOpen(__vt.catId(0))', needsCatalog: true },
-  { id: 'customerModal',           enter: '__vt.closeAll(); openCustomerModal()', waitList: '#custList' },
-  { id: 'codeModal.section',       enter: '__vt.closeAll(); openCodeModal("section")', waitList: '#codeList' },
-  { id: 'codeModal.status',        enter: '__vt.closeAll(); openCodeModal("status")', waitList: '#codeList' },
+  //  ★ 단계 B 셋째 걸음: win:'admin' 화면은 관리 창 대상에서 연다(메인 창 문서에는 그 요소와 함수가 없다).
+  { id: 'officialModal',           win: 'admin', enter: '__vt.closeAll(); openOfficialModal()' },
+  //  관리 창에는 편입 개념(state, catIsSubscribed, offSubHtml)이 없다. 상세 패널(편집, 숨김 줄)을 고른 모양만 본다(편입 칸 없음).
+  //  예전 이 화면이 잡던 '편입 칸 액션 바 1px' 결함의 자리는 새 구조의 어느 창에도 그려지지 않는다.
+  { id: 'officialModal.unsubbed',  win: 'admin', enter: '__vt.closeAll(); openOfficialModal(); __vt.offSelect(0)', needsCatalog: true },
+  //  편입된 과제의 상세(✓ 추가됨, 제거)는 새 구조에서 열 길이가 없다. 판정 없음으로 건너뛴다(지우지 않는다).
+  { id: 'officialModal.subbed',    win: 'admin', noPath: '편입 칸(offSubHtml)과 편입 판단(catIsSubscribed)은 메인 창 몫인데 공식 과제 화면(#officialModal)은 관리 창에만 있다',
+    enter: '__vt.closeAll(); __vt.ensureSub(0); openOfficialModal(); __vt.offSelect(0)', needsCatalog: true },
+  { id: 'officialEditModal.new',   win: 'admin', enter: '__vt.closeAll(); offEditOpen("")' },
+  { id: 'officialEditModal.edit',  win: 'admin', enter: '__vt.closeAll(); offEditOpen(__vt.catId(0))', needsCatalog: true },
+  { id: 'customerModal',           win: 'admin', enter: '__vt.closeAll(); openCustomerModal()', waitList: '#custList' },
+  { id: 'codeModal.section',       win: 'admin', enter: '__vt.closeAll(); openCodeModal("section")', waitList: '#codeList' },
+  { id: 'codeModal.status',        win: 'admin', enter: '__vt.closeAll(); openCodeModal("status")', waitList: '#codeList' },
   { id: 'relinkModal',             enter: '__vt.closeAll(); openRelinkModal()' },
   { id: 'relinkPickModal',         enter: '__vt.closeAll(); openRelinkPick(__vt.mineId())', needsCatalog: true },
   { id: 'settingsModal',           enter: '__vt.closeAll(); openSettings()' },
@@ -93,15 +107,16 @@ const SCREENS = [
   // 휴지통(docs/TRASH-DELETE §5) — 탭 4개 + 행마다 [복구][영구 삭제] 둘이라 320px 에서 가장 먼저 접히는 자리다.
   //   ★ openTrash() 는 async 다 — evaluate 가 awaitPromise 로 기다리므로 목록이 그려진 뒤에 감사한다.
   //     DB 를 읽지만 **쓰지 않는다**(trashGet 은 조회다). 이 하네스의 '쓰지 않는다' 규약은 그대로다.
-  { id: 'trashModal',              enter: '__vt.closeAll(); openTrash("project")' },
+  { id: 'trashModal',              win: 'admin', enter: '__vt.closeAll(); openTrash("project")' },
   // 같은 화면의 다른 문(2026-09-18) — 사람 쪽은 탭 셋(구성원 · 소속 · 직급 · ADMIN-HUB-3 M3)과 안내 한 줄(#trNote)이 서는 자리라 따로 본다.
-  { id: 'trashModal.user',         enter: '__vt.closeAll(); openTrash("user")' },
+  { id: 'trashModal.user',         win: 'admin', enter: '__vt.closeAll(); openTrash("user")' },
   // 직급·소속 관리(ORG-TITLE-ADMIN §5) — 행마다 버튼 다섯(▲▼·이름변경·상위 변경·숨김)이라 좁은 폭에서 가장 먼저 접힌다. 조회만 한다(orgTitleGet).
-  { id: 'orgTitleModal',           enter: '__vt.closeAll(); openOrgTitle()' },
+  { id: 'orgTitleModal',           win: 'admin', enter: '__vt.closeAll(); openOrgTitle()' },
   // 이름 대조 확인창 — 긴 과제명이 들어간 안내문(pre-wrap)과 입력칸·[영구 삭제] 버튼이 좁은 폭에서 넘치지 않아야 한다.
   //   ★ confirmTyped 는 **닫힐 때 resolve 되는 Promise** 를 돌려준다 — 그대로 두면 evaluate 가 영영 기다린다.
   //     그래서 값을 버리고 true 를 낸다. 취소(=Promise 해소)는 다음 화면의 __vt.closeAll() 이 낸다.
-  { id: 'confirmTypedModal',       enter: "__vt.closeAll(); (confirmTyped('과제 영구 삭제', \"'zz표본과제' 를 DB 에서 영구 삭제합니다. 되돌릴 수 없습니다. 과제명을 그대로 입력하세요.\", 'zz표본과제', '영구 삭제'), true)" },
+  //  단계 B 셋째 걸음: confirmTyped 는 admin.js 몫이다(#confirmTypedModal 요소는 두 문서에 같은 글로 있다). 관리 창에서 연다.
+  { id: 'confirmTypedModal',       win: 'admin', enter: "__vt.closeAll(); (confirmTyped('과제 영구 삭제', \"'zz표본과제' 를 DB 에서 영구 삭제합니다. 되돌릴 수 없습니다. 과제명을 그대로 입력하세요.\", 'zz표본과제', '영구 삭제'), true)" },
 ];
 
 /** 데이터 상태 — DB는 절대 건드리지 않고 __applyProjects로 **화면에만** 주입 */
@@ -220,7 +235,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 class Cdp {
   #ws = null; #id = 0; #pending = new Map(); #closed = false;
 
-  static async attach(port) {
+  static async attach(port, kind = 'main') {
     let list;
     try {
       const res = await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(5000) });
@@ -230,6 +245,15 @@ class Cdp {
         `CDP 엔드포인트(http://127.0.0.1:${port}/json)에 붙지 못했습니다.\n` +
         `  → 위젯을 TC_DEBUG_PORT=${port} 환경변수와 함께 먼저 띄운 뒤 다시 실행하세요.\n` +
         `  (이 스크립트는 위젯을 직접 실행하지 않습니다.)  원인: ${e.message}`);
+    }
+    //  ★ 단계 B 셋째 걸음: kind 'admin' = 관리 창(web/admin.html?win=admin)
+    if (kind === 'admin') {
+      const ta = (Array.isArray(list) ? list : []).find((t) => t.type === 'page' && t.webSocketDebuggerUrl && isAdminWinUrl(t.url));
+      if (!ta) throw new Error(`관리 창(?win=admin) page 타겟이 없습니다(포트 ${port}).`);
+      const ca = new Cdp();
+      await ca.#connect(ta.webSocketDebuggerUrl);
+      ca.target = ta;
+      return ca;
     }
     const pages = (Array.isArray(list) ? list : []).filter((t) => t.type === 'page' && t.webSocketDebuggerUrl && !/peerwin=1|[?&]win=/.test(t.url || ''));   // 열람 창(?peerwin=1, WINDOW-UI §4)은 메인 창이 아니다
     if (!pages.length) throw new Error(`CDP page 타겟이 없습니다(포트 ${port}). 위젯 WebView2가 준비됐는지 확인하세요.`);
@@ -296,7 +320,8 @@ window.__vt = V;
 /* ── 0) 안전장치: save() 스텁 + 원본 상태 스냅샷 ── */
 V._realSave = prev ? prev._realSave : window.save;
 window.save = function(){ V.saveCalls++; };               // 디스크·호스트 쓰기 차단
-V._snapCats = prev ? prev._snapCats : JSON.parse(JSON.stringify(state.categories));
+/* 단계 B 셋째 걸음: 관리 창 문서에는 state(main.js)가 없다. 그 창에서는 편입 목록 스냅샷이 없다(null). */
+V._snapCats = prev ? prev._snapCats : (typeof state !== 'undefined' ? JSON.parse(JSON.stringify(state.categories)) : null);
 V._realRows = prev ? prev._realRows : (typeof dbCatalog !== 'undefined' ? dbCatalog : []).map(function(c){
   /* v13(CODE-TABLE-IDS §4): __applyProjects 행은 이름(표시용)과 번호를 함께 싣는다. 번호가 없으면 필터와 색이 빠진다. */
   return { uid: String(c.id||'').replace(/^db-/,''), project_name:c.projectName, common_name:c.commonName,
@@ -315,8 +340,9 @@ V.restore = function(){
   try{ state.categories = JSON.parse(JSON.stringify(V._snapCats)); }catch(_){}   // 주입 부작용(자동 편입) 재복원
   try{ applyTheme(V._realTheme); }catch(_){}
   try{ renderAll(); }catch(_){}
-  window.save = V._realSave;
-  return { saveCalls: V.saveCalls, cats: state.categories.length, theme: V._realTheme };
+  if (V._realSave === undefined) { try{ delete window.save; }catch(_){ window.save = undefined; } }   /* 관리 창: 원래 save 가 없었다 */
+  else window.save = V._realSave;
+  return { saveCalls: V.saveCalls, cats: (typeof state !== 'undefined') ? state.categories.length : null, theme: V._realTheme };
 };
 
 /* ── 1) 화면 전환 헬퍼 ── */
@@ -329,7 +355,7 @@ V.closeAll = function(){
   return true;
 };
 /* 상태 순서 의존 제거 — 화면 진입 직전 편입 목록을 부팅 시점으로 되돌린다(ensureSub/ensureUnsub 잔상 방지) */
-V.resetCats = function(){ state.categories = JSON.parse(JSON.stringify(V._snapCats)); return state.categories.length; };
+V.resetCats = function(){ if(typeof state === 'undefined' || !V._snapCats) return 0; state.categories = JSON.parse(JSON.stringify(V._snapCats)); return state.categories.length; };   /* 관리 창에는 state 가 없다 */
 V.catId  = function(i){ var c = dbCatalog[i|0]; return c ? c.id : ''; };
 V.mineId = function(){ var c = state.categories.find(function(x){ return !isOfficialCat(x); }); return c ? c.id : ''; };
 V.ensureSub = function(i){ var c = dbCatalog[i|0]; if(c){ subscribeDbCat(c); } return c ? c.id : ''; };
@@ -387,7 +413,7 @@ V.applyOffline = function(){ window.__applyProjects(''); return dbCatalog.length
 /* 부팅 시 실제로 들어와 있던 카탈로그로 복귀(온라인 여부까지 그대로) + 편입 목록 원복 */
 V.applyReal = function(){
   if (V._realOnline) window.__applyProjects(JSON.stringify(V._realRows)); else window.__applyProjects('');
-  state.categories = JSON.parse(JSON.stringify(V._snapCats));
+  if (typeof state !== 'undefined' && V._snapCats) state.categories = JSON.parse(JSON.stringify(V._snapCats));   /* 관리 창에는 state 가 없다 */
   try{ renderAll(); }catch(_){}
   return dbCatalog.length;
 };
@@ -903,6 +929,8 @@ function buildPlan(opt) {
 
 let cdp = null;
 const ev = (expr) => cdp.evaluate(expr);
+//  ★ 단계 B 셋째 걸음: 관리 창 대상(win:'admin' 화면). 열지 못하면 adminErr 에 까닭을 두고 그 화면은 판정 없음으로 건너뛴다.
+let acdp = null, adminErr = '', adminOpened = false;
 
 const results = [];      // { state, violations[], warns[], unknown }
 const skipped = [];      // { state, why }
@@ -911,18 +939,18 @@ let shots = 0;
 
 function stateKey(st) { return `${st.w}x${st.h}-${st.theme}-${st.screen}-${st.data}`; }
 
-async function captureShot(st) {
-  const r = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+async function captureShot(st, c = cdp) {
+  const r = await c.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   const file = join(SHOT_DIR, stateKey(st) + '.png');
   writeFileSync(file, Buffer.from(r.data, 'base64'));
   shots++;
   return file;
 }
 
-async function waitList(sel, timeout = 8000) {
+async function waitList(sel, timeout = 8000, evf = ev) {
   const t0 = Date.now();
   for (;;) {
-    const txt = await ev(`(function(){var e=document.querySelector(${JSON.stringify(sel)}); return e?String(e.textContent||''):'';})()`);
+    const txt = await evf(`(function(){var e=document.querySelector(${JSON.stringify(sel)}); return e?String(e.textContent||''):'';})()`);
     if (!/불러오는 중/.test(txt)) return true;
     if (Date.now() - t0 > timeout) return false;
     await sleep(150);
@@ -930,6 +958,40 @@ async function waitList(sel, timeout = 8000) {
 }
 
 let TAB0 = null;
+//  ★ 단계 B 셋째 걸음: 메인 창에서 관리 창을 열고(openAdminHub), 관리 창 대상에 붙어 허브를 내린 뒤 __vt 를 심는다.
+async function openAdminTarget() {
+  try {
+    await openAdminWindow(OPT.port, (e) => cdp.evaluate(e), 'projects');
+    adminOpened = true;
+    for (let t = 0; ; t++) {
+      try { acdp = await Cdp.attach(OPT.port, 'admin'); break; }
+      catch (e) { if (t >= 30) throw e; await sleep(500); }
+    }
+    for (let i = 0; i < 100 && !(await acdp.evaluate(ADMIN_HUB_OPEN_JS)); i++) await sleep(150);
+    await acdp.evaluate(HIDE_HUB_JS);
+    await acdp.send('Page.enable').catch(() => {});
+    await acdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    log(`관리 창 대상: ${acdp.target.url}, __vt: ${await acdp.evaluate(INSTALL_JS)}`);
+  } catch (e) {
+    adminErr = e.message;
+    try { acdp && acdp.close(); } catch (_) { }
+    acdp = null;
+    log(`  ⚠ 관리 창을 열지 못했다. 관리 화면은 판정 없음으로 건너뛴다: ${e.message}`);
+  }
+}
+async function restoreAdminTarget() {
+  if (!acdp) return;
+  const c = acdp; acdp = null;
+  if (OPT.restore) {
+    try { await c.evaluate('__vt && __vt.restore()'); } catch (_) { }
+    try { await c.send('Emulation.clearDeviceMetricsOverride'); } catch (_) { }
+    try { await c.send('Emulation.setEmulatedMedia', { features: [] }); } catch (_) { }
+    //  이 루프가 연 관리 창은 닫는다(허브 닫기 = 창 닫기). --no-restore 면 살펴보도록 그대로 둔다.
+    if (adminOpened) { try { await closeAdminWindow(OPT.port, (e) => c.evaluate(e)); } catch (_) { } }
+  }
+  try { c.close(); } catch (_) { }
+}
+
 async function restoreTab() { if (TAB0 && TAB0 !== 'personal') { try { await cdp.evaluate(`(pcSetTab(${JSON.stringify(TAB0)}, { quiet: true }), 1)`); } catch (_) { } } }
 
 async function main() {
@@ -964,38 +1026,48 @@ async function main() {
 
   mkdirSync(SHOT_DIR, { recursive: true });
 
-  let curW = null, curH = null, curTheme = null, curData = null;
+  //  ★ 단계 B 셋째 걸음: 관리 화면이 계획에 있으면 관리 창을 먼저 연다(테마를 바꾸기 전에 __vt 를 심어 원래 테마를 같이 기억한다).
+  if (plan.some((st) => { const sc = SCREENS.find((x) => x.id === st.screen); return sc && sc.win === 'admin' && !sc.noPath; })) await openAdminTarget();
+
+  //  창마다 폭, 테마, 데이터 상태를 따로 기억한다. 테마는 localStorage 로 다른 창이 따라 바꾸므로 창을 바꾸면 다시 칠한다.
+  const WIN = { main: { c: () => cdp, w: null, h: null, theme: null, data: null }, admin: { c: () => acdp, w: null, h: null, theme: null, data: null } };
+  let lastWin = 'main';
   let idx = 0;
   for (const st of plan) {
     idx++;
     try {
-      if (st.w !== curW || st.h !== curH) {
-        await cdp.send('Emulation.setDeviceMetricsOverride', { width: st.w, height: st.h, deviceScaleFactor: 1, mobile: false });
-        curW = st.w; curH = st.h;
+      const scr = SCREENS.find((s) => s.id === st.screen);
+      if (scr.noPath) { skipped.push({ state: stateKey(st), why: '새 구조에서 열 길이 없어 건너뜀(판정 없음): ' + scr.noPath }); continue; }
+      const wk = scr.win === 'admin' ? 'admin' : 'main';
+      if (wk === 'admin' && !acdp) { skipped.push({ state: stateKey(st), why: '관리 창을 열지 못해 건너뜀(판정 없음): ' + adminErr }); continue; }
+      const W = WIN[wk], c = W.c(), evw = (e) => c.evaluate(e);
+      if (wk !== lastWin) { W.theme = null; lastWin = wk; }
+      if (st.w !== W.w || st.h !== W.h) {
+        await c.send('Emulation.setDeviceMetricsOverride', { width: st.w, height: st.h, deviceScaleFactor: 1, mobile: false });
+        W.w = st.w; W.h = st.h;
       }
-      if (st.theme !== curTheme) { await ev(`applyTheme(${JSON.stringify(st.theme)})`); curTheme = st.theme; }
-      if (st.data !== curData) {
+      if (st.theme !== W.theme) { await evw(`applyTheme(${JSON.stringify(st.theme)})`); W.theme = st.theme; }
+      if (st.data !== W.data) {
         const d = DATA_STATES[st.data];
-        await ev(d.apply || '__vt.applyReal()');
-        curData = st.data;
+        await evw(d.apply || '__vt.applyReal()');
+        W.data = st.data;
       }
 
-      const scr = SCREENS.find((s) => s.id === st.screen);
       if (scr.needsCatalog) {
-        const n = await ev('dbCatalog.length');
+        const n = await evw('dbCatalog.length');
         if (!n) { skipped.push({ state: stateKey(st), why: '카탈로그 0건 — 이 화면은 열리지 않는다(앱 설계)' }); continue; }
       }
-      const opened = await ev('__vt.resetCats(); ' + scr.enter);   // 마지막 식의 값이 완료값 — 헬퍼가 false를 주면 진입 실패
+      const opened = await evw('__vt.resetCats(); ' + scr.enter);   // 마지막 식의 값이 완료값 — 헬퍼가 false를 주면 진입 실패
       if (opened === false) { skipped.push({ state: stateKey(st), why: '화면 진입 실패(대상 없음)' }); continue; }
-      if (scr.waitList) await waitList(scr.waitList);
+      if (scr.waitList) await waitList(scr.waitList, 8000, evw);
       await sleep(90);   // 레이아웃 확정(리렌더·폰트) 대기
 
-      const res = await ev(`__vt.audit(${JSON.stringify({ exempt: EXEMPT })})`);
+      const res = await evw(`__vt.audit(${JSON.stringify({ exempt: EXEMPT })})`);
       const rec = { state: st, key: stateKey(st), ...res, shot: null };
       // 증거는 '새로운 위반 서명'이 나올 때만 남긴다 — 같은 결함이 500장 쌓이면 증거가 아니라 쓰레기다.
       const fresh = res.violations.some((v) => !shotSigs.has(v.code + '|' + v.sig));
       if (OPT.shotAll || fresh) {
-        rec.shot = await captureShot(st);
+        rec.shot = await captureShot(st, c);
         for (const v of res.violations) shotSigs.add(v.code + '|' + v.sig);
       }
       results.push(rec);
@@ -1014,6 +1086,8 @@ async function main() {
   }
 
   /* ── 정리·복원 ── */
+  //  단계 B 셋째 걸음: 관리 창을 먼저 되돌리고 닫는다(메인 창 복원이 테마를 마지막으로 칠한다).
+  await restoreAdminTarget();
   if (OPT.restore) {
     try {
       const r = await ev('__vt.restore()');
@@ -1133,6 +1207,7 @@ let restoring = false;
 async function emergencyRestore() {
   if (restoring || !cdp || !OPT.restore) return;
   restoring = true;
+  await restoreAdminTarget();   // 단계 B 셋째 걸음: 관리 창도 되돌린다
   try { await cdp.evaluate('__vt && __vt.restore()'); } catch (_) { }
   await restoreTab();
   try { await cdp.send('Emulation.clearDeviceMetricsOverride'); } catch (_) { }

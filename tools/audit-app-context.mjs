@@ -11,8 +11,9 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, cpSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
-//  ★ 저장소 경로 — 다른 곳에서 쓰려면 여기만 고친다.
-const R = 'C:/Users/CEO/Desktop/console/task-calendar-db/';
+//  ★ 저장소 경로: 이 도구가 든 저장소(워크트리 포함)다. 전에는 부모 저장소 경로를 박아 두어, 워크트리에서 돌리면
+//    다른 브랜치(부모 checkout)의 글을 감사했다(2026-12-15 단계 B 셋째 걸음에서 고침).
+const R = new URL('../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const TMP = 'C:/Users/CEO/AppData/Local/Temp/appctx-';
 const H = 'task-calendar-prototype.html';
 //  앱은 화면별 html 과 web/ 아래 파일로 나뉜다(docs/WEB-SPLIT.md 단계 A, B). 변이는 앵커가 든 파일 하나에 건다.
@@ -85,8 +86,10 @@ const MUT = [
    '가져오면 모든 일정의 알림 설정이 기본으로 리셋된다'],
 ];
 
+//  app-context.test.mjs 하나만 돌린다(전체 러너는 40분이 넘어 변이마다 돌릴 수 없다). 요약 줄은 harness 의 run() 이 찍는다.
+const ONE = "const h = await import('./tests/harness.mjs'); await import('./tests/app-context.test.mjs'); await h.run(); process.exit(process.exitCode ?? 0);";
 const run = (dir) => {
-  const r = spawnSync('node', [dir + '/tests/run-tests.mjs'], { encoding: 'utf8', timeout: 900000, cwd: dir });
+  const r = spawnSync('node', ['--input-type=module', '-e', ONE], { encoding: 'utf8', timeout: 900000, cwd: dir });
   const out = (r.stdout || '') + (r.stderr || '');
   const m = /(\d+) pass \/ (\d+) fail/.exec(out);
   if (!m) return { ok: false, raw: out.slice(-300) };

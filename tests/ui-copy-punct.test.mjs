@@ -18,10 +18,15 @@
 //       파일 전체를 훑지 않고 **화면으로 가는 자리(싱크)** 의 인자만 본다. 로그(Log, _log)는 사람이 읽는 화면이 아니라
 //       기호가 남아 있어도 된다. 싱크 이름이 바뀌어 하나도 안 잡히면 그것도 실패다(지킴이가 눈을 감지 않게).
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
+// 단계 B 셋째 걸음(어느 시험이 어느 문서로 도는가):
+//   (S) 는 실제 창 문서 둘(메인 창 문서, 관리 창 문서)을 각각 훑고 결과를 합친다. 허용 목록이 낡았는지도 두 문서에서 쓰인 항목을 합쳐 본다
+//       (합친 글이 아니라 두 실제 문서. 관리 창 html 의 머리와 같은 글 요소까지 본다).
+//   (R) 는 메인 창 화면을 메인 창 문서(메인 주소)로, ⚙ 관리 화면과 공식 과제를 관리 창 문서(관리 창 주소, 허브를 열고 메뉴를 고르는 실제 길)로 연다.
 import { readdirSync } from 'node:fs';
-import { test, skip, assert, loadAppSource, importOptional, countTestsBelow, SKIP_NO_JSDOM, stripCsComments, readText } from './harness.mjs';
+import { test, skip, assert, loadPageSource, PAGES, mutatePair, importOptional, countTestsBelow, SKIP_NO_JSDOM, stripCsComments, readText } from './harness.mjs';
 
-const app = loadAppSource();
+const pages = { main: loadPageSource('main'), admin: loadPageSource('admin') };
+const PAGE_NAME = { main: '메인 창', admin: '관리 창' };
 
 // ── 금지 기호 ─────────────────────────────────────────────────────────
 //  띄어 쓴 가운데 점: 양옆 중 한쪽이라도 공백(또는 글 끝)이면 구분자로 쓴 것이다. 붙여 쓴 짝 이름은 걸리지 않는다.
@@ -147,6 +152,18 @@ function staticScan(src) {
   return { bad, usedText, usedJs };
 }
 
+//  두 실제 창 문서를 각각 훑어 합친다. 위반 줄 앞에 어느 문서인지 붙인다.
+function staticScanPages(pair) {
+  const bad = [], usedText = new Set(), usedJs = new Set();
+  for (const k of ['main', 'admin']) {
+    const r = staticScan(pair[k]);
+    bad.push(...r.bad.map((b) => `[${PAGE_NAME[k]} 문서] ${b}`));
+    r.usedText.forEach((x) => usedText.add(x));
+    r.usedJs.forEach((x) => usedJs.add(x));
+  }
+  return { bad, usedText, usedJs };
+}
+
 function mutate(text, find, repl) {
   const a = text.indexOf(find);
   assert.ok(a >= 0, '변이 앵커를 찾지 못했다(문구가 바뀌었다면 앵커를 갱신할 것): ' + find.slice(0, 120));
@@ -155,11 +172,11 @@ function mutate(text, find, repl) {
 }
 
 test('(S) 보이는 글(마크업, 속성, 스크립트 문자열)에 엠 대시, en 대시, 낫표, 띄어 쓴 가운데 점이 없다', () => {
-  const { bad } = staticScan(app);
+  const { bad } = staticScanPages(pages);
   assert.ok(bad.length === 0, `금지 기호가 보이는 글에 ${bad.length}곳 있다. 마침표, 쉼표, 괄호, 콜론, 작은따옴표로 바꿀 것(korean-ai-punct P1~P3):\n  ` + bad.slice(0, 40).join('\n  '));
 });
 test('(S) 허용 목록이 낡지 않았다(쓰이지 않는 항목이 없다)', () => {
-  const { usedText, usedJs } = staticScan(app);
+  const { usedText, usedJs } = staticScanPages(pages);
   const staleT = [...ALLOW_TEXT.keys()].filter((k) => !usedText.has(k));
   const staleJ = ALLOW_JS.filter((_, i) => !usedJs.has(i)).map(([mark, lit]) => mark + ' ' + lit);
   assert.deepStrictEqual([...staleT, ...staleJ], [], '허용 목록에 더는 없는 글이 남았다. 지울 것');
@@ -170,8 +187,16 @@ test('(S) 분해기가 주석은 건너뛰고 보이는 글은 잡는다(자기 
   assert.strictEqual(bad.length, 3, '속성, 작은따옴표 문자열, 템플릿 문자열 세 곳만 걸려야 한다: ' + bad.join(' | '));
 });
 test('변이(S): 보이는 토스트 문구에 「 를 넣으면 (S)가 잡는다', () => {
-  const m = mutate(app, "toast('읽기 전용 보기라 여기서는 지울 수 없습니다', 'info')", "toast('「읽기 전용」 보기라 여기서는 지울 수 없습니다', 'info')");
-  assert.ok(staticScan(m).bad.some((b) => /낫표/.test(b)), '보이는 토스트에 낫표를 넣었는데 (S)가 잡지 못했다');
+  const m = mutatePair(pages, "toast('읽기 전용 보기라 여기서는 지울 수 없습니다', 'info')", "toast('「읽기 전용」 보기라 여기서는 지울 수 없습니다', 'info')");
+  assert.ok(staticScanPages(m).bad.some((b) => /낫표/.test(b)), '보이는 토스트에 낫표를 넣었는데 (S)가 잡지 못했다');
+  //  관리 창 문서에만 있는 글(관리 창 html 본문)도 잡는다
+  const a = mutatePair(pages, '<h2 id="userEdHead">직원 등록</h2>', '<h2 id="userEdHead">「직원 등록」</h2>');
+  assert.ok(staticScanPages(a).bad.some((b) => /^\[관리 창 문서\].*낫표/.test(b)), '관리 창 문서의 제목에 낫표를 넣었는데 (S)가 잡지 못했다');
+});
+test('변이(S): 허용 목록 항목이 쓰이는 곳을 지우면 낡음 검사가 잡는다(두 문서를 합쳐 본다)', () => {
+  const m = mutatePair(pages, "if(h > 0) head += ' — 투입 '", "if(h > 0) head += ' 투입 '");
+  const { usedJs } = staticScanPages(m);
+  assert.ok(ALLOW_JS.some((_, i) => !usedJs.has(i)), '허용 항목이 쓰이는 곳을 지웠는데 낡음 검사가 잡지 못했다');
 });
 
 // ══════════════════════════════════════════════════════════════════════
@@ -315,12 +340,12 @@ if (!JSDOM) {
   const MEMBERS = { found: true, admin: true, includeInactive: false, units: [{ orgId: 2, name: 'SW 1팀', parentId: null, depth: 0 }], titles: [{ name: '수석' }],
     members: [{ userId: 1, loginId: 'phmin', name: '박현민', title: '수석', orgId: 2, orgName: 'SW 1팀', active: true, sort: 1 },
               { userId: 2, loginId: 'kim', name: '김철수', title: '수석', orgId: 2, orgName: 'SW 1팀', active: true, sort: 2 }] };
-  function boot(src) {
+  function boot(src, url = PAGES.main.url) {
     const posted = [], errors = [];
     const vc = new jsdomMod.VirtualConsole();
     vc.on('jsdomError', (e) => errors.push(String(e && (e.stack || e.message) || e)));
     const dom = new JSDOM(src, {
-      runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://tcapp.local/', virtualConsole: vc,
+      runScripts: 'dangerously', pretendToBeVisual: true, url, virtualConsole: vc,
       beforeParse(win) {
         win.chrome = { webview: { postMessage: (s) => posted.push(String(s)), addEventListener() {}, removeEventListener() {} } };
         if (typeof win.crypto === 'undefined') win.crypto = { randomUUID: () => 'x-' + Math.random().toString(36).slice(2), getRandomValues: (a) => a };
@@ -333,12 +358,15 @@ if (!JSDOM) {
       hostRequest = function(cmd, p){ __calls.push(cmd);
         if(cmd === 'orgTitleGet') return Promise.resolve({ ok: true, data: ${JSON.stringify(ORG)} });
         if(cmd === 'membersGet' || cmd === 'userAdminGet') return Promise.resolve({ ok: true, data: ${JSON.stringify(MEMBERS)} });
-        if(cmd === 'userInfoGet') return Promise.resolve({ ok: true, info: { loginId: 'phmin', name: '박현민', role: 'admin' } });
+        if(cmd === 'userInfoGet') return Promise.resolve({ ok: true, info: { loginId: 'phmin', name: '박현민', role: 'admin', edit_role: 'admin', is_active: 1 } });
         return Promise.resolve({ ok:false, msg:'시험: 회신 없음' }); };`);
     const sess = posted.map((s) => { try { return JSON.parse(s); } catch (_) { return null; } }).find((m) => m && m.cmd === 'userSessionGet');
     if (sess) w.eval('__hostReply(' + JSON.stringify(sess.reqId) + ', ' + JSON.stringify({ ok: true, user: ME }) + ')');
     w.eval('currentUser = ' + JSON.stringify(ME));
-    w.__applyState(JSON.stringify(EMPTY), {});
+    if (w.eval('ADMINWIN') === true) {
+      //  관리 창: 호스트가 목록을 알리고 허브를 연다(adminWinBoot 뒤 __adminWinOpen, tests/web-split.test.mjs 의 adminScenario 와 같은 길)
+      w.eval("__applyProjects('[]'); __applyCodes('[]','[]','[]'); __applyCustomers('[]');");
+    } else w.__applyState(JSON.stringify(EMPTY), {});
     w.eval('dbOnline = true;');
     w.eval('window.__toasts = []; (function(){ var t = toast; toast = function(m, k, a, ms){ __toasts.push(String(m)); return t(m, k, a, ms); }; })();');
     return { w, doc: w.document, errors, ev: (c) => w.eval(c), close: () => { try { w.close(); } catch (_) {} } };
@@ -367,6 +395,7 @@ if (!JSDOM) {
     return bad;
   }
   const closeAll = async (B) => { B.ev("document.querySelectorAll('.overlay').forEach(function(o){ if(isOverlayOpen(o)) closeOverlay(o); }); try{ pkClose(false); }catch(_){}"); await settle(220); };
+  //  메인 창 화면(메인 창 문서, 메인 주소)
   const SCREENS = [
     ['도움말', 'openHelp()', '#helpModal'],
     ['사용설명서', 'openGuide()', '#guideModal'],
@@ -376,16 +405,20 @@ if (!JSDOM) {
     ['근태 취합', "pcSetTab('attend'); atKindSet('sum')", '#atView'],
     ['사용자 정보', 'openUserInfo()', '#userModal'],
     ['문의', 'openFeedback()', '#feedbackModal'],
-    ['공식 과제', 'openOfficialModal()', '#officialModal'],
-    ['⚙ 관리 구성원', "openAdminHub('members')", '#adminHub'],
-    ['⚙ 관리 직급', "openAdminHub('title')", '#adminHub'],
-    ['⚙ 관리 소속', "openAdminHub('unit')", '#adminHub'],
-    ['⚙ 관리 휴지통(사람)', "openAdminHub('gone')", '#adminHub'],
-    ['⚙ 관리 발주처', "openAdminHub('cust')", '#adminHub'],
-    ['⚙ 관리 구분', "openAdminHub('section')", '#adminHub'],
-    ['⚙ 관리 상태', "openAdminHub('status')", '#adminHub'],
   ];
-  async function sweep(src) {
+  //  ⚙ 관리 화면(관리 창 문서, 관리 창 주소). 허브를 열고 메뉴를 고른다. 예전 목록(구성원, 직급, 소속, 사람 휴지통, 발주처, 구분, 상태,
+  //  공식 과제)에 남은 메뉴(회사 과제 휴지통, 회의실, 전체 메시지)까지 연다. 공식 과제는 예전에 메인 주소에서 단독 창으로 열었는데 지금은 메뉴로 연다.
+  const ADMIN_ITEMS = [
+    ['⚙ 관리 구성원', 'members'], ['⚙ 관리 직급', 'title'], ['⚙ 관리 소속', 'unit'], ['⚙ 관리 휴지통(사람)', 'gone'],
+    ['공식 과제', 'projects'], ['⚙ 관리 발주처', 'cust'], ['⚙ 관리 구분', 'section'], ['⚙ 관리 상태', 'status'],
+    ['⚙ 관리 휴지통(회사 과제)', 'trash'], ['⚙ 관리 회의실', 'rooms'], ['⚙ 관리 전체 메시지', 'broadcast'],
+  ];
+  const tail = (B, bad, where) => {
+    //  마지막으로 문서 전체(숨은 창 포함, JS 가 그린 글 포함)와 그동안 뜬 토스트
+    bad.push(...scanDom(B, B.doc.body, where + ' 문서 전체'));
+    for (const t of JSON.parse(B.ev('JSON.stringify(__toasts)'))) if (badOf(t).length) bad.push(where + ' 토스트 ' + JSON.stringify(t));
+  };
+  async function sweepMain(src) {
     const B = boot(src);
     const bad = [];
     try {
@@ -406,20 +439,45 @@ if (!JSDOM) {
       await closeAll(B);
       B.ev("showLoginGate(true, '')"); await settle(40);
       bad.push(...scanDom(B, B.doc.getElementById('loginGate'), '로그인 화면'));
-      //  마지막으로 문서 전체(숨은 창 포함, JS 가 그린 글 포함)와 그동안 뜬 토스트
-      bad.push(...scanDom(B, B.doc.body, '문서 전체'));
-      for (const t of JSON.parse(B.ev('JSON.stringify(__toasts)'))) if (badOf(t).length) bad.push('토스트 ' + JSON.stringify(t));
+      tail(B, bad, '메인 창');
       return { bad: [...new Set(bad)], errors: B.errors };
     } finally { B.close(); }
   }
+  async function sweepAdmin(src) {
+    const B = boot(src, PAGES.admin.url);
+    const bad = [];
+    try {
+      if (B.ev('ADMINWIN') !== true) return { bad: ['관리 창 주소에서 관리 창으로 부팅하지 않았다'], errors: B.errors };
+      B.ev('__adminWinOpen(' + JSON.stringify({ item: 'members', me: ME }) + ')'); await settle(160);
+      if (!B.ev("isOverlayOpen(document.getElementById('adminHub'))")) bad.push('관리 창: 허브가 열리지 않았다');
+      if (badOf(B.doc.title).length) bad.push('관리 창 제목 ' + JSON.stringify(B.doc.title));
+      for (const [name, item] of ADMIN_ITEMS) {
+        try { B.ev('ahSelect(' + JSON.stringify(item) + ')'); } catch (e) { bad.push(`${name}: 열기 실패 ${String(e.message || e).slice(0, 120)}`); continue; }
+        await settle(160);
+        if (!B.doc.querySelector('#ahSlot > .overlay.docked')) bad.push(`${name}: 도킹된 창이 없다`);
+        bad.push(...scanDom(B, B.doc.querySelector('#adminHub'), name));
+      }
+      tail(B, bad, '관리 창');
+      return { bad: [...new Set(bad)], errors: B.errors };
+    } finally { B.close(); }
+  }
+  async function sweep(pair) {
+    const m = await sweepMain(pair.main), a = await sweepAdmin(pair.admin);
+    return { bad: [...m.bad, ...a.bad], errors: [...m.errors, ...a.errors] };
+  }
 
   test('(R) 주요 창을 연 화면의 보이는 글, title, aria-label, placeholder 에 금지 기호가 없다', async () => {
-    const r = await sweep(app);
+    const r = await sweep(pages);
     assert.ok(r.bad.length === 0, `창을 열어 보니 금지 기호가 ${r.bad.length}곳 있다:\n  ` + r.bad.slice(0, 40).join('\n  '));
   });
   test('변이(R): 도움말 카드 제목에 「 를 넣으면 (R)가 잡는다', async () => {
-    const m = mutate(app, "card(ICON.calendar, '일정과 할 일',", "card(ICON.calendar, '「일정과 할 일」',");
-    const r = await sweep(m);
+    const m = mutatePair(pages, "card(ICON.calendar, '일정과 할 일',", "card(ICON.calendar, '「일정과 할 일」',");
+    const r = await sweepMain(m.main);
     assert.ok(r.bad.some((b) => /^도움말 글 \[낫표/.test(b)), '도움말 카드에 낫표를 넣었는데 (R)가 잡지 못했다: ' + r.bad.slice(0, 5).join(' | '));
+  });
+  test('변이(R): 관리 창 메뉴 이름(구성원)에 「 를 넣으면 관리 창 쪽 (R)가 잡는다', async () => {
+    const m = mutatePair(pages, "members:  { t: '구성원',", "members:  { t: '「구성원」',");
+    const r = await sweepAdmin(m.admin);
+    assert.ok(r.bad.some((b) => /^⚙ 관리 구성원 글 \[낫표/.test(b)), '관리 창 메뉴 이름에 낫표를 넣었는데 (R)가 잡지 못했다: ' + r.bad.slice(0, 5).join(' | '));
   });
 }

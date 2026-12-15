@@ -2,7 +2,16 @@
 // 그대로 호출·검증한다. 이 함수들은 페이지 전역 스코프의 bare global이라 window.eval로 직접 도달 가능.
 // jsdom 미설치 시(폐쇄망 로컬 등)는 skip = **판정 없음**이다 — 러너가 exit 2 로 끝난다(green 아님).
 // CI는 jsdom을 설치해 여기까지 돈다. 릴리스 게이트는 TC_TEST_STRICT=1 로 이 skip을 fail로 승격한다.
-import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+//
+// 어느 문서로 도는가(docs/WEB-SPLIT.md 단계 B 셋째 걸음):
+//   부팅은 실제 창 문서다. 한 번 띄우는 앱(w, ev)은 메인 창 문서(loadPageSource('main'))이고, 관리 기능(공식 과제 목록과 상세,
+//   Excel 추출 버튼 배선, 편집 폼의 코드 드롭다운과 note)은 관리 창 문서(loadPageSource('admin'))를 따로 띄워(aw, aev) 본다.
+//   둘 다 원래처럼 브라우저 모드(HOST=false)다. 실제 관리 창은 늘 호스트가 있지만 이 시험들은 원래 브라우저 모드 갈래를 본다.
+//   정적 검사(소스 글 정규식, CSS)는 글만 읽으므로 모든 화면을 합친 글(loadAppSource())에 둔다. 변이 시험(④~⑥)은 메인 창 문서에 건다.
+//   공식 과제 상세의 편입 칸(캘린더에 추가, 추가됨, 제거)을 보는 한 건은 합친 글을 메인 주소로 띄운 창(sw)에서 돈다.
+//   실제 창에 없는 조합이다(메인 창 문서에는 renderOfficialDetail 이 없고, 관리 창 문서에는 편입 칸 offSubHtml 이 없다),
+//   앱에서 여는 길 없음, 지울지 사용자 결정 대기.
+import { test, skip, assert, loadAppSource, loadPageSource, PAGES, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 // ── 토큰 드리프트 가드(jsdom 불필요 — 소스 텍스트 스캔) ─────────────────
 // var(--fs-*/--sp-*/--r-*/--lh-*)로 참조되는 스케일 토큰이 :root에 실제로 정의돼 있는지 검사한다.
@@ -175,7 +184,7 @@ if (!JSDOM) {
   };
   let dom, w, bootErr = null;
   try {
-    dom = new JSDOM(loadAppSource(), BOOT_OPTS);
+    dom = new JSDOM(loadPageSource('main'), BOOT_OPTS);   // 메인 창이 실제로 여는 문서(단계 B)
     w = dom.window;
   } catch (e) {
     bootErr = e;
@@ -193,6 +202,17 @@ if (!JSDOM) {
     const evAsyncJSON = async (code) => JSON.parse(await w.eval('Promise.resolve(' + code + ').then(function(v){return JSON.stringify(v);})'));
     // state를 통째로 갈아끼워 테스트 간 격리(순수 데이터라 JSON 왕복 안전)
     const seed = (stateObj) => { w.eval('state = ' + JSON.stringify(stateObj) + ';'); };
+    //  관리 창 문서(단계 B). 공식 과제 목록, 상세, 편집 폼은 이 문서에만 있다. 같은 옵션(브라우저 모드)에 주소만 관리 창 주소다.
+    //  처음 쓰는 시험에서 띄운다. 띄우다 실패하면 그 시험들이 실패로 드러난다.
+    let adom = null;
+    const adminWin = () => (adom || (adom = new JSDOM(loadPageSource('admin'), { ...BOOT_OPTS, url: PAGES.admin.url }))).window;
+    const aev = (code) => adminWin().eval(code);
+    const aevJSON = (code) => JSON.parse(adminWin().eval('JSON.stringify(' + code + ')'));
+    //  합친 글을 메인 주소로 띄운 창. 실제 창에 없는 조합(편입 칸이 든 공식 과제 상세), 앱에서 여는 길 없음, 지울지 사용자 결정 대기.
+    let sdom = null;
+    const mergedWin = () => (sdom || (sdom = new JSDOM(loadAppSource(), BOOT_OPTS))).window;
+    const sev = (code) => mergedWin().eval(code);
+    const sevJSON = (code) => JSON.parse(mergedWin().eval('JSON.stringify(' + code + ')'));
     // 엔트리 하나를 [from,to] 창으로 전개해 발생 시작일 배열 반환
     const occStarts = (entry, from, to) =>
       evJSON('expandOccurrences(' + JSON.stringify(entry) + ',' + JSON.stringify(from) + ',' + JSON.stringify(to) + ').map(function(o){return o._occStart;})');
@@ -565,9 +585,11 @@ if (!JSDOM) {
         assert.ok(!new RegExp('\\b' + fn + '\\s*\\(').test(loadAppSource()), fn + '( 호출이나 정의가 소스에 남아 있다');
       }
       assert.strictEqual(ev('typeof editingReportKey'), 'undefined', '일간 보고서 줄편집 키(editingReportKey)가 되살아났다');
+      assert.strictEqual(aev('typeof editingReportKey'), 'undefined', '일간 보고서 줄편집 키(editingReportKey)가 관리 창 문서에 되살아났다');
       //  2026-11-03: 취합은 달력 기록을 모으지 않는다. 취합 미리 보기의 날짜별 설명 고치기(✎)도 함께 없앴다(할 일 편집 폼에서 고친다).
       for (const fn of ['commitDayNoteEdit', 'reportDayLinesHtml', 'reportDetailsHtml']) assert.strictEqual(ev('typeof ' + fn), 'undefined', fn + ' 가 되살아났다');
       assert.strictEqual(ev('typeof editingDayNoteKey'), 'undefined');
+      assert.strictEqual(aev('typeof editingDayNoteKey'), 'undefined', '관리 창 문서에 editingDayNoteKey 가 있다');
     });
 
     // ── PART C: collectReportData titleMeta(라인별 출처) ─────────────
@@ -784,9 +806,9 @@ if (!JSDOM) {
     test('취합 글꼴, 복사, 과제별 글 미리 보기가 없다(v6 결정 22): 함수, 요소, 저장 키', () => {
       seed(fmtState('-', '', 2));
       for (const fn of ['normalizeReportFont', 'reportFontCss', 'reportFontGet', 'reportFontSet', 'syncReportFontUI', 'syncReportFormatUI', 'buildReportHtml', 'copyReport', 'buildReportText', 'buildReport', 'renderNetcusWeeklyPreview', 'atSumOutSet'])
-        assert.strictEqual(ev('typeof ' + fn), 'undefined', fn + ' 이 남았다');
+        assert.strictEqual(ev('typeof ' + fn) + '|' + aev('typeof ' + fn), 'undefined|undefined', fn + ' 이 남았다(메인|관리 창 문서)');
       for (const id of ['rptOut', 'rptSummary', 'rptFontRow', 'rptFontFamily', 'rptFontSize', 'btnRptCopy', 'asText', 'asOut', 'asFmt', 'asFmtBtn'])
-        assert.strictEqual(ev(`!!document.getElementById(${JSON.stringify(id)})`), false, '#' + id + ' 이 남았다');
+        assert.strictEqual(ev(`!!document.getElementById(${JSON.stringify(id)})`) || aev(`!!document.getElementById(${JSON.stringify(id)})`), false, '#' + id + ' 이 남았다(메인 또는 관리 창 문서)');
       ev(`rptMStoreRead('cal', '2026-07-01', '2026-07-31', parseNetcusWeekly([{ endwork: '[에이]\\n  - 실적 확인', content: '[에이] : 3', title: '주간', period: '2026-06-29 ~ 2026-07-04', regdate: '' }], state.categories), 1)`);
       assert.ok(ev("(netcusWeeklyMerge.auto.etc.filter(function(e){ return e.key === 'ca'; })[0] || {}).text").includes('실적 확인'), '읽어 둔 글이 월간 실적 글(auto)에 없다');
       ev('clearNetcusWeeklyMerge();');
@@ -1132,28 +1154,30 @@ if (!JSDOM) {
     // ── Excel 추출 버튼(P4) — 실제 렌더 경로에서의 상태 배선 ───────────
     // 순수 함수 단위는 xlsx-export.test.mjs에서 본다. 여기서는 'renderOfficialList가 실제로 버튼을 갱신하는지'
     // (배선 누락 = 0건인데 눌러서 빈 파일이 나오는 실버그)를 진짜 DOM에서 확인한다.
+    //  (단계 B) 공식 과제 목록은 관리 창 문서에만 있다. 관리 창 문서(aev)에서 본다.
     const seedCatalog = (rows) => {
-      ev('dbCatalog = ' + JSON.stringify(rows) + ';');
-      ev('offStReset();');   // 상태 체크박스는 모두 켬(PROJECT-ADMIN-UX §1.2)
-      ev("['offSearch','offCustomer','offSection'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});");
-      ev('offFillSelects(); renderOfficialList();');
+      aev('dbCatalog = ' + JSON.stringify(rows) + ';');
+      aev('offStReset();');   // 상태 체크박스는 모두 켬(PROJECT-ADMIN-UX §1.2)
+      aev("['offSearch','offCustomer','offSection'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});");
+      aev('offFillSelects(); renderOfficialList();');
     };
 
     test('Excel 추출 버튼: 목록이 비면 비활성, 행이 있으면 활성(renderOfficialList 배선)', () => {
       seedCatalog([]);
-      assert.strictEqual(ev("document.getElementById('offExport').disabled"), true, '0건인데 활성이면 빈 파일이 나온다');
+      assert.strictEqual(aev("document.getElementById('offExport').disabled"), true, '0건인데 활성이면 빈 파일이 나온다');
       seedCatalog([
         { id: 'db-1', name: '레이더', color: '#3e5be0', source: 'db', customer: '데마시아청', section: '일반계약',
           status: '진행중', startDate: '2026-01-01', endDate: '2026-12-31', devEndDate: '2026-09-30',
           projectName: '레이더 성능개량', contractName: '', commonName: '레이더' },
       ]);
-      assert.strictEqual(ev("document.getElementById('offExport').disabled"), false);
+      assert.strictEqual(aev("document.getElementById('offExport').disabled"), false);
     });
 
     test('Excel 추출 버튼: 브라우저 모드(HOST=false)에서는 숨겨져 있다', () => {
       // 이 컨텍스트는 HOST=false로 부팅됐다 — 렌더가 곧 브라우저 모드 검증이다.
       seedCatalog([{ id: 'db-1', name: 'x', color: '#3e5be0', source: 'db', section: '일반계약' }]);
-      assert.strictEqual(ev("document.getElementById('offExport').style.display"), 'none');
+      assert.strictEqual(aev('HOST'), false, '이 관리 창 문서는 브라우저 모드(HOST=false)로 띄웠다');
+      assert.strictEqual(aev("document.getElementById('offExport').style.display"), 'none');
     });
 
     test('Excel 추출: 필터가 걸리면 부제에 전체/추출 건수와 필터가 함께 남는다', () => {
@@ -1162,11 +1186,11 @@ if (!JSDOM) {
         { id: 'db-2', name: 'b', color: '#c2770a', source: 'db', section: '선진행', customer: 'B사', status: '종료', projectName: 'b', sectionId: 2, customerId: 2, statusId: 2 },
       ]);
       //  ★ 필터 옵션 값은 번호다(CODE-TABLE-IDS §4). 부제에는 고른 옵션의 이름이 남는다.
-      ev("document.getElementById('offSection').value = '1'; renderOfficialList();");
-      const sub = ev("(function(){var f=offFilters(); var l=dbCatalog.filter(function(c){return offMatches(c,f);});" +
+      aev("document.getElementById('offSection').value = '1'; renderOfficialList();");
+      const sub = aev("(function(){var f=offFilters(); var l=dbCatalog.filter(function(c){return offMatches(c,f);});" +
                      "return offExportSubtitle(f, dbCatalog.length, l.length, '2026-07-22');})()");
       assert.strictEqual(sub, '2026-07-22 추출 · 전체 2건 중 1건 · 필터: 구분=일반계약 · 숨김 과제 제외');
-      ev("document.getElementById('offSection').value = ''; renderOfficialList();");
+      aev("document.getElementById('offSection').value = ''; renderOfficialList();");
     });
 
     // ══════════════════════════════════════════════════════════════════
@@ -1182,9 +1206,11 @@ if (!JSDOM) {
       status: '진행중', statusId: 1, is_active: 1,
     }, extra || {});
     const applyRows = (rows) => ev('__applyProjects(' + JSON.stringify(JSON.stringify(rows)) + ')');
+    const aApplyRows = (rows) => aev('__applyProjects(' + JSON.stringify(JSON.stringify(rows)) + ')');   // 관리 창 문서
 
     test('캐시 제거: loadDbCache 함수가 존재하지 않는다', () => {
       assert.strictEqual(ev('typeof loadDbCache'), 'undefined', '캐시 복원 함수가 남아 있다');
+      assert.strictEqual(aev('typeof loadDbCache'), 'undefined', '캐시 복원 함수가 관리 창 문서에 남아 있다');
     });
 
     test('캐시 제거: 조회 성공해도 localStorage에 카탈로그·동기화시각을 쓰지 않는다', () => {
@@ -1234,16 +1260,16 @@ if (!JSDOM) {
     });
 
     // ── 오프라인 UX — '못 읽음'과 '없음'을 섞지 않는다 ──────────────────
-    test('오프라인 빈 상태: 카탈로그 문구가 "등록된 과제 없음"과 구분된다', () => {
-      ev("__applyProjects('')");                       // 연결 실패 → 목록 비고 dbOnline=false
-      ev('offFillSelects(); renderOfficialList();');
-      const off = ev("document.getElementById('offList').textContent");
+    test('오프라인 빈 상태: 카탈로그 문구가 "등록된 과제 없음"과 구분된다(관리 창 문서)', () => {
+      aev("__applyProjects('')");                       // 연결 실패 → 목록 비고 dbOnline=false
+      aev('offFillSelects(); renderOfficialList();');
+      const off = aev("document.getElementById('offList').textContent");
       assert.ok(/서버에 연결되지 않아/.test(off), '오프라인 원인이 드러나지 않는다: ' + off);
       assert.ok(!/등록된 공식 과제가 없습니다/.test(off), '"등록된 게 없다"와 섞이면 DB가 빈 줄로 오해한다');
 
-      applyRows([]);                                   // 연결은 됐는데 DB가 진짜 빈 경우
-      ev('offFillSelects(); renderOfficialList();');
-      const empty = ev("document.getElementById('offList').textContent");
+      aApplyRows([]);                                  // 연결은 됐는데 DB가 진짜 빈 경우
+      aev('offFillSelects(); renderOfficialList();');
+      const empty = aev("document.getElementById('offList').textContent");
       assert.ok(/등록된 공식 과제가 없습니다/.test(empty), '온라인·0건 문구가 아니다: ' + empty);
       assert.ok(!/서버에 연결되지 않아/.test(empty), '온라인인데 연결 오류로 안내하면 안 된다');
     });
@@ -1454,12 +1480,14 @@ if (!JSDOM) {
       assert.ok(/data-rlpick="p1"[^>]*disabled/.test(ev("document.getElementById('rlList').innerHTML")), '오프라인 선택 버튼이 비활성이 아니다');
     });
 
-    test('재연결↔카탈로그 상태 비간섭: 팝업 그룹접기/선택이 카탈로그(offSelId·offCollapsed)를 건드리지 않는다', () => {
+    //  (단계 B) 카탈로그 상태(offSelId, offCollapsed)는 관리 창 문서에만 있다. 메인 창 문서에서는 그 이름이 없어야 하고,
+    //  팝업을 써도 생기지 않아야 한다(팝업이 그 이름에 쓰면 전역이 생기고, 읽거나 고치면 ReferenceError 로 드러난다).
+    test('재연결↔카탈로그 상태 비간섭: 팝업 그룹접기/선택이 카탈로그(offSelId·offCollapsed)를 건드리지 않는다(메인 창 문서에는 카탈로그 상태가 없다)', () => {
       seedRelink();
-      ev('offSelId = "db-u1"; offCollapsed.clear(); offCollapsed.add("사업부관리");');   // 카탈로그 상태 세팅
+      const noCatalogState = "typeof offSelId === 'undefined' && typeof offCollapsed === 'undefined'";
+      assert.strictEqual(ev(noCatalogState), true, '메인 창 문서에 카탈로그 상태(offSelId, offCollapsed)가 있다(관리 화면 몫)');
       ev("openRelinkPick('p1'); rlpToggleGroup('일반계약'); rlpChoose('db-u2')");
-      assert.strictEqual(ev('offSelId'), 'db-u1', '팝업 사용이 카탈로그 선택(offSelId)을 바꿨다');
-      assert.deepStrictEqual(evJSON('[...offCollapsed]'), ['사업부관리'], '팝업 그룹접기가 카탈로그 접힘을 오염시켰다');
+      assert.strictEqual(ev(noCatalogState), true, '팝업 사용이 카탈로그 상태(offSelId, offCollapsed)를 건드렸다');
       assert.deepStrictEqual(evJSON('[...rlpCollapsed]'), ['일반계약'], '팝업 자체 그룹접기가 반영되지 않았다');
     });
 
@@ -1469,17 +1497,18 @@ if (!JSDOM) {
     //  ★ 2026-10-15 — 코드목록 원소는 [{id, name}] 이고 드롭다운 값은 번호, 글자는 이름이다(CODE-TABLE-IDS §4).
     const SECS = [{ id: 1, name: '일반계약' }, { id: 2, name: '선진행' }, { id: 7, name: '신규구분' }];
     const STS = [{ id: 1, name: '진행중' }, { id: 2, name: '종료' }];
-    test('코드목록: __applyCodes가 offSections/offStatuses를 채우고 편집폼 드롭다운에 반영', () => {
-      ev("offSections = []; offStatuses = [];");
-      ev("__applyCodes(" + JSON.stringify(JSON.stringify(SECS)) + "," + JSON.stringify(JSON.stringify(STS)) + ")");
-      assert.deepStrictEqual(evJSON('offSections'), SECS);
-      assert.deepStrictEqual(evJSON('offStatuses'), STS);
+    //  (단계 B) 편집 폼(offEdFillEnums, #offEdSection)은 관리 창 문서에만 있다. 관리 창 문서(aev)에서 본다.
+    test('코드목록: __applyCodes가 offSections/offStatuses를 채우고 편집폼 드롭다운에 반영(관리 창 문서)', () => {
+      aev("offSections = []; offStatuses = [];");
+      aev("__applyCodes(" + JSON.stringify(JSON.stringify(SECS)) + "," + JSON.stringify(JSON.stringify(STS)) + ")");
+      assert.deepStrictEqual(aevJSON('offSections'), SECS);
+      assert.deepStrictEqual(aevJSON('offStatuses'), STS);
       // 편집폼 드롭다운이 코드목록에서 채워진다
-      ev("offEdFillEnums(2, 2)");
-      assert.deepStrictEqual(evJSON("[].slice.call(document.getElementById('offEdSection').options).map(function(o){return [o.value, o.textContent];})"),
+      aev("offEdFillEnums(2, 2)");
+      assert.deepStrictEqual(aevJSON("[].slice.call(document.getElementById('offEdSection').options).map(function(o){return [o.value, o.textContent];})"),
         [['1', '일반계약'], ['2', '선진행'], ['7', '신규구분']], '구분 드롭다운이 코드목록(번호 값 · 이름 글자)으로 채워지지 않는다');
-      assert.strictEqual(ev("document.getElementById('offEdSection').value"), '2');
-      assert.strictEqual(ev("document.getElementById('offEdStatus').value"), '2');
+      assert.strictEqual(aev("document.getElementById('offEdSection').value"), '2');
+      assert.strictEqual(aev("document.getElementById('offEdStatus').value"), '2');
     });
 
     test('코드목록: 연결 실패("")면 기존값 유지(우아한 폴백)', () => {
@@ -1489,22 +1518,22 @@ if (!JSDOM) {
       assert.deepStrictEqual(evJSON('offStatuses'), [{ id: 1, name: '진행중' }]);
     });
 
-    test('코드목록: 편집 중 값이 목록에 없어도(숨겨진 코드) 옵션 보존', () => {
-      ev("__applyCodes(" + JSON.stringify(JSON.stringify([{ id: 1, name: '일반계약' }])) + ",'')");
-      ev("offEdFillEnums(5, '', '폐지된구분', '')");
-      const opts = evJSON("[].slice.call(document.getElementById('offEdSection').options).map(function(o){return [o.value, o.textContent];})");
+    test('코드목록: 편집 중 값이 목록에 없어도(숨겨진 코드) 옵션 보존(관리 창 문서)', () => {
+      aev("__applyCodes(" + JSON.stringify(JSON.stringify([{ id: 1, name: '일반계약' }])) + ",'')");
+      aev("offEdFillEnums(5, '', '폐지된구분', '')");
+      const opts = aevJSON("[].slice.call(document.getElementById('offEdSection').options).map(function(o){return [o.value, o.textContent];})");
       assert.ok(opts.some(o => o[0] === '5' && o[1] === '폐지된구분'), '편집 중 값이 드롭다운에서 사라진다(값 유실): ' + JSON.stringify(opts));
-      assert.strictEqual(ev("document.getElementById('offEdSection').value"), '5');
+      assert.strictEqual(aev("document.getElementById('offEdSection').value"), '5');
     });
 
-    test('note: offEditOpen이 편집폼 textarea에 note를 채운다(payload 조립은 code-tables 소스검증)', () => {
-      seed(THS({ categories: [] }));
-      applyRows([DBROW('u1', { note: '내부 참고 메모' })]);
-      ev("offEditOpen('db-u1')");
-      assert.strictEqual(ev("document.getElementById('offEdNote').value"), '내부 참고 메모', '편집폼에 note가 안 채워진다');
+    //  (단계 B) 관리 창 문서에는 내 달력(state)이 없어 개인 과제 시드는 하지 않는다.
+    test('note: offEditOpen이 편집폼 textarea에 note를 채운다(payload 조립은 code-tables 소스검증, 관리 창 문서)', () => {
+      aApplyRows([DBROW('u1', { note: '내부 참고 메모' })]);
+      aev("offEditOpen('db-u1')");
+      assert.strictEqual(aev("document.getElementById('offEdNote').value"), '내부 참고 메모', '편집폼에 note가 안 채워진다');
       // 신규(빈 편집)면 note 비어 있음
-      ev("offEditOpen('')");
-      assert.strictEqual(ev("document.getElementById('offEdNote').value"), '', '신규 편집에 note가 남아 있다');
+      aev("offEditOpen('')");
+      assert.strictEqual(aev("document.getElementById('offEdNote').value"), '', '신규 편집에 note가 남아 있다');
     });
 
     test('note(SRP): 편입분·전시(캘린더/보고서)에 note가 새지 않는다', () => {
@@ -1761,14 +1790,17 @@ if (!JSDOM) {
       }
     });
 
-    test('픽커 행: 카탈로그 목록과 스타일이 서로 새지 않는다(.rlp-* ↔ .off-meta 분리)', () => {
-      seed(THS({ categories: [] }));
-      applyRows([DBROW('u1')]);
-      ev('offFillSelects(); renderOfficialList();');
-      assert.strictEqual(ev("document.querySelectorAll('#offList [class*=\"rlp-\"]').length"), 0,
+    //  (단계 B) 카탈로그 목록(관리 창 문서)과 재연결 픽커(메인 창 문서)는 다른 창이다. 둘로 나눠 각 창 문서에서 본다.
+    test('픽커 행: 카탈로그 목록에 픽커 스타일이 새지 않는다(.rlp-* 없음, 관리 창 문서)', () => {
+      aApplyRows([DBROW('u1')]);
+      aev('offFillSelects(); renderOfficialList();');
+      assert.strictEqual(aev("document.querySelectorAll('#offList [class*=\"rlp-\"]').length"), 0,
         '카탈로그 목록 행에 픽커 전용 클래스가 새어 들었다');
       //  2026-11-18 공용 표 2차: 카탈로그 목록 줄은 공용 표 줄(.dt-r.off-row, 열 칸)이다. 옛 평문 나열(.off-meta)은 없앴다
-      assert.strictEqual(ev("document.querySelectorAll('#offList .dt-r.off-row').length > 0 && !document.querySelector('#offList .off-meta')"), true, '카탈로그 행 골격(공용 표 줄)이 바뀌었다');
+      assert.strictEqual(aev("document.querySelectorAll('#offList .dt-r.off-row').length > 0 && !document.querySelector('#offList .off-meta')"), true, '카탈로그 행 골격(공용 표 줄)이 바뀌었다');
+    });
+
+    test('픽커 행: 재연결 픽커에 카탈로그의 평문 나열(.off-meta)이 새지 않는다(메인 창 문서)', () => {
       seedRelink();
       ev("openRelinkPick('p1')");
       assert.strictEqual(ev("document.querySelectorAll('#rlpList .off-meta').length"), 0,
@@ -1779,20 +1811,33 @@ if (!JSDOM) {
     // ══════════════════════════════════════════════════════════════════
     // 카탈로그 상세 액션 한 줄 (2026-07-27) — .off-d-sub / .off-d-act 두 div → 한 컨테이너
     // ══════════════════════════════════════════════════════════════════
-    test('카탈로그 상세: 편입·관리 액션이 한 줄(.off-d-bar)에 모이고 좌/우로 의미가 갈린다', () => {
-      seed(THS({ categories: [] }));
-      applyRows([DBROW('u1')]);
-      ev("offSelId='db-u1'; renderOfficialDetail();");
-      assert.strictEqual(ev("document.querySelectorAll('#offDetail .off-d-bar').length"), 1, '액션 컨테이너가 1개(한 줄)가 아니다');
+    //  (단계 B) 관리 창 문서의 상세: 편입 칸(offSubHtml, 메인 몫)이 없고 관리 액션(편집, 숨김)이 한 줄 컨테이너 안에 있다.
+    test('카탈로그 상세(관리 창 문서): 관리 액션이 한 줄(.off-d-bar) 안 오른쪽 묶음(.off-d-act)에 있고 편입 칸은 없다', () => {
+      aApplyRows([DBROW('u1')]);
+      aev("offSelId='db-u1'; renderOfficialDetail();");
+      assert.strictEqual(aev("document.querySelectorAll('#offDetail .off-d-bar').length"), 1, '액션 컨테이너가 1개(한 줄)가 아니다');
+      for (const s of ['.off-d-act [data-offedit]', '.off-d-act [data-offhide]'])
+        assert.strictEqual(aev("!!document.querySelector('#offDetail .off-d-bar " + s + "')"), true, s + ' 가 한 줄 컨테이너 밖에 있다');
+      assert.strictEqual(aev("!!document.querySelector('#offDetail [data-offadd], #offDetail [data-offremove], #offDetail .off-sub-state')"), false,
+        '관리 창 문서의 상세에 편입 칸(캘린더에 추가, 추가됨, 제거)이 있다(편입 칸 함수는 메인 몫이다)');
+      const order = aevJSON("[].slice.call(document.querySelectorAll('#offDetail .off-d-bar button')).map(function(b){return b.textContent.trim();})");
+      assert.deepStrictEqual(order, ['편집', '숨김'], '관리 창 상세의 액션 순서가 편집, 숨김이 아니다: ' + JSON.stringify(order));
+    });
+
+    test('카탈로그 상세 [합친 글, 실제 창에 없는 조합, 앱에서 여는 길 없음, 지울지 사용자 결정 대기]: 편입·관리 액션이 한 줄(.off-d-bar)에 모이고 좌/우로 의미가 갈린다', () => {
+      sev('state = ' + JSON.stringify(THS({ categories: [] })) + ';');
+      sev('__applyProjects(' + JSON.stringify(JSON.stringify([DBROW('u1')])) + ')');
+      sev("offSelId='db-u1'; renderOfficialDetail();");
+      assert.strictEqual(sev("document.querySelectorAll('#offDetail .off-d-bar').length"), 1, '액션 컨테이너가 1개(한 줄)가 아니다');
       for (const s of ['[data-offadd]', '.off-d-act [data-offedit]', '.off-d-act [data-offhide]'])
-        assert.strictEqual(ev("!!document.querySelector('#offDetail .off-d-bar " + s + "')"), true, s + ' 가 한 줄 컨테이너 밖에 있다');
+        assert.strictEqual(sev("!!document.querySelector('#offDetail .off-d-bar " + s + "')"), true, s + ' 가 한 줄 컨테이너 밖에 있다');
       // 편입 상태 문구(추가됨)가 붙어도 한 줄 유지
-      ev("subscribeDbCat(dbCatalogById('db-u1')); renderOfficialDetail();");
-      assert.strictEqual(ev("document.querySelectorAll('#offDetail .off-d-bar').length"), 1, '편입 후 액션이 다시 두 덩이로 갈라졌다');
-      assert.strictEqual(ev("!!document.querySelector('#offDetail .off-d-bar .off-sub-state')"), true, '편입 상태 문구가 한 줄 밖으로 나갔다');
-      assert.strictEqual(ev("!!document.querySelector('#offDetail .off-d-bar [data-offremove]')"), true, '제거 버튼이 한 줄 밖으로 나갔다');
+      sev("subscribeDbCat(dbCatalogById('db-u1')); renderOfficialDetail();");
+      assert.strictEqual(sev("document.querySelectorAll('#offDetail .off-d-bar').length"), 1, '편입 후 액션이 다시 두 덩이로 갈라졌다');
+      assert.strictEqual(sev("!!document.querySelector('#offDetail .off-d-bar .off-sub-state')"), true, '편입 상태 문구가 한 줄 밖으로 나갔다');
+      assert.strictEqual(sev("!!document.querySelector('#offDetail .off-d-bar [data-offremove]')"), true, '제거 버튼이 한 줄 밖으로 나갔다');
       // 포커스 순서 = 편입(주 동작) → 편집 → 숨김
-      const order = evJSON("[].slice.call(document.querySelectorAll('#offDetail .off-d-bar button')).map(function(b){return b.textContent.trim();})");
+      const order = sevJSON("[].slice.call(document.querySelectorAll('#offDetail .off-d-bar button')).map(function(b){return b.textContent.trim();})");
       // 라벨이 짧아야 위젯 실폭(≈380px)에서 한 줄이 유지된다 — '캘린더에서 제거'는 앞의 상태 문구와 중복이라 '제거'로 줄였다.
       assert.deepStrictEqual(order, ['제거', '편집', '숨김'], '액션 순서(포커스 순서)가 편입→관리가 아니다: ' + JSON.stringify(order));
       // 좌/우 분리는 스페이서로 — 좁으면 flex-wrap으로 자연히 접힌다
@@ -1854,7 +1899,7 @@ if (!JSDOM) {
     //   리팩터로 앵커가 사라졌는데 초록이면 이 시험은 아무것도 지키지 않는 껍데기가 된다.
     // ★ BOOT_OPTS 를 원본 부팅과 공유한다 — 옵션이 갈리면 "변이 탓"이라고 말할 수 없다.
     function withMutatedApp(find, replace, fn) {
-      const src = loadAppSource();
+      const src = loadPageSource('main');   // 원본 부팅과 같은 문서(메인 창 문서)에 변이를 건다
       const at = src.indexOf(find);
       assert.ok(at >= 0, '변이 앵커를 앱 소스에서 찾지 못했다(리팩터로 사라졌다면 앵커를 갱신할 것): ' + find);
       assert.strictEqual(at, src.lastIndexOf(find),
@@ -1996,6 +2041,10 @@ if (!JSDOM) {
 
     //  맨 끝: 부팅한 창을 닫는다. 닫지 않으면 창이 살아 있어 결과를 찍은 뒤에도 node 가 끝나지 않는다
     //  (2026-12-01, 시험 반복문이 4시간 멈춘 원인). 이 시험은 이 파일의 다른 시험이 모두 등록된 뒤라 마지막에 돈다.
-    test('app-context: 정리(부팅한 창 닫기, 프로세스가 스스로 끝나게)', () => { try{ w.close(); }catch(_){} });
+    test('app-context: 정리(부팅한 창 닫기, 프로세스가 스스로 끝나게)', () => {
+      try{ w.close(); }catch(_){}
+      try{ if (adom) adom.window.close(); }catch(_){}
+      try{ if (sdom) sdom.window.close(); }catch(_){}
+    });
   }
 }

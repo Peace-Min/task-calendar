@@ -29,6 +29,10 @@
  *   메인 창의 ⋯ 의 ⚙ 관리를 누르면 호스트가 관리 창을 띄우고, 이 루프는 그 대상에 따로 붙는다(tests/loop-adminwin.mjs).
  *   H7 복원 — 이 시험이 건드린 localStorage(tc_adminLast:*)를 시작 값으로 되돌린다 · 남은 zz 발주처 정리.
  *
+ * ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다. 실위젯으로 돌려 보지 못했다.
+ *   관리 창은 web/admin.html?win=admin 이고 core + admin 만 읽는다. 메인 창 문서에는 관리 함수와 관리 요소가 없다.
+ *   그래서 두 창에서 함께 평가하는 PSTATE 는 다른 창 이름을 typeof 로, 다른 창 요소를 null 검사로 읽는다.
+ *
  * 비밀번호:
  *   · DB 대조는 **선택**이다(TC_TEST_DB_ADMIN_PW 가 있을 때만). 화면 판정은 비밀번호 없이 돈다.
  *   · ★ 비밀번호를 명령줄 인자(-p…)로 넘기지 않는다 — 자식 프로세스의 **환경변수 MYSQL_PWD** 로만 준다(ps/작업관리자 명령줄에
@@ -148,24 +152,27 @@ const ev = (e) => cdp.ev(e);
 const evj = async (e) => JSON.parse(await cdp.ev(e));
 
 /* ── 페이지 상태 한 덩어리 ── */
+//  ★ 단계 B 셋째 걸음: 이 식은 메인 창과 관리 창 둘 다에서 평가한다. 관리 이름(__ah, __uaBusy, custBusy, __tr*)은 메인 창에,
+//    메인 요소(#moreMenu)는 관리 창에 없어 그대로 읽으면 예외가 난다. typeof 와 null 검사로 읽고, 없는 쪽은 '없음' 값이 된다.
 const PSTATE = `JSON.stringify({
   login: (typeof currentUser !== 'undefined' && currentUser) ? String(currentUser.loginId || '') : '',
   hub: isOverlayOpen(document.getElementById('adminHub')),
-  item: (__ah && __ah.item) || '',
+  item: (typeof __ah !== 'undefined' && __ah && __ah.item) || '',
   docked: (function(){ var d = document.querySelector('#ahSlot > .overlay.docked'); return d ? d.id : ''; })(),
   stack: _modalStack.map(function(s){ return s.ov.id; }),
   visible: [].filter.call(document.querySelectorAll('.overlay'), function(o){ return getComputedStyle(o).display !== 'none'; }).map(function(o){ return o.id; }),
   role: (document.getElementById('usEditRole') || {}).textContent || '',
   usNoMembers: !document.getElementById('usMembersSec') && !document.getElementById('usUserAdmin') && !document.getElementById('usMembers') && !document.getElementById('usHubSec'),
-  moreOpen: !document.getElementById('moreMenu').classList.contains('hidden'),
+  moreOpen: (function(){ var m = document.getElementById('moreMenu'); return !!m && !m.classList.contains('hidden'); })(),
   mmAdmin: (function(){ var e = document.getElementById('mmAdmin'); return !!e && !e.classList.contains('hidden'); })(),
   userOpen: isOverlayOpen(document.getElementById('userModal')),
   uaLines: document.querySelectorAll('#ahSlot #userAdminModal #uaList .mba-line').length,
-  uaBusy: !!__uaBusy,
+  uaBusy: typeof __uaBusy !== 'undefined' && !!__uaBusy,
   custRows: [].map.call(document.querySelectorAll('#ahSlot #customerModal #custList .cust-row'), function(r){ return String(r.dataset.name || ''); }),
   custLoading: /불러오는 중/.test((document.getElementById('custList') || {}).textContent || ''),
-  custBusy: !!custBusy,
-  trBusy: !!__trBusy, trSaving: !!__trSaving, trTab: String(__trTab || ''),
+  custBusy: typeof custBusy !== 'undefined' && !!custBusy,
+  trBusy: typeof __trBusy !== 'undefined' && !!__trBusy, trSaving: typeof __trSaving !== 'undefined' && !!__trSaving,
+  trTab: typeof __trTab !== 'undefined' ? String(__trTab || '') : '',
   trKeys: [].map.call(document.querySelectorAll('#ahSlot #trashModal #trList [data-top="delete"]'), function(b){ return String(b.dataset.tkey || ''); }),
   cfOpen: isOverlayOpen(document.getElementById('confirmModal')),
   ctOpen: isOverlayOpen(document.getElementById('confirmTypedModal')),
@@ -235,7 +242,10 @@ async function main() {
   //  H0 — 전제
   const s0 = await pstate();
   if (!s0.login) notDecided('위젯이 로그인돼 있지 않다');
-  if (!(await ev(`typeof openAdminHub === 'function' && !!document.getElementById('adminHub')`))) notDecided('이 위젯에는 「⚙ 관리」 화면이 없다(옛 빌드)');
+  //  ★ 단계 B 셋째 걸음: 메인 창 문서에는 #adminHub 가 없다(관리 창 web/admin.html 에만 있다). 메인 창의 입구(openAdminHub, core)와
+  //    ⋯ 의 ⚙ 관리 단추가 있는지로 본다. 허브가 실제로 뜨는지는 H2 가 관리 창에서 본다.
+  if (!(await ev(`typeof openAdminHub === 'function' && !!document.getElementById('btnAdminHub')`))) notDecided('이 위젯에는 「⚙ 관리」 화면이 없다(옛 빌드)');
+  if (await ev(`!!document.getElementById('adminHub')`)) log('  > 메인 창 문서에 #adminHub 가 있다. 단계 B 이전 빌드(합친 문서)로 보인다');
   LS0 = await evj(`JSON.stringify(Object.keys(localStorage).filter(function(k){ return /^tc_adminLast:/.test(k); }).reduce(function(o,k){ o[k] = localStorage.getItem(k); return o; }, {}))`);
   await ev(`(function(){ document.querySelectorAll('.overlay').forEach(function(o){ if(isOverlayOpen(o)) closeOverlay(o); }); return 1; })()`);
   await sleep(400);
@@ -315,6 +325,9 @@ async function main() {
     await click('#ahNav [data-ahitem="projects"]');
     const sp = await waitPage((x) => x.docked === 'officialModal', { timeout: 15000 });
     //  내 캘린더에 든 공식 과제가 있으면 그것을, 없으면 첫 행을 고른다(offSelect — 선택은 쓰기가 아니다)
+    //  ★ 단계 B 셋째 걸음: 관리 창 문서에는 편입 칸 함수(offSubHtml)와 편입 판단(catIsSubscribed, main.js)이 없다.
+    //    그래서 편입 칸, ✓ 노드, .subbed 행이 숨는 것이 아니라 아예 없다(admin.js 의 offSubbed 와 typeof 가드).
+    //    noSubFn 이면 '노드가 하나도 없다' 를 보고, 함수가 있는 옛 빌드(합친 문서)면 예전처럼 '보이지 않는다' 를 본다.
     const m1 = sp && await evj(`JSON.stringify((function(){
       var rows = [].slice.call(document.querySelectorAll('#offList .off-row')); if(!rows.length) return { rows: 0 };
       var r = rows.find(function(x){ return x.classList.contains('subbed'); }) || rows[0];
@@ -323,10 +336,18 @@ async function main() {
       var sub = document.querySelector('#offDetail .off-d-sub'), act = document.querySelector('#offDetail .off-d-act');
       var subbed = document.querySelectorAll('#offList .off-row.subbed');
       return { rows: rows.length, subbedRows: subbed.length,
+        noSubFn: typeof offSubHtml !== 'function' && typeof catIsSubscribed !== 'function',
+        subNodes: document.querySelectorAll('#offDetail .off-d-sub').length, tickNodes: document.querySelectorAll('#offList .off-subtick').length,
         sub: vis(sub), act: vis(act), tick: [].some.call(document.querySelectorAll('#offList .off-subtick'), vis),
         bar: [].some.call(subbed, function(x){ return getComputedStyle(x).boxShadow !== 'none'; }) }; })())`);
     if (!m1 || !m1.rows) log('H3b 공식 과제 목록이 비어 있다(오프라인?) — 표시 판정 생략');
-    else {
+    else if (m1.noSubFn) {
+      //  새 구조(관리 창 문서만): 편입 칸이 없다는 것을 노드 수로 본다(R1 은 '보이지 않는다' 보다 강하게 성립한다)
+      ok('H3b 관리 창 문서에 편입 칸 노드(.off-d-sub)가 없다(R1, 단계 B: 편입 칸은 메인 몫)', m1.subNodes === 0 && m1.sub === false, J(m1));
+      ok('H3b 관리 화면 공식 과제 상세에 편집 · 숨김은 보인다(R1)', m1.act === true, J(m1));
+      ok('H3b 관리 창 문서의 공식 과제 목록에 ✓ 노드와 .subbed 행이 없다(R1, 숨김이 아니라 부재)', m1.tickNodes === 0 && m1.subbedRows === 0 && m1.bar === false, J(m1));
+    } else {
+      log('  > 관리 창 문서에 편입 칸 함수가 있다. 단계 B 이전 빌드(합친 문서)로 보고 예전 판정을 한다');
       ok('H3b 관리 화면 공식 과제 상세에 「캘린더에 추가 · ✓ 추가됨 · 제거」가 보이지 않는다(R1)', m1.sub === false, J(m1));
       ok('H3b 관리 화면 공식 과제 상세에 편집 · 숨김은 보인다(R1)', m1.act === true, J(m1));
       if (m1.subbedRows) ok('H3b 관리 화면 공식 과제 목록에 ✓ · 왼쪽 막대가 없다(R1)', m1.tick === false && m1.bar === false, J(m1));

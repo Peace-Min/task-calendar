@@ -17,9 +17,11 @@
 //     '그 코드가 무엇을 그리는가'다. 그래서 실제로 그려 보고 DOM 을 센다(trash-web.test.mjs 와 같은 방식).
 //   ★ 앱 전체를 부팅하지 않는다 — ot* 구역만 떼어 내 빈 문서에 심는다.
 //   ★ 검사와 변이가 **같은 함수**를 쓴다. 변이로 안 깨지는 검사는 장식이다.
-import { test, assert, loadAppSource, extractFunction, importOptional, useJsdom, SKIP_NO_JSDOM } from './harness.mjs';
+//   ★ 단계 B 셋째 걸음: 이 화면은 관리 창에만 있다. 형태 계약, 떼어 심는 구역과 마크업, 변이 모두 관리 창 문서(loadPageSource('admin'))에서 본다.
+//     (떼는 함수가 관리 창 문서에 없으면, 예를 들어 메인 화면 파일로 옮겨 가면, 떼기가 실패해 드러난다.)
+import { test, assert, loadPageSource, extractFunction, importOptional, useJsdom, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('admin');
 const jsdom = useJsdom(await importOptional('jsdom'));
 
 function mutate(base, from, to) {

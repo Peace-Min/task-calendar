@@ -26,10 +26,11 @@
 //   (M) 변이: 쓰기 판정 넓히기, 보기 모드에서 [추가] 노출, 등록 단추가 mine 대신 writable 을 봄, 근태 과제 목록에 보기만 과제 섞임,
 //       사람 고르기 한 명 모드가 체크 모드로 바뀜, 숨겨진 과제를 읽기 요청에 넣음, 참여자 이름 찾기 빼기, 일정 있는 과제만 무시.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, extractCsMember, stripCsComments } from './harness.mjs';
+// 문서: 정적 검사, 변이, jsdom 부팅 모두 메인 창 문서(loadPageSource('main'))로 돈다.
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, readText, extractCsMember, stripCsComments } from './harness.mjs';
 
 const R = (p) => new URL('../' + p, import.meta.url);
-const src = loadAppSource();
+const src = loadPageSource('main');
 const pcdb = readText(R('widget/ProjectCalendarDb.cs'));
 const main = readText(R('widget/MainWindow.xaml.cs'));
 const gate = readText(R('widget/DbGate.cs'));
@@ -200,7 +201,8 @@ test('보기만W①: 새로 쓴 함수와 문구에 엠 대시, en 대시, 낫�
     const text = extractFunction(src, fn).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     for (const [re, name] of PUNCT) assert.ok(!re.test(text), `${fn} 에 ${name}가 있다`);
   }
-  const a = src.indexOf('<div class="overlay hidden" id="catAddModal">'), b = src.indexOf('<!-- ===== 공식 과제(DB) 전용 화면', a);
+  //  창 마크업은 다음 창(.overlay) 앞까지다(메인 창 문서에서 바로 뒤는 관리 창 요소 묶음 자리 주석과 알림 화면이다. 주석은 아래에서 걷는다)
+  const a = src.indexOf('<div class="overlay hidden" id="catAddModal">'), b = src.indexOf('<div class="overlay', a + 10);
   assert.ok(a > 0 && b > a, 'catAddModal 마크업을 찾지 못했다');
   const vis = src.slice(a, b).replace(/<!--[\s\S]*?-->/g, '');
   for (const [re, name] of PUNCT) assert.ok(!re.test(vis), `다른 과제 보기 창 마크업에 ${name}가 있다`);

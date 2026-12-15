@@ -1,4 +1,5 @@
 // 휴가 계산기 웹(docs/LEAVE-CALC.md 2절, 5절, 2026-12-10 다시 짬)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: 상단바와 ⋯ 에는 휴가가 없다(0.32.0 상단바 그대로, 12/10 사용자 결정). 입구는 사용자 정보 창 위쪽 두 칸의 오른쪽 휴가 칸(12/11 시안 B,
@@ -23,9 +24,9 @@
 //   (M) 변이: 위 단언마다 앱을 하나씩 깨면 같은 검사가 실패한다(검사 함수를 깬 앱으로 다시 돌려 실패를 확인).
 // 사람과 과제 이름은 지어낸 것이다.
 // 생략 규약: jsdom 이 없으면 (R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, readText, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
+import { test, skip, assert, readText, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const leaveCs = readText(new URL('../widget/LeaveDb.cs', import.meta.url));
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

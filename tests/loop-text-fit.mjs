@@ -29,11 +29,17 @@
  *  실행: TC_TEST_DB_ADMIN_PW=… node tests/loop-text-fit.mjs [--port=9222] [--seed=N]
  *    (run-loops.ps1 은 비밀번호를 stdin 첫 줄이나 입력 창으로 받아 환경 변수로만 넘긴다. 파일과 명령줄에 남기지 않는다)
  *  종료코드: 0 통과, 1 실패, 2 판정 없음(전제 불충족, 초록 아님)
+ *
+ *  ★ 2026-12-15 단계 B 셋째 걸음(docs/WEB-SPLIT.md 3.B.8)에서 코드만 읽고 고쳤다. 실위젯으로 돌려 보지 못했다.
+ *    공식 과제 창(#officialModal, openOfficialModal, offSelect, offCollapsed)은 관리 창 문서(web/admin.html?win=admin)에만 있다.
+ *    s3-official 은 메인 창에서 관리 창을 열고(openAdminHub) 관리 창 대상(AW)에서 잰다. 관리 창이 열리지 않으면(관리자 아님 등)
+ *    s3-official 은 폭마다 판정 불가로 센다(통과로 세지 않는다, 종료코드 2). 이 루프가 연 관리 창은 끝에 닫는다.
  * ==========================================================================*/
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isAdminWinUrl, waitAdminTarget, ADMIN_HUB_OPEN_JS, HIDE_HUB_JS, closeAdminWindow } from './loop-adminwin.mjs';
 
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.split('=')[1] : d; };
 const PORT = Number(process.env.TC_DEBUG_PORT || arg('port', '9222'));
@@ -244,6 +250,9 @@ const TF_SRC = `(function(){
 
 let M = null;   // 메인 창
 let A = null;   // 근태 창
+let AW = null;  // 관리 창(단계 B 셋째 걸음: s3-official 은 여기서 잰다)
+let awWhy = ''; // 관리 창을 열지 못한 까닭(있으면 s3-official 판정 불가)
+let awOpened = false;   // 이 루프가 관리 창을 열었나(끝에 닫는다)
 const healthy = `(typeof conn !== 'undefined' && conn === 'ok' && bootOk && !unsaved && !__dbSaving)`;
 const pcIdle = `(PCAL.loaded && !PCAL.loading && !PCAL.booting)`;
 
@@ -294,9 +303,10 @@ async function main() {
   M = await Cdp.attach(mt);
   try { num('SELECT COUNT(*) FROM project', 'DB 확인'); } catch (e) { stop2(e.message); }
   const env = await M.J(`({ healthy: ${healthy}, online: typeof dbOnline !== 'undefined' && dbOnline, locked: typeof editLocked === 'function' && editLocked(),
-    fn: typeof openCatAdd === 'function' && typeof catAddOfficial === 'function' && typeof openOfficialModal === 'function' && typeof pkOpen === 'function' && typeof pcOpenMembers === 'function' && typeof pcSetTab === 'function' && typeof atLoadMonth === 'function',
+    fn: typeof openCatAdd === 'function' && typeof catAddOfficial === 'function' && typeof openAdminHub === 'function' && typeof pkOpen === 'function' && typeof pcOpenMembers === 'function' && typeof pcSetTab === 'function' && typeof atLoadMonth === 'function',
     me: (typeof currentUser !== 'undefined' && currentUser && currentUser.loginId) || '' })`);
-  if (!env.fn) stop2('앱 함수(openCatAdd, catAddOfficial, openOfficialModal, pkOpen, pcOpenMembers, pcSetTab, atLoadMonth)가 없다. 낡은 빌드다');
+  //  단계 B 셋째 걸음: openOfficialModal 은 관리 창 몫이라 메인 창에서는 입구(openAdminHub, core)만 본다. 공식 과제 창 함수는 관리 창에서 본다(openAdminForS3).
+  if (!env.fn) stop2('앱 함수(openCatAdd, catAddOfficial, openAdminHub, pkOpen, pcOpenMembers, pcSetTab, atLoadMonth)가 없다. 낡은 빌드다');
   if (!env.me || !env.healthy || !env.online) stop2('위젯이 로그인, 정상 연결 상태가 아니다: ' + S(env));
   if (env.locked) stop2('편집 잠금 상태다(내 과제 넣기를 볼 수 없다)');
   if (num(`SELECT COUNT(*) FROM project WHERE project_name LIKE 'zzTF-%'`) || num(`SELECT COUNT(*) FROM customer WHERE name LIKE 'zzTF-%'`))
@@ -339,7 +349,9 @@ async function main() {
     //  묶음 접힘(세션 기억)에 가짜 과제의 구분이 있으면 잠시 편다(끝나면 되돌린다)
     const secName = await M.ev(`offSectionOf(dbCatalogById(${S(P[0].cid)}))`);
     folded.ca = await M.J(`(function(){ const had = caCollapsed.has(${S(secName)}); caCollapsed.delete(${S(secName)}); return had ? [${S(secName)}] : []; })()`);
-    folded.off = await M.J(`(function(){ const had = offCollapsed.has(${S(secName)}); offCollapsed.delete(${S(secName)}); return had ? [${S(secName)}] : []; })()`);
+    //  ★ 단계 B 셋째 걸음: offCollapsed 는 공식 과제 창(admin.js) 몫이다. 관리 창을 열고 그 창에서 편다.
+    await openAdminForS3(P);
+    if (AW) folded.off = await AW.J(`(function(){ const had = offCollapsed.has(${S(secName)}); offCollapsed.delete(${S(secName)}); return had ? [${S(secName)}] : []; })()`);
 
     /* ── 메인 창 화면들(폭마다 다시 연다) ── */
     saved.pc = await M.J(`({ tab: PCAL.tab, sel: PCAL.sel, view: PCAL.view, anchor: PCAL.anchor, key: pcPrefsKey(), raw: (function(){ try { return localStorage.getItem(pcPrefsKey()); } catch (_) { return null; } })() })`);
@@ -393,24 +405,30 @@ async function main() {
       }
 
       // S3 공식 과제 창
+      //  ★ 단계 B 셋째 걸음: 공식 과제 창은 관리 창에만 있다. 관리 창 대상(AW)에서 같은 폭으로 잰다(판정 그대로).
       {
         const scr = 's3-official';
-        await M.ev(`(openOfficialModal(), 1)`);
-        const ready = await M.waitFor(`!document.getElementById('officialModal').classList.contains('hidden') && !!document.querySelector('#offList .dt-list')`, 10000);
-        if (!ready) undecide(`[${scr} ${w}] 표`, '공식 과제 창 표가 그려지지 않았다');
+        if (!AW) undecide(`[${scr} ${w}] 표`, '관리 창을 열지 못해 공식 과제 창을 볼 수 없다(판정 없음): ' + awWhy);
         else {
-          await M.ev('__tf.settle()');
-          note(`${scr} ${w}: 좁은 표(dt-nw) ${await M.ev(`!!document.querySelector('#offList .dt-list.dt-nw')`)}`);
-          for (const p of P) {
-            const res = await M.J(`__tf.row('#offList', ${S(p.cid)}, [{ k: '통상명칭', sels: ['.off-nm .dt-l2', '.off-nm'], full: ${S(p.name)} }], '.off-more, .off-c-grip')`);
-            let dHas = false;
-            if (CUT_OK.has(p.k)) dHas = await M.ev(`(async function(){ offSelect(${S(p.cid)}); await __tf.settle(); const d = document.getElementById('offDetail'); const has = !!d && d.innerText.includes(${S(p.name)}); offSelect(null); return has; })()`);
-            judgeRow(scr, w, p, res, dHas);
+          await setWidth(AW, w);
+          await AW.ev(`(openOfficialModal(), 1)`);
+          const ready = await AW.waitFor(`!document.getElementById('officialModal').classList.contains('hidden') && !!document.querySelector('#offList .dt-list')`, 10000);
+          if (!ready) undecide(`[${scr} ${w}] 표`, '공식 과제 창 표가 그려지지 않았다');
+          else {
+            await AW.ev('__tf.settle()');
+            note(`${scr} ${w}: 좁은 표(dt-nw) ${await AW.ev(`!!document.querySelector('#offList .dt-list.dt-nw')`)}`);
+            for (const p of P) {
+              const res = await AW.J(`__tf.row('#offList', ${S(p.cid)}, [{ k: '통상명칭', sels: ['.off-nm .dt-l2', '.off-nm'], full: ${S(p.name)} }], '.off-more, .off-c-grip')`);
+              let dHas = false;
+              if (CUT_OK.has(p.k)) dHas = await AW.ev(`(async function(){ offSelect(${S(p.cid)}); await __tf.settle(); const d = document.getElementById('offDetail'); const has = !!d && d.innerText.includes(${S(p.name)}); offSelect(null); return has; })()`);
+              judgeRow(scr, w, p, res, dHas);
+            }
+            await judgeHeads(AW, scr, w, '#offList');
+            await shot(AW, scr, w);
           }
-          await judgeHeads(M, scr, w, '#offList');
-          await shot(M, scr, w);
+          await AW.ev(`(closeModal('#officialModal'), 1)`);
+          await clearWidth(AW);
         }
-        await M.ev(`(closeModal('#officialModal'), 1)`);
       }
 
       // S6 과제 탭 주간 표
@@ -483,8 +501,10 @@ async function main() {
     try { await clearWidth(M); } catch (_) { }
     try { await unhover(M); } catch (_) { }
     try {
-      await M.ev(`(function(){ try { closeModal('#catAddModal'); } catch (_) {} try { closeModal('#officialModal'); } catch (_) {} try { closeModal('#pcMembersModal'); } catch (_) {} try { if (__pk) pkClose(false); } catch (_) {} return 1; })()`);
+      await M.ev(`(function(){ try { closeModal('#catAddModal'); } catch (_) {} try { closeModal('#pcMembersModal'); } catch (_) {} try { if (__pk) pkClose(false); } catch (_) {} return 1; })()`);
     } catch (_) { }
+    //  단계 B 셋째 걸음: 관리 창(공식 과제 창, 묶음 접힘, __tf)을 되돌리고 이 루프가 열었으면 닫는다
+    await closeAdminForS3(folded);
     await closeAttend();
     //  탭과 과제 탭, 근태 탭 상태
     if (saved.pc) {
@@ -497,7 +517,7 @@ async function main() {
       } catch (e) { ok('정리: 탭 상태 되돌리기', false, e.message); }
     }
     try {
-      await M.ev(`(function(){ ${S(folded.ca)}.forEach(s => caCollapsed.add(s)); ${S(folded.off)}.forEach(s => offCollapsed.add(s)); return 1; })()`);
+      await M.ev(`(function(){ ${S(folded.ca)}.forEach(s => caCollapsed.add(s)); return 1; })()`);   // offCollapsed 는 closeAdminForS3 가 관리 창에서 되돌린다
     } catch (_) { }
     //  내 과제에서 빼기(앱) → 저장 기다림 → SQL 확인
     let leftSub = -1;
@@ -527,6 +547,43 @@ async function main() {
     try { await M.ev(`(hpost({ cmd: 'loadProjects' }), hpost({ cmd: 'loadCustomers' }), 1)`); } catch (_) { }
     try { await M.ev(`(function(){ delete window.__tf; return 1; })()`); } catch (_) { }
   }
+}
+
+/* ── 관리 창(단계 B 셋째 걸음): 공식 과제 창은 관리 창 문서에만 있다 ──
+ *  메인 창의 입구(openAdminHub)로 연다. 이미 떠 있으면 앞으로 가져올 뿐이고 끝에 닫지 않는다. 허브는 내리고 단독 흐름으로 연다.
+ *  관리 창이 가짜 과제를 받을 때까지(loadProjects) 기다린다. 못 열면 AW = null, awWhy 에 까닭(s3-official 판정 불가). */
+async function openAdminForS3(P) {
+  try {
+    const pre = await waitAdminTarget(PORT, { timeout: 300 });
+    await M.ev(`(openAdminHub('projects'), 1)`);
+    const t = await waitAdminTarget(PORT, { timeout: 20000 });
+    if (!t || !isAdminWinUrl(t.url)) throw new Error('관리 창(?win=admin)이 뜨지 않았다. 로그인 계정이 관리자인지 확인');
+    awOpened = !pre;
+    AW = await Cdp.attach(t);
+    for (let i = 0; i < 100 && !(await AW.ev(ADMIN_HUB_OPEN_JS)); i++) await sleep(150);
+    await AW.ev(HIDE_HUB_JS);
+    await AW.ev(`(function(){ try { closeModal('#officialModal'); } catch (_) {} return 1; })()`);
+    if (!(await AW.ev(`typeof openOfficialModal === 'function' && typeof offSelect === 'function' && typeof offCollapsed !== 'undefined'`))) throw new Error('관리 창에 openOfficialModal, offSelect, offCollapsed 가 없다');
+    await AW.ev(`(hpost({ cmd: 'loadProjects' }), hpost({ cmd: 'loadCustomers' }), 1)`);
+    if (!(await AW.waitFor(`[${P.map((p) => S(p.cid)).join(',')}].every(id => !!dbCatalogById(id))`, 20000))) throw new Error('관리 창의 목록에 가짜 과제가 오지 않았다');
+    await AW.ev(TF_SRC);
+    note(`관리 창 대상 ${t.url}${awOpened ? '(이 루프가 열었다)' : '(이미 떠 있었다)'}`);
+  } catch (e) {
+    awWhy = e.message;
+    note('관리 창을 쓰지 못한다. s3-official 은 판정 불가: ' + e.message);
+    try { AW && AW.close(); } catch (_) { }
+    AW = null;
+  }
+}
+async function closeAdminForS3(folded) {
+  if (!AW || AW.closed) { AW = null; return; }
+  try { await clearWidth(AW); } catch (_) { }
+  try {
+    await AW.ev(`(function(){ try { closeModal('#officialModal'); } catch (_) {} ${S((folded && folded.off) || [])}.forEach(s => offCollapsed.add(s)); try { delete window.__tf; } catch (_) {} return 1; })()`);
+  } catch (_) { }
+  if (awOpened) { try { await closeAdminWindow(PORT, (e) => AW.ev(e)); } catch (_) { } }
+  try { AW.close(); } catch (_) { }
+  AW = null;
 }
 
 /* ── S1 줄 높이(원칙 5): 마우스 올림, [추가], 찾기, 정렬, 펼침 앞뒤로 같은 줄의 높이가 같다 ── */

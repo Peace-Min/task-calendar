@@ -1,4 +1,5 @@
 // 알림 종 웹(docs/NOTIFY-BELL.md 8절, 10절 웹 목록, 2026-12-04)
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 정적: 종류 표(NOTICE_KINDS) 다섯과 모르는 종류 모양, 배지는 종 안의 절대 위치(종 폭이 숫자에 따라 변하지 않는다), 제목은 자르지 않는다,
@@ -23,9 +24,9 @@
 //       바꾼 기록 두 번 기준, [이 일정 달력에서 찾기]의 살아 있는 일정 조건, 칩 강조, 다른 창의 종, 보낸 뒤 입력 비우기를 하나씩 깨면 위 시험이 잡는다.
 // 사람과 과제 이름은 지어낸 것이다.
 // 생략 규약: jsdom 이 없으면 (R)(M)은 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
+import { test, skip, assert, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, loadPageSource, PAGES } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const appAdmin = loadPageSource('admin');   // 관리 창이 실제로 여는 문서(단계 B)
 function mutate(text, find, repl) {
   const a = text.indexOf(find);

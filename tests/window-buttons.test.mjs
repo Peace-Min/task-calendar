@@ -1,4 +1,5 @@
 // 창 버튼: 최소화, 최대화(이전 크기로), 닫기(docs/WINDOW-UI.md §1, 시안 dist/rehearsal/window-ui/proto-window-buttons.html).
+// (단계 B 셋째 걸음) 이 파일은 메인 창 문서(loadPageSource('main'): 메인 html + core + main)로 부팅하고 소스 글도 그 문서에서 읽는다. 관리 창 몫(admin.js, admin.html)은 보지 않는다.
 //
 // 이 파일이 지키는 것:
 //   (S) 웹 마크업: 기능 버튼(맨 앞, 핀, ☰) 뒤에 구분선, 그 뒤 창 버튼 셋(46x32). 닫기는 예전 ✕ 자리를 옮긴 것이라 하나뿐이다.
@@ -18,10 +19,10 @@
 //       최대화 중 끌기 문턱 빼기, 복원을 가상 화면 DIP 로 되돌리기, 최소화 되살리기 빼기, 위젯 모드 최소화 되돌림 빼기,
 //       창 메시지 훅 빼기, 작업 영역 바뀜 상수 틀리기를 각각 잡는다.
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 등록되지 않고 skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, extractCsMember, stripCsComments,
+import { test, skip, assert, loadPageSource, extractFunction, extractCsMember, stripCsComments,
          importOptional, countTestsBelow, SKIP_NO_JSDOM, readText } from './harness.mjs';
 
-const app = loadAppSource();
+const app = loadPageSource('main');
 const CS = readText(new URL('../widget/MainWindow.xaml.cs', import.meta.url)).replace(/\r/g, '');
 
 function mutate(text, find, repl) {

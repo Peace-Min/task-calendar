@@ -12,9 +12,11 @@
 //
 // ★ R3(실제 줄 높이 ±1px)·R8(좁은 창 쌓기)·R9(실 위젯 봉인 루프)는 레이아웃이 있어야 한다 → 실 위젯(tests/loop-peer-frame.mjs 나란히 보기 라운드).
 // 생략 규약: jsdom 이 없으면 (R)과 그에 기대는 변이는 **등록되지 않고** skip(판정 없음)으로 계수된다(러너 exit 2).
-import { test, skip, assert, loadAppSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
-const app = loadAppSource();
+// 문서: 부팅(열람 프레임 ?peer=1, 내 창)과 정적 검사 모두 메인 창 문서(loadPageSource('main')).
+//   메인 문서는 <style> 이 둘(core.css, main.css)이라 styleOf 는 문서의 <style> 을 모두 이어 본다.
+const app = loadPageSource('main');
 
 // 앵커 하나를 정확히 한 번 바꾼다 — 없거나 여럿이면 실패(조용히 통과하는 껍데기 변이를 막는다).
 function mutate(text, find, repl) {
@@ -30,9 +32,9 @@ function mutate(text, find, repl) {
 // (S) 정적 계약
 // ══════════════════════════════════════════════════════════════════════
 function styleOf(src) {
-  const s = src.indexOf('<style>'), e = src.indexOf('</style>', s);
-  assert.ok(s >= 0 && e > s, '<style> 블록을 찾지 못함');
-  return src.slice(s + 7, e).replace(/\/\*[\s\S]*?\*\//g, '');
+  const parts = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]);
+  assert.ok(parts.length, '<style> 블록을 찾지 못함');
+  return parts.join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 const cssRules = (src) => [...styleOf(src).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
 
