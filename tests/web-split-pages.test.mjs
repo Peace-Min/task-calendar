@@ -370,7 +370,6 @@ const CROSS_ORDER_OK = {
     '.modal { width } < .pcc-modal', '.modal { width } < .pcf-modal', '.modal { width } < .pcm-modal', '.modal { width } < .qa-modal',
     '.seg { flex } < .at-kind', '.seg { flex } < .at-ptabs',
     '.x:hover { background } < .rptm-slot .x', '.x:hover { color } < .rptm-slot .x',
-    'html.dark .cell:hover { background } < body[data-peer] .cell:hover',
   ].map((k) => [k, SAME_ORDER])),
   admin: {},
 };
@@ -439,6 +438,19 @@ test('web-split 변이⑬: 구성원 보기 마지막 행 되돌림(.mb-row.is-l
   //  admin.css 에 core 규칙을 같은 명시도로 다른 값으로 덮는 규칙을 더하면 관리 창 쪽도 잡는다
   const badA = CSS.admin + '\n.sm.btn{padding:1px}\n';
   assert.throws(() => checks.order({ core: CSS.core, other: badA }, coAdmin(), CROSS_ORDER_OK.admin, '관리 창'), /\.btn\.sm \{ padding \} < \.sm\.btn/);
+});
+
+test('web-split(13-b): 화면 비교가 찾은 순서 뒤집힘 셋은 main.css 에서 원래 값으로 되돌려져 있다(열람 칸 어두운 hover, 거르기 목록 초점 테, 끄는 과제 줄 여백)', () => {
+  const need = [
+    'html.dark body[data-peer] .cell:hover{ background:var(--fill) }',
+    '.fb-opts:focus-visible{outline:2px solid var(--accent);outline-offset:2px}',
+    '.cat-row.cat-drag-ghost{padding:8px 12px}',
+  ];
+  for (const n of need) assert.ok(CSS.main.includes(n), 'main.css 에 되돌림 규칙이 없다: ' + n);
+});
+test('web-split 변이⑬-c: 열람 칸 어두운 hover 되돌림을 지우면 (13)이 잡는다', () => {
+  const bad = mutate(CSS.main, 'html.dark body[data-peer] .cell:hover{ background:var(--fill) }', '');
+  assert.throws(() => checks.order({ core: CSS.core, other: bad }, coMain(), CROSS_ORDER_OK.main, '메인 창'), /html\.dark \.cell:hover/);
 });
 
 // ── jsdom 부팅 ─────────────────────────────────────────────────────────
