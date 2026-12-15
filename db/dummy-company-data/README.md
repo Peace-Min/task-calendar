@@ -37,11 +37,11 @@ setup-taskcalendar.cmd -CompanyDataDir "D:\taskmgr-company-data"
 
 | 경우 | user_id |
 |---|---|
-| 관리자(전체 보기, admin) | 1, 58 |
+| 관리자(전체 보기, admin) | 58 |
 | 본부 편집자(조직 이하, editor) | 2~5 |
 | 팀장 열람(조직 이하, viewer) | 6~12 |
 | 일반 편집자(본인, editor) | 20, 41, 66 |
-| 전체 열람(전체 보기, viewer) | 50 |
+| 전체 열람(전체 보기, viewer) | 1, 50 |
 | 퇴사(is_active 0) | 15, 44, 77, 89 |
 | 같은 이름 두 명(소속 다름) | 36, 72 |
 | 직급 없음 | 88 |
@@ -49,6 +49,8 @@ setup-taskcalendar.cmd -CompanyDataDir "D:\taskmgr-company-data"
 
 user_id 58(`zzd058`)은 개발 PC 위젯이 로그인하는 계정입니다. 관리 루프(`loop-user-admin`, `loop-trash`, `loop-org-title`)는 위젯의 로그인 계정이
 재직 중인 관리자여야 돕니다. 옛 DB 의 캘린더 기록을 같은 번호로 옮겨 오므로, 개발자 본인의 기록이 이 번호에 붙습니다.
+관리자는 58 한 명뿐입니다. `loop-user-admin` C17 은 활성 관리자가 로그인 계정 하나뿐인 순간을 만들어 판정하는데, 다른 관리자가 있으면 그 칸이 건너뜀(판정 없음)이 됩니다.
+로그인 계정을 잠시 내리는 시험(`loop-user-admin` C13, `loop-trash` C08)은 스스로 대역 관리자를 세웁니다.
 
 ## 규칙
 

@@ -658,6 +658,11 @@ async function main() {
     process.exit(2);
   }
   log(`로그인 계정 ${ME}(uid=${meRow.uid}) · 활성 admin 확인`);
+  //  ★ 2026-12-15. 활성 admin 수는 **시작 값에 대한 상대값**으로 본다(C17, C05, C06). 명부에 관리자가
+  //    로그인 계정 말고도 있을 수 있다(앱은 관리자 여럿을 허용한다). 그때 절대값 2, 1 로 비교하면 앱이 맞게 돌아도
+  //    실패가 난다. 다만 C17-③ 의 '활성 admin 1명' 순간은 로그인 계정 하나뿐일 때만 만들 수 있다(그 밖이면 건너뜀).
+  const ADMIN0 = BASE.users.filter((u) => u.editRole === 'admin' && u.active).length;
+  log(`시작 시 활성 admin ${ADMIN0}명`);
 
   /* 「구성원 편집」 열기 — 관리자 회신을 받아야 편집 컨트롤이 생긴다(진입 자체가 관리자 전용이다) */
   await ev(`openUserAdmin()`);
@@ -802,7 +807,7 @@ async function main() {
       made ? `${made.editRole}/${made.active}` : '행 없음')) return;
     AD.uid = made.uid; madeUids.add(AD.uid); pendingOrder.add(AD.uid);
     const n2 = Number(sql(`SELECT COUNT(*) FROM app_user WHERE edit_role='admin' AND is_active=1`, { what: 'C17 admin 수' })[0][0]);
-    okq('C17 활성 admin 이 2 가 됐다', n2 === 2, `실제 ${n2}`);
+    okq(`C17 활성 admin 이 시작(${ADMIN0})보다 하나 늘었다`, n2 === ADMIN0 + 1, `실제 ${n2}`);
 
     //  ② 관리자가 둘이면 **남을 강등하는 것은 성공해야 한다** — 규칙이 과잉 차단하지 않는다는 증명.
     const dn = await send({
@@ -845,7 +850,7 @@ async function main() {
       okq(`C05 DB edit_role=${role}`, !!db && db.editRole === role, db ? db.editRole : '행 없음');
     }
     const n = Number(sql(`SELECT COUNT(*) FROM app_user WHERE edit_role='admin' AND is_active=1`, { what: 'C05 admin 수' })[0][0]);
-    okq('C05 활성 admin 이 2 로 늘었다', n === 2, `실제 ${n}`);
+    okq(`C05 활성 admin 이 시작(${ADMIN0})보다 하나 늘었다`, n === ADMIN0 + 1, `실제 ${n}`);
   });
 
   /* ── C08 순서 편집: [위로]/[아래로] → 순서 저장 ──────────────────────── */
@@ -1124,7 +1129,7 @@ async function main() {
     const db = dbSnap('C06 확인').byId.get(B.uid);
     okq('C06 행은 남고 is_active=0(§3.3)', !!db && db.active === false, db ? String(db.active) : '행이 사라졌다');
     const n = Number(sql(`SELECT COUNT(*) FROM app_user WHERE edit_role='admin' AND is_active=1`, { what: 'C06 admin 수' })[0][0]);
-    okq('C06 활성 admin 다시 1', n === 1, `실제 ${n}`);
+    okq(`C06 활성 admin 이 시작 값(${ADMIN0})으로 돌아왔다`, n === ADMIN0, `실제 ${n}`);
     await setInactiveView(true);
     const ms2 = await members();
     okq('C06 「퇴사자 보기」 재조회에서 보임', ms2.some((m) => m.uid === B.uid));

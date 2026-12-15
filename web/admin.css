@@ -141,6 +141,8 @@
 /* 위젯 실폭(≈380px): 상단을 'nav 한 줄 + 액션 한 줄'로 — 액션이 3줄로 흩어지던 난잡 해소 */
 @media (max-width:440px){
   .cust-row .code-ord .btn{min-height:32px}
+  /* 휴지통 행의 [복구], [영구 삭제]도 같은 하한(2026-12-15 loop-ui-visual V7, 퇴사자가 있는 가짜 명부에서 드러남) */
+  #trList .mba-act .btn{min-height:32px}
 }
 html.dark .badge-git{ background:#222b3e;color:var(--muted);border-color:var(--line-2) }
 /* ── 「⚙ 관리」 화면(관리자 허브 · docs/ADMIN-HUB.md H1–H13 · B′ 수정안) ─────────────────────────────

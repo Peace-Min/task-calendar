@@ -1658,3 +1658,19 @@ if (!jsdom) {
     assert.doesNotThrow(() => unlockedRows(app));   // 통제군
   });
 }
+
+// ── 좁은 폭 터치 하한(2026-12-15 loop-ui-visual V7) ──
+//  휴지통 행의 [복구], [영구 삭제] 는 .mba-act .btn(padding 2px, 높이 약 20px)이다. ≤440px 에서 앱의 터치 하한(32px)
+//  아래로 남아 실DB 루프 trashModal.user 가 폭 320, 400 에서 걸렸다(퇴사자가 있는 가짜 명부에서 처음 드러남).
+//  같은 판(admin.css 의 ≤440px 묶음) 안에 규칙이 있는지 본다. 묶음 밖으로 새면 넓은 폭까지 키가 바뀐다.
+function trashTouchFloor(src) {
+  const blocks = [...src.matchAll(/@media \(max-width:440px\)\{([\s\S]*?)\n\}/g)].map((m) => m[1]);
+  assert.ok(blocks.length > 0, '≤440px 묶음을 찾지 못했다(판정 불가)');
+  assert.ok(blocks.some((b) => /#trList \.mba-act \.btn\{min-height:32px\}/.test(b)),
+    '휴지통 행 단추(#trList .mba-act .btn)가 ≤440px 터치 하한(32px) 규칙에서 빠졌다');
+}
+test('휴지통 행 단추: ≤440px 에서 터치 하한 32px(loop-ui-visual V7)', () => trashTouchFloor(app));
+test('변이 휴지통 행 단추: 하한 규칙을 지우면 잡힌다', () => {
+  assert.throws(() => trashTouchFloor(mutate(app, '  #trList .mba-act .btn{min-height:32px}\n', '')), /터치 하한/);
+  assert.doesNotThrow(() => trashTouchFloor(app));
+});

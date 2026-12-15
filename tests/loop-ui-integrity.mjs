@@ -283,6 +283,7 @@ const isTempUser = (s) => /^zzU\d+_/.test(s || '');
 /** 불변식 U1~U4 — 매 조작 뒤에 돈다(USER-ADMIN §8-8).
  *  U1 활성 관리자 ≥ 1  — 이게 0 이 되는 순간 "앱에서만 관리한다"는 요구가 깨진다(DB 로 가야 푼다).
  *  U2 sort_order 가 소속 안에서 단조 — 앱이 전량 재작성하므로 겹치거나 뒤집히면 재작성이 샌 것이다.
+ *     활성 직원만 본다(퇴사자의 옛 숫자는 순서 저장이 건드리지 않는다, USER-ADMIN §11-29).
  *  U3 퇴사자가 명부 화면에 없다(「퇴사자 보기」가 꺼져 있을 때).
  *  U4 화면 순서 = DB 순서 — 화면이 다시 정렬하지 않는다는 계약의 실측판(§5.3).
  *  U6 「구성원 보기」에는 편집 컨트롤이 0 — **관리자에게도** 없다(2026-09-10 사용자 결정).
@@ -293,8 +294,13 @@ function invUsers(users, screenRows, opts = {}) {
   const admins = users.filter((u) => u.role === 'admin' && u.active);
   if (admins.length < 1) violate('U1', '활성 관리자가 0명이다 — 앱에서 권한을 되돌릴 길이 사라졌다(DB 직접 조작 필요)');
 
+  //  ★ U2 는 **활성 직원만** 본다(2026-12-15). 순서 저장은 받은 목록(활성)만 10, 20, 30 으로 다시 쓰고
+  //    목록 밖 퇴사자의 옛 숫자는 손대지 않는다. 그 숫자는 복구될 때 NULL 이 된다(USER-ADMIN §11-29, R3).
+  //    그래서 퇴사자가 있는 소속에서는 퇴사자의 옛 숫자와 새 서열이 같아질 수 있고, 그건 결함이 아니다.
+  //    (가짜 명부 db/dummy-company-data 의 퇴사자 15 가 시험3팀에 있어 처음 드러났다.)
   const byOrg = new Map();
   for (const u of users) {
+    if (!u.active) continue;
     if (!byOrg.has(u.org)) byOrg.set(u.org, []);
     byOrg.get(u.org).push(u);
   }

@@ -109,7 +109,10 @@ const checks = {
     const viewAll = idsOf(s04, /SET view_scope = 'all',\s+edit_role = 'viewer' WHERE user_id IN \(([^)]*)\);/);
     const retired = idsOf(s04, /SET is_active = 0 WHERE user_id IN \(([^)]*)\);/);
     assert.ok(admin.includes(58), '개발 위젯 로그인 계정(user_id 58, zzd058)이 관리자가 아니다(관리 루프가 판정 없음으로 끝난다)');
-    assert.ok(admin.filter((id) => !retired.includes(id)).length >= 2, '재직 중인 관리자가 둘 미만이다(관리자 내리기 시험이 마지막 관리자 보호에 걸린다)');
+    //  관리자는 로그인 계정 하나뿐이어야 한다. loop-user-admin C17 이 '활성 관리자 1명' 순간을 만들어 판정하고,
+    //  다른 관리자가 있으면 그 칸이 건너뜀이 되어 루프가 판정 없음(exit 2)으로 끝난다. 로그인 계정을 내리는
+    //  시험(loop-user-admin C13, loop-trash C08)은 스스로 대역 관리자를 세우므로 둘째 관리자가 필요 없다.
+    assert.deepStrictEqual(admin.filter((id) => !retired.includes(id)), [58], '재직 중인 관리자가 로그인 계정(58) 하나가 아니다(loop-user-admin C17 이 건너뜀이 된다)');
     assert.ok(editors.length >= 1 && viewAll.length >= 1 && retired.length >= 1, '편집자, 전체 열람자, 퇴사자 경우가 다 있지 않다');
     assert.ok(!retired.includes(58), '개발 위젯 로그인 계정이 퇴사 처리돼 있다');
     for (const id of [...admin, ...editors, ...viewAll, ...retired]) assert.ok(users.some((u) => u.id === id), `04 가 03 에 없는 user_id ${id} 를 고친다`);
@@ -151,7 +154,7 @@ test('가짜 명부⓪: db/dummy-company-data 에 다섯 SQL 과 README.md 가 �
 test('가짜 명부①: 사람 89명은 가나다표 이름, zzd 로그인 ID, 일반 직급, 같은 이름 한 쌍(소속 다름), 직급 없는 사람', () => checks.people(get('03-seed-users.sql')));
 test('가짜 명부②: 조직 12개는 시험 조직 이름, 트리 하나, 사람의 소속이 다 있다', () => checks.orgs(get('02-seed-org.sql'), checks.people(get('03-seed-users.sql'))));
 test('가짜 명부③: 직급은 일반 직급 11개(번호 1..11)', () => checks.titles(get('02-seed-org.sql')));
-test('가짜 명부④: 권한 경우(관리자 둘 이상, 58 은 관리자, 편집자, 전체 열람자, 퇴사자), UPDATE 는 키 조건', () => checks.roles(get('04-permissions.sql'), checks.people(get('03-seed-users.sql'))));
+test('가짜 명부④: 권한 경우(관리자는 58 하나, 편집자, 전체 열람자, 퇴사자), UPDATE 는 키 조건', () => checks.roles(get('04-permissions.sql'), checks.people(get('03-seed-users.sql'))));
 test('가짜 명부⑤: 연락처(메일, 전화, IP, 웹, 주소)와 회사 도메인 글자가 없다(01 의 구조 COMMENT 한 줄 빼고)', () => checks.noContact(files.filter(([, t]) => t)));
 test('가짜 명부⑥: setup 기본값이 가짜 명부이고 형제 폴더의 실제 데이터를 보면 멈춘다, 시험과 리허설은 형제 폴더를 읽지 않는다', () => {
   const setupPs = readText(new URL('../db/deploy/setup-taskcalendar.ps1', import.meta.url));
@@ -164,7 +167,7 @@ test('가짜 명부⑥: setup 기본값이 가짜 명부이고 형제 폴더의 
 });
 
 // ── 변이: 위 판정이 실제로 잡는가 ──
-test('가짜 명부 변이: 실명 꼴 이름, 다른 로그인 ID, 정리 접두, 실제 같은 조직 이름, 메일, 전화, 키 없는 UPDATE, 형제 폴더 기본값을 잡는다', () => {
+test('가짜 명부 변이: 실명 꼴 이름, 다른 로그인 ID, 정리 접두, 실제 같은 조직 이름, 메일, 전화, 키 없는 UPDATE, 둘째 관리자, 형제 폴더 기본값을 잡는다', () => {
   const s03 = get('03-seed-users.sql'), s02 = get('02-seed-org.sql'), s04 = get('04-permissions.sql');
   const u = checks.people(s03);
   const swap = (s, a, b) => { assert.ok(s.includes(a), '변이 앵커 없음: ' + a); return s.replace(a, b); };
@@ -176,6 +179,7 @@ test('가짜 명부 변이: 실명 꼴 이름, 다른 로그인 ID, 정리 접�
   assert.throws(() => checks.orgs(swap(s02, "'시험1팀'", "'영업1팀'"), u), /시험 조직 꼴/);
   assert.throws(() => checks.titles(swap(s02, "'사원'", "'매니저'")), /일반 직급/);
   assert.throws(() => checks.roles(s04.replace(/UPDATE app_user SET view_scope = 'self', edit_role = 'viewer', is_active = 1 WHERE user_id BETWEEN 1 AND 89;/, "UPDATE app_user SET view_scope = 'self', edit_role = 'viewer', is_active = 1;"), u), /키 열 조건/);
+  assert.throws(() => checks.roles(swap(s04, "edit_role = 'admin'  WHERE user_id IN (58);", "edit_role = 'admin'  WHERE user_id IN (1, 58);"), u), /하나가 아니다/);
   assert.throws(() => checks.noContact([['03-seed-users.sql', '-- 문의: someone@example.com']]), /메일 주소/);
   assert.throws(() => checks.noContact([['03-seed-users.sql', '-- 010-1234-5678']]), /전화번호/);
   assert.throws(() => checks.noContact([['02-seed-org.sql', '-- netcus']]), /회사 도메인/);
