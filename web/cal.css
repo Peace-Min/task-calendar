@@ -1,0 +1,585 @@
+/* web/cal.css: 달력, 일자 패널, 검색(메인 창과 열람 프레임)의 스타일(docs/WEB-SPLIT.md 단계 C, D). 읽는 순서는 core.css 다음 base, cal, attend, peer, main 이고 창마다 읽는 파일만 읽는다. */
+body.host .brand{display:none}   /* hostbar가 앱 이름 보유 — 중복 제거로 한 행 회수 */
+.brand{display:flex; align-items:center; gap:10px}
+.logo{
+  width:34px;height:34px;border-radius:var(--r-md);background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:var(--fs-head);flex:none;
+}
+.brand h1{font-size:var(--fs-title);font-weight:700;line-height:1.15}
+.brand .sub{font-size:var(--fs-micro);color:var(--muted)}
+#calViewSeg .seg-b,#atKindTop .seg-b{padding:4px 9px}
+.title-btn{
+  border:none;background:transparent;font-size:var(--fs-display);font-weight:700;color:var(--text);line-height:1.15;
+  padding:5px 10px;border-radius:var(--r-sm);cursor:pointer;letter-spacing:-.01em;   /* 최소 폭은 fitTitleMinWidth 가 12개월 글자 폭을 재서 정한다 */
+}
+.title-btn:hover{background:var(--hover-bg)}
+.jump{
+  position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);
+  border:1px solid var(--line-2);border-radius:var(--r-sm);padding:6px 8px;font-family:inherit;
+  background:var(--panel);box-shadow:var(--shadow);z-index:30;
+}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn.icon.has-label{padding:8px 12px}
+.chip .ic{width:13px;height:13px;vertical-align:-2px;margin-right:1px}   /* 칩 내 반복 마커(작게) */
+.chip-todo .ic{width:11px;height:11px;margin-right:1px;color:var(--star)}     /* 그리드 할 일 칩 별표 — 패널 행 별표와 동일 골드(의미색 통일) */
+.todo-check .ic,.todo-star-btn .ic{width:17px;height:17px;vertical-align:-3px}
+.card-span .ic,.card-recur .ic{width:13px;height:13px;vertical-align:-2px}   /* 일정 상세 카드 의미 마커 — 칩·패널과 동일 단색 SVG */
+.s-badge .ic{width:11px;height:11px;vertical-align:-1px}   /* 검색 결과 배지 */
+
+.menu-wrap{position:relative}
+
+/* ---------- 보기 묶음(docs/PERSONAL-PANEL.md, docs/FILTER-MULTI.md, docs/NAV-LAYOUT-C.md): 날짜 줄의 [월간 | 주간] 바로 오른쪽 ----------
+   ⚲ 보기 단추 하나(처음 상태면 요약 "전체", 아니면 강조와 요약). 단추는 글자에 맞추고 최대 폭에서 말줄임. 고른 과제 칩은 없다.
+   팝업은 묶음 안에 absolute 로 달린다. 그래서 묶음과 날짜 줄에 overflow 를 걸지 않는다(걸면 팝업이 잘린다). */
+.fb-grp{display:flex;align-items:center;gap:8px;flex:none;min-width:0;position:relative}
+.fb-btn.filtered{border-color:var(--accent);background:var(--accent-soft)}
+.fb-btn.filtered .pv{color:var(--accent-2)}
+.fb-pop .vp-sec{padding:6px 12px 4px}
+.fb-pop .vp-cats{padding:6px 0 0}
+.fb-pop .vp-cats .vp-h{padding:0 12px}
+.fb-pop .vp-h{font-size:var(--fs-meta);font-weight:600;color:var(--muted);margin:2px 0 3px}
+.fb-pop .vp-seg{display:flex;width:100%;box-sizing:border-box}
+.fb-pop .vp-seg .seg-b{flex:1 1 0;min-width:0}
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:6px}
+.weekdays div{
+  text-align:center;font-size:var(--fs-meta);font-weight:600;color:var(--muted);padding:4px 0;
+}
+.weekdays .sun{color:var(--sun)} .weekdays .sat{color:var(--sat)}
+/* 월 보기 밀도(설정) — 촘촘히=셀 높이↑+세로 스크롤 / 펼침=내용만큼 늘고 스크롤(잘림 없음) */
+.grid.dense{grid-auto-rows:176px;overflow-y:auto;overflow-x:hidden}
+/* 펼침의 주 줄은 내용만큼 늘어야 한다. 줄 최소값을 고정값(minmax(74px,auto))으로 두면, 격자 높이가 정해진 자리(.cal 안의 flex:1, min-height:0)에서는
+   남는 높이만 나눠 받아 줄이 더 늘지 않는다. 그러면 칩이 많은 칸은 다음 주 줄 밑으로 깔리고 격자에 세로 스크롤도 생기지 않는다
+   (2026-10-16 열람 창 겹쳐 보기 + 펼침에서 실측, 내 창 펼침도 같았다). 그래서 줄 최소값은 min-content(내용 높이)로 두고 칸 최소 74px 는 칸이 진다.
+   내용이 적으면 auto 최대값이 남는 높이를 나눠 채우므로 예전 모양과 같고, 내용이 많으면 격자가 스크롤 상자가 된다. */
+.grid.expand{grid-auto-rows:minmax(min-content,auto);overflow-y:auto;overflow-x:hidden}
+.grid.expand .cell{overflow:visible;min-height:74px}
+.grid.expand .chips{overflow:visible;flex:none}
+.gridrow{display:contents}                                    /* ARIA role=row 래퍼 — 박스 트리에서 제거돼 7열 그리드 레이아웃 보존 */
+.cell-top{display:flex;align-items:center;gap:5px;flex:none}
+.chips{display:flex;flex-direction:column;gap:2px;overflow:hidden;min-height:0;flex:1;container-type:inline-size}  /* flex:1 → 셀 남은 높이를 fitChips가 측정 / container → 칩 시간 표기 적응형 */
+.chip{
+  font-size:var(--fs-meta);line-height:var(--lh-tight);padding:2px 5px 2px 6px;border-radius:var(--r-sm);
+  border-left:3px solid #8a93a6;background:#eef0f4;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;flex:none;
+}
+.chip:hover{filter:brightness(.96)}
+.chip .chip-t{font-weight:600;font-size:var(--fs-micro);opacity:.75;margin-right:3px}
+/* A. 하루 시간 일정 = 종일과 같은 띠(왼쪽 과제 색 선 + 옅은 과제 색 바탕, 인라인 style) + 굵은 시각 + 제목.
+   예전엔 색 점 + 투명 바탕(!important)이었는데 시각 일정만 띠가 빠져 보였다(FEEDBACK-1118 3). 종일과의 구분은 시각 글자가 맡는다. */
+.chip.chip-timed{display:flex;align-items:center;gap:4px}
+/* [규칙 변경] '축약 시각 항상 표시' → '제목이 굶을 때는 시각을 접는다'.
+   되돌린 이유: 실측상 380px 위젯의 셀(.chips = 37.7px)에서 시각만으로 고정폭을 다 먹어
+   .ctitle이 0px가 됐다. 시각이 안 보이는 것보다 제목이 아예 안 보이는 쪽이 확실히 더 나쁘다
+   (구글 캘린더 모바일 월간뷰도 같은 선택). 시각은 칩 title 툴팁·우측 패널에 그대로 남는다.
+   임계값 103px 유도(worst case, 칩 바깥 폭): 칩 크롬 14(border-left 3 + padding 6+5)
+     + 시각 28('23:45' 27.31) + gap 4 = 고정 46
+     + 제목 최소 57(한글 4자 48 + 말줄임 8.79) = 103. (색 점 시절은 점 8 + gap 4 + 왼쪽 여백 3 으로 112)
+   @container 는 컨테이너의 **내용 폭**(padding, border 뺀 폭)을 잰다.
+   - 열람 창 칸별 칩(chipHtml): 컨테이너는 칸의 .chips(padding 없음)라 내용 폭 = 칩 바깥 폭. 문턱 103.
+   - 막대 칩(.chip-bar, 개인 월간과 주간 과제별 줄): 컨테이너가 칩 자신이라 내용 폭 = 바깥 폭 - 크롬 14. 같은 103 은 내용 89.
+   '좁으면 무조건'이 아니라 '둘 다 들어가면 둘 다', 문턱 이상이면 시각을 되살린다.
+   기본값을 '숨김'으로 둔 건 @container 미지원 폴백이 안전한 쪽(제목 보임)이 되게 하기 위함. */
+.chip.chip-timed .chip-t{opacity:1;font-weight:600;color:var(--text);font-size:var(--fs-micro);margin-right:0;flex:none;display:none;min-width:4.5ch;text-align:right;font-variant-numeric:tabular-nums}
+/* 시각 칸은 "10:00" 폭(4.5ch, 실측 27.4px)으로 고정해 9:00 과 10:00 칩의 제목 시작이 같은 자리다(docs/UI-SHIFT-FIX-1202.md 14번).
+   위 문턱 계산의 시각 28px('23:45' 27.31)보다 크지 않아 103, 89 는 그대로다 */
+@container (min-width:103px){ .chip.chip-timed .chip-t{display:block} }
+@container (min-width:89px){ .chip.chip-bar.chip-timed .chip-t{display:block} }
+.chip.chip-timed .ctitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}  /* flex 항목 제목 말줄임(하드 클립 '깨짐' 방지) */
+/* 좁은 셀에선 '+N'만 — '+99개 더보기'(66.4) + 좌우 패딩 12 = 78.4px가 전체 라벨의 하한.
+   숨겨도 aria-label이 전체 문구를 유지하므로 스크린리더는 손실 없음. */
+.more-x{display:none}
+@container (min-width:79px){ .more-x{display:inline} }
+.chip-spacer{height:19px;flex:none;pointer-events:none}   /* 멀티데이 레인 빈 칸 — 기간 막대를 셀 간 같은 행에 고정 */
+/* 개인 월간 기간 막대(docs/PERSONAL-IMPROVE-PLAN.md 결정 1~4). 내 창의 #grid 는 .bars 이고 주마다 한 줄 격자(.gridrow)다.
+   칸(.cell)은 그 줄의 모든 행을 덮고, 기록(.chip-bar)은 차선 행에 놓이며 여러 날이면 칸을 가로지른다(과제 탭 .pc-week 와 같은 짜임).
+   열람 창(PEER)은 예전 칸별 칩 그대로라(renderMonthGrid) 이 규칙이 닿지 않는다. 높이: 머리 27px, 차선 19px, 차선 사이 2px(pmMonthCap). */
+.grid.bars{display:flex;flex-direction:column}
+.grid.bars > .gridrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:1px;row-gap:2px;background:var(--line);flex:1 1 0;min-height:0;overflow:hidden}
+.grid.bars.dense > .gridrow{flex:none;height:176px}
+.grid.bars.expand > .gridrow{flex:1 0 auto;min-height:74px}
+/* 주간 과제별 줄(renderWeekRows): 과제 탭 주간(.pc-wtable)과 같은 짜임. 왼쪽 과제 이름 칸 + 월~일 7칸, 과제마다 한 줄 */
+.grid.wrows{display:block;overflow:auto;background:var(--panel);--wr-nw:160px}
+.wr-table{display:grid;grid-template-columns:var(--wr-nw) minmax(0,1fr);gap:1px;background:var(--line);min-width:calc(var(--wr-nw) + 7 * 60px)}
+.wr-corner,.wr-days{position:sticky;top:0;z-index:3;background:var(--panel)}
+.wr-corner{left:0;z-index:4;font-size:var(--fs-meta);color:var(--muted);font-weight:600;padding:6px 10px;display:flex;align-items:center}
+.wr-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:1px;background:var(--line)}
+.wr-days .wr-hd{flex-direction:row;align-items:center;justify-content:center;gap:5px;padding:6px 2px;font-size:var(--fs-meta);color:var(--muted);font-weight:600}
+.wr-hd .num{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:11px;color:var(--text)}
+.wr-hd.sun,.wr-hd.sun .num{color:var(--sun)} .wr-hd.sat,.wr-hd.sat .num{color:var(--sat)}
+.wr-hd.sel{box-shadow:inset 0 -2px 0 var(--ctl-border)}
+.wr-name{position:sticky;left:0;z-index:2;background:var(--panel);padding:6px 10px;border-left:3px solid var(--c);min-width:0;display:flex;align-items:flex-start;font-weight:700;line-height:19px}
+.wr-name span{min-width:0;word-break:keep-all;overflow-wrap:anywhere}   /* 이름은 자르지 않고 줄을 바꾼다(12/07 사용자 지적, 과제 탭 목록 12/03 과 같은 생각) */
+.wr-name.etc{--c:var(--line-2);font-weight:600;color:var(--muted)}
+.wr-name.mine{background:var(--mine-bg);color:var(--mine-text);border-left-color:var(--mine-bar)}
+.wr-table > .gridrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:1px;row-gap:2px;background:var(--line);min-height:32px}
+.wr-table .wr-c{padding:0;gap:0}
+.wr-table .wr-c.sel{box-shadow:none;background:var(--accent-soft)}
+.wr-gap{grid-column:1 / -1;height:3px;background:var(--line-2)}
+.grid.wrows-mine .wr-c:not(.sel){background:var(--mine-bg)}
+body[data-peer-layout="side"] .grid.wrows{--wr-nw:124px}
+body.cal-week #weekdays,body.cal-week #weekdaysMine{display:none}   /* 주간 과제별 줄은 표 안에 날짜 머리가 있다 */
+.grid.bars .cell:focus-visible{z-index:0}   /* 칸이 막대 위로 올라와 막대를 덮지 않게(포커스 링은 막대 사이로 보인다) */
+.chip.chip-bar{position:relative;z-index:1;height:19px;line-height:15px;margin:0 4px;min-width:0;display:flex;align-items:center;gap:4px}
+.chip-bar .ctitle,.chip-bar .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
+.chip-bar .chip-t{flex:none}
+.chip.chip-bar.chip-timed{container-type:inline-size}   /* 시각 접기를 칩 폭으로 판정한다(예전엔 칸의 .chips). 칩 자신의 내용 폭이라 문턱 89 = 바깥 103 */
+.chip.chip-bar.chip-timed .ctitle{flex:1}
+.chip.chip-bar.cl{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0;border-left-width:0}
+.chip.chip-bar.cr{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.chip.chip-bar[draggable="true"]{cursor:grab}
+.chip-arrow{flex:none;color:var(--muted);font-size:var(--fs-micro)}
+.chip-span{margin-left:auto;font-size:var(--fs-micro);color:var(--text);flex:none;padding-left:8px}   /* --muted 는 세피아에서 색 막대 위 3.9:1(작은 글자 기준 4.5 미달, 2026-10-23 화면 시험) */
+.chip-todo.chip-bar{padding:0 5px 0 4px}
+.chip-todo.chip-bar.range{border-style:dashed}   /* 기간 할 일은 막대에서도 점선 띠(결정 4) */
+.chip-todo.chip-bar.cl{border-left-width:0 !important;padding-left:5px}
+.chip-todo.chip-bar.cr{border-right-width:0}
+.grid.bars .more{position:relative;z-index:1;height:16px;line-height:16px;padding:0 6px;align-self:start;container-type:inline-size}
+@media (max-width:760px){ .chip-span{display:none} }
+@media (max-width:560px){
+  .chip.chip-bar{margin:0 2px}
+  .chip.chip-bar.cl{margin-left:0}
+  .chip.chip-bar.cr{margin-right:0}
+  .chip-arrow{display:none}
+}
+/* 좁은 위젯에서도 기간 막대는 균일 높이 유지(5px 붕괴 제거 — '깨진 선'처럼 보이던 문제) */
+
+/* ---------- day panel ---------- */
+.day-panel{
+  width:var(--dpw,340px);flex:none;background:var(--panel);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+/* 우측 패널(docs/PERSONAL-PANEL.md): 탭은 없다. 머리, 본문, 맨 아래 한 줄 */
+.dp-sheet-handle{display:none}
+.dp-body{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;--dp-gh:32px;scroll-padding-top:calc(var(--dp-gh) * 2);scroll-padding-bottom:var(--dp-gh)}   /* 붙은 머리(위 둘, 아래 하나) 뒤에 키보드 포커스가 숨지 않게(docs/DAY-PANEL-CARDS.md 결정 10) */
+/* 좌측 캘린더 / 우측 기록 사이 너비 조절 분할바 */
+.splitter{flex:none;width:7px;cursor:col-resize;background:var(--line);position:relative;touch-action:none;transition:background .12s}
+.splitter:hover,.splitter.dragging{background:var(--accent)}
+.splitter::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:2px;height:28px;border-radius:2px;background:var(--chip-outline)}   /* 비텍스트 3:1 충족(구조 그립) */
+.splitter:hover::after,.splitter.dragging::after{background:#fff}
+/* 키보드로 잡을 수 있게 됐으니 어디에 포커스가 있는지 보여야 한다(WCAG 2.4.7) */
+.splitter:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent)}
+.dp-head{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:54px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);
+}
+/* 날짜와 요일(.dp-dm)은 줄이지 않고 공휴일 이름(.dp-hol)만 말줄임한다(전체 이름은 title). 한 줄(docs/UI-SHIFT-FIX-1202.md 잘림) */
+.dp-date{font-size:var(--fs-head);font-weight:700;min-width:0;overflow:hidden;white-space:nowrap;display:flex;align-items:baseline}
+.dp-dm{flex:none}
+.dp-dow{font-size:var(--fs-body);font-weight:600;color:var(--muted)}
+.dp-dow.sun{color:var(--sun)} .dp-dow.sat{color:var(--sat)}
+.dp-hol{font-size:var(--fs-meta);font-weight:400;color:var(--sun);margin-left:8px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dp-list{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+/* 일정 n, 할 일 n 두 묶음: 늘 같은 자리. 비면 "없음", 끈 종류는 "보기에서 숨김".
+   머리는 본문 안에서 늘 보인다(docs/DAY-PANEL-CARDS.md 결정 5): 일정 머리는 위에, 할 일 머리는 그 밑이나 본문 아래에 붙는다.
+   묶음 상자는 display:contents 라 머리가 자기 묶음 밖(본문 전체)에서도 붙는다. 아래에 붙은 할 일 머리(.stuck)는 위에 옅은 그림자 */
+.dp-grp{display:contents}
+.dp-grp-h{position:sticky;z-index:2;box-sizing:border-box;height:var(--dp-gh);display:flex;align-items:center;margin:0;padding:0 16px;font-size:var(--fs-meta);font-weight:700;color:var(--muted);background:var(--panel)}
+.dp-grp[data-grp="ev"] > .dp-grp-h{top:0;border-bottom:1px solid var(--line)}
+.dp-grp[data-grp="td"] > .dp-grp-h{top:var(--dp-gh);bottom:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dp-grp-h.stuck{box-shadow:0 -4px 8px -2px var(--seg-sh)}
+.dp-grp-n{display:inline-block;margin-left:2px;padding:0 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent-2);font-size:var(--fs-micro);font-weight:600}
+.dp-grp-none{padding:8px 16px 12px;font-size:var(--fs-meta);color:var(--faint-text)}
+.dp-grp .dp-list{padding:6px 16px 12px}
+.dp-grp .dp-list.dp-cards,.dp-sec .dp-list.dp-cards{gap:4px;padding:4px 10px}   /* 카드 바깥 여백 4(결정 2) */
+.dp-todos{padding:0 16px 8px}
+.dp-todos .todo-row:first-child{border-top:none}
+/* 묶음 머리 단추(접기, 붙었으면 그 묶음 처음으로)와 더 보기(docs/PC-WATCH-2.md §5, docs/DAY-PANEL-CARDS.md) */
+.dp-fold{display:flex;align-items:center;gap:4px;width:100%;height:100%;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:var(--r-sm)}
+.dp-fold:hover{color:var(--text)}
+.dp-fold:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dp-tw{width:12px;font-size:var(--fs-micro);color:var(--faint-text)}
+.dp-todos .todo-row.open{background:var(--accent-soft)}   /* 펼친 할 일 줄만 옅은 강조 바탕(§7.1). 상세까지 칠하면 다시 상자처럼 보인다(2026-11-05 실제 위젯 점검) */
+.dp-todos .todo-text[data-dp]{cursor:pointer}
+.dp-todos .todo-text[data-dp]:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:2px}
+/* 할 일 줄 아래 들여쓴 상세(.dp-tdet, 상자 없음, docs/PC-WATCH-2.md §7.1). 있는 줄만 나온다. 일정은 카드라 이 상세를 쓰지 않는다(DAY-PANEL-CARDS) */
+.dp-det{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px 15px;padding:2px 6px 2px 8px;border-left:1px solid var(--line);font-size:var(--fs-meta);color:var(--muted);line-height:1.5}
+.dp-todos .dp-det{margin-left:24px}
+.dp-det-ln{display:flex;align-items:flex-start;gap:6px;min-width:0;overflow-wrap:anywhere}
+.dp-det-ln .ic{width:12px;height:12px;flex:none;margin-top:3px}
+.dp-det-dot{flex:none;width:8px;height:8px;border-radius:50%;margin:5px 2px 0}
+.dp-det-memo{color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.dp-det-ac{display:flex;gap:12px;margin-top:2px}
+.dp-det-ac .link{font-size:var(--fs-meta)}
+.dp-more{display:block;width:calc(100% - 32px);margin:0 16px 12px;padding:4px;border:1px dashed var(--line-2);border-radius:var(--r-sm);background:none;font:inherit;font-size:var(--fs-meta);color:var(--accent-2);cursor:pointer}
+.dp-more:hover{border-color:var(--accent);background:var(--accent-soft)}
+.dp-more:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#todoAllModal .dp-todos .todo-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}   /* 할 일 목록 팝업은 두 줄까지(그대로). 폭이 넓고 줄을 누르면 그 날짜로 간다 */
+/* 날짜 패널은 제목을 자르지 않는다. 두 줄 자르기로는 좁은 패널(240px)에서 할 일끼리 구분이 안 됐다(docs/DAY-PANEL-TODO-TITLE.md). block 은 줄 높이를 13px 글자 기준(17px)으로 두려고 */
+#dpBody .dp-todos .todo-text{display:block;overflow-wrap:anywhere}
+/* 여러 줄 제목에서 체크, 색 점, 별을 첫 줄(높이 17px, 가운데 8.5px)에 맞춘다. 체크와 별 아이콘은 17px 라 위에 붙이면 가운데가 맞고, 8px 색 점만 4.5px 내린다 */
+#dpBody .dp-todos .todo-row{align-items:flex-start}
+#dpBody .dp-todos .todo-dot{margin-top:4.5px}
+/* 패널 맨 아래 고정 한 줄: 할 일 목록 … 기한 초과 n건 › */
+.dp-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:40px;padding:8px 12px 8px 16px;border:0;border-top:1px solid var(--line);background:var(--panel);color:var(--accent-2);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer}
+.dp-foot:hover{background:var(--hover-bg)}
+.dp-foot:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dp-foot-t{flex:none;white-space:nowrap}
+.dp-foot-r{display:inline-flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
+.dp-foot-g{display:inline-flex;align-items:center;gap:0}
+/* 세 자리 고정 폭(9, 10, 128 에서 "기한 초과", "건" 글자가 움직이지 않게, docs/UI-SHIFT-FIX-1202.md 10번). border-box 라 좌우 여백 10px 을 더한다 */
+.dp-foot-n{display:inline-block;min-width:3ch;margin-left:4px;text-align:right;font-weight:600;color:var(--accent-2);font-variant-numeric:tabular-nums}   /* 알약 없이 숫자만, 오른쪽 맞춤이라 "9건" 처럼 건에 붙는다 */
+.dp-foot-n.od{color:var(--danger-text)}
+/* 할 일 목록 팝업(#todoAllModal) */
+.ta-h{display:flex;align-items:center;gap:6px;margin:14px 0 2px;font-size:var(--fs-meta);font-weight:700;color:var(--muted)}
+.ta-h.od{color:var(--danger-text)}
+.ta-tog{margin-left:auto;border:0;background:none;padding:2px 4px;font:inherit;font-weight:400;color:var(--accent-2);cursor:pointer}
+.ta-tog:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ta-grp:first-child .ta-h{margin-top:2px}
+.ta-grp .dp-todos{padding:0}
+.ta-grp .todo-row[data-go]:not([data-go=""]){cursor:pointer}
+.ta-grp .todo-row[data-go]:not([data-go=""]):hover{background:var(--hover-bg)}
+.ta-none{padding:6px 0;color:var(--muted);font-size:var(--fs-meta)}
+/* 과제별 소제목(§7.2): 누르면 그 과제만 접힘. 색점은 소제목에만(줄에는 없다) */
+.ta-pj{display:flex;align-items:center;gap:6px;width:100%;margin:6px 0 0;padding:4px 2px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:var(--fs-meta);font-weight:600;color:var(--text);text-align:left;cursor:pointer;border-radius:var(--r-sm) var(--r-sm) 0 0}
+.ta-pj:hover{background:var(--hover-bg)}
+.ta-pj:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ta-pj-tw{flex:none;width:12px;font-size:var(--fs-micro);color:var(--faint-text)}
+.ta-pj-dot{flex:none;width:8px;height:8px;border-radius:50%}
+.ta-pj-dot.ta-pj-none{background:none;border:1.5px solid var(--faint);box-sizing:border-box}
+.ta-pj-nm{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}   /* 두 줄, title(docs/TEXT-FIT.md S6) */
+.ta-pj-n{flex:none;font-weight:400;color:var(--muted)}
+.ta-pj-old{flex:none;margin-left:auto;font-weight:400;color:var(--danger-text)}
+.ta-pj + .dp-todos .todo-row:first-child{border-top:none}
+.card-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+/* 과제 꼬리표 글자(결정 4): 과제 색과 본문 글자색(--text, 어두운 테마는 밝은 쪽)을 섞어 꼬리표 바탕(tint) 위 4.5:1 이상. 섞는 몫은 테마 토큰 --tag-mix */
+.card .cat-tag{color:color-mix(in srgb,var(--c) var(--tag-mix),var(--text))}
+.card-title{font-size:var(--fs-emph);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+/* 시간·장소 강조행 — 회의 등 '몇 시·어디'가 한눈에 */
+.card-when{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:var(--fs-emph);font-weight:600;color:var(--text)}
+.card-when .cw-time,.card-when .cw-loc{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.card-when .cw-loc{word-break:keep-all;overflow-wrap:anywhere}
+.card-when .ic{width:15px;height:15px;color:var(--accent);flex:none}
+.card-memo{font-size:var(--fs-body);color:var(--muted);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.5}   /* 메모는 전부(결정 3, 줄 자르기 없음) */
+.card-actions{display:flex;gap:12px;margin-top:2px}
+.link{border:none;background:none;color:var(--accent-2);font-size:var(--fs-meta);cursor:pointer;display:inline-flex;align-items:center;min-height:24px;padding:3px 6px;margin:-3px -6px;vertical-align:middle}
+.link:hover{text-decoration:underline}
+.link.danger{color:var(--danger-text)}
+.todo-row.flash{animation:flashAnim 1.2s ease-out 2;border-radius:var(--r-sm)}
+/* 할 일 칩 = HOLLOW(투명 본체+얇은 외곽선+선행 원형 링) — 일정의 SOLID(채운 색막대)와 색이 같아도 모양/채움으로 구분(Google·Apple·Notion·TickTick 공통 패턴, 색맹 안전) */
+.chip-todo{background:transparent !important;color:var(--text) !important;border:1px solid var(--chip-outline);border-left:1px solid var(--chip-outline) !important;display:flex;align-items:center;gap:3px;padding:2px 5px 2px 4px}
+.chip-todo .todo-ring{width:9px;height:9px;box-sizing:border-box;border:1.5px solid var(--chip-outline);border-radius:50%;flex:none}
+.chip-todo .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chip-todo.done{opacity:.55}
+.chip-todo.done .txt{text-decoration:line-through;color:var(--faint-text)}
+/* 서버 연결 잠금(docs/OFFLINE-RESILIENCE.md §4) — 만들기 버튼만 흐리게 보인다. disabled 가 아니다:
+   누르면 토스트가 이유(「서버에 연결되지 않아…」)를 말해야 하므로 클릭은 그대로 받는다. */
+body.db-locked #btnAddHere{opacity:.5}
+.cat-tag{flex:none;font-size:var(--fs-micro);font-weight:600;line-height:1.5;padding:0 5px;border-radius:4px;color:var(--accent-2);background:var(--accent-soft);white-space:nowrap}
+.cat-tag.gone{color:var(--danger-text);background:var(--danger-soft)}
+/* 끌어서 순서 바꾸기(포인터 이벤트, 공식 과제 목록과 같은 손) */
+.cat-row.cat-drag-src,#dpBody .cat-drag-src{opacity:.45}
+.cat-row.cat-drop-before,#dpBody .cat-drop-before{box-shadow:0 -2px 0 var(--accent)}
+/* 날짜 패널 일정과 할 일 순서 바꾸기(0.28.0, docs/ITEM-ORDER.md): 같은 손(위 세 줄과 .cat-drag-ghost). ⠿ 는 늘 보이고 눌리는 영역은 24px(바깥 여백을 빼 줄 높이는 그대로) */
+.dp-grip{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin:-4px -7px -4px -8px;color:var(--faint);cursor:grab;user-select:none;touch-action:none;font-size:14px;line-height:1}
+.dp-grip:hover{color:var(--muted)}
+#dpBody .dp-todos .dp-grip{margin-top:-3.5px}
+.card.cat-drag-ghost{border-left:4px solid var(--c)}
+.todo-row.cat-drag-ghost{padding:7px 8px}
+.cat-drag-ghost{position:fixed;z-index:60;margin:0;pointer-events:none;box-shadow:var(--shadow);opacity:.96;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md)}
+.s-summary{font-size:var(--fs-body);color:var(--muted);margin:10px 1px 7px;min-height:17px}
+.s-results{display:flex;flex-direction:column;height:48vh;overflow-y:auto;border:1px solid var(--line);border-radius:var(--r-md)}   /* 검색 결과 수와 무관하게 같은 높이(.cust-list 참조) */
+/* 결과 0건에도 상자는 남긴다 — 통째로 숨기면 '아직 안 찾아봤다'와 '찾았는데 없다'가 같은 화면이 된다. 안내는 .s-empty 한 줄로. */
+.s-empty{padding:var(--sp-3);text-align:center;color:var(--muted);font-size:var(--fs-body)}
+.s-date{
+  font-size:var(--fs-meta);font-weight:700;color:var(--accent-2);background:var(--dim-bg);
+  padding:8px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;
+}
+.s-row{
+  display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:none;
+  background:var(--panel);padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer;
+}
+.s-row:last-child{border-bottom:none}
+.s-row:hover{background:var(--hover-bg)}
+.s-row .dot{width:9px;height:9px;border-radius:50%;flex:none;margin-top:4px}
+.s-title{font-size:var(--fs-emph);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+.s-memo{font-size:var(--fs-meta);color:var(--muted);margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+.s-meta{font-size:var(--fs-meta);color:var(--muted);margin-top:3px}
+/* 과제 일정 검색(과제 탭, docs/TOPBAR-NAV-SEARCH.md): 입력 줄 왼쪽에 과제 고르기 칸, 오른쪽에 찾을 말. 개인 검색에서는 고르기 칸이 숨어 입력 칸이 줄을 다 쓴다 */
+.s-qrow{display:flex;gap:8px;flex-wrap:wrap}
+.modal .s-qrow select{width:auto;flex:0 1 260px;min-width:0}
+.modal .s-qrow input[type=text]{width:auto;flex:1 1 200px;min-width:0}
+
+/* ---------- 기간·반복 보조 스타일 ---------- */
+.s-badge{font-size:var(--fs-micro);padding:1px 6px;border-radius:var(--r-sm);background:var(--accent-soft);color:var(--accent-2);margin-left:6px;white-space:nowrap}
+.card-span,.card-recur{font-size:var(--fs-meta);color:var(--muted)}
+.shotViewer-card{position:relative;max-width:min(1280px,96vw);max-height:92vh;background:var(--panel);border-radius:var(--r-md);box-shadow:0 22px 70px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column}
+.shotViewer-card img{display:block;max-width:min(1280px,96vw);max-height:calc(92vh - 48px);object-fit:contain;background:var(--panel)}
+.shotViewer-head{height:44px;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid var(--line);font-size:var(--fs-body);font-weight:700;color:var(--text)}
+.shotViewer-head .spacer{flex:1}
+.shotViewer-head button{border:none;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);padding:4px 8px}
+.shotViewer-foot{display:flex;gap:6px;justify-content:flex-end;padding:8px 12px;border-top:1px solid var(--line)}
+.shotViewer[data-rptm] .shotViewer-card img{max-height:calc(92vh - 96px);min-width:240px;min-height:120px}
+/* 실패 문구는 foot '밖'에 자리를 미리 예약한다 — foot 안에 두면 flex-wrap으로 감기며 foot이 37→84px로
+   늘어 카드가 47px 점프했다. 확정 문구 7종 중 4종이 2줄이라 min-height는 2줄(36px)이어야 점프가 0이 된다. */
+.lg-msg{min-height:36px;margin-top:var(--sp-1);font-size:var(--fs-meta);line-height:var(--lh-body);color:var(--danger-text)}
+/* 행 */
+.todo-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.todo-check{flex:none;border:none;background:none;cursor:pointer;font-size:16px;line-height:1;color:var(--accent);padding:0}
+.todo-main{flex:1;min-width:0}
+.todo-text{font-size:var(--fs-body);word-break:keep-all;overflow-wrap:anywhere;cursor:text}
+.todo-row.done .todo-text{text-decoration:line-through;color:var(--faint-text)}
+.todo-due{flex:none;font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
+.todo-due.od{color:var(--danger-text);font-weight:700}
+.todo-dueline{margin-top:1px;line-height:1.3}
+.todo-dot{flex:none;width:8px;height:8px;border-radius:50%}
+.todo-star-btn{flex:none;border:none;background:none;cursor:pointer;font-size:14px;color:var(--muted);padding:0 3px;line-height:1}
+.todo-star-btn.on,.todo-star-btn:hover{color:var(--star)}
+/* 좁은 폭(터치)에서 줄 끝 ★ 가 17px 높이라 누르기 어렵다(2026-11-03 화면 점검 V7). 앱의 440px 터치 하한 규칙에 맞춘다.
+   날짜 패널은 첫 줄 맞춤이라 32px 별의 아이콘 가운데(16px)를 첫 줄 가운데(8.5px)로 끌어올린다 */
+@media (max-width:440px){ .ta-tog{min-height:32px;padding:0 6px} .todo-row .todo-star-btn{min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center} #dpBody .dp-todos .todo-star-btn{margin-top:-7.5px} }
+
+/* ── 타인 일정 열람(C4) — 이 앱을 iframe 으로 한 번 더 띄운 쪽의 표시 ──────────
+   ★ 여기서 감추는 것은 **어포던스**일 뿐이다. 데이터 안전은 hpost() 봉인이 맡는다.
+     그래서 이 선택자가 새 버튼을 놓쳐도 DB 에는 닿지 않는다 — 어색할 뿐이다.
+   ★ 호스트바(창 이동·닫기)와 설정·업데이트처럼 '이 창의 것이 아닌' 조작도 함께 감춘다. */
+/*  ★★ **allowlist** 다 — "이건 감춰라" 가 아니라 "이것만 보여라".
+    처음엔 blocklist 로 썼다가 뒤집었다(2026-09-03). 이유가 분명하다:
+      · blocklist 는 **새 버튼이 생길 때마다 샌다.** 실제로 그래서 열람 창에 보고서·⋯메뉴·
+        문의·테마까지 다 노출됐다(사용자 지적).
+      · allowlist 는 기본이 '숨김' 이라 **앞으로 생길 UI 도 자동으로 안 보인다.**
+        이 방식이라야 "메인이 바뀌어도 열람 화면은 따라오되, 편집 수단은 안 따라온다" 가 성립한다.
+    ★ 보이는 것은 셋뿐이다: 달력 이동(.nav, 보기 묶음 #filterbar 포함), 검색, 달력 본체(main).
+    ★ 창 가장자리 크기 조절 손잡이(.rsz)도 감춘다. 열람 창의 크기는 바깥 창(Windows 창 테두리)이 정한다(WINDOW-UI §4).  */
+body[data-peer] #hostbar,
+body[data-peer] .rsz,
+body[data-peer] #updateBanner,
+body[data-peer] .brand,
+body[data-peer] .actions > *{ display:none !important }
+
+/*  되살리는 것 — 여기 적힌 것만 보인다.  */
+body[data-peer] .actions > #btnSearch{ display:inline-flex !important }
+
+/*  일자 패널 — 읽는 것만 남긴다.
+    ★ #btnAddHere(＋추가)가 그대로 노출돼 있었다. topbar 만 allowlist 로 덮고 본문은 안 덮은 탓이다
+      — 루프 검사(보이는 조작 수단 대조)가 잡아 줬다(2026-09-03).
+    ★ 할 일은 **보인다**(docs/PEER-VIEW-FULL.md P2, 2026-10-01). 예전엔 감췄다. 열람 조회가 일정만 보내서
+      "이 사람은 할 일이 없다" 는 거짓말을 했기 때문이다. 이제 호스트가 할 일을 함께 보내므로(CalendarDb.LoadPeerScheduleJsonAsync)
+      그 이유가 사라졌다. 패널은 탭 없이 일정 n, 할 일 n 두 묶음이고(docs/PERSONAL-PANEL.md), 그 **편집 수단**(＋ 추가, 할 일 삭제)은
+      여기서 감추고, 렌더(dayHeadHtml, todoRowHtml)와 변경 함수(peerReadOnly)에서도 막는다.  */
+body[data-peer] #btnAddHere,
+body[data-peer] .todo-del,
+/*  ★ 카드의 「수정 · 삭제」. blocklist 를 allowlist 로 뒤집을 때 옛 [data-edit] 규칙과 함께
+    이 자리가 빠져 그대로 노출됐다(2026-09-03 캡처에서 발견). 남의 일정 카드에 삭제 버튼이
+    붙어 있는 것은 그 자체로 잘못된 약속이다 — 눌러도 DB 는 안 바뀌지만(hpost 봉인),
+    화면에서는 사라지므로 "지웠다"고 믿게 된다. 그래서 감추고, deleteEntry 에서도 막는다.  */
+body[data-peer] .card-actions{ display:none !important }
+
+/*  달력 자체는 읽기 전용으로 보인다 — 편집 어포던스만 뺀다.  */
+body[data-peer] .cell{ cursor:default }
+body[data-peer] .cell:hover{ background:inherit }
+/* 어두운 테마의 칸 hover 바탕(core.css 의 html.dark .cell:hover). 파일을 가르기 전에는 core.css 쪽 규칙이 뒤에 있어 이겼다(같은 명시도). 가른 뒤 이 파일이 뒤에 읽혀 뒤집혔으므로 원래 값을 여기서 다시 준다(docs/WEB-SPLIT.md 3.B.10). */
+html.dark body[data-peer] .cell:hover{ background:var(--fill) }
+/*  할 일 행도 읽기 전용으로 보인다 — 체크·별은 상태 표시일 뿐 누르는 것이 아니다(todoRowHtml 이 span 으로 그린다).  */
+body[data-peer] .todo-check,
+body[data-peer] .todo-star-btn,
+body[data-peer] .todo-text{ cursor:default }
+#peerBanner{ display:none }
+body[data-peer] #peerBanner{
+  display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+  padding:6px 12px; font-size:12px; text-align:center;
+  background:var(--panel); color:var(--muted);
+  border-bottom:1px solid var(--line); letter-spacing:.01em }
+/*  띠 안의 토글 — 앱의 기존 체크박스 관례(.check)를 그대로 쓴다(새 컴포넌트를 만들지 않는다).
+    띠 글자 크기(12px)에 맞추는 것만 여기서 덮는다. */
+body[data-peer] #peerBanner .check{ font-size:12px !important; color:var(--muted) !important; gap:5px }
+body[data-peer] #peerBanner .check input{ width:13px; height:13px }
+/*  O1 — 범례 칩 두 개(상용 캘린더의 「이름 + 색 견본」 목록). [▮ 그 사람](끄지 않음) · [☑ 내 일정](누르면 켜고 끔, aria-pressed).
+    켜짐 = 견본이 막대 색으로 차고 체크가 선다 · 꺼짐 = 빈 견본 + 흐린 글자. 상태는 __peerOverlay 하나에서만 나온다(O6). */
+.peer-legend{ display:inline-flex; align-items:center; gap:6px }
+.pl-chip{ display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 10px 0 8px; border:1px solid var(--line-2);
+          border-radius:999px; background:var(--panel); color:var(--text); font:inherit; font-size:var(--fs-meta); font-weight:600; line-height:1; white-space:nowrap }
+.pl-chip.pl-peer{ cursor:default }
+button.pl-chip.pl-mine{ cursor:pointer }
+button.pl-chip.pl-mine:hover{ background:var(--hover-bg) }
+button.pl-chip.pl-mine:focus-visible{ outline:2px solid var(--accent); outline-offset:1px }
+button.pl-chip.pl-mine[aria-pressed="false"]{ color:var(--muted); font-weight:500 }
+.pl-sw{ display:inline-flex; flex:none; align-items:stretch }
+.pl-sw-peer{ gap:2px; height:12px }
+.pl-sw-peer b{ display:block; width:4px; border-radius:2px; background:var(--chip-outline) }
+.pl-sw-peer b.m{ background:var(--mine-bar) }
+.pl-sw-mine{ position:relative; width:14px; height:14px; border-radius:4px; border:1.5px solid var(--mine-bar); background:transparent }
+.pl-mine[aria-pressed="true"] .pl-sw-mine{ background:var(--mine-bar) }
+.pl-mine[aria-pressed="true"] .pl-sw-mine::after{ content:""; position:absolute; left:3.5px; top:0.5px; width:3.5px; height:7px;
+          border:solid var(--panel); border-width:0 2px 2px 0; transform:rotate(45deg) }
+/*  P4 — 열람 창 전용 밀도 전환(고정 / 촘촘히 / 펼침). 겹 토글과 같은 .check 관례 — 새 컴포넌트를 만들지 않는다.  */
+.peer-dens{ display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap }
+
+/* ── 내 일정 겹(열람 창 전용) — docs/PEER-OVERLAY-REDESIGN.md O2·O3·O5 ─────────────
+   ★ **색 = 누구 것.** 상용 캘린더(Apple·Google)처럼 **연한 채움 + 진한 왼쪽 막대** — 남의 칩과 **같은 틀**이고
+     색(--mine-*)과 진하기로만 나눈다. 점선(옛 C4.1)은 끌기 잔상·빈 자리처럼 보여 미완성으로 읽혔다(2026-10-01 사용자).
+   ★ 과제 색은 여전히 쓰지 않는다 — 내 겹의 색은 과제 색과 안 부딪히는 중립 남색 한 벌이다.
+   ★ 칩·카드에 색을 박는 인라인 style 은 내 겹에는 **안 붙인다**(chipHtml). 시간 칩(.chip-timed)도 이제 같은 띠라
+     (FEEDBACK-1118 3, 예전엔 투명 !important 를 되받았다) 아래 기본 규칙 하나로 칠한다.
+   ★ 토글이 꺼지면 body 의 data-peer-overlay 가 사라지고 겹이 통째로 안 보인다.
+     :not() 로 '끈 상태'를 겨냥해야 렌더 없이도 즉시 반응한다(렌더는 「+N」 때문에 따로 돈다). */
+body[data-peer] .chip.chip-mine{ background:var(--mine-bg); border-left-color:var(--mine-bar); color:var(--mine-text) }
+body[data-peer] .chip.chip-mine .chip-t{ color:var(--mine-text) }
+/*  O3 — 한 칸 안에서 그 사람 일정 → 내 일정. 두 묶음이 다 있을 때만 사이에 아주 옅은 줄(.mine-sep)이 선다.
+    .blank 는 내 기간 막대를 주 안에서 같은 줄에 세우려고 상대 묶음을 빈 칸으로 채운 날의 자리(줄은 안 그린다). */
+.mine-sep{ height:1px; flex:none; margin:1px 4px; background:var(--mine-sep); pointer-events:none }
+body[data-peer] .card.card-mine{ background:var(--mine-bg); border-left-color:var(--mine-bar) }
+body[data-peer] .card.card-mine .card-title{ color:var(--mine-text) }
+body[data-peer] .card.card-mine .card-actions{ display:none !important }
+/*  ★ S9 — 나란히 보기에서는 겹 토글이 뜻이 없다(오른쪽 달력이 곧 내 일정). 그래서 「끈 상태」 규칙에서 빼낸다 —
+      안 빼면 겹을 꺼 둔 사람이 나란히 보기로 바꿨을 때 오른쪽 달력·상세 시트의 내 것이 통째로 안 보인다. */
+body[data-peer]:not([data-peer-overlay]):not([data-peer-layout="side"]) .chip-mine,
+body[data-peer]:not([data-peer-overlay]):not([data-peer-layout="side"]) .card-mine,
+body[data-peer]:not([data-peer-overlay]):not([data-peer-layout="side"]) .mine-sep,
+body[data-peer]:not([data-peer-overlay]):not([data-peer-layout="side"]) .ovl-dot{ display:none }
+/*  O5 — 시간 겹침. 카드 배지(겹친 상대 시간 함께) + 격자 날짜 옆 작은 점. 앰버 한 벌(--ovl-*). */
+.badge.ovl-badge{ background:var(--ovl-bg); color:var(--ovl-ink); max-width:none; display:inline-flex; align-items:center; gap:4px }
+.badge.ovl-badge .ic{ width:12px; height:12px }
+.ovl-dot{ width:7px; height:7px; border-radius:50%; background:var(--ovl-dot); flex:none }
+/*  O4 — 상세 패널의 사람별 묶음. 머리말 = 견본 + 이름 + (개수). */
+.dp-sec + .dp-sec{ border-top:1px solid var(--line) }
+.dp-sec-h{ display:flex; align-items:center; gap:7px; padding:12px 16px 0; font-size:var(--fs-meta); font-weight:700; color:var(--muted) }
+.dp-sec-n{ font-weight:600; color:var(--faint-text) }
+.dp-sec .dp-list{ padding-top:8px }
+.dp-sec-empty{ padding:8px 16px 14px; font-size:var(--fs-meta); color:var(--faint-text) }
+
+/* ── 나란히 보기(열람 창 전용) — docs/PEER-SIDE-BY-SIDE.md S1·S2·S5·S9·S10 ─────────────
+   ★ 새 색은 없다 — 기존 토큰(--line·--line-2·--panel·--text·--chip-outline·--mine-bar)만 쓴다(S12: 테마 5종 대비는 그 토큰들이 이미 지킨다).
+   ★ 겹쳐 보기(기본)·내 창에서는 .cal-tab·.cal-mine 이 display:none 이라 화면이 예전과 같다(S11).
+   ★ 두 달력은 같은 .cal 규칙(flex:1)이라 폭을 반씩 나눈다. 같은 주 줄 높이는 CSS 로는 못 맞춘다(격자가 둘이다) → peerSyncRows(S4). */
+#peerBanner .peer-layout .seg-b{ padding:2px 10px }
+.cal-tab{ display:none }
+.cal-mine{ display:none }
+body[data-peer][data-peer-layout="side"] .cal-mine{ display:flex; border-left:1px solid var(--line) }
+body[data-peer][data-peer-layout="side"] .cal-tab{ display:flex; align-items:center; gap:7px; flex:none; align-self:flex-start; max-width:100%;
+  height:26px; margin:0 0 6px; padding:0 12px 0 10px; border:1px solid var(--line-2); border-bottom:2px solid var(--chip-outline);
+  border-radius:var(--r-md) var(--r-md) 0 0; background:var(--panel); color:var(--text);
+  font-size:var(--fs-meta); font-weight:700; white-space:nowrap; overflow:hidden }
+body[data-peer][data-peer-layout="side"] .cal-tab-mine{ border-bottom-color:var(--mine-bar) }
+/*  S4: 펼침 + 나란히 보기의 줄은 내용만큼 늘어야 줄 맞춤(peerSyncRows)이 겹치지 않는다(2026-10-02 실측 6/19: 내용 206px, 줄 118px).
+    예전엔 여기서만 minmax(min-content,auto) 로 고쳤지만, 2026-10-16 부터는 기본 규칙 .grid.expand 가 같은 값이라(겹쳐 보기, 내 창 펼침의 같은 넘침 해소) 따로 두지 않는다. */
+.cal-tab-t{ overflow:hidden; text-overflow:ellipsis }
+/*  S9 — 「내 일정」 겹 토글 칩은 감춘다(오른쪽 달력이 곧 내 일정). tc_peerOverlay 값은 그대로라 겹쳐 보기로 돌아오면 원래대로다. */
+body[data-peer][data-peer-layout="side"] #peerOverlayToggle{ display:none }
+/*  S5 — 상세 패널은 접어 두고, 날짜를 누르면 아래에서 올라오는 시트(좁은 폭 ≤760 시트와 같은 모양 · openSheetIfNarrow/closeSheet/#dpSheetClose 를 같이 쓴다). */
+body[data-peer][data-peer-layout="side"] #splitter{ display:none }   /* 개인 탭 끌개만(과제 목록 끌개 .pc-split 은 그대로) */
+body[data-peer][data-peer-layout="side"] .day-panel{ position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; height:62%;
+  border-left:none; border-top:1px solid var(--line-2); border-radius:14px 14px 0 0;
+  box-shadow:0 -6px 22px rgba(20,28,55,.20); z-index:30; transform:translateY(100%); transition:transform .26s ease }
+body[data-peer][data-peer-layout="side"].sheet-open .day-panel{ transform:translateY(0) }
+body[data-peer][data-peer-layout="side"] .dp-sheet-handle{ display:flex; justify-content:center; align-items:center; padding:10px 0; flex:none;
+  border:none; background:none; cursor:pointer; width:100% }
+body[data-peer][data-peer-layout="side"] .dp-sheet-handle .grab{ width:38px; height:4px; border-radius:2px; background:var(--line-2) }
+/*  S10 — 달력 하나가 420px 아래로 좁아지면(열람 창 폭 ≤860px = 반쪽 430px 언저리) 위아래로 쌓는다(위 = 그 사람 · 아래 = 나).
+    flex-basis 0 으로 높이를 반씩 — ≤760 의 .cal{flex:1 1 auto} 를 그대로 두면 내용 많은 쪽이 높이를 다 가져간다. 줄 맞춤은 좌우일 때만(peerSideByRow). */
+@media (max-width:860px){
+  body[data-peer][data-peer-layout="side"] .cal{ flex:1 1 0; min-height:0 }
+  body[data-peer][data-peer-layout="side"] .cal-mine{ border-left:none; border-top:1px solid var(--line) }
+}
+.qa-tg{flex:0 1 auto;margin-right:auto}
+/* 크기 변형(시각 언어는 동일 — 폭 제약이 있는 자리에서만 사용) */
+.seg.seg-auto{display:inline-flex}                  /* 항목을 내용폭으로 — 380px 모달처럼 균등분할을 감당 못 하는 자리 */
+.seg.seg-auto .seg-b{flex:0 0 max-content}
+
+/* ---------- responsive ---------- */
+@media (max-width:760px){
+  .splitter{display:none}                                  /* 좁은 폭에선 분할바 숨김(드래그-리사이즈 부적합) */
+  /* 우측 패널 → 하단 시트(방식 A): 평소 숨김, 날짜 클릭 시 올라옴 */
+  .day-panel{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:62%;
+    border-left:none;border-top:1px solid var(--line-2);border-radius:14px 14px 0 0;
+    box-shadow:0 -6px 22px rgba(20,28,55,.20);z-index:30;transform:translateY(100%);transition:transform .26s ease}
+  body.sheet-open .day-panel{transform:translateY(0)}
+  .dp-sheet-handle{display:flex;justify-content:center;align-items:center;padding:10px 0;flex:none;border:none;background:none;cursor:pointer;width:100%}   /* 높이 24px(좁은 폭 터치 하한, 14px 이던 것, 2026-11-06 loop-ui-visual V7) */
+  .dp-sheet-handle .grab{width:38px;height:4px;border-radius:2px;background:var(--line-2)}
+}
+/* Batch D의 헤더 '보고서' 버튼이 들어가면서 521–639px 구간에서만 헤더가 두 줄로 접혔다(측정).
+   ≤440px는 이미 라벨을 접고 있어 무사했고, ≥640px는 폭이 남는다. 그 사이 구간만 라벨을 접어
+   아이콘만 남긴다 — 버튼을 없애지 않으므로 기능 유실 없음(aria-label·title은 유지). */
+@media (min-width:441px) and (max-width:660px){
+  .btn.icon.has-label .btn-label{display:none}
+  .btn.icon.has-label{padding:8px 10px}
+}
+/* 위젯 실폭(≈380px): 상단을 'nav 한 줄 + 액션 한 줄'로 — 액션이 3줄로 흩어지던 난잡 해소 */
+@media (max-width:440px){
+  .title-btn{min-width:0;font-size:var(--fs-head);padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* 좁은 폭에서 display(22px) -> head(18px) 한 단계만 강등 */
+  #calViewSeg,#atKindTop{margin-left:auto;flex:none}
+  #calViewSeg .seg-b,#atKindTop .seg-b{padding:4px 7px;min-height:32px}
+  /* 근태의 단추 셋이 개인 단추 둘(84px)과 같은 폭 안에 들어가게 한 글자(일, 주, 월)로 줄인다. 두 글자 셋은 380px 에서 다음 줄로 내려가
+     탭을 바꿀 때 상단바가 8px 출렁였다(2026-11-26 실측). 읽는 이름(접근성)은 단추 글 그대로(일간, 주간, 월간) */
+  #atKindTop .seg-b{padding:4px 6px;font-size:0}
+  #atKindTop .seg-b::before{content:attr(data-s) / "";font-size:var(--fs-meta)}
+  .actions{flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-start;gap:8px;min-width:0}
+  .actions > .btn{flex:0 0 auto;padding:5px 9px}
+  .btn.icon.has-label{padding:5px 9px}
+  .btn.icon.has-label .btn-label{display:none}
+  /* 체크 아이콘의 '보이는 크기'는 그대로 두고 패딩으로만 히트영역 확보 → 음수 마진으로 행 레이아웃은 불변 */
+  .todo-check{padding:8px;margin:-8px}   /* 16+8·2=32 히트, 사방 -8로 마진박스는 다시 16 → 행 배치·간격 불변 */
+}
+/* 헤더 액션 줄은 680px 아래에서 라벨까지 얹으면 확실히 두 줄이 된다(측정: 640px에서 라벨=2줄·아이콘=1줄).
+   보고서는 앱의 1차 목적이라 버튼 자체는 남기고 라벨만 접는다(aria-label·title로 이름은 유지).
+   경계가 679가 아니라 739인 이유: 상단바에 👤 사용자 정보(40px + 간격 8px)가 늘면서 690px 실측에서
+   액션 줄이 넘쳐 헤더가 113px → 158px로 한 줄 늘었다(캘린더 45px 손실). 보고서 라벨(≈50px)을 이 구간에서
+   미리 접으면 늘어난 48px을 정확히 상쇄한다 — 690px에서 헤더 113px 유지 확인. */
+/* K1(docs/PEER-PICKER.md) — 👥 「다른 사람 일정」 라벨(≈92px)은 상단바가 **한 줄로 다 들어갈 때만** 단다
+   (실측: 라벨까지 한 줄 = 1175px 이상 · 여유 24px → 1199 경계). 그 아래는 아이콘 + aria-label·title 로 이름을 지킨다.
+   버튼 자체(40px + 간격 8px)가 늘린 폭은 이웃 라벨을 **그 구간에서만** 접어 상쇄한다 — 실측(CDP 폭 훑기 5px 간격):
+   아무것도 안 하면 670–709px · 740–759px 에서 헤더가 113 → 158px, 1030–1079px 에서 62 → 113px 로 한 줄 늘었다.
+   ★ 경계들은 👥 가 생기기 **전**의 높이 표(≤440 103 · 441–504 156 · 505–1029 113 · ≥1030 62)를 그대로 지키도록 잡았다.
+   알림 종(NOTIFY-BELL 8.1, 40px + 간격 8px)이 들어오며 1199 는 모자랐다(2026-12-04 실위젯 실측, 5px 간격): 1200-1210px 에서 개인, 과제 탭 머리가 62 에서 113px 로 늘었다.
+   한 줄에 필요한 폭은 이동 줄 + 액션 줄 + 60px(좌우 여백 32, 간격 둘 28)이고, 근태 탭은 일, 주, 월 단추 셋이라 이동 줄이 44px 더 넓다.
+   라벨을 다 단 한 줄은 개인, 과제 1213px, 근태 1257px 부터 들어간다. 가장 넓은 근태에 여유 23px 를 두어 1279 로 올린다.
+   탭마다 경계를 달리 두지 않는 까닭: 탭을 바꿀 때 상단 단추 모양이 바뀌면 출렁여 보인다. 아래 1030 이상 두 띠도 같은 까닭으로 세 탭 공통이다. */
+@media (max-width:1279px){
+  #btnPeerPick.has-label{padding:8px 10px}
+}
+@media (min-width:661px) and (max-width:759px){
+  #btnFeedback.has-label{padding:8px 10px}
+}
+/* 1030px 이상은 종이 들어오기 전 한 줄이던 폭이다. 종의 48px 을 이 구간의 라벨로 갚아 한 줄을 지킨다(그 아래는 어차피 두 줄이라 라벨을 그대로 둔다).
+   👥 라벨만 접은 한 줄은 개인, 과제 1111px, 근태 1155px 부터 들어간다. 그래서 검색, 문의 라벨은 1179 까지 접는다(근태에 여유 24px).
+   셋을 접은 한 줄은 개인, 과제 1035px, 근태 1079px 부터라 1030px 과 근태 1030-1078px 이 모자랐다. 내 과제 라벨까지 1099 아래에서 접는다(근태에 여유 20px).
+   그때 한 줄은 개인, 과제 979px, 근태 1023px 이라 1030 경계 위는 다 들어간다. 실측과 숫자는 2026-12-04 실위젯(CDP 폭 훑기 5px 간격). */
+@media (min-width:1030px) and (max-width:1179px){
+  #btnSearch.has-label,#btnFeedback.has-label{padding:8px 10px}
+}
+@media (min-width:1030px) and (max-width:1099px){
+  #btnCatsTop.has-label{padding:8px 10px}
+}
+html.dark .chip{ background:var(--fill) }
+#usLeaveCalc{flex:none}
+#usLeaveCalc.on{background-color:var(--accent-soft);border-color:var(--accent);color:var(--accent-2)}
+#leavePop:focus,#leavePop:focus-visible{outline:none}   /* 열 때 초점은 팝오버 틀(tabindex -1)에 둔다. 틀에는 초점 링을 그리지 않는다 */
+.lv-dn{position:relative;width:104px;height:104px;flex:none}
+.lv-dn svg{width:104px;height:104px;transform:rotate(-90deg)}
+.lv-dn circle{fill:none;stroke-width:10}
+.lv-row{display:flex;align-items:center;gap:6px;height:30px;padding:0 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.lv-row:hover{background:var(--hover-bg)}
+.lv-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lv-d{width:128px;flex:none;overflow:hidden}
+.lv-k{width:40px;flex:none;text-align:center;font-size:var(--fs-meta);line-height:18px;border-radius:4px;background:var(--accent-soft);color:var(--accent-2);overflow:hidden}
+.lv-n{width:36px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.lv-m{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.lv-s{width:34px;flex:none;text-align:right}
+.lv-src{display:inline-block;font-size:var(--fs-micro);line-height:16px;border:1px solid var(--line-2);border-radius:4px;padding:0 4px;color:var(--muted)}
+.lv-none{height:30px;line-height:30px;padding:0 4px;color:var(--muted)}
+.lv-off{visibility:hidden}
+@media (max-width:760px){ .pc-split{display:none} }
+.pc-whday{background:var(--panel);display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 2px;font-size:var(--fs-meta);color:var(--muted);font-weight:600}
+.pc-whday.sun{color:var(--sun)} .pc-whday.sat{color:var(--sat)}
+.pc-whday.sel{box-shadow:inset 0 -2px 0 var(--ctl-border)}
+.pc-wday{background:var(--panel);cursor:pointer}
+.pc-wday:hover{background:var(--hover-bg)}
+body.at-nodate #btnPrev,body.at-nodate #btnToday,body.at-nodate #btnNext,body.at-nodate #btnTitle{visibility:hidden}
+/* 그 자리 위에 그 화면의 기간 단추(F13, 2026-11-26: 월간 실적. 주간 목록 기간은 F23 월별 주간보고로 걷었다). 흐름 밖(absolute)이라 단추 글자가 바뀌어도 [일간 | 주간 | 월간] 자리와 줄 높이가 그대로다.
+   자리 폭은 숨은 이동 단추와 제목 폭이고 단추(136px)는 그보다 좁다. 위와 높이는 이동 단추 줄 하나(navPerPlace). 실측은 docs/TOPBAR-NAV-SEARCH.md 12절 */
+.nav-per{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;min-width:0;max-width:100%}
+.nav-per .as-dt{max-width:100%;overflow:hidden}
+body:not(.at-nodate) .nav-per{display:none}
+.at-day .cell-top{min-width:0}
+/* 글자 단추: 짧은 이름(옅게) + 값 + ▾, 테두리 없음 */
+.as-dt{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 8px;border:0;border-radius:var(--r-sm);background:none;color:var(--text);cursor:pointer;font:inherit;font-size:var(--fs-body);flex:none;white-space:nowrap}
+.as-dt:hover,.as-dt[aria-expanded="true"]{background:var(--accent-soft)}
+.as-dt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.as-dt .k{color:var(--muted);font-size:var(--fs-meta)}
+.as-dt b{font-weight:600}
+.as-dt .car{color:var(--muted);font-size:10px}
+.as-pk{display:inline-flex;align-items:center;gap:6px}
+.as-pk.as-menu{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:150px}
+.as-menu [role="menuitem"]{display:flex;align-items:center;gap:16px;width:100%;min-height:30px;padding:5px 9px;border:0;border-radius:var(--r-sm);background:none;color:var(--text);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer}
+.as-menu [role="menuitem"]:hover,.as-menu [role="menuitem"]:focus{background:var(--hover-bg);outline:none}
+.as-menu [role="menuitem"]:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.as-menu kbd{margin-left:auto;color:var(--muted);font-family:inherit;font-size:var(--fs-micro)}

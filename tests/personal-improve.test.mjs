@@ -17,7 +17,7 @@
 //
 // 검사 함수를 시험과 변이 시험이 공유한다. 변이는 '되돌아가면 안 되는 판'을 만들고, 같은 검사가 그것을 잡는지 본다.
 import vm from 'node:vm';
-import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
+import { test, skip, assert, loadAppSource, loadPageSource, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM, BIND_PARTS } from './harness.mjs';
 
 // 문서: 부팅과 정적 검사 모두 메인 창 문서(loadPageSource('main')). 메인 문서는 <style> 둘(core.css, main.css),
 //   <script> 셋(winmark, core, main)이라 마크업은 모든 <script> 블록을 뺀 글, CSS 는 모든 <style> 블록을 이은 글로 본다.
@@ -25,7 +25,7 @@ const src = loadPageSource('main');
 //   폼 검증(checkValidity)을 부르지 않는다는 검사만 관리 창 몫까지 보려고 합친 글(allSrc, 모든 화면)도 함께 본다.
 const allSrc = loadAppSource();
 // 메인 창의 bind 와 그것이 부르는 묶음(관리 창 몫 bindAdmin 은 관리 창 문서에만 있다. harness 의 extractBindAll 은 bindAdmin 까지 찾는다).
-const extractBindMain = (text) => ['bind', 'bindHead', 'bindMain', 'bindTail'].map((n) => extractFunction(text, n)).join('\n');
+const extractBindMain = (text) => BIND_PARTS.filter((n) => n !== 'bindAdmin').map((n) => extractFunction(text, n)).join('\n');   // bind 와 그 묶음(harness BIND_PARTS, 단계 C 로 bindMainFirst, bindCal, bindPeer 가 늘었다)
 const cssOf = (text) => [...text.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 
 function mutate(from, to, base = src) {

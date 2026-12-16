@@ -54,7 +54,8 @@ function sSplit(s) {
 }
 function sPunct(s) {
   const parts = ['bindSplitter', 'setupSplitter', 'pcSplitBounds', 'pcSplitBind', 'pcSplitHtml'].map((n) => extractFunction(s, n));
-  const i0 = s.indexOf('/* ---------- 좌/우 너비 조절 분할바(공용)'), i1 = s.indexOf('/* ---------- 근태 편집 창(일간 #atEdBody');
+  //  분할바 절(머리부터 setupSplitter 끝까지). 단계 C 로 뒤 절(근태 편집 창 끌개)이 다른 파일(attend.js)에 갔다
+  const i0 = s.indexOf('/* ---------- 좌/우 너비 조절 분할바(공용)'), i1 = s.indexOf('\n}\n', s.indexOf('function setupSplitter(')) + 3;
   parts.push(s.slice(i0, i1));
   for (const p of parts) assert.ok(!/[—–「」]| · /.test(p), '새 코드와 주석에 엠 대시, en 대시, 낫표, 띄어 쓴 가운데 점이 있다');
 }

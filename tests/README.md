@@ -578,8 +578,9 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
 - `countTestsBelow(fileUrl, marker)`: marker 뒤의 `test(` **자리 수**를 정적으로 센다(주석·문자열 제외).
   skip 줄에 사라진 규모를 붙이는 용도다. 루프 등록분을 못 세므로 정확한 건수가 아니다.
 - `assert`: Node `node:assert` 재수출(편의).
-- `loadPageSource('main' | 'admin')`: 그 창이 **실제로 읽는 파일만** 합친 문서(위젯이 그 창에 여는 것과 같은 내용, 줄끝은 LF).
-  메인은 `task-calendar-prototype.html` + `web/winmark.js`, `web/core.*`, `web/main.*`, 관리 창은 `web/admin.html` + `winmark.js`, `core.*`, `admin.*`.
+- `loadPageSource('main' | 'admin' | 'attend' | 'peer' | 'peerframe')`: 그 창이 **실제로 읽는 파일만** 합친 문서(위젯이 그 창에 여는 것과 같은 내용, 줄끝은 LF).
+  메인은 `task-calendar-prototype.html` + `web/winmark.js`, `web/core.*`, `base.*`, `cal.*`, `attend.*`, `peer.*`, `main.*`, 관리 창은 `web/admin.html` + `winmark.js`, `core.*`, `admin.*`.
+  근태 창(`web/attend.html`), 열람 창(`web/peer.html`), 그 안 프레임(`web/peerframe.html`)도 같다. 창마다 읽는 파일과 순서의 표는 `web-split-files.mjs`(WINDOW_FILES, WINDOW_CSS)다.
   `<link rel="stylesheet" href="X">` 자리에 `<style>`, `<script src="X"></script>` 자리에 `<script>` 로 내용을 넣는다(`inlinePageAssets`).
   위젯의 메인 NavigateToString 폴백(`inlineWebAssets`, `web/` 머리 규칙)이 같은 글을 내는지 `web-split.test.mjs` 가 맞춰 본다(docs/WEB-SPLIT.md).
   관리 창 주소는 `PAGES.admin.url`(`https://tcapp.local/web/admin.html?win=admin`).
@@ -644,6 +645,11 @@ ui-copy-punct, ui-shift-fix, xlsx-export, admin-hub, admin-hub-3, admin-hub-4, a
   호스트가 `window.X && window.X(...)` 로 먼저 묻는지 본다. 가드가 있는데 정의가 없는 넷(`__projectSaved` 메인, `__netcusCreds`, `__netcusCredsCheck`, `__netcusCredsResult`)은 이유를 적은 예외다. 변이⑫.
 - (13) 파일 사이 CSS 순서: core.css 가 먼저 읽혀 main.css(또는 admin.css)의 같은 명시도, 다른 값 규칙에 지는 쌍 가운데 한 요소에 함께 걸릴 수 있는 것을 찾는다. 메인 30쌍은 가르기 전에도 같은 순서였음을 확인한 표,
   관리 창은 0. 구성원 보기 마지막 행(`.mb-row.is-link:last-child`)은 실제 메인 문서로 부팅해 계산된 아래 선이 0 인지도 본다. 변이⑬, ⑬-b.
+
+단계 C, D(2026-12-16) 뒤로 (11), (12), (13)은 근태 창, 열람 창, 열람 프레임도 창마다 본다. (13)은 스크립트가 나중에 붙이는 클래스도 스타일에 .a.b 로 이어 적혀 있으면 함께 걸리는 것으로 본다(변이⑬-d). 더한 것:
+- (14) 열람 창 문서와 열람 프레임 문서, (15) 근태 창 문서를 실제로 부팅해 같은 조작을 옛 주소(메인 문서 `?peerwin=1`, `?peer=1`, `?win=attend`)와 새 문서에 돌린다.
+  오류 0, 부팅 명령, 걸음마다 나간 명령, 창 닫기 요청, 끝 상태가 같아야 한다. 변이⑭, ⑮.
+- (14-b) 오늘 패널 붙음 표시의 창 크기 리스너가 메인과 열람 프레임에 한 번씩 걸린다. 변이⑭-b.
 
 ## 작성 규칙
 

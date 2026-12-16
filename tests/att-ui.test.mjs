@@ -39,7 +39,7 @@ test('(S) 끌개 CSS: 폭은 --atpw 변수(기본 360px)와 6px 칸, 접기 없�
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), '끌개 CSS 에 새 hex 색이 있다');
 });
 test('(S) 끌개 JS: 저장 키 tc_attPanelW, pointer capture, rAF, 키보드 24/96, 두 번 누르기, 비율 한계(60%, 280px), 시작 때 한 번 배선', () => {
-  const js = between(app, 'const AT_PW_KEY', 'function setupGuideResize(){');
+  const js = between(app, 'const AT_PW_KEY', '/* ===== 근태 탭과 근태 보고 화면');   // 끌개 구간(web/attend.js, 바로 뒤가 근태 탭 절 머리)
   assert.ok(/AT_PW_KEY = 'tc_attPanelW'/.test(js) && /AT_PW_DEF = 360/.test(js) && /AT_PW_MIN = 280/.test(js) && /AT_PW_RATIO = 0\.6/.test(js), '상수가 다르다');
   assert.ok(js.includes('setPointerCapture') && js.includes('requestAnimationFrame') && js.includes("'dblclick'"), '끌기 세 가지(캡처, rAF, 두 번 누르기) 중 빠진 것이 있다');
   assert.ok(/ev\.shiftKey \? 96 : 24/.test(js) && js.includes("'ArrowLeft'") && js.includes("'ArrowRight'"), '키보드 걸음이 24/96 이 아니다');

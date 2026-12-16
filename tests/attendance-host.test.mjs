@@ -78,7 +78,7 @@ const checks = {
   // ① 창 종류
   registry(s) {
     const k = kindBody(s.aw, 'Attend');
-    assert.match(k, /Id = "attend", Name = "근태 창", Url = "https:\/\/tcapp\.local\/index\.html\?win=attend", Title = "근태 보고",/, '근태 창의 주소나 제목이 기획(§3.1)과 다르다');
+    assert.match(k, /Id = "attend", Name = "근태 창", Url = "https:\/\/tcapp\.local\/web\/attend\.html\?win=attend", Title = "근태 보고",/, '근태 창의 주소나 제목이 기획(§3.1)과 다르다');
     assert.match(k, /TitleFollowsDocument = false, MinWidth = 720, MinHeight = 520, DefaultWidth = 1200, DefaultHeight = 860,/, '근태 창의 크기 규칙이 기획(§3.1)과 다르다');
     assert.match(k, /ReqPrefix = MainWindow\.AttendReqPrefix, ReadyCmd = "attendWinReady", AnyCmdWithoutReq = true,/, '근태 창의 번호 머리나 준비 알림이 다르다(attendNav, netcusSubmit 은 번호 없이 온다)');
     assert.match(k, /Commands = MainWindow\.AttendWinCommands, OpenFn = "__attendWinOpen", ActivatedFn = "__attendWinActivated",/, '근태 창의 허용 목록이나 웹 함수가 다르다');

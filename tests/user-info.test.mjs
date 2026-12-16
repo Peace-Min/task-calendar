@@ -196,7 +196,8 @@ const checks = {
     // ≤440px 블록은 여럿이다(모달 터치 하한 등) — 접기 규칙(.mm-fold)이 든 그 블록만 본다.
     const blk = mediaBlocks(css, '@media (max-width:440px){').find((b) => /\.mm-fold\{display:block\}/.test(b));
     assert.ok(blk, '≤440px 접기 블록(.mm-fold{display:block})을 찾지 못함 — ⋯ 메뉴가 열리지 않으면 접힌 버튼은 도달 불가다');
-    assert.ok(/#btnSearch[^\n]*#btnUser[^\n]*\{display:none\}/.test(blk),
+    //  단계 C(docs/WEB-SPLIT.md): 버튼 숨김 줄(열람 프레임 문서에도 있는 단추라 base.css)과 접기 줄(.mm-fold, main.css)이 다른 파일의 같은 폭 조건으로 갈렸다
+    assert.ok(mediaBlocks(css, '@media (max-width:440px){').some((b) => /#btnSearch[^\n]*#btnUser[^\n]*\{display:none\}/.test(b)),
       '≤440px 숨김 목록에 #btnUser 가 없다 — 위젯 실폭에서 액션 줄이 넘쳐 ＋새 기록이 잘린다');
   },
 
@@ -1447,7 +1448,7 @@ test('변이㉟-c: 부모가 남의 데이터를 state 에 넣으면 ㉟b 가 �
 });
 
 test('변이㉟-g: iframe 에서 ?peer=1 을 빼면 ㉟b 가 실패한다(내 캘린더가 뜬다)', () => {
-  const bad = mutate(src, "f.src = location.pathname + '?peer=1';", "f.src = location.pathname;");
+  const bad = mutate(src, "f.src = window.__peerFrameSrc || (location.pathname + '?peer=1');", "f.src = window.__peerFrameSrc || location.pathname;");
   assert.throws(() => checks.peerViewIsReadOnly(bad), /\?peer=1 없이 뜬다/);
 });
 

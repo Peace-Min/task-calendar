@@ -279,7 +279,7 @@ test('변이⑫: DB 경로가 fromXML 을 거치면 출처④ 가 실패한다',
 });
 
 test('변이⑬: DB 경로가 migrateLocalStores 를 부르면 출처⑤ 가 실패한다', () => {
-  const bad = mutate('    renderAll();\n    pushReminders();', '    renderAll();\n    migrateLocalStores();\n    pushReminders();', src);
+  const bad = mutate(`    renderAll();\n    if(typeof pushReminders === 'function') pushReminders();`, `    renderAll();\n    migrateLocalStores();\n    if(typeof pushReminders === 'function') pushReminders();`, src);
   assert.throws(() => checks.dbPathSkipsXmlMigrations(bad), /migrateLocalStores\(\) 를 부른다/);
 });
 
@@ -315,11 +315,11 @@ test('변이·씨앗: 부팅 씨앗을 옛 모양으로 되돌리면 출처⑤b 
 test('변이⑬b: 주석을 걷어도 **진짜** save() 호출은 여전히 잡힌다', () => {
   //  ★ 주석 제거를 넣은 뒤 이 검사가 물렁해지지 않았는지 확인한다 —
   //    "오검출을 없앴다" 가 "아무것도 안 잡는다" 로 바뀌는 것이 이런 완화의 흔한 결말이다.
-  const bad = mutate('    renderAll();\n    pushReminders();', '    renderAll();\n    save();\n    pushReminders();', src);
+  const bad = mutate(`    renderAll();\n    if(typeof pushReminders === 'function') pushReminders();`, `    renderAll();\n    save();\n    if(typeof pushReminders === 'function') pushReminders();`, src);
   assert.throws(() => checks.dbPathSkipsXmlMigrations(bad), /save\(\) 를 부른다/);
   //  그리고 주석 안의 save() 는 **잡지 않아야** 한다(그게 이 완화의 목적이다).
-  const okSrc = mutate('    renderAll();\n    pushReminders();',
-                       '    renderAll();\n    // save() 는 여기서 부르지 않는다\n    pushReminders();', src);
+  const okSrc = mutate(`    renderAll();\n    if(typeof pushReminders === 'function') pushReminders();`,
+                       `    renderAll();\n    // save() 는 여기서 부르지 않는다\n    if(typeof pushReminders === 'function') pushReminders();`, src);
   checks.dbPathSkipsXmlMigrations(okSrc);
 });
 

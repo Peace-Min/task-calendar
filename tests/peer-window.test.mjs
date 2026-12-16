@@ -139,7 +139,7 @@ function checkOpenAndLifecycle(cs) {
   assert.match(init, /await _web\.EnsureCoreWebView2Async\(_env\);/, '메인 창과 같은 WebView2 환경을 쓰지 않는다(localStorage 가 갈라진다)');
   assert.match(init, /SetVirtualHostNameToFolderMapping\("tcapp\.local", _appDir, CoreWebView2HostResourceAccessKind\.Allow\);/, '같은 가상 호스트를 쓰지 않는다');
   assert.match(init, /core\.Navigate\(Kind\.Url\);/, '종류의 주소로 띄우지 않는다');
-  assert.match(peerKind(PW), /Url = "https:\/\/tcapp\.local\/index\.html\?peerwin=1",/, '열람 모드(?peerwin=1)로 띄우지 않는다');
+  assert.match(peerKind(PW), /Url = "https:\/\/tcapp\.local\/web\/peer\.html\?peerwin=1",/, '열람 창 문서(web/peer.html?peerwin=1)로 띄우지 않는다(docs/WEB-SPLIT.md 단계 D)');
   assert.match(init, /if \(Kind\.TitleFollowsDocument\)\s*\{\s*core\.DocumentTitleChanged \+= /, '창 제목이 보는 사람 이름을 따라가지 않는다');
   assert.match(peerKind(PW), /TitleFollowsDocument = true, MinWidth = 480, MinHeight = 360, DefaultWidth = 1400, DefaultHeight = 900,/, '열람 창의 제목, 크기 규칙이 예전과 다르다');
   assert.match(init, /s\.AreDevToolsEnabled = false;/);
@@ -370,7 +370,11 @@ if (!JSDOM) {
       const gate = V.doc.getElementById('loginGate');
       assert.ok(!gate || gate.classList.contains('hidden'), '열람 창에 로그인 화면이 떴다');
       //  보이는 것은 #peerWin, 사람 고르기, 토스트뿐(allowlist)
-      const shown = [...V.doc.body.children].filter((e) => V.w.getComputedStyle(e).display !== 'none').map((e) => e.id || e.className);
+      //  jsdom 의 계산 스타일은 !important 를 따지지 않고 나중 규칙을 쓴다. 감춤 규칙(html[data-peerwin] body > :not(...), !important)이 peer.css 에 있고
+      //  메인 화면 규칙이 그 뒤 main.css 에 있어(단계 C) 브라우저와 달라진다. 그래서 display:none !important 규칙에 맞는 요소는 숨은 것으로 센다.
+      const importantNone = [...V.doc.styleSheets].flatMap((sh) => [...sh.cssRules]).filter((r) => r.selectorText && r.style && r.style.display === 'none' && r.style.getPropertyPriority('display') === 'important').map((r) => r.selectorText);
+      const hiddenByImportant = (e) => importantNone.some((sel) => { try { return e.matches(sel); } catch (_) { return false; } });
+      const shown = [...V.doc.body.children].filter((e) => V.w.getComputedStyle(e).display !== 'none' && !hiddenByImportant(e)).map((e) => e.id || e.className);
       assert.deepStrictEqual(shown.filter((x) => !['peerWin', 'toastWrap'].includes(x)), [], '열람 창에 메인 화면이 보인다: ' + shown.join(','));
       assert.deepStrictEqual(V.errors, []);
     } finally { V.close(); }

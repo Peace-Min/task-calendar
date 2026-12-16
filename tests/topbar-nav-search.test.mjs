@@ -385,7 +385,9 @@ if (!JSDOM) {
 
   //  2026-11-26 사용자: 근태 탭도 개인, 과제 탭처럼 맨 위 이동 줄에 ‹ [오늘] › 제목과 보기 단추([일간 | 주간 | 월간])
   const kinds = (W) => W.qa('#atKindTop [data-atkind]').map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''));
-  const vis = (W, id) => { const e = W.el(id); return W.w.getComputedStyle(e).display !== 'none' && W.w.getComputedStyle(e).visibility !== 'hidden'; };
+  //  jsdom 의 계산 스타일은 !important 를 따지지 않고 나중 규칙을 쓴다. display:none !important 규칙(예: base.css 의 body.at-on #calViewSeg)에 맞으면 숨은 것으로 본다
+  const impNone = (W, e) => [...W.doc.styleSheets].flatMap((sh) => [...sh.cssRules]).some((r) => r.selectorText && r.style && r.style.display === 'none' && r.style.getPropertyPriority('display') === 'important' && (() => { try { return e.matches(r.selectorText); } catch (_) { return false; } })());
+  const vis = (W, id) => { const e = W.el(id); return W.w.getComputedStyle(e).display !== 'none' && W.w.getComputedStyle(e).visibility !== 'hidden' && !impNone(W, e); };
   //  이 달 합계: jsdom 의 계산 스타일은 겹친 규칙의 !important(.hidden)를 따르지 않아 class 와 탭 상태로 본다
   const sumOn = (W) => W.doc.body.classList.contains('at-on') && !W.el('atMonSum').classList.contains('hidden');
   test('이동R④: 근태 탭은 상단바 이동 줄에 이동과 제목, [월간 | 주간] 자리에 [일간 | 주간 | 월간], 근태 화면 안 둘째 줄은 없다, 이 달 합계는 탭 줄 오른쪽', () => withBoot({}, async (W) => {

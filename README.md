@@ -211,7 +211,7 @@ flowchart TB
 
 | 구성요소 | 위치 | 역할 |
 |---|---|---|
-| **임베드 HTML 앱** | `task-calendar-prototype.html`, `web/` | 전체 UI, 렌더, 로직(일정, 할 일, 반복, 보고서, 테마, 알림 UI). 단일 ICON 맵(currentColor SVG), 디자인 토큰 |
+| **임베드 HTML 앱** | `task-calendar-prototype.html`, `web/`(화면별 파일과 창 문서, [docs/WEB-SPLIT.md](docs/WEB-SPLIT.md)) | 전체 UI, 렌더, 로직(일정, 할 일, 반복, 보고서, 테마, 알림 UI). 단일 ICON 맵(currentColor SVG), 디자인 토큰 |
 | **WPF 호스트(본체)** | `widget/MainWindow.xaml.cs` | WebView2 호스팅, 창 모드(위젯↔앱창/트레이), 8방향 리사이즈, 자동시작, 우아한 자기교체 |
 | **회사 보고** | `widget/NetcusService.cs` | 보조 WebView2로 netcus 자동 로그인·작성·전송, DPAPI 자격증명 |
 | **로그인, 세션** | `widget/UserSession.cs` | 로그인 세션 4필드 DPAPI 보관, 복원, 삭제(`user.session`) |

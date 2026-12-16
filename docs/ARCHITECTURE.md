@@ -10,7 +10,7 @@
 
 ## 0. 한눈 요약 (TL;DR)
 
-- 앱 본체(UI와 도메인 로직)는 **의존성 0의 웹 문서**다. 메인 화면 `task-calendar-prototype.html` 과 화면별 파일 `web/`(core, main, admin)로 나뉘어 있고, 창마다 자기 파일만 읽는다([WEB-SPLIT.md](WEB-SPLIT.md)).
+- 앱 본체(UI와 도메인 로직)는 **의존성 0의 웹 문서**다. 메인 화면 `task-calendar-prototype.html` 과 화면별 파일 `web/`(core, base, cal, attend, peer, main, admin 과 창 문서 admin.html, attend.html, peer.html, peerframe.html)로 나뉘어 있고, 창마다 자기 파일만 읽는다([WEB-SPLIT.md](WEB-SPLIT.md)).
 - 위젯은 그 웹 문서를 **`.NET → WPF → WebView2`** 3계층이 감싸 호스팅하고, 브라우저가 못 하는 **OS 능력**(서버 DB 접속, 회사 보고 자동화, 알림, 임의 파일 저장)을 제공한다.
 - **데이터 원본은 사내 서버 MySQL이다**(v0.18.0~). 위젯은 API 서버를 거치지 않고 **커넥터로 직접** 붙는다. 그래서 신뢰 경계가 API가 아니라 **DB GRANT**다. 이건 중간 단계이며 대가는 [ROADMAP.md](ROADMAP.md) §1 표에 적혀 있다.
 - 브라우저로 `.html`만 열면 그 3계층이 없다. 이때 **도메인 로직과 브라우저 표준 능력은 그대로 동작**하고 **OS 능력(서버 접속 포함)만 빠지며**, 데이터는 그 브라우저의 localStorage에만 남는다.
@@ -64,7 +64,7 @@ flowchart TB
 | `widget/Update.cs` | 자동 업데이트. `latest.json` 확인, semver 비교, 다운로드, **sha256 필수 검증**, 무인 설치, 자기교체 |
 | `widget/XlsxWriter.cs` | 의존성 0 xlsx 생성(과제 목록 Excel 추출) |
 | `widget/App.xaml.cs` | 부트스트랩. 프로세스 진입점, 단일 인스턴스, 최초 창 띄우기 |
-| `widget/AppWindow.cs` | 따로 뜨는 창 셋(열람 창 `?peerwin=1`, 관리 창 `?win=admin`, 근태 창 `?win=attend`). 같은 HTML 을 모드로 띄우고, 근태 창은 닫으면 숨겨 다시 쓴다(v0.25.1) |
+| `widget/AppWindow.cs` | 따로 뜨는 창 셋(열람 창 `?peerwin=1`, 관리 창 `?win=admin`, 근태 창 `?win=attend`). 창마다 자기 문서(`web/peer.html`, `web/admin.html`, `web/attend.html`)를 띄우고, 근태 창은 닫으면 숨겨 다시 쓴다(v0.25.1) |
 | `widget/DbGate.cs`, `widget/GateHost.cs` | 버전 관문. DB 구조 번호(`cal_schema_meta.db_structure_version`)와 `AppStructureVersion`(지금 21)이 다르면 읽기와 쓰기를 모두 막는다. 데이터 연결은 모두 여기서 연다 |
 | `widget/DbErrors.cs`, `widget/DbFault.cs`, `widget/OfflineHost.cs` | DB 오류 분류, QA 장애 주입(디버그 전용), 서버 연결 장애 대응([OFFLINE-RESILIENCE.md](OFFLINE-RESILIENCE.md)) |
 | `widget/ProjectCalendarDb.cs`, `widget/ProjectCalendarHost.cs` | 과제 공용 캘린더(`cal_project_*`)와 관심 과제(`cal_project_watch`). 읽기 판정(숨기지 않은 공식 과제 전부 또는 내 과제)과 쓰기 판정(참여자만)을 따로 둔다 |

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>근태 보고</title>
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="attend.css">
+<script src="winmark.js"></script>
+</head>
+<body>
+<!-- 근태 창 문서(docs/WEB-SPLIT.md 단계 C). 위젯이 https://tcapp.local/web/attend.html?win=attend 로 띄운다.
+     core, base, attend 스타일과 winmark, core, base, attend, attendwin 스크립트만 읽는다. 요소는 메인 문서에서 근태 창이 쓰는 것만 옮겼다. -->
+<div class="overlay hidden" id="atsModal">
+  <div class="modal ats-m">
+    <div class="modal-head"><h2 id="atsHead">근태 보고 설정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <div class="modal-body ats-body">
+      <div class="ats-tabs" id="atsTabs" role="tablist" aria-orientation="vertical" aria-label="분류"></div>
+      <div class="ats-pane" id="atsPane" role="tabpanel"></div>
+    </div>
+  </div>
+</div>
+<div class="overlay hidden" id="confirmModal">
+  <div class="modal" style="width:min(380px,100%)">
+    <div class="modal-head"><h2 id="cfTitle">확인</h2><button class="x" data-close>×</button></div>
+    <div class="modal-body"><p id="cfMsg" style="font-size:var(--fs-emph);line-height:1.6;white-space:pre-wrap;margin:0"></p></div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" id="cfCancel" data-close>취소</button>
+      <!-- 두 버튼의 톤은 confirmBox(…, tone)가 호출마다 다시 칠한다(여기 값은 초기 표시용) -->
+      <button class="btn" id="cfAlt" style="display:none"></button>
+      <button class="btn danger-solid" id="cfOk">삭제</button>
+    </div>
+  </div>
+</div>
+<div id="toastWrap"><div id="toastStackErr" aria-live="assertive" aria-atomic="false"></div><div id="toastStack" aria-live="polite" aria-atomic="false"></div></div>
+<div class="hidden" id="vgGate"></div>
+<div class="pc-tabs atw-tabs hidden" id="atwTabs" role="tablist" aria-label="근태 보고 종류">
+      <button type="button" class="pc-tab on" role="tab" id="atwTabDay" aria-selected="true" aria-controls="atEd" data-atwtab="day">일간 보고</button>
+      <button type="button" class="pc-tab" role="tab" id="atwTabWeek" aria-selected="false" aria-controls="awEd" tabindex="-1" data-atwtab="week">주간 보고</button>
+    </div>
+<div class="at-ed hidden" id="atEd" role="region" aria-labelledby="atEdTitle">
+      <div class="at-ed-head">
+        <button type="button" class="btn sm" id="atBack">근태 달력</button>
+        <h2 id="atEdTitle">근태 보고</h2>
+        <span class="at-ed-nav">
+          <button type="button" class="btn icon sm" id="atPrev" title="전날" aria-label="전날">‹</button>
+          <span class="at-ed-date" id="atEdDate" aria-live="polite"></span>
+          <button type="button" class="btn icon sm" id="atNext" title="다음날" aria-label="다음날">›</button>
+        </span>
+        <!-- 상태 이름(작성 중, 완료, 수정 중, 미보고는 빈칸). 보낸 시각과 임시 저장 시각은 title. atStateRender 가 채운다 -->
+        <span class="at-ed-state" id="atState"></span>
+        <span class="spacer"></span>
+        <!-- 작성 보조(docs/WRITING-ASSIST.md): [수준][문단 모양]. waInit 이 채운다(주간 머리와 같은 한 벌) -->
+        <span class="wa-tools" data-watools="d"></span>
+        <!-- 근태 보고 설정(docs/ATTEND-SETTINGS.md): [프리셋] 오른쪽 톱니, 주간 머리와 같은 자리. 아이콘(Lucide settings, ISC)은 awInit 이 ICON.settings 로 넣는다 -->
+        <button type="button" class="btn sm wa-b ats-b" id="atGear" title="설정" aria-label="설정" aria-haspopup="dialog" aria-controls="atsModal"></button>
+        <!-- 패널 접기 단추는 없앴다(2026-11-10 피드백). 패널 폭은 끌개로만 바꾼다 -->
+      </div>
+      <div class="at-ed-body" id="atEdBody">
+        <div class="at-left">
+          <div class="at-row">
+            <label class="at-lb" for="atStatus">근태</label><select id="atStatus" class="at-sel"></select>
+            <label class="at-lb" for="atOt">초과시간</label><select id="atOt" class="at-sel"></select>
+            <span class="spacer"></span>
+            <button type="button" class="at-lnk" id="atCancel" disabled>작성 취소</button>
+          </div>
+          <!-- 과제 블록(결정 12): 머리(색 점, 과제명(입력 칸이 아닌 글자), 시간 칸, ✕)와 자유 글 칸. atBlocksRender 가 채운다. 순서는 캘린더 과제 순서로 늘 정렬한다.
+               [+ 과제 추가]는 마지막 블록 바로 아래, 같은 스크롤 목록 안에 있다. -->
+          <div class="at-list" id="atList">
+          <div class="at-blocks" id="atBlocks" aria-label="과제 블록"></div>
+          <div class="at-add" id="atAddWrap">
+            <button type="button" class="btn at-addb" id="atAdd" aria-expanded="false" aria-controls="atAddMenu">+ 과제 추가</button>
+            <div class="at-menu hidden" id="atAddMenu" role="dialog" aria-label="과제 추가">
+              <input type="search" id="atAddQ" class="at-sel" placeholder="과제 검색" aria-label="과제 검색" autocomplete="off">
+              <div class="aw-mall"><button type="button" class="at-lnk" id="atAddAll">전체 선택</button><button type="button" class="at-lnk" id="atAddNone">전체 해제</button></div>
+              <div class="at-mlist" id="atAddList"></div>
+              <div class="aw-mfoot"><button type="button" class="at-mi at-mnew" id="atAddNew">내 과제 열기</button><button type="button" class="btn sm" id="atAddDone">닫기</button></div>
+            </div>
+          </div>
+          </div>
+          <div class="at-stat"><span id="atHours"></span></div>
+        </div>
+        <div class="at-split" role="separator" aria-orientation="vertical" aria-label="패널 폭" tabindex="0" title="끌어서 폭 조절, 두 번 누르면 기본 폭" data-atsplit="d"></div>
+        <!-- 오른쪽 패널은 늘 가져오기다. 일간 미리보기 탭은 없앴다(FEEDBACK-1118 항목 9, 왼쪽 블록이 곧 보낼 글). 주간 미리보기는 그대로 -->
+        <aside class="at-panel" id="atPanel" aria-label="가져오기 패널">
+          <div class="at-panel-in" id="atImp">
+            <div class="at-row">
+              <div class="seg" role="group" aria-label="가져올 곳">
+                <button type="button" class="seg-b active" data-atsrc="cal" aria-pressed="true">개인 일정</button>
+                <button type="button" class="seg-b" data-atsrc="prev" aria-pressed="false">이전 보고</button>
+              </div>
+              <input type="date" id="atSrcDate" class="at-sel" aria-label="가져올 날짜" title="가져올 날짜">
+            </div>
+            <div class="at-opt" id="atOpts">
+              <span class="at-lb">포함 항목</span><span><label class="at-ck"><input type="checkbox" id="atOEvent" checked> 일정</label><label class="at-ck"><input type="checkbox" id="atOTodo" checked> 할 일</label></span>
+              <span class="at-lb">과제</span><span><label class="at-ck"><input type="checkbox" id="atOSkip" checked> 기록 없는 과제 제외</label></span>
+              <span class="at-lb">표시</span><span><label class="at-ck"><input type="checkbox" id="atODesc" checked> 설명 포함</label></span>
+              <span class="at-lb">서식</span><span class="at-fmt"><select id="atOFmt" class="at-sel" aria-label="가져오기 서식" title="가져오기 서식"><option value="body">본문</option><option value="l1">1수준</option><option value="l2">2수준</option><option value="l3">3수준</option><option value="l4">4수준</option><option value="l5">5수준</option><option value="l6">6수준</option><option value="l7">7수준</option></select></span>
+            </div>
+            <div class="at-pick-row"><span class="at-pick" id="atPick"></span><span><button type="button" class="at-lnk" id="atAll">전체 선택</button> <button type="button" class="at-lnk" id="atNone">전체 해제</button></span></div>
+            <div class="at-cards" id="atCards"></div>
+          </div>
+          <div class="at-panel-foot" id="atImpFoot">
+            <div class="at-row"><button type="button" class="btn primary" id="atLoad">불러오기</button></div>
+          </div>
+        </aside>
+      </div>
+      <div class="at-ed-foot">
+        <span class="at-msg" id="atMsg" role="status" aria-live="polite"></span>
+        <button type="button" class="at-lnk" id="atIntra" hidden>인트라넷에서 확인</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="atClose">닫기</button>
+        <button type="button" class="btn primary" id="atSend">보고</button>
+      </div>
+    </div>
+<div class="aw-listv hidden" id="awList" role="region" aria-label="주간보고 목록"></div>
+<div class="at-ed aw-ed hidden" id="awEd" role="region" aria-labelledby="awHead awTitle">
+      <!-- 머리 한 줄(docs/FEEDBACK-1126.md F8): [‹ 목록] | 주간 보고 ‹ [기간 ▾] › 제목 [읽기 전용] … [전체 초기화] [수준][문단 모양][프리셋][⚙].
+           일간 보고 화면 머리와 같은 틀(.at-ed-nav). 목록 단추의 화살 아이콘은 awInit 이 ICON.prev 로 넣는다.
+           #awTitle 은 눈에 안 보이는 글(제목 (기간))로 남겨 화면 이름(aria-labelledby)과 바뀜 알림을 그대로 둔다. 좁으면 제목 칸부터 줄인다(줄바꿈 없음) -->
+      <div class="at-ed-head aw-head">
+        <button type="button" class="btn sm aw-back" id="awBack" title="주간보고 목록"><span>목록</span></button>
+        <span class="aw-sep" aria-hidden="true"></span>
+        <h2 id="awHead">주간 보고</h2>
+        <span class="at-ed-nav">
+          <span class="sr-only" id="awTitle" aria-live="polite"></span>
+          <button type="button" class="btn icon sm" id="awPrev" title="지난주" aria-label="지난주">‹</button>
+          <span class="aw-wpick" data-wp="head"><button type="button" class="btn sm" id="awWeekBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awWCal"></button>
+            <div class="aw-wcal hidden" id="awWCal" role="dialog" aria-label="주 고르기"></div></span>
+          <button type="button" class="btn icon sm" id="awNext" title="다음 주" aria-label="다음 주">›</button>
+        </span>
+        <label class="at-lb" for="awSubj">제목</label><input type="text" id="awSubj" class="aw-subj" readonly tabindex="-1" autocomplete="off" spellcheck="false">
+        <span class="spacer"></span>
+        <button type="button" class="at-lnk" id="awReset">전체 초기화</button>
+        <span class="wa-tools" data-watools="w"></span>
+        <!-- 근태 보고 설정(docs/ATTEND-SETTINGS.md): [프리셋] 오른쪽 톱니, 일간 머리와 같은 자리. 입력 방식(W2)은 이 창의 주간 항목이다 -->
+        <button type="button" class="btn sm wa-b ats-b" id="awGear" title="설정" aria-label="설정" aria-haspopup="dialog" aria-controls="atsModal"></button>
+      </div>
+      <div class="at-ed-body" id="awBody">
+        <div class="at-left">
+          <div class="at-list" id="awScroll">
+            <div class="aw-form">
+              <!-- 결정 14(2026-10-30): 진행사항, 차주계획은 자유 글 한 칸. 제약은 과제투입시간에만 둔다(캘린더 과제만 고르고 시간은 숫자 칸). -->
+              <div class="aw-k">진행사항</div>
+              <div class="aw-v"><textarea class="aw-free aw-big" id="awProg" spellcheck="false" aria-label="진행사항"></textarea></div>
+              <div class="aw-k">과제<br>투입시간</div>
+              <div class="aw-v aw-hv"><div class="aw-hours" id="awHours"></div>
+                <div class="at-add" data-awaddwrap="hours"><button type="button" class="btn at-addb" data-awadd="hours" aria-expanded="false" aria-controls="awAddMenu">+ 과제 추가</button>
+                  <div class="at-menu hidden" id="awAddMenu" role="dialog" aria-label="과제 추가">
+                    <input type="search" id="awAddQ" class="at-sel" placeholder="과제 검색" aria-label="과제 검색" autocomplete="off">
+                    <div class="aw-mall"><button type="button" class="at-lnk" id="awAddAll">전체 선택</button><button type="button" class="at-lnk" id="awAddNone">전체 해제</button></div>
+                    <div class="at-mlist" id="awAddList"></div>
+                    <div class="aw-mfoot"><button type="button" class="at-mi at-mnew" id="awAddNew">내 과제 열기</button><button type="button" class="btn sm" id="awAddDone">닫기</button></div>
+                  </div></div>
+                <div class="aw-hsum" id="awHSum"></div></div>
+              <div class="aw-k">차주계획</div>
+              <div class="aw-v"><textarea class="aw-free aw-big" id="awPlan" spellcheck="false" aria-label="차주계획"></textarea></div>
+              <div class="aw-k">회의내용</div>
+              <div class="aw-v"><textarea class="aw-free" id="awMeet" spellcheck="false" rows="2" aria-label="회의내용"></textarea></div>
+            </div>
+          </div>
+          <!-- 과제별 입력(docs/WEEKLY-BLOCKS.md W3~W5): 왼쪽 과제 목록과 회의내용, 가운데 고른 과제 블록 하나(일간 블록 부품). awBlkRender 가 채운다 -->
+          <div class="aw-pa hidden" id="awPa">
+            <div class="aw-pa-list"><div class="aw-pa-rows" id="awPaRows" aria-label="과제 목록"></div>
+              <button type="button" class="at-mi aw-tl aw-tl-meet" id="awPaMeet" aria-pressed="false"><span class="cat-nm">회의내용</span></button></div>
+            <div class="aw-pa-host" id="awPaEd"></div>
+          </div>
+          <div class="at-stat"><span class="hidden" id="awPSum"></span><span id="awSent"></span><span class="at-saved" id="awSaved"></span></div>
+        </div>
+        <div class="at-split" role="separator" aria-orientation="vertical" aria-label="패널 폭" tabindex="0" title="끌어서 폭 조절, 두 번 누르면 기본 폭" data-atsplit="w"></div>
+        <aside class="at-panel" id="awPanel" aria-label="미리보기와 가져오기 패널">
+          <div class="seg at-ptabs" role="tablist" aria-label="오른쪽 패널">
+            <button type="button" class="seg-b" role="tab" data-awtab="pv" aria-selected="false">미리보기</button>
+            <button type="button" class="seg-b" role="tab" data-awtab="imp" aria-selected="false">가져오기</button>
+          </div>
+          <div class="aw-pv" id="awPv" role="tabpanel" tabindex="0" aria-label="인트라넷 주간보고 폼에 들어갈 모양(읽기만)"><div class="nf" id="awNf"></div></div>
+          <!-- 가져오기(docs/WEEKLY-BLOCKS.md W7): 왼쪽 출처 글자 단추(주간 보고, 일간 보고, F12)와 오른쪽 주 칸(맨 위와 같은 기간 단추와 주 고르기 달력, awWp('imp')), 그 주 보고(미리보기와 같은 폼, 읽기만), 바닥 [← 전체 가져오기]. awImRender 가 채운다 -->
+          <div class="at-panel-in hidden" id="awImp" role="tabpanel">
+            <div class="at-row aw-im-row">
+              <span class="aw-ims-w"><button type="button" class="aw-ims" id="awImSrc" aria-haspopup="menu" aria-expanded="false" aria-controls="awImSrcMenu"><span id="awImSrcT">주간 보고</span> ▾</button>
+                <div class="at-menu aw-gm aw-ims-m hidden" id="awImSrcMenu" role="menu" aria-label="가져올 보고">
+                  <button type="button" class="at-mi" role="menuitemradio" data-awimsrc="weekly" aria-checked="true" tabindex="-1"><span class="aw-gm-ck" aria-hidden="true">✓</span>주간 보고</button>
+                  <button type="button" class="at-mi" role="menuitemradio" data-awimsrc="daily" aria-checked="false" tabindex="-1"><span class="aw-gm-ck" aria-hidden="true">✓</span>일간 보고</button>
+                </div></span>
+              <span class="aw-im-wk">
+                <button type="button" class="btn icon sm" id="awImPrev" title="이전 주" aria-label="이전 주">‹</button>
+                <span class="aw-wpick" data-wp="imp"><button type="button" class="btn sm" id="awImWkBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="awImCal" title="달력에서 가져올 주를 고릅니다"><span id="awImWk"></span> ▾</button>
+                  <div class="aw-wcal aw-wcal-fx hidden" id="awImCal" role="dialog" aria-label="주 고르기"></div></span>
+                <button type="button" class="btn icon sm" id="awImNext" title="다음 주" aria-label="다음 주">›</button>
+              </span>
+            </div>
+            <div class="aw-im-body" id="awImBody" tabindex="0" aria-label="그 주 보고(읽기만)">
+              <div class="nf hidden" id="awImNf"></div>
+              <div class="at-none" id="awImNone">없음</div>
+            </div>
+          </div>
+          <div class="at-panel-foot hidden" id="awImFoot">
+            <button type="button" class="btn primary sm" id="awImAll" disabled>전체 가져오기</button>
+          </div>
+        </aside>
+      </div>
+      <div class="at-ed-foot">
+        <span class="at-msg" id="awMsg" role="status" aria-live="polite"></span>
+        <button type="button" class="at-lnk" id="awIntra" hidden title="인트라넷 주간보고에서 이 주 글을 엽니다(읽기만)">인트라넷에서 확인</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="awClose">닫기</button>
+        <button type="button" class="btn primary" id="awSend" title="회사 주간보고에 임시저장까지 합니다. 제출은 인트라넷에서 합니다">보고</button>
+      </div>
+    </div>
+<script src="core.js"></script>
+<script src="base.js"></script>
+<script src="attend.js"></script>
+<script src="attendwin.js"></script>
+</body>
+</html>

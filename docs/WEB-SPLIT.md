@@ -1,6 +1,6 @@
 # 화면별 파일 나누기 (WEB-SPLIT)
 
-상태: 단계 A 커밋(2c93159), 단계 B 첫 걸음 커밋(ce0f120), 둘째 걸음(파일 가르기, 3.B.8) 구현(2026-12-15, 커밋 전, 실위젯 확인 전). 둘째 걸음 커밋(72bd1aa). 셋째 걸음(시험을 실제 창 문서로, 3.B.9) 2026-12-15, 커밋 전, 실위젯과 실DB 루프 확인 전. 브랜치 feat/web-split.
+상태: 단계 A 커밋(2c93159), 단계 B 첫 걸음 커밋(ce0f120), 둘째 걸음(파일 가르기, 3.B.8) 구현(2026-12-15, 커밋 전, 실위젯 확인 전). 둘째 걸음 커밋(72bd1aa). 셋째 걸음(시험을 실제 창 문서로, 3.B.9) 2026-12-15, 커밋 전, 실위젯과 실DB 루프 확인 전. 단계 C, D(3.CD) 구현(2026-12-16, 커밋 전, 실위젯과 실DB 루프 확인 전). 브랜치 feat/web-split.
 
 ## 1. 왜 하는가
 
@@ -29,8 +29,10 @@ task-calendar-prototype.html   메인 화면(화면 요소와 파일 연결만)
 web/core.css  web/core.js      모든 화면이 함께 쓰는 것(테마, 단추와 창 모양, 위젯 통신, 공용 함수, 버전 관문)
 web/main.css  web/main.js      메인 화면(달력, 과제, 팝업)
 web/admin.html web/admin.css web/admin.js     관리 창
-web/attend.html web/attend.css web/attend.js  근태 창
-web/peer.html  web/peer.css  web/peer.js      다른 사람 일정 창
+web/attend.html web/attend.css web/attend.js  근태 창(부팅은 web/attendwin.js)
+web/peer.html  web/peer.css  web/peer.js      다른 사람 일정 창(부팅은 web/peerwin.js)
+web/peerframe.html web/peerframe.js           다른 사람 일정 창 안의 달력 프레임
+web/base.css web/base.js, web/cal.css web/cal.js   여러 창이 함께 쓰는 것과 달력(창별 조합은 3.CD.1)
 ```
 
 - 각 화면은 "core + 자기 것" 을 읽는다. 같은 코드를 두 파일에 복사하지 않는다.
@@ -282,6 +284,82 @@ try 로 감싼 곳에서 삼켜지는 ReferenceError 는 세지 못했다.
 - 회귀가 아닌 차이: 시동 시간 차이로 알림 토스트가 사라지는 시점, 관리 창에 main.js 가 넣던 CSS 변수(--atpw, --dpw, 관리 CSS 는 쓰지 않음), 글꼴 가장자리 흔들림 몇 점.
 - 시험: web-split-pages (13) 의 확인한 쌍 표에서 `html.dark .cell:hover` 줄을 뺐다(가르기 전과 같다고 잘못 적혀 있었다). (13-b) 가 되돌림 세 줄을, 변이⑬-c 가 열람 hover 되돌림을 지킨다.
 - 못 본 것: 근태 창과 열람 창의 문서 대 문서 비교, 관리 창의 편집 폼, 순서 편집, 퇴사자 보기, 검색 결과와 빈 목록, 실제 WebView2 안 모양. 결과와 캡처는 `dist/qa-morning/web-split/vreg/` (저장소 밖).
+
+### 3.CD 단계 C(근태 창), D(다른 사람 일정 창) 결과(2026-12-16, 커밋 전, 실위젯과 실DB 루프 확인 전)
+
+설계는 [WEB-SPLIT-CD.md](WEB-SPLIT-CD.md) 다. 배치 L2, 열람 창은 6절 (나)안(프레임은 두고 껍데기와 프레임을 둘 다 작은 전용 문서로)으로 했다. 가장 느린 열람 창을 먼저 했다(C1, D2, C2 순).
+
+#### 3.CD.1 파일과 읽는 양
+
+| 창 | 읽는 파일(이 순서) | 가르기 전 | 가른 뒤 |
+|---|---|---:|---:|
+| 메인 | core, base, cal, attend, peer, main | 2,956,685 | 2,967,012 |
+| 근태 창 `web/attend.html?win=attend` | core, base, attend, attendwin | 2,956,685 | 724,976 |
+| 열람 창 껍데기 `web/peer.html?peerwin=1` | core, base, peer, peerwin | 2,956,685 | 381,947 |
+| 열람 프레임 `web/peerframe.html?peer=1` | core, base, cal, peerframe | 2,956,685 | 613,888 |
+
+단위는 바이트(html, css, js, winmark.js 합). 스타일도 같은 갈래, 같은 순서다(attendwin, peerwin, peerframe 몫은 없다). 창별 파일 표의 정본은 `tests/web-split-files.mjs` 다. `APP_VERSION` 은 그대로 `web/core.js` 21째 줄이다.
+
+- 빌드 단계는 없다. 가른 결과가 소스다. 가르는 데 쓴 도구는 저장소에 넣지 않았다.
+- 옛 주소(`index.html?win=attend`, `?peerwin=1`, `?peer=1`)는 그대로 돈다. 시험 다수가 아직 이 길을 쓴다.
+- 위젯은 `widget/AppWindow.cs` 의 주소 두 줄만 바뀌었다. 싣기(csproj), 풀기(WriteWebAssets), 출처 검사는 손대지 않았다.
+- 부모와 프레임 사이 계약(`__applyState`, `__peerSetMine`, `peerViewNow`, `__openUrl`, body dataset 관찰)과 창 판정(`web/winmark.js` 한 곳)은 그대로다.
+
+#### 3.CD.2 손 풀이
+
+| id | 한 일 |
+|---|---|
+| H-B1, H-B2 | core `bind()` 가 bindHead, bindMainFirst, bindCal, bindMain, bindPeer, bindAdmin, bindTail 순으로 부른다(있는 것만). bindMainFirst 는 시간 고르기(timeFieldAll) 하나로, document 갈무리 Esc 의 원래 등록 순서를 지키려고 앞에 둔다 |
+| H-B3 | `#btnPeerPick` 은 bindMain, `#pvSwitch`, `#pvFav` 는 bindPeer |
+| H-B5(설계에 없던 것) | 오늘 패널 묶음 머리의 붙음 표시를 창 크기에 맞춰 고치는 `window` 리스너(dpStuckSoon)를 bindMain 에서 bindCal 로 옮겼다. 도구는 요소를 만지지 않는 `window` 리스너를 메인 몫으로 보았고, 그러면 열람 프레임에서 폭이 바뀌어도 그림자가 남는다. 화면 비교가 380 폭에서 찾았다 |
+| 부팅 때 순서(설계에 없던 것) | `normRecur`, `validMin` 을 cal.js 로 당겼다. cal.js 맨 위 `let state = load()` 가 브라우저 모드에서 저장 자료를 읽을 때 부르는데 main.js 에 두면 아직 없다 |
+| H-S1 | `.as-view` 규칙을 attend.css 로 |
+| H-D1 | 프레임 주소를 `window.__peerFrameSrc`(peerwin.js)가 정하고, 없으면(옛 주소) 예전처럼 같은 문서의 `?peer=1` |
+| H-D2 ~ H-D5 | 프레임에 없는 이름(pcEscape, atEscape, pcsSchedule, pcsGo, atsGo, pushReminders)에 typeof 가드 |
+| H-C1 | 근태 창의 Esc 는 core bindTail 이 `keyEscapeWin`(attendwin.js)을 부른다 |
+| H-C2 | 주간 목록의 `atKindSet` 에 typeof 가드 |
+| 끄는 과제 줄(설계에 없던 것) | `.cat-drag-ghost`(cal.css, `position:fixed`)가 뒤에 읽히는 main.css 의 `.cat-row`(`position:relative`)에 졌다. 내 과제에서 줄을 끌면 복제한 줄이 따라다니지 않고 아래에 누워 화면을 밀었다. main.css 의 `.cat-row.cat-drag-ghost` 되돌림에 `position:fixed` 를 더했다. (13) 이 놓친 까닭은 클래스를 스크립트가 복제본에 따로 붙여서다. 이제 스타일에 `.a.b` 로 이어 적힌 짝도 본다(변이⑬-d) |
+| 검증 훅 | `window.__test` 를 cal.js 로(loop-peer-frame 이 프레임 안에서 쓴다) |
+
+창 부팅에서 뺀 것(코드를 지운 것이 아니라 그 창이 부르지 않는 것): 근태 창과 열람 창은 숨은 달력, 과제 탭 그리기. 열람 프레임은 과제 탭과 근태 탭 배선, 호스트바와 크기 손잡이 요소(늘 감춰져 있었다), 봉인이 버리던 loadProjects, loadCodes, 옛 캐시 지우기(메인 창이 한다).
+
+#### 3.CD.3 확인
+
+- 글 보존: 가르기 전 main.js 의 최상위 문장과 bind 문장 2,097개가 빠짐없이 있고, 다른 곳은 위 손 풀이뿐이다.
+- 부팅과 시나리오(jsdom): 메인(위젯, 브라우저), 근태 창, 열람 창, 프레임, 옛 주소 셋 모두 오류 0 이고 첫 명령, 걸음마다 나간 명령, 창 닫기 횟수, 끝 상태가 가르기 전과 같다(프레임 주소만 다르다).
+- 리스너: 부팅 뒤 걸린 리스너를 창마다 전후로 대조했다. 빠진 것은 그 창에 없는 팝업, 메뉴, 끌개 몫뿐이다(H-B5 를 고친 뒤).
+- 화면 비교(화면 없는 Edge, 가짜 자료): 메인, 관리, 근태, 열람 창과 프레임 90장면을 밝게와 어둡게, 폭 1400 과 380 네 조합으로 가르기 전후의 계산된 스타일과 위치를 요소마다 댔다. 진짜 차이는 둘(H-B5, 끄는 과제 줄)이었고 고친 뒤 0 이다. 50장면에 남은 차이는 알림 토스트뿐이고, 여는 순서를 뒤집으면 따라 뒤집히는 측정 순서 탓이다.
+- 상태 비교: 관리 창을 뺀 76장면에서 같은 화면 요소에 옛 스타일과 새 스타일을 번갈아 걸고 hover, focus, active 까지 댔다. 차이 0. 관리 창은 이번에 읽는 파일이 바뀌지 않아 상태 비교에서 뺐다.
+- 순서가 뒤집힌 같은 명시도 쌍을 창별 목록으로 뽑아 훑었다. 한 요소에 함께 걸리는 것은 위 하나였다. 이 거르기는 글자 기준이라 완전한 증명은 아니다.
+- 시험: `web-split`(파일 참조, 창별 파일 표, 다른 화면 이름 부르기), `web-split-pages`((11) 정의 없이 부르는 이름, (12) 호스트가 부르는 함수, (13) 창별 스타일 순서표, (14) 열람 창과 프레임, (15) 근태 창을 실제 문서로 부팅해 옛 주소와 대조, 변이 포함).
+- 루프: loop-peer-frame, loop-attendance, loop-attendance-weekly 는 대상 고르기가 질의 문자열이라 주석만 고쳤다. loop-peer-view 는 DB 권한만 봐서 고칠 것이 없다. 돌리지는 않았다.
+- 전체 strict: 4,670 통과, 실패 0, 건너뜀 0, exit 0(2026-12-16). 첫 실행은 6 실패였다. 가드를 붙여 바뀐 글을 옛 글자로 찾던 시험 파일 넷(data-source, project-calendar-web, user-admin, user-info)을 맞춘 뒤 다시 돌렸다. 앱 코드는 그 사이 바꾸지 않았다. Debug 컴파일 경고 0, 오류 0.
+
+#### 3.CD.4 시간
+
+화면 없는 Edge, 가짜 호스트, 로컬 http 서버, 개발 PC. 중앙값(ms), 처음은 회차마다 새 브라우저 5회, 다시는 한 브라우저 7회. **실위젯 값이 아니고**, 1절 표(클릭부터)와 바로 견줄 수 없다. 합계는 주소 열기부터 내용이 그려질 때까지다.
+
+| 창 | CPU | 처음 전 | 처음 후 | 다시 전 | 다시 후 |
+|---|---|---:|---:|---:|---:|
+| 근태 합계 | 1배 | 171 | 125 | 82 | 61 |
+| 근태 합계 | 6배 감속 | 844 | 533 | 513 | 418 |
+| 열람 합계 | 1배 | 245 | 215 | 139 | 120 |
+| 열람 합계 | 6배 감속 | 1,361 | 813 | 959 | 678 |
+| 열람 껍데기 준비 | 1배 | 116 | 63 | 52 | 31 |
+| 열람 껍데기 준비 | 6배 감속 | 595 | 231 | 285 | 128 |
+| 열람 프레임(준비 뒤 달력까지) | 1배 | 125 | 143 | 85 | 91 |
+| 열람 프레임(준비 뒤 달력까지) | 6배 감속 | 745 | 549 | 674 | 550 |
+
+프레임은 읽는 양이 5분의 1 인데 1배에서는 빨라지지 않았다. 가르기 전에는 껍데기와 프레임이 같은 주소의 `main.js` 를 읽어, 프레임이 껍데기가 이미 받아 해석한 것을 다시 썼기 때문으로 본다. 대조로 가르기 전 문서에서 프레임의 스크립트 주소만 다르게 했더니 프레임이 1배에서 처음 125 -> 200, 다시 85 -> 121 로, 6배에서 745 -> 853, 674 -> 718 로 느려졌다. 가른 뒤의 프레임은 껍데기가 읽지 않는 `cal.js` 를 스스로 받아 해석하므로 이 이득을 잃고, 줄어든 실행량과 1배에서 서로 지워진다. 감속에서는 실행량이 줄어든 몫이 더 크다.
+
+더 줄이려면 껍데기가 `cal.js`, `peerframe.js` 를 미리 받아 두는 길(preload)이 있다. 해 보지 않았다.
+
+#### 3.CD.5 남은 것
+
+- 실위젯 확인(창 셋이 새 주소로 뜨는지, 위젯 안 시간)과 실DB 루프 넷.
+- 근태와 열람 시험 대부분은 아직 옛 주소(메인 문서)로 돈다. 새 문서의 대표 조작은 (14), (15) 가 본다.
+- 근태 창과 열람 창 문서는 위젯 안에서만 제 모드로 선다(창 판정이 위젯을 요구한다). 브라우저로 직접 열면 쓸 수 없고, 관리 창도 같다.
+- 어느 창도 부르지 않는 문장 33개(설계 2절)는 그대로 두었다.
 
 ## 4. 위험과 막는 법
 

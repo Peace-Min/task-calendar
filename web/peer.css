@@ -1,0 +1,104 @@
+/* web/peer.css: 사람 고르기와 열람 창 껍데기(메인 창과 열람 창)의 스타일(docs/WEB-SPLIT.md 단계 C, D). 읽는 순서는 core.css 다음 base, cal, attend, peer, main 이고 창마다 읽는 파일만 읽는다. */
+/* J7 — 화면 문구 속 「…」 인용은 한 덩어리(줄 끝에서 갈라지지 않게). 짧은 안내문에서만 쓴다(quoteKeep) — 전역 치환은 하지 않는다. */
+.q-nw{white-space:nowrap}
+/* 열람 창 조회 대기 — 부팅 스켈레톤과 **같은 조각**(.sk-line/.sk-cell)을 쓴다.
+   #bootSkeleton 은 absolute 로 화면을 덮지만 여기는 모달 본문 안이라 흐름 배치다.
+   높이를 .pv-frame 과 맞춰 두어 프레임이 뜰 때 모달이 튀지 않게 한다. */
+.pv-skeleton{height:min(78vh,820px);min-height:min(420px,60vh);display:flex;flex-direction:column;gap:12px;
+             padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+/*  ── 열람 창(WINDOW-UI §4) — 호스트의 독립 창(PeerWindow)이 이 파일을 ?peerwin=1 로 띄운다 ──────────
+    ★ 그 창에서는 메인 화면을 통째로 감추고 #peerWin(머리줄 + 열람 프레임)만 창 전체에 편다(html[data-peerwin]).
+      보이는 것은 #peerWin, 그 안으로 옮겨 가는 사람 고르기(#peerPicker), 토스트뿐이다(allowlist · 새 UI 가 생겨도 안 보인다).
+    ★ 창 크기는 Windows 창 테두리로 사람이 정한다. 그래서 고정 폭·높이가 없다. 본문은 flex 로 iframe 에 남은 높이를 전부 준다.
+    ★ 메인 창에서 #peerWin 은 늘 .hidden 이다(열 일이 없다).
+    ★ 버전 관문 차단 카드(#vgGate)도 allowlist 에 있다(VERSION-GATE §3, 열람 창용 작은 변형). 창 테두리가 Windows 것이라 카드는 top 0 부터 덮는다.  */
+html[data-peerwin] body > :not(#peerWin):not(#peerPicker):not(#toastWrap):not(#vgGate){ display:none !important }
+html[data-peerwin] body{ overflow:hidden }
+#peerWin .pv-body{ padding:4px; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden }
+/* 320px 높이 위젯에서 420px 고정 하한이 모달을 화면 밖으로 밀었다 → 뷰포트 비례(2026-09-23 §3.4-A) */
+.pv-frame{ width:100%; height:min(78vh, 820px); min-height:min(420px,60vh); border:1px solid var(--line);
+           border-radius:8px; background:var(--bg); display:block }
+.pv-who{ display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto }
+.pv-who h2{ min-width:0; overflow-wrap:anywhere }   /* 사람 이름은 자르지 않는다(docs/TEXT-FIT.md S7) */
+.pv-switch{ flex:none }
+.pk-pop{ position:fixed; z-index:45; width:360px; max-width:calc(100vw - 16px); display:flex; flex-direction:column;
+         background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:var(--r-md);
+         box-shadow:var(--shadow); padding:8px; text-align:left; font-size:var(--fs-body) }
+.pk-pop.pk-in{ position:absolute; top:calc(100% + 4px); z-index:6 }
+.pk-search{ width:100%; flex:none; font:inherit; font-size:var(--fs-emph); padding:7px 10px; color:var(--text);
+            background:var(--panel); border:1px solid var(--ctl-border); border-radius:var(--r-sm) }
+.pk-body{ overflow-y:auto; min-height:0; margin-top:6px }
+.pk-sec-h{ font-size:var(--fs-meta); font-weight:700; color:var(--muted); padding:8px 4px 3px }
+.pk-row{ display:flex; align-items:center; gap:4px; border-radius:var(--r-sm) }
+.pk-row:hover{ background:var(--hover-bg) }
+.pk-open{ flex:1 1 auto; min-width:0; display:block; text-align:left; font:inherit; color:inherit; background:none;
+          border:0; border-radius:var(--r-sm); padding:6px 6px; cursor:pointer }
+.pk-open:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px }
+.pk-open[aria-disabled="true"]{ cursor:default; color:var(--faint-text) }
+.pk-open[aria-disabled="true"] .git-opt, .pk-open[aria-disabled="true"] .pk-org{ color:var(--faint-text) }
+/* 사람 이름은 자르지 않는다(docs/TEXT-FIT.md S7). 직급(.git-opt)과 소속(.pk-org)만 한 줄 말줄임, 전체는 title. 이름이 길면 줄을 바꾼다 */
+.pk-line{ display:flex; align-items:baseline; min-width:0; white-space:nowrap }
+.pk-line > b{ flex:0 1 auto; white-space:normal; overflow-wrap:anywhere }
+.pk-line > .git-opt{ flex:0 100 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:pre }
+.pk-line > .pk-tag{ flex:none }
+.pk-org{ display:block; font-size:var(--fs-meta); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pk-tag{ font-size:var(--fs-meta); font-weight:600; color:var(--muted) }
+.pk-star, .pk-del{ flex:none; min-width:30px; min-height:30px; border:0; background:none; border-radius:var(--r-sm);
+                   cursor:pointer; font-size:17px; line-height:1; color:var(--muted); padding:2px 6px }
+.pk-star[aria-pressed="true"]{ color:var(--star) }
+.pk-star:hover, .pk-del:hover{ background:var(--hover-bg); color:var(--text) }
+.pk-star[aria-pressed="true"]:hover{ color:var(--star) }
+.pk-del{ font-size:var(--fs-emph) }
+.pk-note{ font-size:var(--fs-meta); color:var(--muted); padding:6px 4px; line-height:1.5 }
+.pk-note .btn{ margin-left:6px }
+#peerWin .pk-star#pvFav{ font-size:19px }
+/* ── 사람 고르기 — [사람 | 조직도] 탭 · 내 부서 · 조직도(docs/PEER-PICKER-ORG.md G1–G8) ─────────────
+   ★ 색은 기존 토큰만(테마 5종 대비는 토큰이 지킨다 · G10). 고른 조직 = --accent-soft 바탕 + --accent-2 글자(.btn.on 과 같은 짝).
+   ★ 넓을 때(.pk-wide) 팝오버 폭은 JS(pkPlace)가 정한다 — 두 칸(트리 | 목록)은 본문 안에서 각자 스크롤한다.  */
+.pk-tabs{ display:flex; gap:2px; flex:none; margin-top:6px; border-bottom:1px solid var(--line) }
+.pk-tab{ border:0; background:none; font:inherit; font-size:var(--fs-body); font-weight:600; color:var(--muted); cursor:pointer;
+         padding:6px 12px; margin-bottom:-1px; border-bottom:2px solid transparent; border-radius:var(--r-sm) var(--r-sm) 0 0 }
+.pk-tab:hover{ color:var(--text); background:var(--hover-bg) }
+.pk-tab[aria-selected="true"]{ color:var(--accent-2); border-bottom-color:var(--accent) }
+.pk-tab:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px }
+.pk-tabs.pk-dim .pk-tab{ opacity:.55 }   /* G1 — 검색어가 있으면 흐리게(눌러도 된다 — 누르면 검색어를 지우고 그 탭으로) */
+.pk-sec-h.pk-sec-x{ display:flex; align-items:center; gap:6px }
+.pk-sec-h .pk-cnt{ font-weight:500 }
+.pk-more{ margin-left:auto; border:0; background:none; font:inherit; font-size:var(--fs-meta); font-weight:600; color:var(--accent-2);
+          cursor:pointer; padding:2px 4px; border-radius:var(--r-sm) }
+.pk-more:hover{ background:var(--hover-bg) }
+.pk-more:focus-visible, .pk-sub:focus-visible, .pk-node:focus-visible, .pk-crumb button:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px }
+.pk-pop.pk-wide .pk-body{ display:flex; flex-direction:column; overflow:hidden }
+.pk-org2{ display:grid; grid-template-columns:minmax(180px, 230px) minmax(0, 1fr); height:420px; flex:0 1 auto; min-height:0;
+          border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden }
+.pk-tree{ position:relative; overflow-y:auto; min-height:0; border-right:1px solid var(--line); padding:4px; background:var(--bg) }
+.pk-node{ display:flex; align-items:center; gap:4px; width:100%; text-align:left; font:inherit; font-size:var(--fs-body); color:var(--text);
+          background:none; border:0; border-radius:var(--r-sm); padding:5px 6px; cursor:pointer }
+.pk-node:hover{ background:var(--hover-bg) }
+.pk-node[aria-selected="true"]{ background:var(--accent-soft); color:var(--accent-2); font-weight:700 }
+.pk-tw{ flex:none; width:14px; text-align:center; font-size:var(--fs-micro); color:var(--muted) }
+.pk-nm{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pk-mine{ flex:none; font-size:var(--fs-micro); font-weight:600; color:var(--accent-2) }
+.pk-nc{ flex:none; margin-left:auto; padding-left:6px; font-size:var(--fs-meta); font-weight:400; color:var(--muted) }
+.pk-olist{ overflow-y:auto; min-height:0; padding:4px 6px }
+.pk-crumb{ display:flex; flex-wrap:wrap; align-items:center; gap:2px; font-size:var(--fs-meta); color:var(--muted); padding:4px 4px 6px }
+.pk-crumb button{ border:0; background:none; font:inherit; color:var(--accent-2); cursor:pointer; padding:0 2px; border-radius:var(--r-sm) }
+.pk-crumb button:hover{ text-decoration:underline }
+.pk-crumb b{ color:var(--text) }
+.pk-sub{ display:flex; align-items:center; width:100%; text-align:left; font:inherit; font-size:var(--fs-emph); font-weight:600; color:var(--text);
+         background:none; border:0; border-radius:var(--r-sm); padding:7px 6px; cursor:pointer }
+.pk-sub:hover{ background:var(--hover-bg) }
+.pk-sub .pk-gt{ flex:none; margin-left:8px; color:var(--muted) }
+.pk-subsep{ border-top:1px solid var(--line); margin:6px 0 }
+/* 체크 모드(관심 과제 추가 창 [참여자], docs/PC-WATCH-2.md §7.3). 한 명 고르기(다른 사람 일정 보기)의 모양은 그대로, 여기서 더하는 것만 */
+.pk-mpick{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;padding:5px 6px;cursor:pointer;border-radius:var(--r-sm)}
+.pk-mpick input,.pk-all input{width:15px;height:15px;flex:none;margin:0;accent-color:var(--accent)}
+.pk-mtxt{flex:1;min-width:0}
+.pk-pn{flex:none;min-width:18px;text-align:right;font-size:var(--fs-meta);color:var(--muted)}
+.pk-mpick.zero .pk-mtxt,.pk-mpick.zero .pk-pn,.pk-mpick.zero .git-opt{color:var(--faint-text)}
+.pk-all{display:flex;align-items:center;gap:8px;padding:6px 6px 8px;border-bottom:1px solid var(--line);font-size:var(--fs-body);cursor:pointer}
+.pk-all .pk-cnt{color:var(--faint-text);font-weight:400}
+.pk-dotsel{flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+/* 좁은 폭 — 팝오버가 화면 폭을 넘지 않게(좌우 8px). 자리는 JS 가 잰다. */
+@media (max-width:440px){ .pk-pop{ width:calc(100vw - 16px) } }
+.pv-who{font-weight:600}

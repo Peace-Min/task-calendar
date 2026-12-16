@@ -1,0 +1,432 @@
+/* web/attend.css: 근태 보고 화면(메인 창과 근태 창)의 스타일(docs/WEB-SPLIT.md 단계 C, D). 읽는 순서는 core.css 다음 base, cal, attend, peer, main 이고 창마다 읽는 파일만 읽는다. */
+/* 긴 이름: 두 줄까지 그대로, 넘치면 앞부분 … 끝 8자(catFitNames, D14). 두 목록(내 과제, 추가 창 표)이 같은 칸 규칙을 쓴다 */
+.cat-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35;min-width:0}
+/* ── 과제 공용 캘린더: 개인 / 과제 탭과 과제 탭 화면(docs/PROJECT-CALENDAR-PLAN.md §6, 시안 docs/prototypes/project-calendar.html 2차) ──
+   ★ 과제 탭에서는 개인 화면(필터바, 월 칸, 오른쪽 패널)을 지우지 않고 숨긴다. 개인 미저장 상태, 저장 큐, 장애 띠가 그대로 산다.
+   ★ 상단바의 이동 줄(.nav)은 개인 탭과 과제 탭이 하나를 같이 쓴다(docs/TOPBAR-NAV-SEARCH.md, 2026-11-18). 단추는 navPrev 같은
+     공통 함수가 지금 탭의 달력으로 보낸다. 두 탭의 상단바 자리와 높이가 1px 도 다르지 않게, 과제 탭에서 뜻이 없는 것은
+     자리를 남기고 감춘다(visibility): 이동 줄 맨 끝의 보기 단추(#filterbar), 다른 사람 일정(#btnPeerPick). 검색은 과제 탭에서도 보인다(과제 일정 검색).
+   ★ 열람 창과 관리 창에는 탭 줄이 없다(pcInit 이 지운다). */
+.pc-tabs{display:flex;align-items:flex-end;gap:2px;padding:4px 12px 0;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.pc-tab{border:none;background:transparent;padding:8px 16px;border-radius:var(--r-sm) var(--r-sm) 0 0;white-space:nowrap;font:inherit;font-size:var(--fs-emph);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.pc-tab:hover{background:var(--hover-bg);color:var(--text)}
+.pc-tab.on{color:var(--accent-2);font-weight:600;border-bottom-color:var(--accent)}
+.pc-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 과제 화면 안의 머리 줄은 하나다(2026-11-18). 날짜 이동과 [월간 | 주간]은 상단바의 공유 이동 줄로 올라갔고, 메모 첫 줄 표시, 확인 시각, 새로고침이 [최근 변경] 앞에 선다 */
+/* 화면 머리 줄(.scr-head, F22 2026-11-27): 과제 탭(.pc-bar1), 근태 주간 목록(#awList), 근태 월간 첫 줄(#asTop)이 같이 쓴다.
+   줄 높이 37px(기본 .btn), 제목 18px 굵게 + 옆 작은 건수(.scr-titlebox), 찾기 칸 37px, 고르기(seg)는 줄 가운데. 담는 그릇의 위 안쪽 여백(10px, 760 이하 8px)도 셋이 같아 탭 줄 아래 같은 y 에 선다.
+   줄마다 높이, 단추 크기를 다시 정하지 않는다(시험 topbar-nav-search). 실측은 docs/TOPBAR-NAV-SEARCH.md 15절 */
+.scr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;min-height:37px;margin-bottom:8px;min-width:0}
+/* 줄 나누기는 항목의 원래 폭으로 정해지는데, 줄어들 수 있는 항목(체크 글자 등)은 그려진 폭이 더 작아 "들어가는데 꺾인" 것처럼 보였다(loop V3). 항목을 줄이지 않고, 모자라면 통째로 줄을 넘긴다.
+   :where 로 낮춘 우선순위라, 줄어들어야 하는 항목(과제 목록 단추 .pc-scope, 찾기 칸, 읽은 결과 글)은 제 규칙이 이긴다 */
+.scr-head > :where(:not(.spacer):not(.scr-titlebox)){flex:none}
+.scr-head > .check{white-space:nowrap}
+.scr-head > input[type=search]{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:0 10px;color:var(--text);background:var(--panel);height:37px}
+.scr-titlebox{display:flex;align-items:baseline;gap:10px;min-width:0;flex:0 1 auto}
+.scr-title{font-size:var(--fs-head);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.scr-sub{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
+@media (max-width:440px){
+  .pc-tab{padding:7px 14px}
+}
+.at-note{flex:none;margin:0 0 8px;padding:7px 10px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--dim-bg);color:var(--muted);font-size:var(--fs-meta)}
+.at-note.err{border-color:var(--danger);background:var(--danger-soft);color:var(--danger-text)}
+/* 보고 화면 */
+.at-ed{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);position:relative}
+.at-ed-head{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.at-ed-head h2{margin:0;font-size:var(--fs-h2)}
+.at-ed-nav{display:inline-flex;align-items:center;gap:6px}
+.at-ed-nav .btn.icon{padding:3px 10px}
+.at-ed-date{font-size:var(--fs-emph);font-weight:600;white-space:nowrap}
+/* 오른쪽 패널 폭은 --atpw(기본 360px, 일간과 주간이 함께 쓴다). 끌개(.at-split)로 바꾸고, 너무 넓어도 몸통의 60% 를 넘지 않게 CSS 에서도 한 번 더 묶는다 */
+.at-ed-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 6px minmax(280px,min(var(--atpw,360px),60%))}
+.at-split{position:relative;cursor:col-resize;touch-action:none;outline:none;background:transparent}
+.at-split::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;margin-left:-.5px;background:var(--line)}
+.at-split:hover::before,.at-split.dragging::before,.at-split:focus-visible::before{background:var(--accent);width:2px;margin-left:-1px}
+.at-split + .at-panel{border-left:0}
+.at-left{display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-height:0;min-width:0}
+.at-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.at-lb{font-size:var(--fs-meta);color:var(--muted);font-weight:600}
+.at-fmt{display:flex;gap:6px;flex-wrap:wrap}
+.at-ed select,.at-ed textarea,.at-ed input[type=date],.at-ed input[type=number],.at-ed input[type=search]{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);background:var(--panel)}
+.at-ed select:disabled,.at-ed textarea:disabled,.at-ed input[type=date]:disabled,.at-ed input[type=number]:disabled{opacity:.6}
+/* 과제 블록(결정 12, 2026-10-29 사용자 2차). 머리는 표시(과제명은 고칠 수 없다), 시간은 글 칸(↑ ↓ 로 0.5씩), 내용 칸은 쓰는 만큼 늘어난다(atGrow).
+   순서는 캘린더 과제 순서로 늘 정렬한다(▲ ▼ 없음). [+ 과제 추가]는 마지막 블록 바로 아래, 같은 스크롤 목록 안이다. */
+.at-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;scrollbar-gutter:stable}
+.at-blocks{display:flex;flex-direction:column;gap:8px;flex:none}
+.at-blk{border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--panel);flex:none;transition:background-color .3s}
+.at-blk:focus-within{border-color:var(--accent)}
+.at-blk.flash{background:var(--accent-soft)}
+.at-blk.bad{border-color:var(--danger);box-shadow:inset 3px 0 0 var(--danger)}
+.at-bh{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-height:34px;padding:0 5px 0 10px;border-bottom:1px solid var(--line);background:var(--dim-bg);border-radius:var(--r-md) var(--r-md) 0 0}
+.at-blk.bad .at-bh{background:var(--danger-soft)}
+.at-bh .at-dot{width:8px;height:8px}
+.at-bn{font-weight:700;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}   /* 과제명 두 줄, title 늘(docs/TEXT-FIT.md S5). 시간 칸(.at-bhr)은 오른쪽 고정 */
+.at-ed .at-bpick{min-width:0;max-width:260px;padding:2px 6px}
+.at-bhr{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:var(--fs-meta);color:var(--muted);flex:none}
+.at-ed .at-bhn{width:62px;text-align:right;font-variant-numeric:tabular-nums;padding:2px 6px;font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);color:var(--text);background:var(--panel)}
+.at-ed .at-bhn.bad{border-color:var(--danger)}
+.at-ed .at-bhn::-webkit-inner-spin-button{margin-left:6px}   /* 숫자와 칸 안 화살표 사이 여백 */
+.at-ed .at-bhn:disabled{opacity:.6}
+.at-bx{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;font-size:var(--fs-meta);border-radius:var(--r-sm);padding:0}
+.at-bx:hover{color:var(--danger-text);background:var(--danger-soft)}
+.at-bx:disabled{opacity:.4;cursor:default;background:none;color:var(--muted)}
+.at-ed .at-bt{display:block;width:100%;min-height:52px;border:0;border-radius:0 0 var(--r-md) var(--r-md);background:transparent;resize:none;overflow:hidden;padding:8px 12px;font-size:var(--fs-body);line-height:1.65;white-space:pre-wrap;tab-size:4}
+.at-ed .at-bt:focus{outline:none}
+.at-bmsg{display:flex;align-items:center;gap:6px;padding:0 12px 6px;color:var(--danger-text);font-size:var(--fs-meta)}
+.at-bmsg-i{flex:none;width:16px;height:16px;border-radius:50%;background:var(--danger);color:var(--on-accent);font-weight:700;font-size:11px;line-height:16px;text-align:center}
+.at-ed .at-memo .at-bt{min-height:36px}
+.at-add{position:relative;flex:none}
+.at-addb{width:100%;border-style:dashed}
+.at-menu{position:absolute;left:0;top:calc(100% + 4px);width:min(380px,100%);max-height:340px;display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-md);box-shadow:var(--shadow);padding:6px;z-index:6}
+.at-ed .at-menu input{width:100%}
+.at-mlist{overflow:auto;min-height:0;display:flex;flex-direction:column}
+.at-mi{display:flex;gap:8px;align-items:center;width:100%;border:0;background:none;color:var(--text);font:inherit;font-size:var(--fs-body);text-align:left;padding:5px 8px;border-radius:var(--r-sm);cursor:pointer}
+.at-mi:hover,.at-mi:focus-visible{background:var(--hover-bg)}
+.at-mi:disabled{color:var(--faint-text);cursor:default;background:none}
+.at-mi small{margin-left:auto;color:var(--faint-text)}
+.at-mi .cat-nm{flex:1;min-width:0}
+/* 같은 통상명칭 묶음(구조 26, docs/SAME-NAME-IDENT.md 6절): 과제 수 배지(풍선에 묶인 과제), 과제 추가 목록의 묶인 과제 줄(시안 B)
+   배지는 테두리만 있는 작은 원이다(0.32.0, 날짜 패널 개수 칩과 다른 모양). 높이는 옛 알약과 같은 17px 이라 줄 높이가 출렁이지 않는다.
+   이름과 배지 간격은 세 곳(블록 머리, 가져오기 카드, 주간 목록) 모두 5px. 블록 머리는 .at-bh 의 gap(8px)이 있어 배지 앞 여백을 줄인다. */
+.at-gn{display:inline-block;flex:none;box-sizing:border-box;min-width:17px;height:17px;margin-left:5px;padding:0 3px;border:1.5px solid var(--muted);border-radius:999px;background:transparent;color:var(--text);font-size:var(--fs-micro);font-weight:700;line-height:14px;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.at-bh .at-bn+.at-gn{margin-left:-3px}
+.at-mi.at-mg{align-items:flex-start}
+.at-mi.at-mg .aw-ck,.at-mi.at-mg .at-dot{margin-top:3px}
+.at-gw{flex:1;min-width:0;display:flex;flex-direction:column}
+.at-gm{display:block;margin-top:2px;padding-left:8px;border-left:2px solid var(--line);color:var(--muted);font-size:var(--fs-micro);line-height:1.45}
+.at-gm>span{display:block;overflow-wrap:anywhere}
+.at-gm>.at-gc{color:var(--faint-text)}   /* 표시 이름이 빈 묶인 과제의 계약명(0.32.0): 표시 이름 줄(--muted)보다 흐리게. 글자라 AA 를 지키는 --faint-text */
+/* 근태 추가 목록 묶음 머리(docs/CATEGORY-LIST-GROUPS.md): 내 과제 머리와 같은 색 규칙, 여백만 체크 줄(.at-mi)에 맞춘다 */
+.at-grp{display:flex;align-items:center;gap:6px;flex:none;margin-top:4px;padding:3px 8px;border-radius:var(--r-sm);background:var(--bg);font-size:var(--fs-meta);font-weight:700;color:var(--muted);cursor:default;user-select:none}
+.at-grp:first-child{margin-top:0}
+.at-grp.off{background:var(--accent-soft);color:var(--accent-2)}
+.at-grp.def{background:none;border-top:2px solid var(--line-2);border-radius:0}
+/* 고정 과제 핀(FEEDBACK-1118 항목 11): 블록 머리 시간 칸 왼쪽과 일간 체크 목록 줄 끝. 꺼진 핀도 늘 같은 자리에 흐리게, 핀이 없는 자리는 같은 폭으로 비운다 */
+.at-pin{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;border-radius:var(--r-sm);color:var(--muted);opacity:.35;cursor:pointer}
+.at-pin:hover,.at-pin:focus-visible{opacity:1}
+.at-pin.on{color:var(--accent);opacity:1}
+.at-pin:disabled{cursor:default;opacity:.2}
+.at-pin.on:disabled{opacity:.5}
+.at-pin svg{width:14px;height:14px}
+.at-pin.ph{visibility:hidden}
+.at-mrow{display:flex;align-items:flex-start;gap:2px}
+.at-mrow>.at-pin{margin-top:3px}   /* 핀은 머리 줄 높이에 둔다(아래 줄이 있어도, 0.32.0). 3px 는 체크 줄 위 여백 5px 과 첫 줄 17.55px 의 가운데에 22px 핀을 맞춘 값 */
+.at-mrow>.at-mi{flex:1;min-width:0}
+/* 일간 [+ 과제 추가] 체크 목록: 목록이 스크롤되는 칸 안에 있어도 잘리지 않게 화면 기준(fixed)으로 둔다. 자리는 atAddPlace 가 [+ 과제 추가] 줄의 오른쪽 끝에 맞춘다 */
+#atAddMenu{position:fixed;left:auto;top:auto;width:300px;max-height:360px;z-index:30}
+.at-mnew{border-top:1px solid var(--line);border-radius:0;padding-top:7px;color:var(--accent-2)}
+/* 주간 편집 오른쪽 패널: [미리보기][가져오기] 탭. 일간 보고 패널은 탭 없이 늘 가져오기다(FEEDBACK-1118 항목 9). */
+.at-ptabs{margin:12px 14px 0;flex:none;align-self:flex-start}
+/* 일간 머리의 상태 이름(작성 중, 완료, 수정 중). 날짜 옆 흐린 글자, 시각은 title(FEEDBACK-1118 항목 8, ATTEND-DAILY-STATES 4-1) */
+.at-ed-state{font-size:var(--fs-meta);color:var(--muted);white-space:nowrap}
+.at-pick-row .at-lnk{color:var(--accent-2)}
+.at-pick-row .at-lnk:disabled{color:var(--accent-2);opacity:.45}
+.at-stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted);flex:none}
+.at-stat b{color:var(--text)}
+.at-saved{color:var(--ok)}
+.at-lnk{border:0;background:none;color:var(--accent-2);cursor:pointer;font:inherit;font-size:var(--fs-meta);padding:0;text-decoration:underline;text-underline-offset:2px}
+.at-lnk:disabled{color:var(--faint-text);cursor:default}
+.at-panel{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--dim-bg)}
+.at-panel-in{flex:1;min-height:0;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.at-panel h3{margin:0;font-size:var(--fs-body)}
+.at-opt{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;font-size:var(--fs-body)}
+.at-ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;margin-right:10px}
+.at-pick-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--muted)}
+.at-cards{display:flex;flex-direction:column;gap:6px}
+.at-card{border:1px solid var(--line);border-radius:var(--r-md);padding:7px 10px;background:var(--panel);min-width:0}
+.at-card.off{background:transparent} .at-card.off .at-recs{opacity:.55}
+.at-card-h{display:flex;align-items:center;gap:7px;font-weight:700;font-size:var(--fs-body);cursor:pointer;min-width:0}
+.at-card-h .at-cnm{min-width:0;overflow-wrap:anywhere}
+.at-card-h small{margin-left:auto;font-weight:400;color:var(--muted);white-space:nowrap}
+.at-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.at-recs{list-style:none;margin:4px 0 0;padding:0 0 0 22px;font-size:var(--fs-meta);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.at-recs li.skip{color:var(--faint-text);text-decoration:line-through}
+.at-recs small{color:var(--muted)}
+.at-none{font-size:var(--fs-meta);color:var(--faint-text);padding:4px 0}
+.at-none.err{color:var(--danger-text)}
+.at-panel-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;background:var(--panel);flex:none}
+/* 보기 화면(보고한 날) */
+.at-ed-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);flex:none;flex-wrap:wrap}
+.at-msg{font-size:var(--fs-body);color:var(--muted);min-width:0}
+/* 바닥 줄 안내 글은 남는 폭 칸(flex 1 1 0)이다. 글 길이와 상관없이 [인트라넷에서 확인] 자리가 그대로이고 줄이 꺾이지 않는다. 긴 글은 말줄임, 전체는 title(atMsg, awMsg).
+   docs/UI-SHIFT-FIX-1202.md 7번 */
+.at-ed-foot .at-msg{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at-ed-foot > .spacer{flex:none}   /* 남는 폭은 안내 글 칸이 다 가진다: [인트라넷에서 확인]은 늘 [닫기] 바로 왼쪽 */
+.at-msg.ok{color:var(--ok)} .at-msg.err{color:var(--danger-text)}
+/* 근태 창(위젯, ?win=attend): 보고 화면이 문서 전체다. 보고 화면, 확인 창, 토스트, 버전 관문 카드, 문단 모양 창(#waPop)만 보인다(allowlist).
+   ★ 브라우저로 돌아가는 단추(← 근태 달력)는 없다. 창 테두리의 닫기와 닫기 단추가 그 일을 한다(쓰던 글이 있으면 먼저 묻는다).
+   ★ body 바로 아래에 새 띄움 창을 달면 여기에 함께 넣어야 근태 창에서 보인다(2026-11-05 #waPop 이 빠져 창이 안 떴다). */
+html[data-attendwin] body > :not(#atwTabs):not(#atEd):not(#awEd):not(#awList):not(#confirmModal):not(#atsModal):not(#toastWrap):not(#vgGate):not(#waPop){ display:none !important }
+/* 근태 창 탭(docs/ATTEND-TABS.md): body 는 세로 flex(맨 위 규칙)다. 탭 줄은 제 높이, 그 아래 보이는 화면 하나가 남은 높이를 다 채운다(height:100% 면 탭 줄만큼 넘친다).
+   탭이 화면 이름을 말하므로 머리 줄의 제목 글과 주간 머리의 가름 선은 눈에서만 감춘다(제목 글은 화면 이름 aria-labelledby 로 그대로 읽힌다). */
+html[data-attendwin] body{ overflow:hidden; background:var(--panel); flex-direction:column }
+html[data-attendwin] #atwTabs{ flex:none }
+html[data-attendwin] #atEd,html[data-attendwin] #awEd,html[data-attendwin] #awList{ flex:1 1 0; min-height:0; height:auto }
+html[data-attendwin] #atEdTitle,html[data-attendwin] #awHead{ position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0 0 0 0) }
+html[data-attendwin] #awEd .aw-sep{ display:none }
+html[data-attendwin] #atBack{ display:none }
+html.at-idle #atwTabs,html.at-idle #atEd,html.at-idle #awEd,html.at-idle #awList{ visibility:hidden }   /* 숨겨 둔 근태 창(__attendWinHidden). 다음 payload 가 오면 걷힌다 */
+.aw-listv{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px 8px}
+/* ===== 근태 탭 취합(docs/ATTEND-SUMMARY.md, 시안 v4, v6 docs/MONTHLY-UX-V2.md 결정 14~25): 윗줄(.as-top)은 불러오기만, 그 아래 두 칸(.as-main)
+   = 왼쪽 상자(늘 보임)와 오른쪽 결과 칸(.as-out: 머리 줄, 문서 미리 보기). 날짜는 글자 단추(.as-dt)와 띄움 칸 하나(.as-pop). */
+.as-view{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 12px 8px}
+@media (max-width:760px){ .aw-listv,.as-view{padding:8px 10px} }   /* 과제 화면(.pc-area)과 같은 여백이라 화면 머리 줄(.scr-head)이 세 화면에서 같은 y(F22) */
+/* 월별 주간보고(F23, 2026-11-27 시안 C): 그 달 달력의 줄마다 카드 하나(#awCards). 왼쪽 정보(제목, 기간, 상태), 가운데 과제별 시간 막대와 범례, 오른쪽 큰 합계.
+   막대(2026-12-11 안 C, docs/WEEKLY-BAR-UX-REVIEW.md 4.3): 카드마다 자 끝이 40시간(넘는 주만 8의 배수로 늘림), 그 주 근무 시간만큼 바탕 칸(.aw-trk),
+   과제마다 제 색 조각(위치 지정, 오른쪽을 2px 덜 그려 틈), 아래 8시간 눈금 줄(.aw-tk), 범례는 과제 전부와 시간(격자). 색이 겹치는 과제는 빗금(.aw-tex).
+   가운데 칸은 최소 높이(막대, 눈금 줄, 범례 두 줄)를 지켜 과제 4개 이하 주는 상태가 바뀌어도(읽는 중, 작성, 시간 없음, 막대) 카드 높이가 출렁이지 않는다. 좁으면 정보 위, 막대 아래 */
+.aw-mnav{display:flex;align-items:center;gap:6px;flex:none}
+.aw-mtitle{margin:0 6px 0 4px;flex:none}   /* 글자 모양은 공용 제목(.scr-title) */
+.aw-cards{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.aw-card{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr) minmax(84px,auto);align-items:center;gap:8px 18px;flex:none;
+  padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);cursor:pointer;min-width:0}
+.aw-card:hover{border-color:var(--line-2);background:var(--hover-bg)}
+.aw-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.aw-ci{display:flex;flex-direction:column;gap:4px;min-width:0}
+.aw-ct{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aw-cs{display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-meta);color:var(--muted)}
+.aw-cp{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:12ch}   /* 가장 긴 기간("12/28 ~ 12/31", 11.7ch) 폭: 상태 배지가 줄마다 같은 자리(docs/UI-SHIFT-FIX-1202.md 13번) */
+.aw-cm{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;min-height:71px}
+.aw-cm.aw-cmb{justify-content:flex-start}   /* 막대는 카드마다 같은 높이(범례가 한 줄이어도 위에 붙는다) */
+.aw-cm > .btn{align-self:flex-start}
+.aw-nohr{color:var(--faint-text);font-size:var(--fs-meta)}
+.aw-bar{position:relative;height:14px;min-width:0}
+.aw-trk{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--aw-track)}
+.aw-seg{position:absolute;top:0;bottom:0;transition:opacity .12s}
+.aw-seg.first{border-radius:3px 0 0 3px}
+.aw-seg.last{border-radius:0 3px 3px 0}
+.aw-seg.first.last{border-radius:3px}
+.aw-bar.hl .aw-seg:not(.on){opacity:.28}
+.aw-tk{position:relative;height:15px;font-size:var(--fs-micro);color:var(--faint-text);font-variant-numeric:tabular-nums;line-height:1}
+.aw-tk i{position:absolute;top:0;width:1px;height:3px;background:var(--aw-tick)}
+.aw-tk span{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap}
+.aw-tk span.end{transform:translateX(-100%)}
+.aw-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px 18px;margin-top:3px;min-width:0;font-size:var(--fs-meta);color:var(--muted)}
+.aw-li{display:flex;align-items:center;gap:6px;min-width:0}
+.aw-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aw-lh{margin-left:auto;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 색이 겹치는 과제(과제 목록에서 뒤에 오는 쪽, awTexKeys)는 빗금. 막대 조각과 범례 점이 같은 무늬(색은 인라인 background-color 라 무늬가 남는다) */
+.aw-tex{background-image:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--panel) 55%,transparent) 3px 5px)}
+.aw-ctot{text-align:right;white-space:nowrap;color:var(--muted);font-size:var(--fs-meta)}
+.aw-ctot b{font-size:22px;color:var(--text);font-variant-numeric:tabular-nums}
+@media (max-width:700px){
+  .aw-card{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}
+  .aw-ci{grid-row:1;grid-column:1}
+  .aw-ctot{grid-row:1;grid-column:2}
+  .aw-cm{grid-row:2;grid-column:1 / -1;min-height:71px}   /* 넓은 창과 같은 막대, 눈금 줄, 범례 두 줄(범례는 이 폭에서 두세 칸) */
+}
+.aw-badge{font-size:var(--fs-micro);padding:1px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+.aw-badge.done{color:var(--ok);border-color:var(--ok)}
+.aw-badge.draft{color:var(--warn-text);border-color:var(--warn-text)}
+.aw-badge.none{color:var(--faint-text)}
+/* [← 주간 목록]: 머리 맨 앞의 잘 보이는 단추(사용자 요청 §13.1) */
+.btn.aw-back{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 6px;font-weight:600;color:var(--text);border-color:var(--line-2);background:transparent}
+.btn.aw-back:hover{border-color:var(--accent);color:var(--accent-2)}
+.aw-back .ic{width:14px;height:14px}
+.aw-sep{flex:none;width:1px;height:18px;background:var(--line-2)}
+/* 편집 머리 한 줄(F8): 줄바꿈 없이 좁아지면 제목 칸부터 줄인다(200px 에서 64px 까지) */
+.at-ed-head.aw-head{flex-wrap:nowrap;white-space:nowrap}
+.aw-head > *{flex:none}
+.aw-head > .spacer{flex:1 1 0;min-width:0}
+.aw-ed .aw-head > input.aw-subj{flex:0 1 200px;width:auto;min-width:64px}
+/* 그래도 모자라면 칸 사이를 좁히고(1099px), 머리 글 "주간 보고"와 가름 선을 눈에서만 감추고 수준 고르기를 줄인다(899px, 머리 글은 화면 이름으로 그대로 읽힌다).
+   근태 창 가장 좁은 폭(720px)까지는 칸 사이를 더 좁히고 "제목" 글을 눈에서만 감춘다(779px, 칸 이름으로 그대로 읽힌다) */
+@media (max-width:1099px){ .at-ed-head.aw-head{gap:6px;padding-left:12px;padding-right:12px} }
+@media (max-width:899px){ .aw-head > #awHead{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)} .aw-head > .aw-sep{display:none} #awEd .wa-lv{width:6.6em} }
+@media (max-width:779px){ .at-ed-head.aw-head{gap:4px;padding-left:8px;padding-right:8px} .aw-head > label[for="awSubj"]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)} #awEd .wa-lv{width:5.4em} }
+.aw-ed input[type=text]{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);padding:5px 8px;color:var(--text);background:var(--panel)}
+.aw-ed input[type=text]:disabled{opacity:.6}
+.aw-subj{width:200px}
+.aw-ed input[type=text].aw-subj{background:var(--dim-bg);color:var(--muted);cursor:default}   /* 읽기 전용: 제목은 주 고르기로만 정해진다 */
+.aw-wpick{position:relative;display:inline-block}
+.aw-wcal{position:absolute;left:0;top:calc(100% + 4px);z-index:7;width:300px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-md);box-shadow:var(--shadow);padding:8px}
+.aw-wcal.aw-wcal-fx{position:fixed;left:auto;top:auto;z-index:30;overflow:auto}   /* 가져오기 칸은 스크롤 상자 안이라 화면 기준(awWpPlace, 열 때 한 번) */
+.cal-pk tr.aw-cx td.inp .num{color:var(--faint-text)}   /* 고를 수 없는 주(가져오기의 이번 주와 뒤) */
+.aw-cmh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:var(--fs-body)}
+/* 주 고르기: 개인 달력과 같은 일요일 시작 격자(칸 클래스 calCellCls, 날짜 .num). 한 줄이 한 주, 그 줄의 월~토(.inp)가 회사 보고 기간이다.
+   보고 있는 달의 월~토만 누른다(일요일, 앞뒤 달 날짜는 .off). */
+.cal-pk{width:100%;border-collapse:collapse;font-size:var(--fs-meta)}
+.cal-pk th{color:var(--faint-text);font-weight:400;padding:2px 0}
+.cal-pk th.sun{color:var(--sun)} .cal-pk th.sat{color:var(--sat)}
+.cal-pk td{text-align:center;padding:2px 0;border-top:1px solid var(--line)}
+.cal-pk td .num{margin:0 auto}
+.cal-pk td.off{cursor:default}
+.cal-pk tr.aw-cw{cursor:pointer}
+/* 줄 단위 hover, 선택은 공용 주말 틴트(.cal-c.wknd-*:not(...) 특정성 0,5,0)에 덮이면 안 된다. 월~토 칸(.inp.cal-c)에서 틴트보다 높은 특정성으로 이긴다 */
+.cal-pk tr.aw-cw:hover td.inp.cal-c,.cal-pk tr.aw-cw:focus-visible td.inp.cal-c{background:var(--accent-soft)}
+.cal-pk tr.aw-cw:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cal-pk tr.aw-cw.sel td.inp.cal-c{background:var(--accent-fill)}
+.cal-pk tr.aw-cw.sel td.inp .num{color:var(--on-accent)}
+.cal-pk tr.aw-cw.sel td.inp.dim .num{opacity:.65}
+.cal-pk tr.aw-cw.sel td.inp.today .num{background:var(--on-accent);color:var(--accent-fill)}
+.cal-pk td.aw-clab{text-align:left;padding-left:4px;color:var(--muted);width:58px;font-size:var(--fs-micro)}
+/* 표 네 줄: 왼쪽 항목명, 오른쪽 칸(회사 폼의 표 구조) */
+/* overflow 를 숨기지 않는다: 과제 추가 패널이 표 밖으로 나가도 잘리지 않게(2026-10-30 사용자). 둥근 모서리는 왼쪽 첫 칸과 끝 칸에 직접 준다 */
+.aw-form{display:grid;grid-template-columns:96px minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r-md);flex:none}
+.aw-form > .aw-k:first-child{border-top-left-radius:var(--r-md)}
+.aw-form > .aw-k:nth-last-child(2){border-bottom-left-radius:var(--r-md)}
+.aw-k{background:var(--dim-bg);color:var(--muted);font-weight:600;font-size:var(--fs-meta);padding:10px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center}
+.aw-v{padding:8px 10px;border-bottom:1px solid var(--line);min-width:0;display:flex;flex-direction:column;gap:6px}
+.aw-form > :nth-last-child(-n+2){border-bottom:0}
+/* 과제투입시간: 한 줄에 과제 하나. 점, 과제명, 시간, ✕ 의 폭을 고정해 줄마다 같은 자리에 오게 한다(2026-10-30 사용자) */
+.aw-hours{display:flex;flex-direction:column;gap:4px;max-width:360px}
+/* 과제 추가 패널(결정 14, 2026-10-30 사용자): 체크 목록. 열어 둔 채 여러 과제를 넣고 빼며, 과제투입시간 칸 오른쪽 위에 고정한다 */
+.aw-hv{position:relative}
+.aw-hv .at-add{position:static}
+#awAddMenu{left:auto;right:10px;top:8px;width:300px;max-height:360px}
+.aw-mi .aw-ck{flex:none;width:16px;height:16px;border:1px solid var(--line-2);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;color:transparent}
+.aw-mi[aria-checked="true"] .aw-ck{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent)}
+.aw-mall{display:flex;gap:12px;padding:0 4px}
+.aw-mfoot{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:6px}
+.aw-mfoot .at-mnew{border-top:0;padding-top:5px;flex:1}
+/* 좁은 창(820px 이하)의 자유 입력 체크 목록은 화면 기준(.aw-fixed)으로 열 때 자리를 정한다(awAddPlace). 단추 아래에 흘러 붙으면 시간 줄이 늘 때 같이 밀렸다 */
+.aw-hr{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 24px;align-items:center;gap:8px;min-width:0}
+.aw-hn{min-width:0;word-break:keep-all;overflow-wrap:anywhere}   /* 자르지 않고 줄바꿈(12/07) */
+.at-ed .aw-hr .at-bhn{width:64px}
+.aw-hsum{color:var(--muted);font-size:var(--fs-meta)}
+.aw-hsum b{color:var(--text)}
+/* 자유 글 칸(진행사항, 차주계획, 회의내용): 쓰는 만큼 늘어난다. 진행사항, 차주계획은 처음부터 넉넉하게(결정 14) */
+.at-ed .aw-free{display:block;width:100%;min-height:52px;resize:none;overflow:hidden;line-height:1.65;white-space:pre-wrap;tab-size:4}
+.at-ed .aw-free.aw-big{min-height:160px}
+.at-ed .aw-free:focus{outline:none;border-color:var(--accent)}
+/* 작성 보조(docs/WRITING-ASSIST.md): 머리 줄 도구 [수준][문단 모양]과 문단 모양 창(#waPop, body 끝 하나를 일간 주간이 같이 쓴다).
+   높이는 머리 줄 단추(.btn.sm)와 같게: 단추 높이에 고르기 칸을 늘여 맞춘다. 색은 모두 토큰이라 어둡게 테마를 그대로 따른다 */
+.wa-tools{display:inline-flex;align-items:stretch;gap:6px;flex:none}
+.at-ed .wa-lv{width:8.8em;font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);background:var(--panel);color:var(--text);padding:0 4px 0 8px;cursor:pointer}
+.at-ed .wa-lv:disabled{opacity:.6;cursor:default}
+.btn.sm.wa-b{font-weight:400;color:var(--text)}
+.btn.sm.wa-b[aria-expanded="true"]{border-color:var(--ctl-border);background:var(--hover-bg)}
+.btn.sm.wa-b:disabled{opacity:.6;cursor:default}
+.at-ed .wa-lv:focus-visible,.btn.sm.wa-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 도구 줄이나 문단 모양 창에 초점이 가 있는 동안(html.wa-hold, waHoldSync)에도 도구가 고칠 본문(마지막에 쓰던 본문) 테두리를 초점 때와 같게 둔다.
+   시안의 body:has(:focus-within) 대신 클래스로 둔다(초점 판정을 스크립트 한 곳에서, 시험에서도 읽힌다) */
+html.wa-hold .at-blk.wa-tgt,
+html.wa-hold .at-ed .aw-free.wa-tgt{border-color:var(--accent)}
+.wa-pop{position:fixed;z-index:50;left:0;top:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);display:flex;flex-direction:column;font-size:var(--fs-body);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto}
+.wa-pop.hidden{display:none !important}   /* .shotViewer.hidden 과 같은 까닭: 뒤에 오는 display 규칙보다 늘 이기게(jsdom 계산 스타일 포함) */
+.wa-pop .x:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.wa-pop-in{display:flex;flex-direction:column;gap:8px;padding:8px 12px 10px}
+.wa-tbl{border-collapse:collapse}
+.wa-tbl th{font-size:var(--fs-meta);color:var(--muted);font-weight:600;text-align:left;padding:0 6px 4px}
+.wa-tbl td{padding:3px 6px;white-space:nowrap;vertical-align:middle}
+.wa-tbl th:first-child,.wa-tbl td:first-child{padding-left:0}
+.wa-tbl th:last-child,.wa-tbl td:last-child{padding-right:0}
+.wa-tbl select{height:26px;font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);background:var(--panel);color:var(--text);vertical-align:middle;padding:0 2px 0 6px;cursor:pointer}
+.wa-tbl select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wa-tbl .wa-sym{min-width:132px}
+.wa-tbl .wa-ind{min-width:68px}
+.wa-lvn{display:inline-block;min-width:3.2em}
+.wa-tbl .wa-k{margin-left:4px;color:var(--muted);font-size:var(--fs-micro)}
+/* 단축키 글자: 도움말의 kbd 와 같은 모양(옅은 바탕, 1px 테두리) */
+kbd.wa-kbd{display:inline-block;min-width:18px;margin:0 1px;padding:0 5px;border:1px solid var(--line-2);border-radius:4px;background:var(--bg);color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-micro);line-height:16px;text-align:center;vertical-align:1px}
+.wa-keys{display:flex;gap:6px 16px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);color:var(--muted);font-size:var(--fs-meta)}
+.wa-keys span{white-space:nowrap}
+.wa-pane{display:flex;flex-direction:column;flex:1;min-height:0}
+/* 프리셋 모드(docs/REPORT-PRESET.md, 시안 report-preset-v2 B안): 큰 띄움 창, 왼쪽 9칸 목록, 오른쪽 고른 칸 편집(글 칸이 남는 높이 전부) */
+.wa-pop.wa-pop-pre{width:760px;height:min(560px, calc(100vh - 16px));overflow:hidden}
+.wp-in{flex:1;display:flex;min-height:0}
+.wp-list{width:220px;flex:none;border-right:1px solid var(--line);overflow:auto}
+.wp-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;width:100%;padding:7px 10px;border:none;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer}
+.wp-row:hover{background:var(--hover-bg)}
+.wp-row.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.wp-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wp-k{white-space:nowrap}
+.wp-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-row.empty .wp-n{color:var(--faint-text)}
+.wp-ed{flex:1;display:flex;flex-direction:column;gap:8px;padding:12px;min-width:0;min-height:0}
+.wp-ed-row{display:flex;align-items:center;gap:8px}
+.wp-ed-k{flex:none;white-space:nowrap}
+.wp-name,.wp-text{font:inherit;font-size:var(--fs-body);border:1px solid var(--ctl-border);border-radius:var(--r-sm);background:var(--panel);color:var(--text)}
+.wp-name{flex:1;min-width:0;height:28px;padding:0 8px}
+.wp-text{flex:1;min-height:80px;resize:none;padding:8px;line-height:1.55;white-space:pre;overflow:auto}
+.wp-name:focus-visible,.wp-text:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.wp-foot{display:flex;justify-content:flex-end}
+@media (max-width:560px){
+  .wp-in{flex-direction:column}
+  .wp-list{width:auto;max-height:40%;border-right:none;border-bottom:1px solid var(--line)}
+}
+.aw-pv{flex:1;min-height:0;overflow:auto;margin:10px 14px}
+#awImp{gap:8px}
+/* 주간 가져오기(docs/WEEKLY-BLOCKS.md W7): 폭 고정 주 칸, 그 주 저장된 보고(미리보기와 같은 인트라넷 폼, 읽기만), 바닥 [← 전체 가져오기] */
+.aw-im-row{flex-wrap:nowrap;gap:6px}
+.aw-im-wk{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto}
+.aw-im-wk .btn.icon{padding:3px 8px}
+/* 가져오기 출처(F12): 왼쪽 굵은 글자 단추 `주간 보고 ▾`(Notion, Linear 보기 전환 식). 좁은 패널(280px)에서도 주 칸과 한 줄, 모자라면 글자 끝을 줄인다 */
+.aw-ims-w{position:relative;display:inline-flex;flex:0 1 auto;min-width:0}
+.aw-ims{border:0;background:none;color:var(--text);font:inherit;font-size:var(--fs-body);font-weight:700;padding:3px 2px;border-radius:var(--r-sm);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+.aw-ims:hover:not(:disabled),.aw-ims[aria-expanded="true"]{background:var(--hover-bg)}
+.aw-ims:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.aw-ims:disabled{opacity:.6;cursor:default}
+.at-menu.aw-gm.aw-ims-m{position:fixed;right:auto;left:auto;top:auto;min-width:140px;z-index:30}   /* 스크롤 상자 안이라 화면 기준(awImSrcPlace, 열 때 한 번) */
+.aw-im-wk #awImWkBtn{min-width:118px;justify-content:center;font-variant-numeric:tabular-nums}   /* 맨 위 기간 단추와 같은 모양, 주가 바뀌어도 ‹ › 자리가 그대로 */
+.aw-im-body{flex:1;min-height:0;overflow:auto;overflow-anchor:none}
+#awImFoot{flex-direction:row;justify-content:flex-end}
+/* 입력 방식 설정(W2): [프리셋]과 같은 높이, 테, 둥글기의 정사각 아이콘 단추와 그 아래 오른쪽 맞춤 띄움 메뉴(Gmail 빠른 설정 식) */
+/* 근태 보고 설정 단추(docs/ATTEND-SETTINGS.md 1): 일간, 주간 머리의 [프리셋] 오른쪽 톱니. 창은 아래 .ats-* */
+.btn.sm.wa-b.ats-b{flex:none;margin-left:-4px;padding:4px;justify-content:center}
+.btn.sm.wa-b.ats-b .ic{width:17px;height:17px}
+.modal.ats-m{width:min(560px,100%);height:400px}   /* 2차(7.1): 크기 고정 560 x 400(머리 포함). 분류를 바꿔도 테두리가 움직이지 않는다 */
+.modal-body.ats-body{display:grid;grid-template-columns:120px 1fr;padding:0;flex:1 1 auto;min-height:0;overflow:hidden}
+.ats-tabs{display:flex;flex-direction:column;padding:8px 0;border-right:1px solid var(--line);overflow-y:auto}
+.ats-t{border:0;background:transparent;text-align:left;padding:8px 16px;font:inherit;font-size:var(--fs-body);color:var(--text);cursor:pointer}
+.ats-t:hover{background:var(--hover-bg)}
+.ats-t.on{background:var(--hover-bg);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
+.ats-pane{padding:var(--sp-2) 20px var(--sp-4);min-width:0;min-height:0;overflow-y:auto;scrollbar-gutter:stable}   /* 넘치면 오른쪽 칸만 스크롤 */
+.ats-row{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start;padding:10px 0}
+.ats-row + .ats-row{border-top:1px solid var(--line)}   /* 항목 줄 사이는 가는 선 하나 */
+.ats-k{font-size:var(--fs-body);color:var(--text);font-weight:600;padding-top:5px}
+.ats-opts{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.ats-o{display:flex;align-items:center;gap:8px;border:0;background:transparent;text-align:left;padding:5px 8px;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-body);color:var(--text);cursor:pointer}
+.ats-o:hover{background:var(--hover-bg)}
+.ats-dot{flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--line-2);background:var(--panel)}
+.ats-o[aria-checked="true"] .ats-dot{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--panel)}
+/* 고정 과제(7.2): 단추는 캘린더 보기 단추(.fb-btn) 모양, 팝업은 보기 팝업(.fb-pop) 모양. 팝업은 설정 창(#atsModal) 안에 화면 기준으로 붙는다 */
+.ats-opts .fb-btn.ats-pinb{max-width:100%}
+.fb-pop.ats-pop{position:fixed;overflow:hidden}
+.ats-pop .fb-opts{flex:none}
+.at-menu.aw-gm{left:auto;right:0;top:calc(100% + 4px);width:auto;min-width:180px;gap:0;padding:4px;border-color:var(--line);box-shadow:0 4px 16px rgba(20,28,55,.12);z-index:20}
+.aw-gm-ck{flex:none;width:14px;text-align:center;color:var(--accent-2);font-size:var(--fs-meta);visibility:hidden}
+.at-mi[aria-checked="true"] .aw-gm-ck{visibility:visible}
+/* 과제별 입력(W3~W5): 왼쪽 과제 목록(일간 체크 줄 모양)과 회의내용, 가운데 고른 과제 블록 하나(일간 .at-blk 머리)와 머리 글, 세 칸 */
+.aw-pa{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+.aw-pa-list{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line-2);border-radius:var(--r-md);overflow:hidden;background:var(--panel)}
+.aw-pa-rows{flex:1;min-height:0;overflow:auto;padding:4px;display:flex;flex-direction:column;gap:2px;scrollbar-gutter:stable}
+.aw-pa-rows .at-add{margin-top:6px;flex:none}
+.aw-tl{flex:none}
+.aw-tl[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-2)}
+.aw-tl .cat-nm{word-break:keep-all;overflow-wrap:anywhere}   /* 이름은 자르지 않고 줄을 바꾼다(12/07 사용자 지적 '가상 통...') */
+.aw-tl small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.aw-tl-meet{border-top:1px solid var(--line);border-radius:0;padding:9px 12px}
+.aw-pa-host{min-height:0;min-width:0;display:flex;flex-direction:column}
+.aw-pa-host>.at-blk{flex:1;min-height:0}
+.aw-pa-ed{display:flex;flex-direction:column;min-height:0}
+.aw-wfs{flex:1;min-height:0;display:grid;grid-template-rows:repeat(3,minmax(0,1fr))}
+.aw-pa-ed.one .aw-wfs{grid-template-rows:minmax(0,1fr)}
+.aw-wf{display:flex;flex-direction:column;min-height:0}
+.aw-wf + .aw-wf{border-top:1px solid var(--line)}
+.aw-wf-h{display:flex;align-items:center;gap:6px;height:26px;padding:0 5px 0 12px;flex:none}
+.aw-wf-h .at-lb{flex:1}
+.at-ed .aw-pa-ed .at-bt{flex:1;min-height:0;overflow:auto;padding-top:2px}
+.at-ed .aw-pa-ed.one .at-bt{padding-top:8px}
+/* 머리 글(W4, F21): 블록 머리의 `+ 머리 글` 글자 단추(.at-lnk), 누르면 세 칸 위에 같은 모양의 한 줄 칸(높이 고정, 세 칸은 남은 높이를 나눈다) */
+.at-bhr .aw-hd-add{margin-right:6px;white-space:nowrap}
+.aw-wf.aw-hdf{flex:none;border-bottom:1px solid var(--line)}
+.at-ed .aw-hdf .aw-hd-i{display:block;width:100%;height:30px;border:0;border-radius:0;margin:0;padding:2px 12px 6px;background:transparent;font:inherit;font-size:var(--fs-body);line-height:1.65;color:var(--text)}
+.at-ed .aw-hdf .aw-hd-i:focus,.at-ed .aw-hdf .aw-hd-i:focus-visible{outline:none}
+/* 과제별의 [+ 과제 추가] 체크 목록(그리고 820px 이하의 자유 입력): 화면 기준(fixed)으로 둔다(일간 #atAddMenu 와 같다). 자리는 awAddPlace 가 열 때 한 번 정한다 */
+#awAddMenu.aw-fixed{position:fixed;left:auto;right:auto;top:auto;width:300px;max-height:360px;z-index:30}
+@media (max-width:760px){ .aw-pa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)} .aw-pa-list{max-height:160px} }
+.nf-who{text-align:center;font-size:11px;margin:2px 0 6px;min-height:1em}
+.nf-t{width:100%;border-collapse:separate;border-spacing:1px;background:var(--nf-paper)}
+.nf-t th{width:64px;background:var(--nf-th);color:var(--nf-ink);font-weight:400;font-size:11px;text-align:center;vertical-align:middle;padding:4px 2px}
+.nf-t td{background:var(--nf-td);padding:3px}
+.nf-box{background:var(--nf-paper);border:1px solid var(--nf-box);min-height:44px;padding:3px 5px;white-space:pre-wrap;font:11px/1.5 GulimChe,'굴림체',Consolas,monospace;color:var(--nf-ink);word-break:break-all}
+.nf-box.empty{min-height:30px}
+.nf-in{background:var(--nf-paper);color:var(--nf-ink);border:1px solid var(--nf-box);padding:1px 5px;display:inline-block;min-width:90px;font:11px/1.5 Gulim,'굴림',sans-serif}
+.nf-in.nf-subj{min-width:70%}
+@media (max-width:760px){ .aw-form{grid-template-columns:72px minmax(0,1fr)} }
+@media (max-width:760px){
+  .at-ed-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(320px,1fr) auto;overflow:auto}
+  .at-split{display:none}
+  .at-panel{border-left:0;border-top:1px solid var(--line)}
+}

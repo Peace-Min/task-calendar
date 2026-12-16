@@ -1,0 +1,225 @@
+/* web/base.css: 메인 창, 근태 창, 열람 창, 열람 프레임 중 둘 이상이 쓰는 스타일의 스타일(docs/WEB-SPLIT.md 단계 C, D). 읽는 순서는 core.css 다음 base, cal, attend, peer, main 이고 창마다 읽는 파일만 읽는다. */
+/* --wo(위젯 반투명)는 '캘린더 표면'(#appSurface)에만 건다.
+   body에 걸면 자식이 되돌릴 수 없어 모달·토스트까지 같이 흐려지고, 30%에서는 이 앱의 모든 대비(AA) 주장이 거짓이 된다.
+   → 배경(--bg)도 body가 아니라 #appSurface가 칠한다: 표면 전체가 '한 겹'으로 합성돼 기존 반투명 결과와 픽셀 동일.
+   (body는 배경 없음 → 위 html 규칙의 'body→canvas 전파' 차단 전제도 그대로 유지) */
+#appSurface{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);opacity:var(--wo, 1)}
+
+/* ---------- 데스크톱 위젯 호스트바 (WebView2 모드 전용) ---------- */
+#hostbar{display:flex;align-items:center;height:32px;background:var(--titlebar);color:#fff;flex:none;user-select:none;-webkit-user-select:none}
+/* 위젯 모드: body 스크롤바 제거(코너 그립 확보) + 좁은 폭에서도 날짜패널은 내부 스크롤 */
+body.host{overflow:hidden !important}
+/* 배너 '변경내역' 경량 모달 — 신규 버전 notes만 */
+@media (max-width:760px){
+  body.host main{flex-direction:column;min-height:0}
+  body.host .cal{flex:1 1 auto;min-height:0}
+  body.host .grid{min-height:0}
+}
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  background:var(--panel); border-bottom:1px solid var(--line);
+  padding:12px 16px; position:relative; z-index:20;
+}
+header.topbar .nav{flex-wrap:wrap;row-gap:6px}   /* 자리가 모자라면 보기 묶음이 다음 줄로 내려간다(좁은 폭용 배치 따로 없음) */
+.fb-btn{
+  display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;max-width:min(240px,40vw);height:30px;
+  border:1px solid var(--ctl-border);background:var(--panel);color:var(--text);border-radius:var(--r-sm);
+  padding:0 8px 0 10px;cursor:pointer;line-height:1;white-space:nowrap;text-align:left;font:inherit;font-size:var(--fs-body);
+}
+.fb-btn:hover:not(:disabled),.fb-btn[aria-expanded="true"]{border-color:var(--accent);background:var(--hover-bg)}
+.fb-btn .pl{color:var(--muted);flex:none}
+.fb-btn .pv{display:inline-flex;align-items:center;gap:5px;flex:1;min-width:0;font-weight:600}
+.fb-btn .pv .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fb-btn .pv.none{color:var(--faint-text);font-weight:400}
+.fb-btn:disabled{cursor:default;background:var(--panel);border-color:var(--ctl-border)}
+.fb-btn .fb-caret{width:10px;height:10px;flex:none;color:var(--muted)}
+.fb-btn .dot,.fb-opt .dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.fb-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fb-pop{position:absolute;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);display:flex;flex-direction:column;color:var(--text);max-height:calc(100vh - 72px);overflow-y:auto}
+.fb-pop > *{flex:none}
+.fb-pop .vp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 6px 12px;border-bottom:1px solid var(--line)}
+.fb-pop .vp-head b{font-size:var(--fs-emph)}
+/* 팝업 머리줄(docs/MONTH-TODO-POPUP-CLOSE.md §2): 개인 보기 팝업 .vp-head 와 같은 모양(왼쪽 제목, 오른쪽 동작과 닫기 ×). × 는 모달 × (.x) 그대로 */
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 6px 12px;border-bottom:1px solid var(--line);flex:none}
+.pop-head > b{font-size:var(--fs-emph);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop-head-r{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
+.pk-pop > .pop-head,.aw-wcal > .pop-head{margin:-8px -8px 8px}
+.fb-pop .fb-ph{padding:8px 8px 4px}
+.fb-pop .fb-q{width:100%;height:30px;border:1px solid var(--ctl-border);background:var(--panel);color:var(--text);border-radius:var(--r-sm);padding:0 9px;font:inherit;font-size:var(--fs-body)}
+.fb-pop .fb-q:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.fb-pop .fb-acts{display:flex;align-items:center;gap:2px;height:28px;padding:0 8px 2px 4px;border-bottom:1px solid var(--line)}
+.fb-lk{border:0;background:transparent;color:var(--accent-2);cursor:pointer;height:24px;padding:0 6px;border-radius:4px;font:inherit;font-size:var(--fs-body)}
+.fb-lk:hover{background:var(--hover-bg)}
+.fb-lk:disabled{color:var(--faint-text);cursor:default;background:transparent}
+.fb-lk:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.fb-opts{overflow-y:auto;padding:4px 4px 6px;outline:none}   /* fb-list 는 문의 창 목록 이름이라 쓰지 않는다 */
+/* 키보드 초점 테(core.css 의 :focus-visible). 파일을 가르기 전에는 core.css 쪽 규칙이 뒤에 있어 이겼다(같은 명시도). 가른 뒤 이 파일이 뒤에 읽혀 뒤집혔으므로 원래 값을 여기서 다시 준다(docs/WEB-SPLIT.md 3.B.10). */
+.fb-opts:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 보기 팝업 묶음 머리(docs/CATEGORY-LIST-GROUPS.md): 내 과제 머리(.cat-grp)와 같은 색 규칙, 높이와 여백만 목록 줄(.fb-opt)에 맞춘다 */
+.fb-cgrp{display:flex;align-items:center;gap:6px;height:24px;margin-top:4px;padding:0 8px;border-radius:var(--r-sm);background:var(--bg);font-size:var(--fs-meta);font-weight:700;color:var(--muted);cursor:default;user-select:none}
+.fb-cgrp:first-child{margin-top:0}
+.fb-cgrp.off{background:var(--accent-soft);color:var(--accent-2)}
+.fb-cgrp.def{background:none;border-top:2px solid var(--line-2);border-radius:0}
+.fb-opt{display:flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 8px;border-radius:var(--r-sm);cursor:pointer}
+.fb-opt .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb-opt .n{flex:none;min-width:28px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.fb-colh{display:flex;justify-content:flex-end;gap:8px;padding:2px 10px 0;font-size:var(--fs-meta);color:var(--muted);line-height:1.5}
+.fb-colh span,.fb-opt .n2{flex:none;width:var(--cnt-w);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fb-opt .n2{color:var(--text)}
+.fb-opt .n2.c0,.fb-opt.zero .n2{color:var(--faint-text)}
+.fb-opt.zero{color:var(--muted)}
+.fb-opt.zero .dot{opacity:.55}
+.fb-opt:hover{background:var(--hover-bg)}
+.fb-opt.act{background:var(--hover-bg);box-shadow:inset 0 0 0 1px var(--border-hover)}
+.fb-opts:focus .fb-opt.act{box-shadow:inset 0 0 0 2px var(--accent)}
+.fb-pop mark{background:var(--mark-bg);color:var(--mark-ink);border-radius:2px}
+.fb-none{padding:10px 8px;color:var(--muted)}
+.fb-ind{width:15px;height:15px;flex:none;border:1.5px solid var(--ctl-border);border-radius:3px;display:inline-grid;place-items:center;background:var(--panel)}
+.fb-ind svg{width:10px;height:10px;display:none;color:var(--on-accent)}
+.fb-opt[aria-selected="true"] .fb-ind{border-color:var(--accent-fill);background:var(--accent-fill)}
+.fb-opt[aria-selected="true"] .fb-ind svg{display:block}
+.fb-opt[aria-selected="true"] .nm{font-weight:600}
+/* 부팅 로딩 스켈레톤 — 호스트 XML 주입 전 '빈 그리드→급채움' 깜빡임을 펄스로 가림 */
+#bootSkeleton{position:absolute;inset:0;z-index:15;background:var(--bg);padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.sk-line,.sk-cell{background:var(--line);border-radius:6px;animation:skPulse 1.3s ease-in-out infinite}
+.sk-grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;gap:6px}   /* 실제 7열 월 그리드 모사 */
+@keyframes skPulse{0%,100%{opacity:.45}50%{opacity:.85}}
+@media (prefers-reduced-motion:reduce){.sk-line,.sk-cell{opacity:.6}}   /* 모션 정지 시 의도된 placeholder로 */
+.cal{flex:1;display:flex;flex-direction:column;min-width:0;padding:12px 12px 8px}
+/* ===== 공용 달력 칸 디자인(docs/CALENDAR-COMMON.md): 칸 CSS 는 여기 한 블록뿐이다 =====
+   모든 달력 칸은 calCellCls 가 붙이는 .cal-c 로 이 규칙을 따른다. 화면별 CSS 는 크기, 여백, 칩/막대 배치만 갖는다.
+   다른 달(.dim): 배경 --dim-bg, 숫자 --faint-text(--dim-bg 위 AA, 하드코딩 #7a8294는 3.72:1이었다). hover 에도 흐림을 유지한다.
+   주말 틴트: 선택(.sel), 다른 달(.dim), hover 일 때만 빠진다. 오늘 칸도 주말이면 틴트한다.
+   ★ 반투명 금지: 칸 배경을 rgba로 덮으면 뒤가 --panel이 아니라 격자의 --line이라 테마마다 엉뚱한 색이 나온다(--wknd-*-bg 는 미리 합성한 값).
+   오늘 = 숫자에 솔리드 accent 배지, 선택 = 중립 프레임(채널 분리). 숫자 색 .num.sun/.num.sat(공휴일 포함)도 여기. */
+.cal-c.dim,.cal-c.dim:hover{background:var(--dim-bg)}
+.cal-c.dim .num{color:var(--faint-text)}
+.cal-c.wknd-sat:not(.sel):not(.dim):not(:hover){background:var(--wknd-sat-bg)}
+.cal-c.wknd-sun:not(.sel):not(.dim):not(:hover){background:var(--wknd-sun-bg)}
+.num.sun{color:var(--sun)} .num.sat{color:var(--sat)}
+.cal-c.today .num{background:var(--accent-fill);color:var(--on-accent);font-weight:700}
+.hol{font-size:var(--fs-micro);color:var(--sun);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 숫자 칸은 두 자리 폭으로 고정: 3일과 10일, 1월과 12월에서 요일 자리가 움직이지 않게(2026-12-02 사용자, 출렁이는 UI 금지).
+   근태 일간 머리 날짜(#atEdDate)와 월간 [작성 ▾] 날짜(#asDateTxt)도 같은 칸을 쓴다(docs/UI-SHIFT-FIX-1202.md 3, 8번) */
+.dp-num{display:inline-block;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+/* 날짜 패널 일정 카드(docs/DAY-PANEL-CARDS.md 결정 2): 안쪽 5/8, 줄 간격 2(gap). 글자 크기는 11/4 카드 그대로 */
+.card{
+  display:flex;flex-direction:column;gap:2px;
+  border:1px solid var(--line);border-left:4px solid var(--c,#8a93a6);
+  border-radius:var(--r-sm);padding:5px 8px;background:var(--panel);
+}
+/*  메모 링크(linkifyHtml). --accent-2 = 라이트는 진한 파랑, 다크는 밝은 파랑이라 두 테마 모두 본문 위에서 읽힌다 */
+.memo-link{color:var(--accent-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;overflow-wrap:anywhere}
+.memo-link:hover{text-decoration-thickness:2px}
+@keyframes flashAnim{0%{box-shadow:0 0 0 3px rgba(62,91,224,.6)}100%{box-shadow:0 0 0 3px rgba(62,91,224,0)}}
+.card.flash{animation:flashAnim 1.2s ease-out 2}
+#hostbar button:focus-visible{outline-color:#fff;outline-offset:-3px}
+/* 묶음 머리 줄(A', docs/CATEGORY-GROUPS.md): 공식은 옅은 파랑, 일반은 표 머리와 같은 회색, 기본은 바탕 없이 위 굵은 선. 줄 모양은 묶음과 상관없이 같다 */
+.cat-grp{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:var(--bg);border-top:1px solid var(--line);font-size:var(--fs-meta);font-weight:700;color:var(--muted)}
+.cat-grp.off{background:var(--accent-soft);color:var(--accent-2)}
+.cat-grp.def{background:var(--panel);border-top:2px solid var(--line-2)}
+.cat-grp-n{font-weight:400}
+#gvModal .modal{width:min(1040px,100%)}
+@media (max-width:720px){
+  #gvModal{padding:0}
+  #gvModal .modal{width:100%;max-height:100%;height:100%;border-radius:0}
+}
+body.host #vgGate{top:32px}
+body.vg-on #appSurface > :not(#hostbar){filter:saturate(.6) blur(1.5px)}
+body.vg-on #peerWin{ filter:saturate(.6) blur(1.5px) }
+#peerWin{ position:fixed; inset:0; display:flex; flex-direction:column; background:var(--bg); color:var(--text) }
+#peerWin .modal-head{ padding:6px 12px; background:var(--panel) }
+/*  :is() 로 묶는 이유 — 두 클래스의 **기본 규칙 머리**는 파일에 한 번씩만 나와야 한다(layout-stability 시험의 앵커).  */
+#peerWin :is(.pv-frame, .pv-skeleton){ flex:1 1 auto; height:auto }
+/* ── 다른 사람 일정 — 사람 고르기 팝오버(docs/PEER-PICKER.md K2·K4·K9·K11) ─────────────────
+   ★ 모달이 아니다(오버레이·배경 없음) — 툴바에서는 버튼 아래(position:fixed · JS 가 자리를 잰다),
+     열람 창에서는 제목 줄 아래(.modal-head 기준 absolute)에 뜬다. 요소는 **하나**이고 열 때 그 자리로 옮긴다.
+   ★ 색은 기존 토큰만 — 테마 5종 대비는 토큰이 지킨다(K12). 회색 행 글자는 --faint-text(AA 본문 하한).  */
+#peerWin .modal-head{ position:relative; gap:8px }
+
+/* ---------- responsive ---------- */
+@media (max-width:760px){
+  .cal{flex:1 1 auto;min-height:0}                          /* 캘린더가 전체 폭/높이 = 베이스 */
+}
+/* ≤440px — 액션 줄이 nowrap이라 넘침 처리가 없으면 주요 단추가 잘린다.
+   보조 4종(검색·과제 관리·문의·사용자 정보)을 ⋯ 안으로 접어 자리를 만든다(기능 유실 없음, 경로만 한 단계 깊어짐).
+   380이 아니라 440인 이유: 보고서가 이 폭에서 헤더에 남아야 하고(탭바 진입점을 없앴다),
+   440은 이미 '한 줄 nav + 한 줄 액션' 위젯 레이아웃으로 바뀌는 경계라 분기점이 하나로 준다. */
+@media (max-width:440px){
+  #btnSearch,#btnCatsTop,#btnFeedback,#btnUser{display:none}
+}
+@media (max-width:549px){
+  #btnPeerPick{display:none}
+}
+/* 알림 종(NOTIFY-BELL 8.1)도 같은 폭에서 ⋯ 의 "알림 n"(#btnBellFold)으로 접힌다 */
+@media (max-width:549px){ #btnBell{display:none} }
+/* 위젯 실폭(≈380px): 상단을 'nav 한 줄 + 액션 한 줄'로 — 액션이 3줄로 흩어지던 난잡 해소 */
+@media (max-width:440px){
+  /* P0② 세로 공간 회수 — 크롬을 압축해 그리드 셀을 키운다(밀도 반전 해소) */
+  .topbar{gap:6px 8px;padding:8px 12px}
+  .topbar .spacer{display:none}
+}
+/* 헤더 액션 줄은 680px 아래에서 라벨까지 얹으면 확실히 두 줄이 된다(측정: 640px에서 라벨=2줄·아이콘=1줄).
+   보고서는 앱의 1차 목적이라 버튼 자체는 남기고 라벨만 접는다(aria-label·title로 이름은 유지).
+   경계가 679가 아니라 739인 이유: 상단바에 👤 사용자 정보(40px + 간격 8px)가 늘면서 690px 실측에서
+   액션 줄이 넘쳐 헤더가 113px → 158px로 한 줄 늘었다(캘린더 45px 손실). 보고서 라벨(≈50px)을 이 구간에서
+   미리 접으면 늘어난 48px을 정확히 상쇄한다 — 690px에서 헤더 113px 유지 확인. */
+/* K1(docs/PEER-PICKER.md) — 👥 「다른 사람 일정」 라벨(≈92px)은 상단바가 **한 줄로 다 들어갈 때만** 단다
+   (실측: 라벨까지 한 줄 = 1175px 이상 · 여유 24px → 1199 경계). 그 아래는 아이콘 + aria-label·title 로 이름을 지킨다.
+   버튼 자체(40px + 간격 8px)가 늘린 폭은 이웃 라벨을 **그 구간에서만** 접어 상쇄한다 — 실측(CDP 폭 훑기 5px 간격):
+   아무것도 안 하면 670–709px · 740–759px 에서 헤더가 113 → 158px, 1030–1079px 에서 62 → 113px 로 한 줄 늘었다.
+   ★ 경계들은 👥 가 생기기 **전**의 높이 표(≤440 103 · 441–504 156 · 505–1029 113 · ≥1030 62)를 그대로 지키도록 잡았다.
+   알림 종(NOTIFY-BELL 8.1, 40px + 간격 8px)이 들어오며 1199 는 모자랐다(2026-12-04 실위젯 실측, 5px 간격): 1200-1210px 에서 개인, 과제 탭 머리가 62 에서 113px 로 늘었다.
+   한 줄에 필요한 폭은 이동 줄 + 액션 줄 + 60px(좌우 여백 32, 간격 둘 28)이고, 근태 탭은 일, 주, 월 단추 셋이라 이동 줄이 44px 더 넓다.
+   라벨을 다 단 한 줄은 개인, 과제 1213px, 근태 1257px 부터 들어간다. 가장 넓은 근태에 여유 23px 를 두어 1279 로 올린다.
+   탭마다 경계를 달리 두지 않는 까닭: 탭을 바꿀 때 상단 단추 모양이 바뀌면 출렁여 보인다. 아래 1030 이상 두 띠도 같은 까닭으로 세 탭 공통이다. */
+@media (max-width:1279px){
+  #btnPeerPick .btn-label{display:none}
+}
+@media (min-width:661px) and (max-width:759px){
+  #btnFeedback .btn-label{display:none}
+}
+/* 1030px 이상은 종이 들어오기 전 한 줄이던 폭이다. 종의 48px 을 이 구간의 라벨로 갚아 한 줄을 지킨다(그 아래는 어차피 두 줄이라 라벨을 그대로 둔다).
+   👥 라벨만 접은 한 줄은 개인, 과제 1111px, 근태 1155px 부터 들어간다. 그래서 검색, 문의 라벨은 1179 까지 접는다(근태에 여유 24px).
+   셋을 접은 한 줄은 개인, 과제 1035px, 근태 1079px 부터라 1030px 과 근태 1030-1078px 이 모자랐다. 내 과제 라벨까지 1099 아래에서 접는다(근태에 여유 20px).
+   그때 한 줄은 개인, 과제 979px, 근태 1023px 이라 1030 경계 위는 다 들어간다. 실측과 숫자는 2026-12-04 실위젯(CDP 폭 훑기 5px 간격). */
+@media (min-width:1030px) and (max-width:1179px){
+  #btnSearch .btn-label,#btnFeedback .btn-label{display:none}
+}
+@media (min-width:1030px) and (max-width:1099px){
+  #btnCatsTop .btn-label{display:none}
+}
+html.dark .sk-line,html.dark .sk-cell{ background:var(--border-hover) }
+#themeMenu button{display:flex;align-items:center}
+#themeMenu button.on{font-weight:700}
+#themeMenu button.on::after{content:"✓";margin-left:auto;color:var(--accent);font-weight:700}
+/* ── 알림 종(docs/NOTIFY-BELL.md 8절, 시안 dist/proto/notify-bell) ──────────────────────────────
+   종(#btnBell)은 사용자 단추 바로 왼쪽. 배지는 단추 모서리에 겹친다(absolute, 단추 폭은 그대로).
+   알림 화면(#noticeModal)은 관리 화면과 같은 큰 창 틀(1040x680): 왼쪽 목록 400px, 오른쪽 자세히. 720px 이하는 창 가득 한 칸(목록, 고르면 자세히).
+   관리 창의 전체 메시지(#bcModal)는 관리 화면에 도킹된다(AH_ITEMS.broadcast). */
+#btnBell{position:relative}
+#btnBell .nb-badge{position:absolute;top:-7px;right:-7px;height:18px;min-width:18px;padding:0 5px;border-radius:9px;
+  background-color:var(--nb-badge);color:var(--nb-ink);font-size:var(--fs-micro);font-weight:700;line-height:14px;text-align:center;
+  border:2px solid var(--panel);pointer-events:none;font-variant-numeric:tabular-nums}
+#btnBell.on{background-color:var(--accent-soft);border-color:var(--accent);color:var(--accent-2)}
+#btnBell.off{color:var(--faint)}
+.pc-day{background:var(--panel);padding:2px 6px;cursor:pointer;display:flex;align-items:flex-start;gap:5px;min-width:0}
+.pc-day:hover{background:var(--hover-bg)}
+.pc-day.sel,.pc-wday.sel{box-shadow:inset 0 0 0 2px var(--ctl-border)}
+.pc-day:focus-visible,.pc-wday:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pc-day .hol{line-height:22px}
+@media (max-width:560px){
+  .pc-day{padding:2px 3px}
+}
+/* 근태 탭도 상단바 이동 줄(.nav)을 같이 쓴다(2026-11-26 사용자). 개인의 [월간 | 주간] 자리에 [일간 | 주간 | 월간](#atKindTop)이 서고,
+   개인 보기 단추는 과제 탭처럼 자리를 남기고 감춘다. 월간과 보고 화면에는 날짜 이동이 없어 이동 단추와 제목을 자리를 남기고 감춘다(주간은 F23 부터 월별이라 일간처럼 보인다, body.at-nodate, 보기 단추가 움직이지 않게).
+   이 달 보고 수와 초과 합계(#atMonSum)는 탭 줄 오른쪽 끝(일간 달력일 때만) */
+body.at-on #calViewSeg,body:not(.at-on) #atKindTop,body:not(.at-on) #atMonSum{display:none !important}
+.at-day{background:var(--panel);padding:3px 6px 5px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;overflow:hidden}
+.at-day:hover{background:var(--hover-bg)}
+.at-day:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (max-width:760px){
+  .at-day{padding:2px 3px}
+}

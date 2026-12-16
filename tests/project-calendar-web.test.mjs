@@ -91,7 +91,7 @@ const statics = {
     assert.ok(!/setInterval\(/.test(m), '과제 탭이 주기 확인(setInterval)을 한다(OFFLINE-RESILIENCE A11, 기획 §5.6)');
     const ins = extractFunction(app, 'insertBelowTitleBar');
     assert.ok(/document\.getElementById\('pcTabs'\) \|\| document\.querySelector\('header\.topbar'\)/.test(ins), '장애 띠 자리가 탭 줄 아래가 아니다(기획 §6.3)');
-    assert.ok(/if\(pcEscape\(\)\)\{ ev\.preventDefault\(\); return; \}/.test(app), '전역 Esc 목록에 과제 탭 팝오버가 없다');
+    assert.ok(/if\((?:typeof pcEscape === 'function' && )?pcEscape\(\)\)\{ ev\.preventDefault\(\); return; \}/.test(app), '전역 Esc 목록에 과제 탭 팝오버가 없다');
     assert.ok(/if\(pcOn\(\)\)\{ pcKeyNav\(ev\.key\); return; \}/.test(app), '과제 탭에서 방향키가 개인 달력을 움직인다');
     assert.ok(/if\(!PEER\) pcOnBootApplied\(\);/.test(app), '부팅 주입이 과제 탭에 계정을 알리지 않는다');
     assert.ok(/ov\.id==='pcFormModal'/.test(extractFunction(app, 'isGuardedModal')), '과제 일정 폼이 닫기 확인(Esc, 배경 누름) 대상이 아니다');

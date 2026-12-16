@@ -3,7 +3,7 @@
  *  tests/loop-attendance.mjs: 근태 탭과 근태 보고 창 **실동작** 루프(docs/ATTENDANCE-PLAN.md §5 실제 위젯 QA)
  * -------------------------------------------------------------------------------------
  *  계약 시험(attendance-web.test.mjs, attendance-host)은 jsdom 과 정적 검사로 규칙을 잠근다. 이 루프는 실제 위젯(Debug, TC_DEBUG_PORT)에 붙어
- *  메인 창의 근태 탭과, 따로 뜨는 근태 창(같은 HTML 의 ?win=attend, CDP 의 두 번째 page 대상)을 함께 다룬다.
+ *  메인 창의 근태 탭과, 따로 뜨는 근태 창(근태 창 문서 web/attend.html?win=attend, docs/WEB-SPLIT.md 단계 C. CDP 의 두 번째 page 대상)을 함께 다룬다.
  *
  *  케이스:
  *    O0   전제: 로그인, conn ok, bootOk, 새 빌드(atOpen, ATTENDWIN), 지난 실행 잔재(tc_attDraft:*:2099-* 키, 떠 있는 근태 창) 정리

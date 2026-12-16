@@ -224,8 +224,8 @@ export function readText(path) {
 }
 
 // ── 앱 소스 로드 ────────────────────────────────────────────────────
-// 앱은 화면별 문서와 그것이 읽는 web/ 아래 파일로 나뉘어 있다(docs/WEB-SPLIT.md 단계 A, B).
-//   메인 화면  task-calendar-prototype.html → web/winmark.js, web/core.css, web/main.css, web/core.js, web/main.js
+// 앱은 화면별 문서와 그것이 읽는 web/ 아래 파일로 나뉘어 있다(docs/WEB-SPLIT.md 단계 A, B, C, D).
+//   메인 화면  task-calendar-prototype.html → web/winmark.js, web/ 의 core, base, cal, attend, peer, main(.css, .js)
 //   관리 창    web/admin.html               → winmark.js, core.css, admin.css, core.js, admin.js (web/ 안 상대 경로)
 // 바깥 파일을 넣는 규칙은 아래 둘뿐이고, 위젯의 메인 폴백(MainWindow.InlineWebAssets)도 같은 규칙이다
 // (tests/web-split.test.mjs 가 C# 쪽 정규식을 그대로 가져와 메인 문서의 결과와 같은지 본다).
@@ -253,12 +253,16 @@ export function appWebFiles(html) {
 export const PAGES = {
   main: { html: APP_HTML_FILE, dir: '', url: 'https://tcapp.local/index.html' },
   admin: { html: 'web/admin.html', dir: 'web/', url: 'https://tcapp.local/web/admin.html?win=admin' },
+  //  단계 D(docs/WEB-SPLIT.md 3.D): 열람 창 껍데기와 그 안 프레임. 프레임 주소는 열람 창 문서 기준 상대 주소(peerframe.html?peer=1)다
+  peer: { html: 'web/peer.html', dir: 'web/', url: 'https://tcapp.local/web/peer.html?peerwin=1' },
+  peerframe: { html: 'web/peerframe.html', dir: 'web/', url: 'https://tcapp.local/web/peerframe.html?peer=1' },
+  attend: { html: 'web/attend.html', dir: 'web/', url: 'https://tcapp.local/web/attend.html?win=attend' },
 };
 const PAGE_LINK_RE = /<link rel="stylesheet" href="([^":]+)">/g;
 const PAGE_SCRIPT_RE = /<script src="([^":]+)"><\/script>/g;
 function pageOf(page) {
   const p = PAGES[page];
-  if (!p) throw new Error(`알 수 없는 화면: ${page} (main, admin 중 하나)`);
+  if (!p) throw new Error(`알 수 없는 화면: ${page} (${Object.keys(PAGES).join(', ')} 중 하나)`);
   return p;
 }
 const repoRoot = () => new URL('../', import.meta.url);
@@ -275,7 +279,7 @@ export function inlinePageAssets(html, read, dir = '') {
     .replace(PAGE_LINK_RE, (_, rel) => '<style>\n' + read(dir + rel) + '</style>')
     .replace(PAGE_SCRIPT_RE, (_, rel) => '<script>\n' + read(dir + rel) + '</script>');
 }
-// 그 창이 실제로 읽는 파일만 합친 문서(위젯이 그 창에 여는 것과 같은 내용). page: 'main' | 'admin'.
+// 그 창이 실제로 읽는 파일만 합친 문서(위젯이 그 창에 여는 것과 같은 내용). page: PAGES 의 열쇠(main, admin, peer, peerframe 등).
 export function loadPageSource(page) {
   const { html, dir } = pageOf(page);
   return inlinePageAssets(readRepo(html), readRepo, dir);
@@ -284,12 +288,13 @@ export function loadPageSource(page) {
 // ── 모든 화면을 한 문서로(loadAppSource) ─────────────────────────────
 // 시험 다수가 이 글을 '<style>' 하나, '<script>' 하나로 잘라 쓰고, 메인 주소로 띄워 관리 함수를 부르거나
 // 같은 글을 ?win=admin 으로 띄운다(단계 B 셋째 걸음에서 관리 창 문서로 옮긴다). 그래서 이 문서는 가르기 전 한 파일과 같은 모양이다.
-//   head  메인 html 의 head. 스타일 참조 자리에 <style> 하나(메인 html 의 스타일 다음 관리 창 문서에만 있는 스타일),
+//   head  메인 html 의 head. 스타일 참조 자리에 <style> 하나(메인 html 의 스타일들을 읽는 순서대로 다음 관리 창 문서에만 있는 스타일),
 //         창 구분 스크립트(web/winmark.js) 자리에 <script id="tcWinMark"> 하나.
 //   body  메인 html 의 본문. '관리 창 요소 묶음 N 자리' 주석 줄을 관리 창 문서의 '관리 창 요소 묶음 N' 글(다음 묶음 표시나
 //         같은 글 요소 표시 ADMIN_SHARED_MARK 앞까지)로 바꾼다. 묶음은 가르기 전 자리 그대로라 본문은 가르기 전 한 파일의 본문과 같다
 //         (쌓임 순서와 마크업 잘라 보기가 그대로다). 확인 창 같은 같은 글 요소는 메인 html 에 이미 있다.
-//   script <script> 하나: core.js, main.js 의 부팅 구역 앞, admin.js 의 부팅 구역 앞, 부팅 구역 둘, main.js 의 부팅 구역 뒤.
+//   script <script> 하나: core.js, base.js, cal.js, attend.js, peer.js(단계 C 에서 main.js 에서 가른 것, 메인 창이 읽는 순서),
+//         main.js 의 부팅 구역 앞, admin.js 의 부팅 구역 앞, 부팅 구역 둘, main.js 의 부팅 구역 뒤.
 //         admin.js 를 main.js 부팅 앞에 넣는 것은 부팅(bind 가 bindAdmin 까지 부른다)이 관리 쪽 const 를 초기화 전에 읽지 않게 하려는 것이다
 //         (가르기 전 한 파일에서도 관리 쪽 선언은 부팅보다 앞에 있었다). 각 파일 안 순서는 그대로다.
 //         부팅 구역은 한 창 몫만 돈다: main.js 의 부팅 구역('/* ---------- 시작 ---------- */' 줄부터 'dayInstall();' 줄까지)은
@@ -328,7 +333,9 @@ function bootRange(js, start, end, what) {
   return [a, b];
 }
 const wrapIf = (cond, body) => 'if(' + cond + '){\n' + body + '}\n';
-export const MAIN_PAGE_FILES = ['web/core.css', 'web/main.css', WINMARK_FILE, 'web/core.js', 'web/main.js'];
+//  메인 창이 읽는 스크립트와 스타일(읽는 순서). main 은 단계 C 에서 base, cal, attend, peer, main 으로 갈랐다(docs/WEB-SPLIT.md 3.C).
+export const MAIN_PARTS = ['base', 'cal', 'attend', 'peer', 'main'];
+export const MAIN_PAGE_FILES = ['web/core.css', ...MAIN_PARTS.map((f) => 'web/' + f + '.css'), WINMARK_FILE, 'web/core.js', ...MAIN_PARTS.map((f) => 'web/' + f + '.js')];
 export const ADMIN_PAGE_FILES = ['web/core.css', 'web/admin.css', WINMARK_FILE, 'web/core.js', 'web/admin.js'];
 export function buildAppSource(read) {
   const mainHtml = read(PAGES.main.html), adminHtml = read(PAGES.admin.html);
@@ -336,11 +343,12 @@ export function buildAppSource(read) {
   if (!same(pageFiles('main', mainHtml), MAIN_PAGE_FILES) || !same(pageFiles('admin', adminHtml), ADMIN_PAGE_FILES))
     throw new Error('loadAppSource: 화면 html 이 읽는 파일이 합치는 규칙이 아는 목록과 다르다(MAIN_PAGE_FILES, ADMIN_PAGE_FILES 를 같이 고친다)');
   const core = read('web/core.js'), main = read('web/main.js'), admin = read('web/admin.js');
+  const mainParts = MAIN_PARTS.slice(0, -1).map((f) => read('web/' + f + '.js')).join('');
   const [ma, mb] = bootRange(main, MAIN_BOOT_START, MAIN_BOOT_END, 'main.js');
   const [aa] = bootRange(admin, ADMIN_BOOT_START, '', 'admin.js');
-  const script = core + main.slice(0, ma) + admin.slice(0, aa)
+  const script = core + mainParts + main.slice(0, ma) + admin.slice(0, aa)
     + wrapIf('!ADMINWIN', main.slice(ma, mb)) + wrapIf('ADMINWIN', admin.slice(aa)) + main.slice(mb);
-  const css = ['web/core.css', 'web/main.css', 'web/admin.css'].map(read).join('');
+  const css = ['web/core.css', ...MAIN_PARTS.map((f) => 'web/' + f + '.css'), 'web/admin.css'].map(read).join('');
   let doc = mainHtml;
   let first = true;
   doc = doc.replace(PAGE_LINK_RE, () => { if (!first) return '\u0000'; first = false; return '<style>\n' + css + '</style>'; });
@@ -390,7 +398,7 @@ export function mutatePair(pair, from, to) {
 //   주 계산을 시험하는 파일이 앱과 같은 글자의 CAL_DOW, calRowWeek, calViewWeek, calReportPeriod, calMonthGrid, calWeekTitle 을 갖게 한다.
 //   ymd, parseYmd, addDays, diffDays, holidayOn 은 호출하는 쪽이 먼저 준다(holidayOn 은 calTone, calAria 를 부를 때만 쓴다).
 //   단계 B(docs/WEB-SPLIT.md)에서 이 구간은 두 조각이 되었다. 머리('/* ---------- 공용 달력' 주석과 CAL_DOW 줄)는 web/core.js 에
-//   (관리 창도 쓰는 날짜 표시가 CAL_DOW 를 읽는다), 나머지('const CAL_ORD = ' 부터 '/* ---------- /공용 달력' 줄)는 web/main.js 에 있다.
+//   (관리 창도 쓰는 날짜 표시가 CAL_DOW 를 읽는다), 나머지('const CAL_ORD = ' 부터 '/* ---------- /공용 달력' 줄)는 web/base.js 에 있다(단계 C).
 //   calCommonRanges 가 두 조각의 [시작, 끝)을 주고, extractCalCommon 은 두 조각을 줄바꿈 하나로 이어 준다(한 파일이던 때와 같은 글).
 export function calCommonRanges(source) {
   const a = source.indexOf('/* ---------- 공용 달력');
@@ -424,9 +432,10 @@ export function extractConstTable(source, name) {
   if (a < 0 || b < 0) throw new Error(`extractConstTable: '${name}' 표를 찾지 못함`);
   return source.slice(a + 1, b + 3);
 }
-// bind() 와 그것이 부르는 묶음(bindHead, bindMain, bindAdmin, bindTail)을 이어 붙인 글.
-// 단계 B 첫 걸음(docs/WEB-SPLIT.md 3.B)에서 bind 의 몸을 화면별 묶음으로 나눴다. 배선이 "bind 안에 있다"를 보는 시험은 이 글을 본다.
-export const BIND_PARTS = ['bind', 'bindHead', 'bindMain', 'bindAdmin', 'bindTail'];
+// bind() 와 그것이 부르는 묶음(bindHead, bindMainFirst, bindCal, bindMain, bindPeer, bindAdmin, bindTail)을 이어 붙인 글.
+// 단계 B 첫 걸음(docs/WEB-SPLIT.md 3.B)에서 bind 의 몸을 화면별 묶음으로 나눴고, 단계 C(3.C)에서 bindMain 의 달력 몫(bindCal),
+// 열람 창 몫(bindPeer), 앞 몫(bindMainFirst)을 뗐다. 배선이 "bind 안에 있다"를 보는 시험은 이 글을 본다.
+export const BIND_PARTS = ['bind', 'bindHead', 'bindMainFirst', 'bindCal', 'bindMain', 'bindPeer', 'bindAdmin', 'bindTail'];
 export function extractBindAll(source) {
   return BIND_PARTS.map((n) => extractFunction(source, n)).join('\n');
 }

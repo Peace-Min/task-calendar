@@ -70,7 +70,7 @@ const statics = {
     assert.ok(!/기존 과제 재연결|개인 과제/.test(rl + noHtmlComments(m)), '연결 창이나 내 과제 창에 「기존 과제 재연결」「개인 과제」가 남았다(D8, D17)');
     assert.ok(/<h2>공식 과제로 연결<\/h2>/.test(rl), '연결 창 제목이 「공식 과제로 연결」이 아니다(D8)');
     //  2026-11-18 공용 표 2차: 줄 칸은 공용 표 열 정의(catTable)와 기록 수 기억(catU)이다. catRowHtml 은 그 줄 html 을 돌려줄 뿐
-    const row = stripJs(app.slice(app.indexOf('function catRowHtml(c){'), app.indexOf("//  묶음 머리 줄(A')")));
+    const row = stripJs(app.slice(app.indexOf('function catRowHtml(c){'), app.indexOf('\n}\n', app.indexOf('function catRowHtml(c){')) + 3));
     assert.ok(!/cat-badge|>DB<|data-act="(up|down|edit|del|unsub|movedata)"|▲|▼|🔒/.test(row), '줄에 「DB」 배지, ▲▼, 옛 버튼, 잠금 아이콘이 남았다(D2, D17)');
     assert.ok(/const CAT_KIND_LABEL = \{ official: '공식', default: '기본', personal: '일반' \};/.test(app), '구분 열의 말이 공식, 기본, 일반이 아니다(D17)');
     assert.ok(row.includes('삭제됨') && row.includes('c.dbGone'), 'DB 에서 사라진 공식 과제를 구분 칸에 「삭제됨」으로 보이지 않는다');

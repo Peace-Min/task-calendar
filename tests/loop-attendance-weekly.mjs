@@ -3,7 +3,7 @@
  *  tests/loop-attendance-weekly.mjs: 근태 주간보고 **실동작** 루프(docs/ATTENDANCE-PLAN.md §13.5 실제 위젯)
  * -------------------------------------------------------------------------------------
  *  계약 시험(attendance-weekly-web.test.mjs, attendance-host 주간⑫)은 jsdom 과 정적 검사로 규칙을 잠근다. 이 루프는 실제 위젯(Debug, TC_DEBUG_PORT)에 붙어
- *  메인 창 근태 탭의 [주간] 목록과, 따로 뜨는 근태 창(?win=attend)의 주간 모드를 함께 다룬다. loop-attendance.mjs 와 같은 CDP 틀이다.
+ *  메인 창 근태 탭의 [주간] 목록과, 따로 뜨는 근태 창(web/attend.html?win=attend)의 주간 모드를 함께 다룬다. loop-attendance.mjs 와 같은 CDP 틀이다.
  *
  *  케이스:
  *    O0   전제: 로그인, conn ok, bootOk, 새 빌드(awOpen, ATTENDWIN_CMD 의 reportWeeklyList), 지난 실행 잔재(tc_attWDraft:*:2099-*, 떠 있는 근태 창) 정리

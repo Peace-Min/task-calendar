@@ -5,23 +5,30 @@
 //        편집 폼 열기와 닫기, 저장, 숨김과 복원, 영구 삭제, 순서 바꾸기, 탭 바꾸기, 엑셀 내보내기, 전체 메시지 보내기)을 가짜 호스트로 돌린다.
 //        잡히지 않은 오류, console.error, 처리되지 않은 Promise 거절이 0 이고, 보낸 명령 이름이 아래 기대 표와 같다.
 //        기대 표는 가르기 전 한 파일(ce0f120)의 명령 이름을 손으로 적은 것이다(시험은 git 을 읽지 않는다).
-//   (11) 정의 없는 이름 찾기(정규식 수준): 창마다 그 창이 읽는 스크립트(관리 창은 core.js + admin.js, 메인 창은 core.js + main.js)에서
+//   (11) 정의 없는 이름 찾기(정규식 수준): 창마다 그 창이 읽는 스크립트(tests/web-split-files.mjs 의 WINDOW_FILES)에서
 //        typeof 가드 없이 부르는 이름(이름 뒤에 '(')을 모아, 그 창의 최상위 정의, 함수 안 지역 정의, 브라우저와 JavaScript 전역 어디에도
 //        없는 것을 찾는다. try 안에서 삼켜지는 ReferenceError 는 실행으로는 못 세서 글로 본다.
 //   (12) 호스트가 창에 부르는 함수: widget/*.cs 가 웹뷰에 실행하는 스크립트 글의 window.__이름 과 __이름( 을 모아, 보내는 곳(메인 창,
 //        관리 창, 근태 창, 열람 창, 모든 창)마다 그 창 문서에 정의가 있거나 스크립트가 `window.__이름 &&` 로 먼저 묻는지 본다.
-//   (13) 파일 사이 스타일 순서: core.css 와 main.css(또는 admin.css) 에 같은 명시도의 규칙이 한 요소에 함께 붙을 수 있고 같은 속성의
-//        값이 다르면, 가르기 전에는 core 쪽이 뒤였는데 이제 앞에 읽혀 지는 경우가 생긴다(2026-12-15 #membersModal 마지막 행 선).
-//        그 쌍을 찾아 이미 확인한 표와 대조한다. 표에 없는 새 쌍이 생기면 실패한다.
-//   변이 ⑩~⑬ 가 각 검사가 실제로 잡는지 보인다.
-import { readdirSync } from 'node:fs';
+//   (13) 파일 사이 스타일 순서: 한 창이 읽는 두 스타일 파일(앞 파일, 뒤 파일)에 같은 명시도의 규칙이 한 요소에 함께 붙을 수 있고 같은
+//        속성의 값이 다르면, 가르기 전에는 앞 파일 쪽이 뒤였는데 이제 앞에 읽혀 지는 경우가 생긴다(2026-12-15 #membersModal 마지막 행 선).
+//        창마다(WINDOW_CSS 의 순서) 모든 파일 쌍에서 그 쌍을 찾아 이미 확인한 표와 대조한다. 표에 없는 새 쌍이 생기면 실패한다.
+//   (14) 열람 창 문서(web/peer.html)와 열람 프레임 문서(web/peerframe.html, 단계 D): 같은 조작을 옛 주소(메인 문서 ?peerwin=1, ?peer=1)와
+//        새 문서에 돌려 오류 0, 부팅 명령, 걸음마다 나간 명령, 끝 상태가 같은지 본다. 다른 것은 프레임 주소 하나(H-D1)다.
+//   (15) 근태 창 문서(web/attend.html, 단계 C): 같은 조작을 옛 주소(메인 문서 ?win=attend)와 새 문서에 돌려 오류 0, 부팅 명령,
+//        걸음마다 나간 명령과 창 닫기 요청, 끝 상태가 같은지 본다.
+//   변이 ⑩~⑮ 가 각 검사가 실제로 잡는지 보인다.
+import { readdirSync, existsSync } from 'node:fs';
 import { test, skip, assert, readText, loadPageSource, PAGES, importOptional, countTestsBelow, SKIP_NO_JSDOM,
          stripCsComments } from './harness.mjs';
+import { WINDOW_FILES, WINDOW_CSS, ALL_JS, DEAD_MENTION } from './web-split-files.mjs';
 
 const R = (p) => new URL('../' + p, import.meta.url);
 const read = (rel) => readText(R(rel));
-const JS = { core: read('web/core.js'), main: read('web/main.js'), admin: read('web/admin.js') };
-const CSS = { core: read('web/core.css'), main: read('web/main.css'), admin: read('web/admin.css') };
+const JS = Object.fromEntries(ALL_JS.filter((f) => existsSync(R('web/' + f + '.js'))).map((f) => [f, read('web/' + f + '.js')]));
+const CSS = Object.fromEntries(ALL_JS.filter((f) => existsSync(R('web/' + f + '.css'))).map((f) => [f, read('web/' + f + '.css')]));
+//  창이 읽는 스크립트 글(아직 없는 창 부팅 파일은 건너뛴다)
+const winJs = (w, js = JS) => WINDOW_FILES[w].filter((f) => js[f] != null).map((f) => js[f]);
 const adminDoc = loadPageSource('admin');
 const mainDoc = loadPageSource('main');
 
@@ -135,6 +142,14 @@ const UNDEF_OK = {
   },
   main: {},
 };
+//  메인 창 몫 파일을 나눠 읽는 창(근태 창, 열람 창, 열람 프레임): 그 창 파일의 죽은 갈래 예외(web-split.test.mjs (7) 의 DEAD_MENTION)에 적은 이름은
+//  그 창에 정의가 없어도 그 갈래에 가지 않는다. 관리 창 예외(core 의 죽은 갈래)도 같이 든다(SUBWIN 이 참인 창).
+for (const w of ['attend', 'peer', 'frame']) {
+  UNDEF_OK[w] = { ...UNDEF_OK.admin };
+  const code = winJs(w).join('\n');
+  for (const [k, [names, why]] of Object.entries(DEAD_MENTION)) if (WINDOW_FILES[w].includes(k.split(':')[0]))
+    for (const n of names) if (new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '\\s*\\(').test(code)) UNDEF_OK[w][n] = k + ': ' + why;   // 부르는 이름만(값으로 읽는 이름은 (11) 밖)
+}
 
 // ── (12) 호스트가 창에 부르는 함수 ──────────────────────────────────────
 // 웹뷰 밖 페이지(외부 사이트)에 심는 스크립트: 그 파일들은 외부 페이지의 창에 실행하는 글이 섞여 있어, 그 안에서 스스로 정의하는 이름(window.__x=)은 뺀다.
@@ -211,11 +226,16 @@ function windowDefs(...codes) {
   }
   return s;
 }
-const WIN_SCRIPTS = { main: ['core', 'main'], attend: ['core', 'main'], peer: ['core', 'main'], admin: ['core', 'admin'] };
+//  받는 창의 스크립트: 창 종류 정의(AppWindow.cs)의 주소가 여는 문서로 정한다. web/admin.html, web/attend.html, web/peer.html 이면 그 창 파일,
+//  옛 주소(index.html?win=attend, ?peerwin=1)면 메인 문서 파일이다.
+const docOfUrl = (url) => /web\/admin\.html/.test(url) ? 'admin' : /web\/attend\.html/.test(url) ? 'attend' : /web\/peer\.html/.test(url) ? 'peer' : 'main';
+const kindUrl = (id) => (read('widget/AppWindow.cs').match(new RegExp('Id = "' + id + '"[^\\n]*?Url = "([^"]+)"')) || [])[1] || '';
+const WIN_SCRIPTS = Object.fromEntries([['main', 'main'], ['admin', docOfUrl(kindUrl('admin'))], ['attend', docOfUrl(kindUrl('attend'))], ['peer', docOfUrl(kindUrl('peer'))]]
+  .map(([w, d]) => [w, WINDOW_FILES[d]]));
 // 받는 창에 정의가 없는데 가드 없이 부르는 것
 function missingHostCalls(calls, js) {
   const defs = {};
-  for (const [w, files] of Object.entries(WIN_SCRIPTS)) defs[w] = windowDefs(...files.map((k) => js[k]));
+  for (const [w, files] of Object.entries(WIN_SCRIPTS)) defs[w] = windowDefs(...files.map((k) => js[k] || ''));
   const bad = [];
   for (const c of calls) {
     if (c.wins.has('?')) { bad.push(`${c.name}: 받는 창을 가르지 못했다(${c.where}). hostCalls 의 통로 표를 고친다`); continue; }
@@ -226,7 +246,7 @@ function missingHostCalls(calls, js) {
 // 정의가 없어 가드로 조용히 넘어가는 부름(실패는 아니다. 보고용으로 모아 둔 표와 맞춘다)
 function guardedButMissing(calls, js) {
   const defs = {};
-  for (const [w, files] of Object.entries(WIN_SCRIPTS)) defs[w] = windowDefs(...files.map((k) => js[k]));
+  for (const [w, files] of Object.entries(WIN_SCRIPTS)) defs[w] = windowDefs(...files.map((k) => js[k] || ''));
   const out = new Set();
   for (const c of calls) for (const w of c.wins) if (w !== '?' && !defs[w].has(c.name) && c.guarded) out.add(`${w}:${c.name}`);
   return [...out].sort();
@@ -259,7 +279,8 @@ function cssRules(css) {
       else if (!head.startsWith('@')) {
         const decls = new Map();
         for (const d of body.split(';')) { const k = d.indexOf(':'); if (k > 0) decls.set(d.slice(0, k).trim().toLowerCase(), d.slice(k + 1).trim()); }
-        for (const sel of head.split(',').map((x) => x.trim()).filter(Boolean)) out.push({ sel, decls, media: media || '' });
+        //  쉼표는 괄호 밖에서만 가른다(:is(.a, .b) 는 한 선택자)
+        for (const sel of head.split(/,(?![^()]*\))/).map((x) => x.trim()).filter(Boolean)) out.push({ sel, decls, media: media || '' });
       }
       i = j;
     }
@@ -292,6 +313,15 @@ function tokens(comp) {
   };
 }
 // 한 요소에 함께 붙는 class 쌍(마크업의 class="..." 와 스크립트 글의 class 문자열에서 한 글 안에 함께 나오는 것). 'a b' 꼴 열쇠.
+//  스타일에 .a.b 로 이어 적힌 짝도 함께 붙는 것으로 본다(복제한 뒤 classList.add 로 붙이는 끌기 표시처럼 마크업에 함께 나오지 않는 것).
+function coOfCss(css) {
+  const out = new Set();
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:\.[A-Za-z_][\w-]*){2,}/g)) {
+    const T = m[0].slice(1).split('.');
+    for (const x of T) for (const y of T) if (x !== y) out.add(x + ' ' + y);
+  }
+  return out;
+}
 function coClasses(...texts) {
   const out = new Set();
   for (const t of texts) {
@@ -333,8 +363,9 @@ function restored(r, q, p, rules) {
     && [...need].every((k) => classesOf(t.sel).includes(k)) && ps.every((x) => t.sel.includes(x)));
 }
 // 앞 파일(first)의 규칙이 뒤 파일(second)의 같은 명시도 규칙에 지는 쌍 중 값이 다른 것. 같은 미디어 조건끼리만 본다.
-function crossOrderPairs(first, second, co) {
-  const A = cssRules(first), B = cssRules(second), out = new Set();
+//  되돌림 규칙(restored)은 그 창이 읽는 모든 스타일에서 찾는다(더 높은 명시도라 순서와 무관하게 이긴다). all 이 없으면 뒤 파일만.
+function crossOrderPairs(first, second, co, all) {
+  const A = cssRules(first), B = cssRules(second), out = new Set(), RB = all ? cssRules(all) : B;
   const bySpec = new Map();
   for (const r of B) { const k = specificity(r.sel).join(',') + '|' + r.media; if (!bySpec.has(k)) bySpec.set(k, []); bySpec.get(k).push(r); }
   for (const r of A) {
@@ -344,41 +375,94 @@ function crossOrderPairs(first, second, co) {
       for (const [p, v] of r.decls) {
         if (!q.decls.has(p) || q.decls.get(p) === v) continue;
         if (/!important/.test(v) && !/!important/.test(q.decls.get(p))) continue;   // 앞쪽 !important 는 순서와 무관하게 이긴다
-        if (restored(r, q, p, B)) continue;
+        if (restored(r, q, p, RB)) continue;
         out.add(`${r.media ? r.media + ' ' : ''}${r.sel} { ${p} } < ${q.sel}`);
       }
     }
   }
   return [...out].sort();
 }
-// core.css 가 main.css(또는 admin.css) 보다 먼저 읽혀 같은 명시도에서 지는 쌍 가운데 값이 다른 것(2026-12-15 확인).
-// 모두 가르기 전 한 파일(ce0f120 app.css)에서도 core 쪽 규칙이 앞에 있었다(순서가 바뀌지 않았다). 뒤집힌 것은 .mb-row:last-child 하나였고
-// main.css 의 .mb-row.is-link:last-child 가 되돌린다(restored 가 풀린 것으로 본다). 새 쌍이 생기면 그 둘의 가르기 전 순서를 보고 표를 고친다.
-const SAME_ORDER = 'core 쪽이 가르기 전에도 앞이었다(순서 그대로)';
-const CROSS_ORDER_OK = {
-  main: Object.fromEntries([
-    '.badge { border-radius } < .cat-tag', '.badge { padding } < .cat-tag',
-    '.btn { background } < .ca-watching', '.btn { color } < .ca-watching', '.btn { display } < .ns-back',
-    '.btn.sm { padding } < .btn.aw-back', '.btn:hover { background } < .btn.aw-back', '.btn:hover { border-color } < .btn.aw-back',
-    '.modal input:disabled { background } < .modal input.pcm-search', '.modal input:disabled { color } < .modal input.pcm-search',
-    '.modal input[readonly] { background } < .modal input.pcm-search', '.modal input[readonly] { color } < .modal input.pcm-search',
-    '.modal input[type=date] { font-size } < .modal input.pcm-search', '.modal input[type=date] { padding } < .modal input.pcm-search',
-    '.modal input[type=month] { font-size } < .modal input.pcm-search', '.modal input[type=month] { padding } < .modal input.pcm-search',
-    '.modal input[type=text] { font-size } < .modal input.pcm-search', '.modal input[type=text] { padding } < .modal input.pcm-search',
-    '.modal input[type=time] { font-size } < .modal input.pcm-search', '.modal input[type=time] { padding } < .modal input.pcm-search',
-    '.modal textarea:focus { outline } < .modal textarea.pcd-ed',
-    '.modal { width } < .pcc-modal', '.modal { width } < .pcf-modal', '.modal { width } < .pcm-modal', '.modal { width } < .qa-modal',
-    '.seg { flex } < .at-kind', '.seg { flex } < .at-ptabs',
-    '.x:hover { background } < .rptm-slot .x', '.x:hover { color } < .rptm-slot .x',
-  ].map((k) => [k, SAME_ORDER])),
-  admin: {},
+// 창마다(WINDOW_CSS 순서) 앞 파일이 뒤 파일보다 먼저 읽혀 같은 명시도에서 지는 쌍 가운데 값이 다른 것. 열쇠 '앞<뒤: 쌍'.
+// 모두 가르기 전 한 파일에서도 앞 파일 쪽 규칙이 앞에 있었다(순서가 바뀌지 않았다. core 쪽은 2026-12-15 ce0f120 app.css 와,
+// 메인 창 몫 파일끼리는 단계 C 의 가르기 전 main.css 와 대조). 뒤집힌 것은 되돌림 규칙(restored 가 풀린 것으로 본다)으로 고쳤다:
+// .mb-row:last-child(main.css 의 .mb-row.is-link:last-child), 열람 칸 어두운 hover, 거르기 목록 초점 테, 끄는 과제 줄 여백(13-b).
+// 새 쌍이 생기면 그 둘의 가르기 전 순서를 보고 표를 고친다.
+const SAME_ORDER = '앞 파일 쪽이 가르기 전에도 앞이었다(순서 그대로)';
+const WIN_LABEL = { main: '메인 창', admin: '관리 창', attend: '근태 창', peer: '열람 창', frame: '열람 프레임' };
+const CROSS_ORDER_KEYS = {
+  main: [
+    'base<cal: .card { border-radius } < .cat-drag-ghost',
+    'base<cal: .cal { display } < .cal-mine',
+    'base<cal: .fb-btn:disabled { background } < .fb-btn.filtered',
+    'base<cal: .fb-btn:disabled { border-color } < .fb-btn.filtered',
+    'base<cal: .fb-btn[aria-expanded="true"] { background } < .fb-btn.filtered',
+    'base<main: #gvModal .modal { width } < #guideModal .modal',
+    'base<main: #peerWin .modal-head { gap } < #noticeModal .modal-head',
+    'base<main: @media (max-width:720px) #gvModal .modal { height } < #guideModal .modal',
+    'base<main: @media (max-width:720px) #gvModal .modal { max-height } < #guideModal .modal',
+    'base<main: @media (max-width:720px) #gvModal .modal { max-height } < #noticeModal .ns-modal',
+    'core<attend: .btn.sm { padding } < .btn.aw-back',
+    'core<attend: .btn:hover { background } < .btn.aw-back',
+    'core<attend: .btn:hover { border-color } < .btn.aw-back',
+    'core<attend: .seg { flex } < .at-ptabs',
+    'core<cal: .badge { border-radius } < .cat-tag',
+    'core<cal: .badge { padding } < .cat-tag',
+    'core<main: .btn { background } < .ca-watching',
+    'core<main: .btn { color } < .ca-watching',
+    'core<main: .btn { display } < .ns-back',
+    'core<main: .modal input:disabled { background } < .modal input.pcm-search',
+    'core<main: .modal input:disabled { color } < .modal input.pcm-search',
+    'core<main: .modal input[readonly] { background } < .modal input.pcm-search',
+    'core<main: .modal input[readonly] { color } < .modal input.pcm-search',
+    'core<main: .modal input[type=date] { font-size } < .modal input.pcm-search',
+    'core<main: .modal input[type=date] { padding } < .modal input.pcm-search',
+    'core<main: .modal input[type=month] { font-size } < .modal input.pcm-search',
+    'core<main: .modal input[type=month] { padding } < .modal input.pcm-search',
+    'core<main: .modal input[type=text] { font-size } < .modal input.pcm-search',
+    'core<main: .modal input[type=text] { padding } < .modal input.pcm-search',
+    'core<main: .modal input[type=time] { font-size } < .modal input.pcm-search',
+    'core<main: .modal input[type=time] { padding } < .modal input.pcm-search',
+    'core<main: .modal textarea:focus { outline } < .modal textarea.pcd-ed',
+    'core<main: .modal { width } < .pcc-modal',
+    'core<main: .modal { width } < .pcf-modal',
+    'core<main: .modal { width } < .pcm-modal',
+    'core<main: .modal { width } < .qa-modal',
+    'core<main: .seg { flex } < .at-kind',
+    'core<main: .x:hover { background } < .rptm-slot .x',
+    'core<main: .x:hover { color } < .rptm-slot .x',
+    'peer<main: .pk-pop { padding } < .lv-pop',
+    'peer<main: .pk-pop { z-index } < .lv-pop',
+  ],
+  admin: [],
+  attend: [
+    'core<attend: .btn.sm { padding } < .btn.aw-back',
+    'core<attend: .btn:hover { background } < .btn.aw-back',
+    'core<attend: .btn:hover { border-color } < .btn.aw-back',
+    'core<attend: .seg { flex } < .at-ptabs',
+  ],
+  peer: [],
+  frame: [
+    'base<cal: .card { border-radius } < .cat-drag-ghost',
+    'base<cal: .cal { display } < .cal-mine',
+    'base<cal: .fb-btn:disabled { background } < .fb-btn.filtered',
+    'base<cal: .fb-btn:disabled { border-color } < .fb-btn.filtered',
+    'base<cal: .fb-btn[aria-expanded="true"] { background } < .fb-btn.filtered',
+    'core<cal: .badge { border-radius } < .cat-tag',
+    'core<cal: .badge { padding } < .cat-tag',
+  ],
 };
-const coMain = () => coClasses(read('task-calendar-prototype.html'), JS.core, JS.main);
-const coAdmin = () => coClasses(read('web/admin.html'), JS.core, JS.admin);
-function orderCheck(core, other, co, ok) {
-  const got = crossOrderPairs(core, other, co);
-  const fresh = got.filter((k) => !ok[k]), stale = Object.keys(ok).filter((k) => !got.includes(k));
-  return { fresh, stale };
+const CROSS_ORDER_OK = Object.fromEntries(Object.entries(CROSS_ORDER_KEYS).map(([w, ks]) => [w, Object.fromEntries(ks.map((k) => [k, SAME_ORDER]))]));
+//  순서는 뒤집혔지만 더 높은 명시도의 규칙이 두 값을 모두 덮어 화면이 같은 쌍
+for (const p of ['background', 'border-bottom', 'font-size'])
+  CROSS_ORDER_OK.main['core<main: .dt-h { ' + p + ' } < .cat-head'] = '내 과제 표의 머리 줄. main.css 의 #catList .dt-h.cat-head 가 이 값들을 다시 준다';
+//  창의 클래스 함께 붙음: 그 창 문서(아직 전용 문서가 없는 창은 메인 문서)와 그 창 스크립트에서 모은다
+const WIN_HTML = { main: 'task-calendar-prototype.html', admin: 'web/admin.html', attend: 'web/attend.html', peer: 'web/peer.html', frame: 'web/peerframe.html' };
+const coOf = (w, js = JS) => coClasses(read(existsSync(R(WIN_HTML[w])) ? WIN_HTML[w] : WIN_HTML.main), ...winJs(w, js));
+function windowOrderPairs(w, css = CSS) {
+  const fs = WINDOW_CSS[w].filter((f) => css[f] != null), all = fs.map((f) => css[f]).join('\n'), co = new Set([...coOf(w), ...coOfCss(all)]), out = [];
+  for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++)
+    for (const k of crossOrderPairs(css[fs[i]], css[fs[j]], co, all)) out.push(fs[i] + '<' + fs[j] + ': ' + k);
+  return out.sort();
 }
 
 const checks = {
@@ -397,60 +481,92 @@ const checks = {
     const gm = guardedButMissing(calls, js);
     assert.deepStrictEqual(gm, Object.keys(GUARDED_MISSING_OK).sort(), '가드로 조용히 넘어가는(받는 창에 정의가 없는) 호스트 부름이 확인한 표와 다르다');
   },
-  order(css, co, ok, label) {
-    const { fresh, stale } = orderCheck(css.core, css.other, co, ok);
-    assert.deepStrictEqual(fresh, [], label + ': core.css 규칙이 뒤 파일의 같은 명시도 규칙에 지는 새 쌍(가르기 전 순서를 보고 고치거나 표에 까닭과 함께 넣는다):\n' + fresh.join('\n'));
+  order(w, css = CSS) {
+    const ok = CROSS_ORDER_OK[w] || {}, label = WIN_LABEL[w];
+    const got = windowOrderPairs(w, css);
+    const fresh = got.filter((k) => !ok[k]), stale = Object.keys(ok).filter((k) => !got.includes(k));
+    assert.deepStrictEqual(fresh, [], label + ': 앞 파일 규칙이 뒤 파일의 같은 명시도 규칙에 지는 새 쌍(가르기 전 순서를 보고 고치거나 표에 까닭과 함께 넣는다):\n' + fresh.join('\n'));
     assert.deepStrictEqual(stale, [], label + ': 표에 있는데 이제 없는 쌍(표에서 뺀다)');
   },
 };
 
 test('web-split(11): 관리 창 스크립트(core + admin)에 정의 없이 부르는 이름이 없다(죽은 갈래 예외는 이름을 적은 표)', () => checks.undef([JS.core, JS.admin], UNDEF_OK.admin));
-test('web-split(11): 메인 창 스크립트(core + main)에 정의 없이 부르는 이름이 없다', () => checks.undef([JS.core, JS.main], UNDEF_OK.main));
+test('web-split(11): 메인 창 스크립트(core, base, cal, attend, peer, main)에 정의 없이 부르는 이름이 없다', () => checks.undef(winJs('main'), UNDEF_OK.main));
+test('web-split(11): 근태 창, 열람 창, 열람 프레임이 읽는 스크립트에 정의 없이 부르는 이름이 없다(죽은 갈래 예외는 이름을 적은 표)', () => {
+  for (const w of ['attend', 'peer', 'frame']) checks.undef(winJs(w), UNDEF_OK[w]);
+});
 test('web-split 변이⑪: admin.js 가 try 안에서 main 의 함수를 부르면 (11)이 잡는다(실행으로는 삼켜지는 오류)', () => {
   const bad = mutate(JS.admin, '\nfunction adminWinBoot(', '\nfunction __zzProbe(){ try{ renderAll(); }catch(_){} }\nfunction adminWinBoot(');
   assert.throws(() => checks.undef([JS.core, bad], UNDEF_OK.admin), /renderAll/);
   const guarded = mutate(JS.admin, '\nfunction adminWinBoot(', "\nfunction __zzProbe(){ if(typeof renderAll === 'function') renderAll(); }\nfunction adminWinBoot(");
   checks.undef([JS.core, guarded], UNDEF_OK.admin);
-  const mainBad = mutate(JS.main, '\nfunction renderAll(', '\nfunction __zzProbe(){ try{ ahSelect(1); }catch(_){} }\nfunction renderAll(');
-  assert.throws(() => checks.undef([JS.core, mainBad], UNDEF_OK.main), /ahSelect/);
+  const calBad = mutate(JS.cal, '\nfunction renderAll(', '\nfunction __zzProbe(){ try{ ahSelect(1); }catch(_){} }\nfunction renderAll(');
+  assert.throws(() => checks.undef(winJs('main', { ...JS, cal: calBad }), UNDEF_OK.main), /ahSelect/);
+  //  열람 프레임(core, base, cal)에서 main 의 함수를 부르면 frame 검사가 잡는다(메인 창에는 있어 메인 검사는 통과)
+  const calBad2 = mutate(JS.cal, '\nfunction renderAll(', '\nfunction __zzProbe(){ try{ openCatModal(); }catch(_){} }\nfunction renderAll(');
+  checks.undef(winJs('main', { ...JS, cal: calBad2 }), UNDEF_OK.main);
+  assert.throws(() => checks.undef(winJs('frame', { ...JS, cal: calBad2 }), UNDEF_OK.frame), /openCatModal/);
 });
 
 test('web-split(12): 호스트(widget/*.cs)가 창에 부르는 함수는 받는 창 문서에 있거나 window.X && 로 먼저 묻는다(메인, 관리, 근태, 열람 창)', () => checks.host(csFiles, JS));
 test('web-split 변이⑫: 받는 창에서 정의가 빠지거나, 호스트가 가드 없이 새 함수를 부르면 (12)가 잡는다', () => {
   //  관리 창이 받는 __applyCodes 정의를 core 에서 admin 밖(main)으로 옮긴 꼴
   const js1 = { ...JS, core: JS.core.replace(/window\.__applyCodes\s*=/, 'window.__zzApplyCodes ='), main: JS.main + '\nwindow.__applyCodes = function(){};\n' };
+  assert.ok(js1.core !== JS.core, '변이 준비 실패: core 에 __applyCodes 정의가 없다');
   assert.throws(() => checks.host(csFiles, js1), /__applyCodes/);
   //  호스트가 관리 창에 가드 없이 메인 몫 함수를 부르는 꼴(CatalogPush 는 관리 창에도 간다)
   const cs2 = csFiles.map((x) => x.f !== 'MainWindow.xaml.cs' ? x : { f: x.f, text: x.text.replace('private void CatalogPush(string js)', 'private void ZzPush() { CatalogPush("window.__autoSubNext(1)"); }\n        private void CatalogPush(string js)') });
   assert.throws(() => checks.host(cs2, JS), /__autoSubNext: admin 창 문서에 정의가 없는데 가드 없이/);
   //  근태 창에만 보내는 함수가 메인 문서에서 빠진 꼴
-  const js3 = { ...JS, main: JS.main.replace(/window\.__attendSource\s*=/, 'window.__zzAttendSource =') };
+  const js3 = { ...JS, attend: JS.attend.replace(/window\.__attendSource\s*=/, 'window.__zzAttendSource =') };
+  assert.ok(js3.attend !== JS.attend, '변이 준비 실패: attend.js 에 __attendSource 정의가 없다');
   assert.throws(() => checks.host(csFiles, js3), /__attendSource/);
 });
 
-test('web-split(13): 메인 창 스타일: core.css 가 먼저 읽혀 main.css 의 같은 명시도 규칙에 지는 쌍이 확인한 표와 같다(뒤집힌 것은 되돌려져 있다)', () =>
-  checks.order({ core: CSS.core, other: CSS.main }, coMain(), CROSS_ORDER_OK.main, '메인 창'));
-test('web-split(13): 관리 창 스타일: core.css 와 admin.css 사이에 지는 쌍이 없다', () =>
-  checks.order({ core: CSS.core, other: CSS.admin }, coAdmin(), CROSS_ORDER_OK.admin, '관리 창'));
+test('web-split(13): 창마다 앞 스타일 파일 규칙이 뒤 파일의 같은 명시도 규칙에 지는 쌍이 확인한 표와 같다(뒤집힌 것은 되돌려져 있다)', () => {
+  for (const w of Object.keys(WINDOW_CSS)) checks.order(w);
+});
 test('web-split 변이⑬: 구성원 보기 마지막 행 되돌림(.mb-row.is-link:last-child)을 지우면 (13)이 잡는다', () => {
   const bad = mutate(CSS.main, '.mb-row.is-link:last-child{border-bottom:0}', '');
-  assert.throws(() => checks.order({ core: CSS.core, other: bad }, coMain(), CROSS_ORDER_OK.main, '메인 창'), /\.mb-row:last-child \{ border-bottom \} < \.mb-row\.is-link/);
+  assert.throws(() => checks.order('main', { ...CSS, main: bad }), /core<main: \.mb-row:last-child \{ border-bottom \} < \.mb-row\.is-link/);
   //  admin.css 에 core 규칙을 같은 명시도로 다른 값으로 덮는 규칙을 더하면 관리 창 쪽도 잡는다
-  const badA = CSS.admin + '\n.sm.btn{padding:1px}\n';
-  assert.throws(() => checks.order({ core: CSS.core, other: badA }, coAdmin(), CROSS_ORDER_OK.admin, '관리 창'), /\.btn\.sm \{ padding \} < \.sm\.btn/);
+  assert.throws(() => checks.order('admin', { ...CSS, admin: CSS.admin + '\n.sm.btn{padding:1px}\n' }), /core<admin: \.btn\.sm \{ padding \} < \.sm\.btn/);
+  //  메인 창 몫 파일끼리: 한 요소에 함께 붙는 클래스(.cal 과 .cal-mine)의 base 규칙을 cal 이 같은 명시도로 다른 값으로 덮으면 잡는다(열람 프레임에서도)
+  const bad2 = { ...CSS, base: CSS.base + '\n.cal{letter-spacing:1px}\n', cal: CSS.cal + '\n.cal-mine{letter-spacing:2px}\n' };
+  assert.throws(() => checks.order('frame', bad2), /base<cal: \.cal \{ letter-spacing \} < \.cal-mine/);
+  assert.throws(() => checks.order('main', bad2), /base<cal: \.cal \{ letter-spacing \} < \.cal-mine/);
 });
 
-test('web-split(13-b): 화면 비교가 찾은 순서 뒤집힘 셋은 main.css 에서 원래 값으로 되돌려져 있다(열람 칸 어두운 hover, 거르기 목록 초점 테, 끄는 과제 줄 여백)', () => {
+test('web-split(13-b): 화면 비교가 찾은 순서 뒤집힘은 원래 값으로 되돌려져 있다(열람 칸 어두운 hover, 거르기 목록 초점 테, 끄는 과제 줄의 여백과 자리)', () => {
   const need = [
-    'html.dark body[data-peer] .cell:hover{ background:var(--fill) }',
-    '.fb-opts:focus-visible{outline:2px solid var(--accent);outline-offset:2px}',
-    '.cat-row.cat-drag-ghost{padding:8px 12px}',
+    ['cal', 'html.dark body[data-peer] .cell:hover{ background:var(--fill) }'],
+    ['base', '.fb-opts:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'],
+    ['main', '.cat-row.cat-drag-ghost{padding:8px 12px;position:fixed}'],
   ];
-  for (const n of need) assert.ok(CSS.main.includes(n), 'main.css 에 되돌림 규칙이 없다: ' + n);
+  for (const [f, n] of need) assert.ok(CSS[f].includes(n), f + '.css 에 되돌림 규칙이 없다: ' + n);
 });
-test('web-split 변이⑬-c: 열람 칸 어두운 hover 되돌림을 지우면 (13)이 잡는다', () => {
-  const bad = mutate(CSS.main, 'html.dark body[data-peer] .cell:hover{ background:var(--fill) }', '');
-  assert.throws(() => checks.order({ core: CSS.core, other: bad }, coMain(), CROSS_ORDER_OK.main, '메인 창'), /html\.dark \.cell:hover/);
+test('web-split 변이⑬-c: 열람 칸 어두운 hover 되돌림을 지우면 (13)이 잡는다(메인 창과 열람 프레임)', () => {
+  const bad = { ...CSS, cal: mutate(CSS.cal, 'html.dark body[data-peer] .cell:hover{ background:var(--fill) }', '') };
+  assert.throws(() => checks.order('main', bad), /html\.dark \.cell:hover/);
+  assert.throws(() => checks.order('frame', bad), /html\.dark \.cell:hover/);
+});
+test('web-split 변이⑬-d: 끄는 과제 줄의 자리(position:fixed) 되돌림을 지우면 (13)이 잡는다(마크업이 아니라 스크립트가 붙이는 클래스)', () => {
+  const bad = { ...CSS, main: mutate(CSS.main, '.cat-row.cat-drag-ghost{padding:8px 12px;position:fixed}', '.cat-row.cat-drag-ghost{padding:8px 12px}') };
+  assert.throws(() => checks.order('main', bad), /cal<main: \.cat-drag-ghost \{ position \} < \.cat-row/);
+});
+
+// (14-b) 창 크기 리스너 중 달력 몫(오늘 패널 묶음 머리의 붙음 표시 dpStuckSoon)은 열람 프레임에도 걸린다(H-B5).
+//  bindMain 에 남아 있으면 열람 프레임에서 창 폭이 바뀌어도 그림자가 그대로 남는다(화면 회귀 검사가 380 폭에서 찾았다).
+function resizeListeners(w, js = JS) { return winJs(w, js).join('\n').split("window.addEventListener('resize', dpStuckSoon)").length - 1; }
+test('web-split(14-b): 오늘 패널 붙음 표시의 창 크기 리스너(dpStuckSoon)가 메인과 열람 프레임에 한 번씩 걸린다', () => {
+  assert.deepStrictEqual({ main: resizeListeners('main'), frame: resizeListeners('frame') }, { main: 1, frame: 1 }, 'dpStuckSoon 창 크기 리스너가 창마다 한 번이 아니다');
+});
+test('web-split 변이⑭-b: 리스너를 main.js 의 bindMain 으로 되돌리면 (14-b)가 잡는다', () => {
+  const line = "  window.addEventListener('resize', dpStuckSoon);";
+  const i = JS.cal.indexOf(line); assert.ok(i >= 0, '변이 준비 실패');
+  const cal = JS.cal.slice(0, i) + JS.cal.slice(JS.cal.indexOf('\n', i) + 1);
+  const m = { ...JS, cal, main: JS.main.replace('function bindMain(){\n', 'function bindMain(){\n' + line + '\n') };
+  assert.deepStrictEqual({ main: resizeListeners('main', m), frame: resizeListeners('frame', m) }, { main: 1, frame: 0 });
 });
 
 // ── jsdom 부팅 ─────────────────────────────────────────────────────────
@@ -679,5 +795,154 @@ if (!JSDOM) {
   test('web-split 변이⑬-b: main.css 의 되돌림 줄을 지우면 실제 문서에서 마지막 행에 선이 남는다', () => {
     const r = lastRowBorder(mutate(mainDoc, '.mb-row.is-link:last-child{border-bottom:0}', ''));
     assert.match(r.last, /^1px solid/);
+  });
+
+  // ── (14) 열람 창 문서(web/peer.html)와 열람 프레임 문서(web/peerframe.html), 단계 D ──────────────
+  //  같은 조작을 옛 주소(메인 문서를 ?peerwin=1, ?peer=1 로 연 것, 가르기 전과 같은 코드 길)와 새 문서에 돌려
+  //  잡히지 않은 오류 0, 부팅 명령, 걸음마다 나간 명령, 끝 상태가 같은지 본다. 다른 것은 프레임 주소 하나(H-D1)다.
+  const ME = { userId: 7, loginId: 'zz_tester', name: '시험가', title: '선임', orgUnit: '시험팀' };
+  const PEER_STUB = `hostRequest = function(cmd){ var R = {
+    peerSchedule: { ok:true, allowed:true, categories:[{ id:'db-1', name:'가짜과제', color:'#336699', source:'db' }], entries:[{ id:'e1', date:'2026-12-15', title:'가짜 일정', categoryId:'db-1', allDay:true }], todos:[] },
+    peerMine: { ok:true, entries:[] },
+    membersGet: { ok:true, data:{ found:true, admin:false, includeInactive:false, units:[], titles:[], members:[{ userId:11, loginId:'zzA', name:'가', title:'선임', orgUnit:'시험팀', isActive:true }] } } };
+    return Promise.resolve(R[cmd] ? JSON.parse(JSON.stringify(R[cmd])) : { ok:false, error:'대역: 회신 없음' }); }`;
+  const key = (k) => `document.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true }))`;
+  const PEER_STEPS = [
+    ['hostRequest 대역', PEER_STUB],
+    ['__peerWinOpen', `__peerWinOpen(${JSON.stringify({ loginId: 'zzA', name: '가', me: ME })})`, 250],
+    ['▾ 사람 바꾸기', `document.getElementById('pvSwitch').click()`, 200],
+    ['Escape', key('Escape')],
+    ['☆ 즐겨찾기', `document.getElementById('pvFav').click()`],
+    ['__peerWinActivated', `__peerWinActivated()`],
+    ['__versionGate 막힘, 풀림', `__versionGate({ state:'needUpdate' }); __versionGate({ state:'ok' })`, 250],
+    ['__openUrl', `__openUrl('https://example.invalid/x')`],
+  ];
+  const PEER_PROBE = `JSON.stringify({ title: document.title, frameSrc: (document.querySelector('#pvHost iframe') || { getAttribute(){ return ''; } }).getAttribute('src'),
+    picker: !!document.getElementById('peerPicker'), shell: !document.getElementById('peerWin').classList.contains('hidden'), fav: document.getElementById('pvFav').getAttribute('aria-pressed') })`;
+  const FRAME_STATE = JSON.stringify({ categories: [{ id: 'db-1', name: '가짜과제', color: '#336699', source: 'db' }],
+    entries: [{ id: 'e1', date: '2026-12-15', title: '가짜 일정', categoryId: 'db-1', allDay: true }, { id: 'm1', date: '2026-12-16', title: '내 겹', allDay: true, categoryId: null, _mine: true, recurExcept: [] }], todos: [], attendance: {} });
+  const FRAME_STEPS = [
+    ['__applyState', `__applyState(${JSON.stringify(FRAME_STATE)}, { peerName:'가', canWrite:false, view:{ y:2026, m:11, sel:'2026-12-15' }, mineCats:[] })`, 200],
+    ['날짜 누르기', `(function(){ var c = document.querySelector('#grid .cell[data-date="2026-12-16"]') || document.querySelector('#grid .cell'); if(!c) throw new Error('칸 없음'); c.click(); })()`],
+    ['다음 달, 오늘', `document.getElementById('btnNext').click(); document.getElementById('btnToday').click()`],
+    ['방향키', key('ArrowRight')],
+    ['주간 보기', `document.getElementById('btnCalViewWeek').click()`],
+    ['월간 보기', `document.getElementById('btnCalViewMonth').click()`],
+    ['검색 열기', `document.getElementById('btnSearch').click()`],
+    ['검색어', `(function(){ var i = document.getElementById('sInput'); i.value = '가짜'; i.dispatchEvent(new Event('input', { bubbles:true })); })()`, 300],
+    ['검색 결과 누르기', `(function(){ var r = document.querySelector('#sResults .s-row'); if(r) r.click(); })()`],
+    ['Escape', key('Escape')],
+    ['Escape(아무것도 안 열림)', key('Escape')],
+    ['__peerSetMine', `__peerSetMine(JSON.stringify([{ id:'m2', date:'2026-12-17', title:'내 겹2', allDay:true, _mine:true, recurExcept:[] }]), '[]')`],
+    ['읽기 전용 막음(새 기록)', `openQuickAdd('2026-12-15', 'event')`],
+  ];
+  const FRAME_PROBE = `JSON.stringify({ cells: document.querySelectorAll('#grid .cell').length, chips: document.querySelectorAll('#grid [data-id]').length,
+    banner: (document.getElementById('peerBanner') || {}).textContent || '', view: peerViewNow(), peer: document.body.dataset.peer || '', host: document.body.classList.contains('host'),
+    qaOpen: !!document.querySelector('#quickAdd:not(.hidden)'), sel: typeof selectedDate === 'string' ? selectedDate : '' })`;
+  async function peerScenario(doc, url, steps, probe) {
+    const V = boot(doc, url);
+    try {
+      await settle(150);
+      V.w.__closes = 0; V.w.close = () => { V.w.__closes++; };   // 창 닫기 요청(근태 창의 Esc)은 수만 센다
+      const out = { boot: V.cmds().join(','), steps: [], errors: [] };
+      for (const [name, code, wait] of steps) {
+        const n0 = V.posted.length;
+        try { V.ev(code); } catch (e) { V.errors.push(name + ': ' + String(e && e.message || e).split('\n')[0]); }
+        await settle(wait || 60);
+        out.steps.push(name + (V.w.__closes ? ' (창 닫기 ' + V.w.__closes + ')' : '') + ' > ' + V.posted.slice(n0).map((s) => { try { return JSON.parse(s).cmd; } catch (_) { return '?'; } }).join(','));
+      }
+      out.probe = JSON.parse(V.ev(probe));
+      out.errors = V.errors.slice();
+      out.has = Object.fromEntries(['renderAll', 'pcInit', 'atInit', 'peerWinBoot', 'bindCal', 'bindMain', 'openCatModal', 'atEscape', 'pkOpen', 'attendWinBoot', 'keyEscapeWin', 'atKindSet'].map((n) => [n, V.ev('typeof ' + n)]));
+      return out;
+    } finally { V.close(); }
+  }
+  const peerDoc = loadPageSource('peer'), frameDoc = loadPageSource('peerframe');
+  const OLD_PEER = 'https://tcapp.local/index.html?peerwin=1', OLD_FRAME = 'https://tcapp.local/index.html?peer=1';
+  const peerChecks = {
+    async shell(doc) {
+      const a = await peerScenario(mainDoc, OLD_PEER, PEER_STEPS, PEER_PROBE), b = await peerScenario(doc, PAGES.peer.url, PEER_STEPS, PEER_PROBE);
+      assert.deepStrictEqual(b.errors, [], '열람 창 문서에서 오류가 났다');
+      assert.deepStrictEqual(a.errors, [], '옛 주소(메인 문서 ?peerwin=1)에서 오류가 났다');
+      assert.strictEqual(b.boot, 'peerWinReady', '열람 창 문서의 부팅 명령이 peerWinReady 하나가 아니다');
+      assert.deepStrictEqual(b.steps, a.steps, '열람 창 문서와 옛 주소의 걸음마다 나간 명령이 다르다');
+      assert.strictEqual(a.probe.frameSrc, '/index.html?peer=1', '옛 주소의 프레임이 메인 문서가 아니다');
+      assert.strictEqual(b.probe.frameSrc, 'peerframe.html?peer=1', '열람 창 문서의 프레임이 열람 프레임 문서(peerframe.html?peer=1)가 아니다(H-D1)');
+      assert.deepStrictEqual({ ...b.probe, frameSrc: '' }, { ...a.probe, frameSrc: '' }, '열람 창 문서의 끝 상태가 옛 주소와 다르다');
+      //  열람 창 문서는 달력, 메인, 근태 코드를 읽지 않는다
+      assert.deepStrictEqual(b.has, { renderAll: 'undefined', pcInit: 'undefined', atInit: 'undefined', peerWinBoot: 'function', bindCal: 'undefined', bindMain: 'undefined', openCatModal: 'undefined', atEscape: 'undefined', pkOpen: 'function', attendWinBoot: 'undefined', keyEscapeWin: 'undefined', atKindSet: 'undefined' },
+        '열람 창 문서가 읽는 함수가 core, base, peer, peerwin 몫이 아니다');
+    },
+    async frame(doc) {
+      const a = await peerScenario(mainDoc, OLD_FRAME, FRAME_STEPS, FRAME_PROBE), b = await peerScenario(doc, PAGES.peerframe.url, FRAME_STEPS, FRAME_PROBE);
+      assert.deepStrictEqual(b.errors, [], '열람 프레임 문서에서 오류가 났다');
+      assert.deepStrictEqual(a.errors, [], '옛 주소(메인 문서 ?peer=1)에서 오류가 났다');
+      assert.strictEqual(b.boot, '', '열람 프레임이 부팅에서 호스트에 무언가 보냈다(그 사람 자료는 부모가 넣는다)');
+      assert.deepStrictEqual(b.steps, a.steps, '열람 프레임 문서와 옛 주소의 걸음마다 나간 명령이 다르다');
+      assert.deepStrictEqual(b.probe, a.probe, '열람 프레임 문서의 끝 상태(격자, 배너, 보던 달, body.host, 읽기 전용)가 옛 주소와 다르다');
+      assert.ok(b.probe.cells >= 35 && b.probe.peer === '1' && b.probe.host && !b.probe.qaOpen, '열람 프레임이 그 사람 달력을 읽기 전용으로 그리지 않았다');
+      assert.deepStrictEqual(b.has, { renderAll: 'function', pcInit: 'undefined', atInit: 'undefined', peerWinBoot: 'undefined', bindCal: 'function', bindMain: 'undefined', openCatModal: 'undefined', atEscape: 'undefined', pkOpen: 'undefined', attendWinBoot: 'undefined', keyEscapeWin: 'undefined', atKindSet: 'undefined' },
+        '열람 프레임 문서가 읽는 함수가 core, base, cal, peerframe 몫이 아니다');
+    },
+  };
+  test('web-split(14): 열람 창 문서(web/peer.html?peerwin=1)는 오류 0, 부팅 명령 peerWinReady, 걸음마다 명령과 끝 상태가 옛 주소와 같고 프레임은 peerframe.html?peer=1 이다', () => peerChecks.shell(peerDoc));
+  test('web-split(14): 열람 프레임 문서(web/peerframe.html?peer=1)는 오류 0, 부팅 명령 없음, 걸음마다 명령과 끝 상태(격자, 배너, 보던 달)가 옛 주소와 같다', () => peerChecks.frame(frameDoc));
+  test('web-split 변이⑭: 열람 프레임의 Esc 가드(H-D2)나 알림 가드(H-D5)를 빼거나, 프레임 주소(H-D1)를 되돌리면 (14)가 잡는다', async () => {
+    const noEsc = frameDoc.replace("if(typeof pcEscape === 'function' && pcEscape()){", 'if(pcEscape()){');
+    assert.ok(noEsc !== frameDoc, '변이 준비 실패: Esc 가드');
+    await assert.rejects(peerChecks.frame(noEsc), /pcEscape is not defined/);
+    const noRem = frameDoc.replace("if(typeof pushReminders === 'function') pushReminders();", 'pushReminders();');
+    assert.ok(noRem !== frameDoc, '변이 준비 실패: 알림 가드');
+    await assert.rejects(peerChecks.frame(noRem), /열람 프레임/);
+    const oldSrc = peerDoc.replace("window.__peerFrameSrc = 'peerframe.html?peer=1';", '');
+    assert.ok(oldSrc !== peerDoc, '변이 준비 실패: 프레임 주소');
+    await assert.rejects(peerChecks.shell(oldSrc), /H-D1/);
+  });
+
+  // ── (15) 근태 창 문서(web/attend.html), 단계 C ──────────────────────────────────────────
+  //  같은 조작을 옛 주소(메인 문서를 ?win=attend 로 연 것, 가르기 전과 같은 코드 길)와 새 문서에 돌린다.
+  //  Esc 는 core.js bindTail 이 keyEscapeMain 대신 keyEscapeWin(attendwin.js)을 부르고(H-C1), 둘 다 atEscape 로 창을 닫는다.
+  const AT_STUB = `hostRequest = function(cmd){ var R = {
+    reportDailyList: { ok:true, rows:[] }, reportWeeklyList: { ok:true, rows:[] }, attendOpen: { ok:true } };
+    return Promise.resolve(R[cmd] ? JSON.parse(JSON.stringify(R[cmd])) : { ok:false, error:'대역: 회신 없음' }); }`;
+  const AT_DAY = { date: '2026-12-15', me: ME, projects: [{ key: 'db-1', name: '가짜과제', color: '#336699' }], source: { rows: [{ key: 'db-1', name: '가짜과제', color: '#336699', titles: ['가짜 일정'] }] } };
+  const AT_WEEK = { kind: 'week', mon: '2026-12-14', me: ME, projects: [{ key: 'db-1', name: '가짜과제', color: '#336699' }] };
+  const AT_STEPS = [
+    ['hostRequest 대역', AT_STUB],
+    ['__attendWinOpen 일간', `__attendWinOpen(${JSON.stringify(AT_DAY)})`, 200],
+    ['메모 입력', `(function(){ var t = document.querySelector('#atBlocks textarea'); if(!t) throw new Error('메모 칸 없음'); t.value = '가짜 메모'; t.dispatchEvent(new Event('input', { bubbles:true })); })()`],
+    ['과제 추가 메뉴 열고 닫기', `document.getElementById('atAdd').click(); ${key('Escape')}`],
+    ['Escape(닫기와 같다)', key('Escape')],
+    ['__attendWinOpen 주간', `__attendWinOpen(${JSON.stringify(AT_WEEK)})`, 200],
+    ['탭 일간으로', `atwTab('day')`, 120],
+    ['__attendSource', `__attendSource({ date:'2026-12-15', source:${JSON.stringify(AT_DAY.source)} })`],
+    ['__netcusResult 실패', `__netcusResult(false, '가짜 실패')`],
+    ['__reportDailySaved', `__reportDailySaved({ date:'2026-12-15', status:'1', overtime:0 })`],
+    ['__versionGate 막힘, 풀림', `__versionGate({ state:'needUpdate' }); __versionGate({ state:'ok' })`, 120],
+    ['__winCloseRequest', `__winCloseRequest()`],
+    ['__attendWinHidden', `__attendWinHidden()`],
+    ['__attendWinActivated', `__attendWinActivated()`],
+  ];
+  const AT_PROBE = `JSON.stringify({ title: document.title, atEd: !!document.getElementById('atEd') && !document.getElementById('atEd').classList.contains('hidden'),
+    blocks: document.querySelectorAll('#atBlocks .at-blk, #atBlocks [data-bt]').length, tabs: !!document.querySelector('#atwTabs [data-atwtab]'),
+    attendwin: document.documentElement.dataset.attendwin || '' })`;
+  const attendDoc = loadPageSource('attend');
+  const OLD_ATTEND = 'https://tcapp.local/index.html?win=attend';
+  async function attendCheck(doc) {
+    const a = await peerScenario(mainDoc, OLD_ATTEND, AT_STEPS, AT_PROBE), b = await peerScenario(doc, PAGES.attend.url, AT_STEPS, AT_PROBE);
+    assert.deepStrictEqual(b.errors, [], '근태 창 문서에서 오류가 났다');
+    assert.deepStrictEqual(a.errors, [], '옛 주소(메인 문서 ?win=attend)에서 오류가 났다');
+    assert.strictEqual(b.boot, 'attendWinReady', '근태 창 문서의 부팅 명령이 attendWinReady 하나가 아니다');
+    assert.deepStrictEqual(b.steps, a.steps, '근태 창 문서와 옛 주소의 걸음마다 나간 명령이나 창 닫기 요청이 다르다');
+    assert.ok(b.steps.some((x) => /^Escape\(닫기와 같다\) \(창 닫기 1\)/.test(x)), '근태 창 문서에서 Esc 가 창을 닫지 않는다(H-C1)');
+    assert.deepStrictEqual(b.probe, a.probe, '근태 창 문서의 끝 상태가 옛 주소와 다르다');
+    assert.deepStrictEqual(b.has, { renderAll: 'undefined', pcInit: 'undefined', atInit: 'function', peerWinBoot: 'undefined', bindCal: 'undefined', bindMain: 'undefined', openCatModal: 'undefined', atEscape: 'function', pkOpen: 'undefined', attendWinBoot: 'function', keyEscapeWin: 'function', atKindSet: 'undefined' },
+      '근태 창 문서가 읽는 함수가 core, base, attend, attendwin 몫이 아니다');
+  }
+  test('web-split(15): 근태 창 문서(web/attend.html?win=attend)는 오류 0, 부팅 명령 attendWinReady, 걸음마다 명령과 창 닫기, 끝 상태가 옛 주소와 같다', () => attendCheck(attendDoc));
+  test('web-split 변이⑮: core.js 의 keyEscapeWin 갈래(H-C1)를 빼면 Esc 가 근태 창을 닫지 않아 (15)가 잡는다', async () => {
+    const m = attendDoc.replace("      else if(typeof keyEscapeWin === 'function') keyEscapeWin(ev);\n", '');
+    assert.ok(m !== attendDoc, '변이 준비 실패: keyEscapeWin 갈래');
+    await assert.rejects(attendCheck(m), /근태 창 문서/);
   });
 }

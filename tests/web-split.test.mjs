@@ -8,8 +8,8 @@
 //   (4) NavigateToString 폴백은 메인 문서를 합쳐 쓰고, 그 합치는 규칙(C# 정규식 둘)이 시험 도우미(loadPageSource('main'))와 같은 글을 낸다.
 //   (5) 창 구분 판정은 web/winmark.js 한 곳이고 두 문서가 <head> 에서 읽는다. 판정이 가르기 전(85e98bc)의 정의와 같다. 스크립트는 결과만 읽는다.
 //   (6) 두 문서의 요소: 관리 요소 11개는 관리 창 문서에만, 같은 글 요소 4개(확인 창 둘, 알림 띠, 버전 관문)는 두 문서에 같은 글로.
-//   (7) 스크립트 경계(정적, 파서 없이): 한 이름은 한 파일에만 정의된다. main 에만 있는 이름은 core, admin 글에, admin 에만 있는 이름은
-//       core, main 글에 typeof 가드 없이 나오지 않는다(죽은 갈래 예외는 이름을 적은 표).
+//   (7) 스크립트 경계(정적, 파서 없이): 한 이름은 한 파일에만 정의된다. 한 파일의 글에는 그 파일을 읽는 모든 창이 함께 읽는 파일의 이름만
+//       typeof 가드 없이 나온다(창별 파일 표 tests/web-split-files.mjs 의 WINDOW_FILES, 죽은 갈래 예외는 정의와 이름을 적은 표 DEAD_MENTION).
 //   (8) 모든 화면을 합친 시험 문서(loadAppSource): 스타일 하나, 스크립트 하나, 관리 요소 포함. 각 파일 글이 그대로 들어간다.
 //   (9) jsdom 부팅: 관리 창 문서만으로 오류 없이 부팅해 준비 알림과 목록 읽기를 보내고, 11개 메뉴가 도킹되고, Esc, 닫기 확인이 돈다.
 //       메인 문서만으로 위젯, 브라우저, 근태 창, 열람 창, 열람 프레임이 오류 없이 부팅해 첫 명령이 같다.
@@ -19,7 +19,8 @@ import vm from 'node:vm';
 import { existsSync } from 'node:fs';
 import { test, skip, assert, readText, loadAppSource, loadPageSource, inlineWebAssets, inlinePageAssets, pageFiles, buildAppSource,
          extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM,
-         APP_HTML_FILE, PAGES, MAIN_PAGE_FILES, ADMIN_PAGE_FILES, WINMARK_FILE } from './harness.mjs';
+         APP_HTML_FILE, PAGES, MAIN_PAGE_FILES, MAIN_PARTS, ADMIN_PAGE_FILES, WINMARK_FILE } from './harness.mjs';
+import { ALL_JS, topDefs, crossRefScan, DEAD_MENTION, LOCAL_SAME_NAME, WINDOW_FILES, WINDOW_CSS } from './web-split-files.mjs';
 
 const R = (p) => new URL('../' + p, import.meta.url);
 const read = (rel) => readText(R(rel));
@@ -32,7 +33,7 @@ const src = {
   aw: read('widget/AppWindow.cs').replace(/\r/g, ''),
   iss: read('installer/task-calendar.iss'),
 };
-const JS = { core: read('web/core.js'), main: read('web/main.js'), admin: read('web/admin.js') };
+const JS = Object.fromEntries(ALL_JS.filter((f) => existsSync(R('web/' + f + '.js'))).map((f) => [f, read('web/' + f + '.js')]));
 
 // 변이 도우미(파일별 한 벌이 규약이다). 앵커가 없거나 여럿이면 변이 자체가 무효라 그 자리에서 실패한다.
 function mutate(base, from, to) {
@@ -90,22 +91,7 @@ function topElement(html, id) {
 const bodyOf = (html) => html.slice(html.indexOf('<body>'), html.indexOf('</body>'));
 const topIds = (html) => [...bodyOf(html).matchAll(/\n<\w+\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
 
-// ── 스크립트 경계 검사(정적, 파서 없이) ───────────────────────────────
-// 최상위 정의: 줄 처음(들여쓰기 없음)의 function, async function, const, let, var, class.
-const DEF_RE = /^(?:async\s+)?function\*?\s*([A-Za-z_$][\w$]*)\s*\(|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\b|^class\s+([A-Za-z_$][\w$]*)/gm;
-function topDefs(js) {
-  const out = new Map();
-  for (const m of js.matchAll(DEF_RE)) { const n = m[1] || m[2] || m[3]; out.set(n, (out.get(n) || 0) + 1); }
-  return out;
-}
-// 이름을 찾을 글: 주석과 따옴표 문자열('function' 은 가드 판정에 쓰므로 남긴다)을 지우고, 객체 글자 키(`{ name:`, `, name:`)도 지운다. 템플릿 글(`...${식}`)은 남긴다(식 안은 진짜 참조다).
-function codeOnly(js) {
-  return js
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, (q) => (q.slice(1, -1) === 'function' ? "'function'" : '""'))
-    .replace(/(^|[^:\\"`\w$])\/\/[^\n]*/g, '$1')
-    .replace(/([{,]\s*)[A-Za-z_$][\w$]*\s*:(?!:)/g, '$1');
-}
+// ── 스크립트 경계 검사(정적, 파서 없이): 도우미는 tests/web-split-files.mjs ──────────
 // 죽은 갈래 예외(docs/WEB-SPLIT.md 3.B.7): core 의 이 함수들은 관리 창에서 SUBWIN, bootOk 로 끝나는 갈래에서만 메인 이름을 읽는다.
 // 함수 글 전체를 검사에서 뺀다. 이름과 까닭을 적은 표이고, 늘리려면 까닭을 같이 적는다.
 const DEAD_BRANCH = {
@@ -113,42 +99,20 @@ const DEAD_BRANCH = {
   vgUnsaved: 'HOST && !PEER && !SUBWIN 이 관리 창에서 거짓이라 unsaved, __dbSaving 을 읽지 않는다',
   vgShow: '로그인 화면과 연결 표시(hideLoginGate, __vgLoginPending, connSyncUi) 갈래는 SUBWIN 이 아닐 때만 돈다',
 };
-// 같은 이름의 지역 변수(다른 파일의 최상위 이름과 글자가 같을 뿐 그 파일 안의 지역 이름). 그 파일 안에 지역 선언이 실제로 있어야 한다.
-const LOCAL_SAME_NAME = { admin: { uid: '구성원 행 그리기의 지역 const uid' } };
-const guardRe = (n) => new RegExp('typeof\\s+' + n.replace(/\$/g, '\\$') + '\\s*[!=]==?\\s*[\'"]function[\'"]');
 function crossRefs(js) {
-  const defs = { core: topDefs(js.core), main: topDefs(js.main), admin: topDefs(js.admin) };
-  let coreText = js.core;
-  for (const fn of Object.keys(DEAD_BRANCH)) coreText = coreText.replace(extractFunction(coreText, fn), '');
-  const text = { core: codeOnly(coreText), main: codeOnly(js.main), admin: codeOnly(js.admin) };
-  const hits = [];
-  for (const [own, others] of [['main', ['core', 'admin']], ['admin', ['core', 'main']]]) {
-    for (const n of defs[own].keys()) {
-      if (defs.core.has(n)) continue;
-      for (const o of others) {
-        if (LOCAL_SAME_NAME[o] && LOCAL_SAME_NAME[o][n]) continue;
-        const re = new RegExp('(?<![\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])', 'g');
-        for (const m of text[o].matchAll(re)) {
-          const ls = text[o].lastIndexOf('\n', m.index) + 1, le = text[o].indexOf('\n', m.index);
-          const line = text[o].slice(ls, le < 0 ? undefined : le);
-          if (!guardRe(n).test(line)) hits.push(`${own} 의 ${n} 이 ${o}.js 에 가드 없이 나온다: ${line.trim().slice(0, 120)}`);
-        }
-      }
-    }
-  }
-  return hits;
+  return crossRefScan(js, { dead: DEAD_BRANCH, local: LOCAL_SAME_NAME, mention: DEAD_MENTION }, extractFunction);
 }
 
 const checks = {
   // (1) 화면별 문서가 읽는 파일
   references(html, admin, exists = (rel) => existsSync(R(rel))) {
-    assert.deepStrictEqual(pageFiles('main', html), MAIN_PAGE_FILES, '메인 html 이 읽는 파일이 core 와 main(+ winmark.js)이 아니다: ' + pageFiles('main', html).join(', '));
+    assert.deepStrictEqual(pageFiles('main', html), MAIN_PAGE_FILES, '메인 html 이 읽는 파일이 core, base, cal, attend, peer, main(+ winmark.js)이 아니다: ' + pageFiles('main', html).join(', '));
     assert.deepStrictEqual(pageFiles('admin', admin), ADMIN_PAGE_FILES, '관리 창 문서가 읽는 파일이 core 와 admin(+ winmark.js)이 아니다: ' + pageFiles('admin', admin).join(', '));
     for (const f of [...MAIN_PAGE_FILES, ...ADMIN_PAGE_FILES]) assert.ok(exists(f), `화면 문서가 가리키는 파일이 없다: ${f}`);
     //  다른 모양의 바깥 참조(속성 순서가 다른 link, defer, 다른 화면 파일, web/ 밖)가 없다
     const refs = (h) => [...h.matchAll(/<link\b[^>]*>|<script\b[^>]*\bsrc=[^>]*>|\bsrc="[^"]*\.(?:js|css)"|\bhref="[^"]*\.(?:js|css)"/g)].map((m) => m[0]);
-    assert.deepStrictEqual(refs(html).filter((t) => !/^<link rel="stylesheet" href="web\/(?:core|main)\.css">$|^<script src="web\/(?:winmark|core|main)\.js">$|^(?:href|src)="web\/(?:winmark|core|main)\.(?:js|css)"$/.test(t)), [],
-      '메인 html 이 core, main, winmark 밖의 파일을 읽는다');
+    assert.deepStrictEqual(refs(html).filter((t) => !/^<link rel="stylesheet" href="web\/(?:core|base|cal|attend|peer|main)\.css">$|^<script src="web\/(?:winmark|core|base|cal|attend|peer|main)\.js">$|^(?:href|src)="web\/(?:winmark|core|base|cal|attend|peer|main)\.(?:js|css)"$/.test(t)), [],
+      '메인 html 이 core, base, cal, attend, peer, main, winmark 밖의 파일을 읽는다');
     assert.deepStrictEqual(refs(admin).filter((t) => !/^<link rel="stylesheet" href="(?:core|admin)\.css">$|^<script src="(?:winmark|core|admin)\.js">$|^(?:href|src)="(?:winmark|core|admin)\.(?:js|css)"$/.test(t)), [],
       '관리 창 문서가 core, admin, winmark 밖의 파일을 읽는다');
     assert.ok(!/\b(?:href|src)="[^"]*admin\.(?:js|css)"/.test(html), '메인 html 이 관리 창 파일(admin.js, admin.css)을 가리킨다');
@@ -167,13 +131,13 @@ const checks = {
     const assets = main.indexOf('WriteWebAssets(appDir);');
     const nav = main.indexOf('web.CoreWebView2.Navigate("https://tcapp.local/index.html");');
     assert.ok(write >= 0 && assets > write && nav > assets, 'index.html 을 쓴 뒤, 열기 전에 web/ 을 풀지 않는다');
-    //  따로 뜨는 창의 주소: 관리 창은 자기 문서, 열람 창과 근태 창은 아직 메인 html 의 모드(단계 C, D 전)
+    //  따로 뜨는 창의 주소: 관리, 열람, 근태 창은 저마다 자기 문서(단계 B, D, C)
     const urls = Object.fromEntries([...aw.matchAll(/Id = "(\w+)", Name = "[^"]*", Url = "([^"]*)"/g)].map((m) => [m[1], m[2]]));
     assert.deepStrictEqual(urls, {
-      peer: 'https://tcapp.local/index.html?peerwin=1',
+      peer: PAGES.peer.url,
       admin: PAGES.admin.url,
-      attend: 'https://tcapp.local/index.html?win=attend',
-    }, '따로 뜨는 창의 주소가 다르다(관리 창은 web/admin.html?win=admin)');
+      attend: PAGES.attend.url,
+    }, '따로 뜨는 창의 주소가 다르다(관리 창은 web/admin.html?win=admin, 열람 창은 web/peer.html?peerwin=1, 근태 창은 web/attend.html?win=attend)');
     assert.ok(/core\.SetVirtualHostNameToFolderMapping\("tcapp\.local", _appDir, CoreWebView2HostResourceAccessKind\.Allow\);\n\s*core\.Navigate\(Kind\.Url\);/.test(aw),
       '따로 뜨는 창이 메인 창과 같은 폴더(_appDir)를 tcapp.local 로 매핑해 그 주소를 열지 않는다');
   },
@@ -250,14 +214,20 @@ const checks = {
     const defs = Object.fromEntries(Object.entries(js).map(([k, v]) => [k, topDefs(v)]));
     const dup = [];
     for (const [f, d] of Object.entries(defs)) for (const [n, c] of d) if (c > 1) dup.push(`${f}.js 안에서 ${n} 를 ${c}번 정의한다`);
-    for (const [x, y] of [['core', 'main'], ['core', 'admin'], ['main', 'admin']]) for (const n of defs[x].keys()) if (defs[y].has(n)) dup.push(`${n} 가 ${x}.js 와 ${y}.js 에 함께 정의된다`);
+    const fs = Object.keys(defs);
+    for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) for (const n of defs[fs[i]].keys()) if (defs[fs[j]].has(n)) dup.push(`${n} 가 ${fs[i]}.js 와 ${fs[j]}.js 에 함께 정의된다`);
     assert.deepStrictEqual(dup, [], '같은 이름이 두 곳에 정의된다');
   },
   crossRefs(js) {
     for (const [fn] of Object.entries(DEAD_BRANCH)) assert.ok(new RegExp('\\nfunction ' + fn + '\\(').test(js.core), `죽은 갈래 예외 ${fn} 가 core.js 에 없다(표를 정리한다)`);
     for (const [f, names] of Object.entries(LOCAL_SAME_NAME)) for (const n of Object.keys(names))
-      assert.ok(new RegExp('\\n[ \\t]+(?:const|let|var)\\s+' + n + '\\b').test(js[f]), `${f}.js 에 지역 ${n} 선언이 없다(LOCAL_SAME_NAME 을 정리한다)`);
-    assert.deepStrictEqual(crossRefs(js), [], '다른 화면 파일의 이름을 가드 없이 부른다');
+      assert.ok(new RegExp('\\n[ \\t]+(?:const|let|var)\\s+' + n + '\\b|^function \\w+\\(' + n + '\\)', 'm').test(js[f] || ''), `${f}.js 에 지역 ${n} 선언이 없다(LOCAL_SAME_NAME 을 정리한다)`);
+    const r = crossRefs(js);
+    assert.deepStrictEqual(r.hits, [], '다른 화면 파일의 이름을 가드 없이 부른다');
+    //  예외 표가 낡지 않았다: 적은 이름을 그 정의 안에서 아직 가드 없이 쓴다
+    const stale = [];
+    for (const [k, [names]] of Object.entries(DEAD_MENTION)) for (const n of names) if (!r.used.has(k + '>' + n)) stale.push(k + ' ' + n);
+    assert.deepStrictEqual(stale, [], '죽은 갈래 예외 표(DEAD_MENTION)에 있는데 이제 가드 없이 쓰지 않는 이름(표에서 뺀다)');
   },
   // (8) 모든 화면을 합친 시험 문서
   merged(doc, read) {
@@ -268,13 +238,15 @@ const checks = {
       '#tcWinMark 가 스타일 뒤 <head> 안에 있지 않다');
     assert.ok(doc.indexOf('<body>') < doc.indexOf('<script>\n'), '앱 본체 스크립트가 본문 앞에 있다(본문 끝이어야 한다)');
     const css = doc.slice(doc.indexOf('<style>\n') + 8, doc.indexOf('</style>'));
-    assert.ok(css === ['web/core.css', 'web/main.css', 'web/admin.css'].map(read).join(''), '합친 문서의 스타일이 core, main, admin 스타일을 이은 글이 아니다');
+    const cssFiles = ['web/core.css', ...MAIN_PARTS.map((f) => 'web/' + f + '.css'), 'web/admin.css'];
+    assert.ok(css === cssFiles.map(read).join(''), '합친 문서의 스타일이 core, base, cal, attend, peer, main, admin 스타일을 이은 글이 아니다');
     const js = doc.slice(doc.indexOf('<script>\n') + 9, doc.lastIndexOf('</script>'));
-    const files = ['web/core.js', 'web/main.js', 'web/admin.js'].map(read);
+    const jsFiles = ['web/core.js', ...MAIN_PARTS.map((f) => 'web/' + f + '.js'), 'web/admin.js'];
+    const files = jsFiles.map(read);
     const wrappers = 'if(!ADMINWIN){\n}\nif(ADMINWIN){\n}\n';
-    assert.strictEqual(js.length, files.reduce((s, t) => s + t.length, 0) + wrappers.length, '합친 스크립트가 세 파일 글과 부팅 감싸개 말고 다른 글을 담는다');
+    assert.strictEqual(js.length, files.reduce((s, t) => s + t.length, 0) + wrappers.length, '합친 스크립트가 파일 글과 부팅 감싸개 말고 다른 글을 담는다');
     let rest = js;
-    for (const piece of ['web/core.js', 'web/main.js', 'web/admin.js'].flatMap((f) => read(f).split(/^(?=\/\* ---------- 시작)|(?<=\ndayInstall\(\);\n)/m))) {
+    for (const piece of jsFiles.flatMap((f) => read(f).split(/^(?=\/\* ---------- 시작)|(?<=\ndayInstall\(\);\n)/m))) {
       const at = rest.indexOf(piece);
       assert.ok(at >= 0, '합친 스크립트에 파일 글 한 조각이 그대로 들어 있지 않다: ' + piece.slice(0, 60));
       rest = rest.slice(0, at) + rest.slice(at + piece.length);
@@ -294,19 +266,41 @@ const adminDoc = loadPageSource('admin');
 const merged = loadAppSource();
 
 test('web-split(1): 메인은 core 와 main, 관리 창 문서는 core 와 admin 만 읽고, 파일이 모두 있다. web/app.* 는 없다', () => checks.references(src.html, src.admin));
+//  창별 문서가 읽는 파일은 창별 파일 표(tests/web-split-files.mjs 의 WINDOW_FILES, WINDOW_CSS)와 같은 순서다: 스타일, winmark.js, 스크립트
+const WIN_DOC = { main: 'main', admin: 'admin', peer: 'peer', frame: 'peerframe', attend: 'attend' };
+function windowDocFiles(read = (rel) => readText(R(rel))) {
+  const bad = [];
+  for (const [w, page] of Object.entries(WIN_DOC)) {
+    if (!PAGES[page] || !existsSync(R(PAGES[page].html))) continue;   // 아직 전용 문서가 없는 창(옛 주소로 메인 문서를 쓴다)
+    const want = [...WINDOW_CSS[w].map((f) => 'web/' + f + '.css'), WINMARK_FILE, ...WINDOW_FILES[w].map((f) => 'web/' + f + '.js')];
+    const got = pageFiles(page, read(PAGES[page].html));
+    if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(w + ' 창 문서(' + PAGES[page].html + '): ' + got.join(', ') + '  기대 ' + want.join(', '));
+    for (const f of got) if (!existsSync(R(f))) bad.push(w + ' 창 문서가 가리키는 파일이 없다: ' + f);
+  }
+  return bad;
+}
+test('web-split(1): 창별 문서(메인, 관리, 열람 창, 열람 프레임, 근태 창)가 읽는 파일이 창별 파일 표와 같은 순서다', () => {
+  assert.ok(existsSync(R(PAGES.peer.html)) && existsSync(R(PAGES.peerframe.html)), '열람 창 문서(web/peer.html)나 열람 프레임 문서(web/peerframe.html)가 없다');
+  assert.deepStrictEqual(windowDocFiles(), [], '창 문서가 읽는 파일이 창별 파일 표와 다르다');
+});
+test('web-split 변이①-b: 열람 프레임 문서가 main.js 를 더 읽거나 순서가 바뀌면 (1)이 잡는다', () => {
+  const rd = (f) => (rel) => { const t = readText(R(rel)); return rel === PAGES.peerframe.html ? f(t) : t; };
+  assert.match(windowDocFiles(rd((t) => t.replace('<script src="peerframe.js"></script>', '<script src="main.js"></script>\n<script src="peerframe.js"></script>'))).join('\n'), /frame 창 문서/);
+  assert.match(windowDocFiles(rd((t) => t.replace('<link rel="stylesheet" href="base.css">\n<link rel="stylesheet" href="cal.css">', '<link rel="stylesheet" href="cal.css">\n<link rel="stylesheet" href="base.css">'))).join('\n'), /frame 창 문서/);
+});
 test('web-split(1): 창별 문서(loadPageSource)는 그 html 의 참조를 그 파일 글로 바꿔 넣은 것이다', () => {
   assert.strictEqual(mainDoc, inlinePageAssets(src.html, read, ''));
   assert.strictEqual(adminDoc, inlinePageAssets(src.admin, read, 'web/'));
   assert.strictEqual(mainDoc, inlineWebAssets(src.html, read), '메인 문서의 두 합치기 규칙(web/ 머리 규칙, 상대 경로 규칙)이 다른 글을 낸다');
   for (const d of [mainDoc, adminDoc]) assert.ok(!/<link\b|<script\b[^>]*\bsrc=/.test(d), '창별 문서에 바깥 참조가 남았다');
 });
-test('web-split(2): 위젯이 web/ 을 통째로 싣고 index.html 옆에 풀며, 관리 창은 web/admin.html 을 연다', () => checks.widget(src.csproj, src.main, src.aw));
+test('web-split(2): 위젯이 web/ 을 통째로 싣고 index.html 옆에 풀며, 관리, 열람, 근태 창은 저마다 자기 문서(web/admin.html, web/peer.html, web/attend.html)를 연다', () => checks.widget(src.csproj, src.main, src.aw));
 test('web-split(3): 설치 스크립트가 브라우저용 html 옆에 web/ 을 깐다', () => checks.installer(src.iss));
 test('web-split(4): NavigateToString 폴백은 메인 문서를 합쳐 쓰고, 그 규칙이 시험 도우미와 같은 글을 낸다', () => checks.fallback(src.main, src.html, mainDoc));
 test('web-split(5): 창 구분 판정은 web/winmark.js 한 곳이고 가르기 전 정의와 같다. 스크립트는 결과만 읽는다', () => checks.winMark(src.winmark, src.html, src.admin, JS, src.aw));
 test('web-split(6): 관리 요소는 관리 창 문서에만, 같은 글 요소 넷은 두 문서에 같은 글로 있다', () => checks.elements(src.html, src.admin));
-test('web-split(7): 한 이름은 core, main, admin 중 한 파일에만 정의된다', () => checks.defsOnce(JS));
-test('web-split(7): 다른 화면 파일의 이름은 typeof 가드로만 부른다(main 이름은 core, admin 에, admin 이름은 core, main 에 가드 없이 없다)', () => checks.crossRefs(JS));
+test('web-split(7): 한 이름은 web/ 의 스크립트 파일 중 한 곳에만 정의된다', () => checks.defsOnce(JS));
+test('web-split(7): 그 파일을 읽는 모든 창이 함께 읽지 않는 파일의 이름은 typeof 가드로만 부른다(죽은 갈래 예외는 정의와 이름을 적은 표)', () => checks.crossRefs(JS));
 test('web-split(8): 모든 화면을 합친 시험 문서는 스타일 하나, 스크립트 하나이고 각 파일 글과 관리 요소를 그대로 담는다', () => checks.merged(merged, read));
 
 // ── 변이: 검사가 실제로 잡는다 ─────────────────────────────────────────
@@ -357,23 +351,35 @@ test('web-split 변이⑥: 관리 요소가 메인 html 에 남거나, 같은 �
   assert.throws(() => checks.elements(src.html, badAdmin), /#confirmModal 의 글이 두 문서에서 다르다/);
 });
 test('web-split 변이⑦: 같은 이름을 두 파일에 정의하면 (7)이 잡는다', () => {
-  assert.throws(() => checks.defsOnce({ ...JS, admin: JS.admin + '\nfunction renderAll(){}\n' }), /renderAll 가 main\.js 와 admin\.js 에/);
+  assert.throws(() => checks.defsOnce({ ...JS, admin: JS.admin + '\nfunction renderAll(){}\n' }), /renderAll 가 cal\.js 와 admin\.js 에/);
   assert.throws(() => checks.defsOnce({ ...JS, core: JS.core + '\nconst ADMINWIN = 1;\n' }), /core\.js 안에서 ADMINWIN 를 2번/);
 });
 test('web-split 변이⑦-b: 다른 화면 이름을 가드 없이 부르면 (7)이 잡고, 가드하면 통과한다', () => {
-  //  core 가 main 의 renderAll 을, main 이 admin 의 ahSelect 를, admin 이 main 의 renderAll 을 바로 부른다
-  assert.throws(() => checks.crossRefs({ ...JS, core: JS.core + '\nfunction zzProbe(){ renderAll(); }\n' }), /main 의 renderAll 이 core\.js 에 가드 없이/);
+  //  core 가 cal 의 renderAll 을, main 이 admin 의 ahSelect 를, admin 이 cal 의 renderAll 을 바로 부른다
+  assert.throws(() => checks.crossRefs({ ...JS, core: JS.core + '\nfunction zzProbe(){ renderAll(); }\n' }), /cal 의 renderAll 이 core\.js 에 가드 없이/);
   assert.throws(() => checks.crossRefs({ ...JS, main: JS.main + '\nfunction zzProbe(){ ahSelect(\'members\'); }\n' }), /admin 의 ahSelect 이 main\.js 에 가드 없이/);
-  assert.throws(() => checks.crossRefs({ ...JS, admin: JS.admin + '\nfunction zzProbe(){ return renderAll; }\n' }), /main 의 renderAll 이 admin\.js 에 가드 없이/);
+  assert.throws(() => checks.crossRefs({ ...JS, admin: JS.admin + '\nfunction zzProbe(){ return renderAll; }\n' }), /cal 의 renderAll 이 admin\.js 에 가드 없이/);
   //  첫 걸음이 쓴 가드 꼴은 통과한다(검사가 지나치게 넓지 않다)
   checks.crossRefs({ ...JS, core: JS.core + "\nfunction zzProbe(){ if(typeof renderAll === 'function') renderAll(); }\n" });
   //  죽은 갈래 예외는 그 함수 안에서만 듣는다
   const badVg = mutate(JS.core, 'function vgUnsaved(){', 'function zzNotVg(){ return unsaved; }\nfunction vgUnsaved(){');
   assert.throws(() => checks.crossRefs({ ...JS, core: badVg }), /main 의 unsaved 이 core\.js 에 가드 없이/);
+  //  단계 C: 메인 창 몫 파일끼리. cal(열람 프레임도 읽음)이 main 의 pcInit 을, attend(근태 창도 읽음)가 cal 의 renderAll 을,
+  //  peer(열람 창도 읽음)가 attend 의 atShowEditor... 대신 main 의 openCatModal 을, base(모든 창)가 peer 의 pkOpen 을 바로 부르면 잡는다
+  assert.throws(() => checks.crossRefs({ ...JS, cal: JS.cal + '\nfunction zzProbe(){ pcInit(); }\n' }), /main 의 pcInit 이 cal\.js 에 가드 없이 나온다\(cal:zzProbe\)/);
+  assert.throws(() => checks.crossRefs({ ...JS, attend: JS.attend + '\nfunction zzProbe(){ renderAll(); }\n' }), /cal 의 renderAll 이 attend\.js 에 가드 없이/);
+  assert.throws(() => checks.crossRefs({ ...JS, peer: JS.peer + '\nfunction zzProbe(){ openCatModal(); }\n' }), /main 의 openCatModal 이 peer\.js 에 가드 없이/);
+  assert.throws(() => checks.crossRefs({ ...JS, base: JS.base + '\nfunction zzProbe(){ pkOpen(); }\n' }), /peer 의 pkOpen 이 base\.js 에 가드 없이/);
+  //  main 은 메인 창 파일 모두를 바로 부를 수 있다
+  checks.crossRefs({ ...JS, main: JS.main + '\nfunction zzProbe(){ renderAll(); pkOpen(); atShowEditor(); }\n' });
+  //  죽은 갈래 예외는 적은 정의 안에서만 듣는다(navPrev 의 pcMove 예외가 다른 함수에서는 듣지 않는다)
+  assert.throws(() => checks.crossRefs({ ...JS, cal: JS.cal + '\nfunction zzProbe(){ pcMove(1); }\n' }), /main 의 pcMove 이 cal\.js 에 가드 없이 나온다\(cal:zzProbe\)/);
 });
 test('web-split 변이⑧: 합친 문서에서 파일 글이 빠지거나 바뀌면 (8)이 잡는다', () => {
   const rd = (rel) => rel === 'web/admin.css' ? '' : read(rel);
-  assert.throws(() => checks.merged(buildAppSource(rd), read), /core, main, admin 스타일을 이은 글이 아니다/);
+  assert.throws(() => checks.merged(buildAppSource(rd), read), /admin 스타일을 이은 글이 아니다/);
+  const rdc = (rel) => rel === 'web/cal.js' ? read(rel).replace('function bindCal(', 'function bindCaX(') : read(rel);
+  assert.throws(() => checks.merged(buildAppSource(rdc), read), /그대로 들어 있지 않다/);
   const rd2 = (rel) => rel === 'web/admin.js' ? read(rel).replace('function ahSelect(', 'function ahSelecX(') : read(rel);
   assert.throws(() => checks.merged(buildAppSource(rd2), read), /그대로 들어 있지 않다/);
   const rd3 = (rel) => rel === APP_HTML_FILE ? read(rel).replace('<!-- 관리 창 요소 묶음 3 자리', '<!-- 다른 주석') : read(rel);

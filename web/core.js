@@ -1938,12 +1938,17 @@ function initTheme(){
 }
 
 /* ---------- 이벤트 바인딩 ---------- */
-//  ★ bind 는 네 묶음을 차례로 부른다(docs/WEB-SPLIT.md 3.B, 단계 B 첫 걸음). 공통 머리(bindHead), 메인 화면 몫(bindMain), 관리 화면 몫(bindAdmin), 공통 꼬리(bindTail).
-//    가른 뒤에는 화면마다 자기 몫 하나만 있어 typeof 로 묻는다. document 처리기의 등록 순서는 이 차례가 지킨다:
-//    사진 보기의 Esc 와 과제 메뉴의 Esc(stopImmediatePropagation)는 bindMain 안에 있어 bindTail 의 전역 keydown 보다 먼저 붙는다.
+//  ★ bind 는 묶음을 차례로 부른다(docs/WEB-SPLIT.md 3.B, 3.C). 공통 머리(bindHead), 메인의 앞 몫(bindMainFirst), 달력 몫(bindCal, cal.js),
+//    메인 화면 몫(bindMain), 열람 창 몫(bindPeer, peer.js), 관리 화면 몫(bindAdmin), 공통 꼬리(bindTail).
+//    창마다 읽는 파일에 있는 묶음만 있어 typeof 로 묻는다. document 처리기의 등록 순서는 이 차례가 지킨다(가르기 전 bindMain 한 덩어리의 순서와 같다):
+//    시각 고르기의 Esc(bindMainFirst), 사진 보기의 Esc(bindCal), 과제 메뉴의 Esc(bindMain) 순이고(셋 다 갈무리 단계의 stopImmediatePropagation),
+//    모두 bindTail 의 전역 keydown 보다 먼저 붙는다.
 function bind(){
   bindHead();
+  if(typeof bindMainFirst === 'function') bindMainFirst();
+  if(typeof bindCal === 'function') bindCal();
   if(typeof bindMain === 'function') bindMain();
+  if(typeof bindPeer === 'function') bindPeer();
   if(typeof bindAdmin === 'function') bindAdmin();
   bindTail();
 }
@@ -1994,7 +1999,9 @@ function bindTail(){
       }
       if(closeTopModal()) return;                          // 인앱 모달(일정/카테고리/검색/보고서) 우선
       //  모달이 없을 때의 Esc 와 방향키는 메인 화면 몫이다(keyEscapeMain, keyNavMain). 관리 창에는 허브가 늘 열려 있어 위에서 끝난다.
+      //  근태 창 문서(web/attend.html)는 달력 파일(cal.js)을 읽지 않아 그 창의 몫(keyEscapeWin, attendwin.js)이 받는다(docs/WEB-SPLIT.md 단계 C, H-C1).
       if(typeof keyEscapeMain === 'function') keyEscapeMain(ev);
+      else if(typeof keyEscapeWin === 'function') keyEscapeWin(ev);
       return;
     }
     const modalOpen = $$('.overlay').some(o => !o.classList.contains('hidden'));

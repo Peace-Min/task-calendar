@@ -19,7 +19,7 @@ function linkifyOf(src) {
   assert.ok(re, 'MEMO_URL_RE 가 없다');
   const escSrc = /const esc = s => [^\n]+\n[^\n]+\n/.exec(src);
   assert.ok(escSrc, 'esc 가 없다');
-  return new Function(escSrc[0] + 'const MEMO_URL_RE = ' + re[1] + ';\n' + src.slice(src.indexOf('function linkifyHtml('), src.indexOf('function openMemoLink(')) + '\nreturn linkifyHtml;')();   // extractFunction 은 정규식 속 } 에 걸린다
+  return new Function(escSrc[0] + 'const MEMO_URL_RE = ' + re[1] + ';\n' + src.slice(src.indexOf('function linkifyHtml('), src.indexOf('\n}\n', src.indexOf('function linkifyHtml(')) + 3) + '\nreturn linkifyHtml;')();   // extractFunction 은 정규식 속 } 에 걸린다
 }
 
 // ══ (R) 변환 ══════════════════════════════════════════════════════════

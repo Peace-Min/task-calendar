@@ -16,8 +16,10 @@ import { spawnSync } from 'node:child_process';
 const R = new URL('../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const TMP = 'C:/Users/CEO/AppData/Local/Temp/appctx-';
 const H = 'task-calendar-prototype.html';
-//  앱은 화면별 html 과 web/ 아래 파일로 나뉜다(docs/WEB-SPLIT.md 단계 A, B). 변이는 앵커가 든 파일 하나에 건다.
-const APP_FILES = [H, 'web/admin.html', 'web/winmark.js', 'web/core.css', 'web/main.css', 'web/admin.css', 'web/core.js', 'web/main.js', 'web/admin.js'];
+//  앱은 화면별 html 과 web/ 아래 파일로 나뉜다(docs/WEB-SPLIT.md 단계 A, B, C, D). 변이는 앵커가 든 파일 하나에 건다.
+const PARTS = ['core', 'base', 'cal', 'attend', 'peer', 'main', 'admin'];
+const APP_FILES = [H, 'web/admin.html', 'web/peer.html', 'web/peerframe.html', 'web/attend.html', 'web/winmark.js', ...PARTS.map((f) => 'web/' + f + '.css'),
+  ...PARTS.map((f) => 'web/' + f + '.js'), 'web/peerwin.js', 'web/peerframe.js', 'web/attendwin.js'];
 const ONLY = process.argv[2] || '';
 
 //  [이름, 찾을것, 바꿀것, 무엇이 깨지는가]

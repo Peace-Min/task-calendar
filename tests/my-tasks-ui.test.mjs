@@ -62,7 +62,7 @@ const statics = {
     useCss(app);
     const m = modalBlock(app);
     //  2026-11-18 공용 표 2차: 열 머리글은 표(catTable)가 열 정의의 label 로 그린다(#catHead). 마크업에는 목록 칸만 있다
-    const tb = app.slice(app.indexOf('function catTable(){'), app.indexOf("//  묶음 머리 줄(A')"));
+    const tb = app.slice(app.indexOf('function catTable(){'), app.indexOf('\n}\n', app.indexOf('function catTable(){')) + 3);   // catTable 함수 글(단계 C 로 뒤 구간이 다른 파일에 갔다)
     assert.ok(!/id="catHead"/.test(m) && /headCls: 'cat-head', headAttrs: 'id="catHead"'/.test(tb), '열 머리글이 공용 표 머리(#catHead)가 아니다');
     assert.deepStrictEqual([...tb.matchAll(/\{ key: '\w+', label: '([^']*)'/g)].map((x) => x[1]), ['', '', '과제', '', '일정', '할 일', ''], '열 머리글이 (손잡이, 점), 과제, (공식 표시 칸, 글자 없음), 일정, 할 일, 빈 칸이 아니다(docs/CAT-COUNTS-SPLIT.md)');
     //  공식, 삭제됨 표시는 이름 뒤가 아니라 고정 칸(.cat-tagcol)에 선다(이름 길이와 상관없이 같은 세로줄, 2026-11-02)

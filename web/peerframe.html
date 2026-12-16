@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>열람</title>
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="cal.css">
+<script src="winmark.js"></script>
+</head>
+<body>
+<!-- 열람 프레임 문서(docs/WEB-SPLIT.md 단계 D). 열람 창(peer.html) 안 iframe 으로 peerframe.html?peer=1 로 뜬다.
+     core, base, cal 스타일과 winmark, core, base, cal, peerframe 스크립트만 읽는다. 요소는 메인 문서에서 열람 프레임이 쓰는 것만 옮겼다. -->
+<div id="peerBanner" role="status"></div>
+<div id="appSurface">
+
+<!-- 자동 업데이트 배너(위젯 전용 · 기본 숨김 · host가 __updateAvailable로만 노출) -->
+
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="13" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg></div>
+    <div><h1>수행과제 캘린더</h1></div>
+  </div>
+  <div class="nav">
+    <button class="btn icon" id="btnPrev" title="이전 달 (←)" aria-label="이전 달">◀</button>
+    <button class="btn" id="btnToday" title="오늘로 이동 (Home)">오늘</button>
+    <button class="btn icon" id="btnNext" title="다음 달 (→)" aria-label="다음 달">▶</button>
+    <button class="title-btn" id="btnTitle" title="연·월 바로 이동" aria-label="연·월 바로 이동"></button>
+    <input type="month" id="jumpMonth" class="jump hidden" aria-label="연·월 선택">
+    <!-- 근태 월간 실적 단추(F13): 이동 단추와 제목이 자리만 남기고 숨는 화면(body.at-nodate)에서 그 자리 위에 겹쳐 선다(.nav-per, 흐름 밖).
+         월간에서만 보인다(navPerSync). 공용 #asPop(asPopOpen). 주간 목록 보기 단추(F14)는 월별 주간보고(F23)로 걷었다 -->
+    <span class="nav-per" id="navPer">
+      <button type="button" class="as-dt hidden" id="asActBtn" data-aspk="act" aria-expanded="false" aria-controls="asPop"><span class="k">실적</span><b id="asActTxt"></b><span class="car">▾</span></button>
+    </span>
+    <!-- 근태 탭의 보기 단추(2026-11-26): 개인, 과제 탭의 [월간 | 주간] 자리에 대신 선다(한 탭에 하나만 보인다) -->
+    
+    <div class="seg seg-auto" id="calViewSeg" role="group" aria-label="보기 방식">
+      <button type="button" class="seg-b active" id="btnCalViewMonth" data-calview="month" aria-pressed="true">월간</button>
+      <button type="button" class="seg-b" id="btnCalViewWeek" data-calview="week" aria-pressed="false">주간</button>
+    </div>
+    <div class="fb-grp" id="filterbar"></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="actions">
+    <button class="btn icon has-label" id="btnSearch" title="검색 (제목, 메모, 과제)" aria-label="검색">🔍</button>
+    <!-- K1(docs/PEER-PICKER.md) — 「다른 사람 일정」 바로 가는 입구. 예전엔 👤 → 사용자 정보 → 구성원 보기 → 조직도 4단계였다.
+         누르면 사람 고르기 팝오버(#peerPicker · 검색 · ★ 즐겨찾기 · 최근)가 이 버튼 아래에 뜬다.
+         ★ 좁은 폭 규칙은 다른 보조 버튼과 같다: 라벨은 따로 일찍 접고(≤1199px 아이콘만) ≤549px 에서는 ⋯ 로 접힌다 — 실측 경계는 CSS 주석.
+         ★ 열람 창(PEER) 안에는 없다 — bind() 가 PEER 면 이 버튼과 ⋯ 접기 항목을 DOM 에서 지운다. -->
+    
+    
+    
+    <!-- 사용자 정보 — 설정창 깊숙이 묻혀 있던 「계정」의 승격 자리. 아이콘 전용이다(has-label 없음):
+         라벨을 붙이면 액션 줄의 폭 예산이 깨져 690px 부근에서 헤더가 한 줄 더 접힌다(아래 ≤739px 주석 참고). -->
+    <!-- 알림 종(docs/NOTIFY-BELL.md 8.1): 사용자 단추 바로 왼쪽, 글자 없는 선 아이콘. 배지(안 읽은 수)는 단추 모서리에 겹친다(폭 고정).
+         메인 창(위젯)에만 있다. 열람 창, 관리 창, 근태 창, 브라우저 단독에서는 bind() 가 DOM 에서 지운다. 549px 이하는 ⋯ 의 "알림 n". -->
+    
+    
+    <div class="menu-wrap">
+      <button class="btn icon" id="btnTheme" title="모양: 테마 및 위젯 투명도" aria-label="모양 설정 (테마 및 위젯 투명도)" aria-haspopup="true">🎨</button>
+      
+    </div>
+    
+    <div class="menu-wrap">
+      <button class="btn icon" id="btnMore" title="더보기: 내 과제, 데이터, 도움말" aria-label="더보기 메뉴" aria-haspopup="true">⋯</button>
+      
+    </div>
+  </div>
+</header>
+
+<!-- 과제 공용 캘린더(docs/PROJECT-CALENDAR-PLAN.md §6.6): 개인 / 과제 탭. 장애 띠는 이 줄 아래에 들어간다(insertBelowTitleBar). 열람 창과 관리 창에서는 pcInit 이 지운다. -->
+
+
+<main>
+  <div id="bootSkeleton" class="hidden" aria-hidden="true">
+    <div class="sk-line" style="width:30%;height:14px"></div>
+    <div class="sk-grid">
+      <div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div>
+      <div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div>
+      <div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div>
+      <div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div>
+      <div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div><div class="sk-cell"></div>
+    </div>
+  </div>
+  <section class="cal">
+    <!-- 나란히 보기(열람 창 전용)의 이름 탭 — 평소엔 감춰진다(body[data-peer-layout="side"] 에서만 보인다 · PEER-SIDE-BY-SIDE S2) -->
+    <div class="cal-tab cal-tab-peer" id="calTabPeer"></div>
+    <div class="weekdays" id="weekdays" role="presentation"></div>
+    <div class="grid" id="grid" role="grid" aria-label="월 달력(방향키로 날짜 이동, Enter로 선택)"></div>
+  </section>
+  <!-- 나란히 보기의 오른쪽 달력 = 내 일정(읽기 전용 · 클릭은 날짜 선택뿐). 겹쳐 보기·내 창에서는 비어 있고 감춰진다. -->
+  <section class="cal cal-mine" id="calMine" aria-label="내 일정 달력">
+    <div class="cal-tab cal-tab-mine" id="calTabMine"></div>
+    <div class="weekdays" id="weekdaysMine" role="presentation"></div>
+    <div class="grid" id="gridMine" role="grid" aria-readonly="true" aria-label="내 일정 월 달력(읽기 전용, 날짜를 누르면 선택)"></div>
+  </section>
+  <div class="splitter" id="splitter" title="드래그 또는 ←/→ 키로 좌/우 너비 조절" tabindex="0" role="separator"
+       aria-orientation="vertical" aria-label="좌우 패널 너비 조절" aria-valuenow="0" aria-valuemin="240" aria-valuemax="0"></div>
+  <aside class="day-panel" id="dayPanel">
+    <button class="dp-sheet-handle" id="dpSheetClose" title="닫기" aria-label="패널 닫기"><span class="grab"></span></button>
+    <!-- 패널 = 고른 날짜만(docs/PERSONAL-PANEL.md). 탭은 없다. 머리(날짜, 요일, [+ 추가]), 본문(일정 n, 할 일 n), 맨 아래 한 줄(할 일 목록)은 renderPanel 이 채운다. -->
+    <div class="dp-head" id="dpHead"></div>
+    <div class="dp-body" id="dpBody" role="region" tabindex="0" aria-label="고른 날짜의 일정과 할 일"></div>
+    <button type="button" class="dp-foot" id="dpFoot" aria-haspopup="dialog"></button>
+  </aside>
+  <!-- 과제 탭 화면(pcRender 가 채운다). 과제 탭에서는 위의 개인 달력과 패널을 숨기고 이것만 보인다. -->
+  
+  <!-- 근태 탭 화면(docs/ATTENDANCE-PLAN.md §2.2~§2.5). 달력(#atMonth, atRenderMonth 가 채운다)과 보고 화면(#atEd)이 같은 자리를 나눠 쓴다.
+       브라우저에서는 날짜를 누르면 달력이 보고 화면으로 바뀐다. 위젯은 보고 화면을 따로 뜬 근태 창(?win=attend)에서 연다:
+       그 창은 attendWinBoot 가 #atEd 를 body 바로 아래로 옮겨 창 전체에 편다(보고 화면 내용은 하나, 담는 그릇만 다르다). -->
+  
+</main>
+
+</div>
+<div class="overlay hidden" id="searchModal">
+  <div class="modal wide">
+    <div class="modal-head"><h2 id="sTitle">검색</h2><button class="x" data-close>×</button></div>
+    <div class="modal-body">
+      <div class="tabs" id="sTabs" role="tablist" aria-label="검색 방식">
+        <button class="tab on" id="tabKeyword" role="tab" aria-selected="true" aria-controls="sKeywordPane" tabindex="0">키워드 검색</button>
+        <button class="tab" id="tabCategory" role="tab" aria-selected="false" aria-controls="sCategoryPane" tabindex="-1">과제별 모아보기</button>
+      </div>
+      <div id="sKeywordPane" role="tabpanel" aria-labelledby="tabKeyword">
+        <!-- 과제 탭에서 열면 과제 일정 검색이다(openSearch, pcsOpen). 그때만 왼쪽에 과제 고르기 칸(#sProjSelect)이 보인다 -->
+        <div class="s-qrow">
+          <select id="sProjSelect" class="hidden" aria-label="찾을 과제"></select>
+          <input type="text" id="sInput" placeholder="검색">
+        </div>
+      </div>
+      <div id="sCategoryPane" class="hidden" role="tabpanel" aria-labelledby="tabCategory">
+        <select id="sCatSelect"></select>
+      </div>
+      <div class="s-summary" id="sSummary" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div class="s-results" id="sResults"></div>
+    </div>
+  </div>
+</div>
+<div class="overlay hidden" id="todoAllModal">
+  <div class="modal">
+    <div class="modal-head"><h2>할 일 목록</h2><button class="x" data-close>×</button></div>
+    <div class="modal-body" id="taBody"></div>
+  </div>
+</div>
+<div class="shotViewer hidden" id="shotViewer" aria-hidden="true">
+  <div class="shotViewer-card">
+    <div class="shotViewer-head"><span id="shotViewerTitle">화면 캡처 크게 보기</span><span class="spacer"></span><button type="button" id="shotViewerClose" aria-label="닫기">×</button></div>
+    <img id="shotViewerImg" alt="사용설명서 화면 캡처 확대">
+    <!-- 월간 보고 개발 일정 그림 크게 보기(rptMImgZoom)에서만 보인다. 그때는 머리 × 를 숨긴다(닫는 단추가 둘이 되지 않게) -->
+    <div class="shotViewer-foot hidden" id="shotViewerFoot"><button type="button" class="btn" id="shotViewerDel">빼기</button><button type="button" class="btn" id="shotViewerDone">닫기</button></div>
+  </div>
+</div>
+<div id="toastWrap"><div id="toastStackErr" aria-live="assertive" aria-atomic="false"></div><div id="toastStack" aria-live="polite" aria-atomic="false"></div></div>
+<div class="overlay hidden" id="confirmModal">
+  <div class="modal" style="width:min(380px,100%)">
+    <div class="modal-head"><h2 id="cfTitle">확인</h2><button class="x" data-close>×</button></div>
+    <div class="modal-body"><p id="cfMsg" style="font-size:var(--fs-emph);line-height:1.6;white-space:pre-wrap;margin:0"></p></div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn" id="cfCancel" data-close>취소</button>
+      <!-- 두 버튼의 톤은 confirmBox(…, tone)가 호출마다 다시 칠한다(여기 값은 초기 표시용) -->
+      <button class="btn" id="cfAlt" style="display:none"></button>
+      <button class="btn danger-solid" id="cfOk">삭제</button>
+    </div>
+  </div>
+</div>
+<script src="core.js"></script>
+<script src="base.js"></script>
+<script src="cal.js"></script>
+<script src="peerframe.js"></script>
+</body>
+</html>

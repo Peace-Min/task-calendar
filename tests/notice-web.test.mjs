@@ -122,7 +122,7 @@ function bellWidthBudget(css) {
 test('(S) 종이 늘린 폭: 상단바 라벨 접기 경계가 종을 넣은 폭 예산(1279, 1179, 1099)이다', () => bellWidthBudget(styleOf(app)));
 test('(M) 경계를 옛 값(1199, 1079)으로 되돌리거나 내 과제 띠를 빼면 폭 예산 단언이 잡는다', () => {
   assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (max-width:1279px){', '@media (max-width:1199px){'))), /1279px/);
-  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (min-width:1030px) and (max-width:1179px){', '@media (min-width:1030px) and (max-width:1079px){'))), /1030-1179px/);
+  assert.throws(() => bellWidthBudget(styleOf(mutate(app, '@media (min-width:1030px) and (max-width:1179px){\n  #btnSearch .btn-label', '@media (min-width:1030px) and (max-width:1079px){\n  #btnSearch .btn-label'))), /1030-1179px/);
   assert.throws(() => bellWidthBudget(styleOf(mutate(app, '  #btnCatsTop .btn-label{display:none}\n', ''))), /1030-1099px/);
 });
 //  오른쪽 칸 줄 높이 고정(2026-12-10): 값이 사람 알약이든 "-" 든 줄 높이가 같다. 칸 줄 높이(px)와 알약 높이(줄 높이 + 위아래 여백 + 테두리 2px)가 같아야 한다

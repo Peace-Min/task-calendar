@@ -1330,7 +1330,7 @@ test('계약⑮-b: #uaSearch 는 글자마다 목록을 다시 만들지 않는�
   assert.ok(/setTimeout\(uaFilter, 180\)/.test(line) && /clearTimeout\(/.test(line),
     '#uaSearch 가 180ms 디바운스로 미루지 않는다(#sInput 과 같은 기준)');
   const s = mainSrc.indexOf("$('#sInput').addEventListener('input'");   // 검색 모달은 메인 창의 것이다
-  assert.ok(s > 0 && /setTimeout\(runSearch, 180\)/.test(mainSrc.slice(s, s + 220)),
+  assert.ok(s > 0 && /setTimeout\(runSearch, 180\)/.test(mainSrc.slice(s, mainSrc.indexOf('\n  });', s))),
     '대조군: 검색 모달(#sInput)도 180ms 디바운스다(기준이 두 벌이면 한쪽이 낡는다)');
 });
 test('계약⑯: 순서 편집 중에 미뤄 둔 남의 갱신 명부는 편집을 마칠 때 반영되고, 확정 명부가 앉으면 사라진다', () => checks.orderSurvivesForeignRoster(app));
