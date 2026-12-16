@@ -39,7 +39,7 @@
 
 ## 개발·QA
 
-- [화면 파일 구조](화면-파일-구조): 화면별 파일(core, main, admin), 고칠 때 지킬 것, 버전 번호 위치
+- [화면 파일 구조](화면-파일-구조): 창마다 읽는 파일, 고칠 때 지킬 것, 창이 2초 늦던 까닭, 버전 번호 위치
 - 기획서: [`docs/OFFLINE-RESILIENCE.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/OFFLINE-RESILIENCE.md)
 - 실 위젯 장애 주입 루프: `tests/loop-offline.mjs` (디버그 실행에서만 동작)
 - 과제 순서 기획서: [`docs/CATEGORY-ORDER.md`](https://github.com/Peace-Min/task-calendar/blob/feat/db-app/docs/CATEGORY-ORDER.md), 실 위젯 루프 `tests/loop-category-order.mjs`

@@ -451,6 +451,8 @@ async function main() {
       blkShown: !document.getElementById('awPa').classList.contains('hidden'), freeHidden: document.getElementById('awScroll').classList.contains('hidden'),
       tabs: [].map.call(document.querySelectorAll('#awPanel [data-awtab]'), function(b){ return b.textContent; }) }; })()`);
   ok('W6b 설정 톱니가 근태 보고 설정 창을 주간 분류로 열고(입력 방식 두 선택지, 지금 방식 표시) 과제별을 고르면 바로 바뀌고 기억한다, 창은 닫힌다', g6.open && g6.tab === 'weekly' && same(g6.items, ['자유 입력:true', '과제별:false']) && g6.closed && g6.form === 'blk' && g6.mem === 'blk', JSON.stringify(g6));
+  //  닫히는 애니메이션이 끝날 때까지 뒤 화면은 커서를 받지 않는다(머리 글 칸 검사가 그 틈에 들면 실패한다)
+  await A.waitFor(`!document.getElementById('atsModal').classList.contains('closing') && !(document.activeElement && document.activeElement.closest('#atsModal'))`, 3000);
   ok('W6b 과제별 화면이 보이고 자유 입력 칸은 숨김, 오른쪽 탭은 그대로', g6.blkShown && g6.freeHidden && same(g6.tabs, ['미리보기', '가져오기']));
   //  처음 여는 주의 과제별 상태(W8)는 W2 의 자동 채움이 만들었다: 2099 라 일간 보고가 없으므로 고정 과제의 빈 0시간 블록만(없으면 빈 목록)
   const t6 = await A.J('AWE.blk.tasks.map(function(t){ return [t.name, t.hours, t.prog + t.todo + t.plan]; })');
