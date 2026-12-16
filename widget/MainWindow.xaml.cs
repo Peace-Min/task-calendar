@@ -240,10 +240,8 @@ namespace TaskCalendarWidget
                         Log("원격 디버깅 포트 활성(TC_DEBUG_PORT=" + dp + ") — 테스트 전용");
                     }
                 }
-                var opts = new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = browserArgs };
-                var env = await CoreWebView2Environment.CreateAsync(null, _webviewDir, opts);
+                var env = await WebViewStart.StartAsync(web, _webviewDir, browserArgs, Log);   // tcapp.local 을 윈도우에 묻지 않게(docs/WEBVIEW-LOCAL-NAME.md)
                 _cwvEnv = env;   // 회사 보고 전송용 보조 WebView2가 같은 환경(쿠키·세션) 재사용
-                await web.EnsureCoreWebView2Async(env);
                 Log("CoreWebView2 준비: " + web.CoreWebView2.Environment.BrowserVersionString);
                 ShowLoading("화면 준비 중…");   // 병목(브라우저 프로세스 준비) 통과 — 남은 건 내비게이션뿐
 
