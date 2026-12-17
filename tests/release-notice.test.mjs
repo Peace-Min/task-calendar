@@ -28,7 +28,15 @@
 import { test, skip, assert, loadPageSource, readText, extractCsMember, stripCsComments, extractFunction, importOptional, countTestsBelow, SKIP_NO_JSDOM } from './harness.mjs';
 
 const R = (p) => new URL('../' + p, import.meta.url);
-const app = loadPageSource('main');
+//  real 은 지금 판 그대로다. 행동 시험은 항목이 많고 [열기]가 있는 0.33.0 을 지금 판으로 삼은 견본(app)으로 돈다.
+//  판을 올려 항목 수나 [열기] 유무가 바뀌어도 견본은 그대로라 깨지지 않는다. 지금 판의 문구는 realNotice 가 본다
+const real = loadPageSource('main');
+const app = (() => {
+  const first = real.indexOf('<div class="patch-ver"'), tag = real.indexOf('v0.33.0</span>', first), head = real.lastIndexOf('<div class="patch-ver"', tag);
+  assert.ok(first > 0 && tag > first && head >= first, '패치노트에서 0.33.0 을 찾지 못했다');
+  return (real.slice(0, first) + real.slice(head)).replace('<span class="pv-tag old">v0.33.0</span>', '<span class="pv-tag">v0.33.0</span>')
+    .replace(/const APP_VERSION = '\d+\.\d+\.\d+';/, "const APP_VERSION = '0.33.0';");
+})();
 const cs = {
   ndb: readText(R('widget/NoticeDb.cs')),
   rules: readText(R('widget/NoticeRules.cs')),
@@ -50,10 +58,10 @@ const throwsBy = async (fn, re) => {
 };
 function styleOf(src) { return [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'); }
 
-//  앱의 판과 패치노트의 그 판 구획(시험이 판 올림을 따라간다)
+//  견본의 판과 패치노트의 그 판 구획
 const VER = /const APP_VERSION = '(\d+\.\d+\.\d+)';/.exec(app)[1];
 function notesOf(src, ver) {
-  const a = src.indexOf(`<span class="pv-tag">v${ver}</span>`);
+  const a = Math.max(src.indexOf(`<span class="pv-tag">v${ver}</span>`), src.indexOf(`<span class="pv-tag old">v${ver}</span>`));
   if (a < 0) return null;
   const ul = src.indexOf('<ul class="patch-list">', a), end = src.indexOf('</ul>', ul);
   const body = src.slice(ul, end);
@@ -147,7 +155,7 @@ function switchMarks(src) {
   assert.match(extractFunction(src, 'ntRelEnsure'), /!ntRelOn\(APP_VERSION\)\) return;/, '만들기가 이 판의 스위치를 보지 않는다');
   assert.match(extractFunction(src, 'ntRelOn'), /getAttribute\('data-notice'\) === '1'/, '스위치가 data-notice="1" 이 아니다');
 }
-test('(S) 스위치: 판 머리의 data-notice="1"(0.33.0 켬, 0.32.0 이하 끔, 기본 꺼짐), 만들기가 이 판의 스위치를 본다', () => switchMarks(app));
+test('(S) 스위치: 판 머리의 data-notice="1"(0.33.0 켬, 0.32.0 이하 끔, 기본 꺼짐), 만들기가 이 판의 스위치를 본다', () => switchMarks(real));
 test('(M) 스위치를 옛 판에 켜거나 0.33.0 에서 끄거나 만들기가 스위치를 보지 않으면 (S) 가 잡는다', async () => {
   await throwsBy(() => switchMarks(mutate(app, '<div class="patch-ver"><span class="pv-tag old">v0.32.0</span>', '<div class="patch-ver" data-notice="1"><span class="pv-tag old">v0.32.0</span>')), /0\.32\.0 이하/);
   await throwsBy(() => switchMarks(app.replace('<div class="patch-ver" data-notice="1"><span class="pv-tag">v0.33.0</span>', '<div class="patch-ver"><span class="pv-tag">v0.33.0</span>')), /꺼져 있다/);
@@ -176,7 +184,7 @@ function relAttrs(src) {
   const rn = readText(R('RELEASE_NOTES.md')), sec = rn.slice(rn.indexOf('## v0.33.0'), rn.indexOf('## v0.32.0'));
   assert.deepStrictEqual([...sec.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]), ORDER_033.map((x) => x[0]), 'RELEASE_NOTES 0.33.0 순서가 패치노트와 다르다');
 }
-test('(S) 패치노트 속성: 알림을 켠 판은 모든 항목에 data-short, data-open 은 핵심 항목에만이고 고정 표의 이름, 0.33.0 순서와 짧은 글, RELEASE_NOTES 순서', () => relAttrs(app));
+test('(S) 패치노트 속성: 알림을 켠 판은 모든 항목에 data-short, data-open 은 핵심 항목에만이고 고정 표의 이름, 0.33.0 순서와 짧은 글, RELEASE_NOTES 순서', () => relAttrs(real));
 test('(M) 짧은 글을 빼거나 data-open 을 그 외 항목에 두거나 모르는 이름을 쓰면 (S) 가 잡는다', async () => {
   await throwsBy(() => relAttrs(mutate(app, '<li data-short="단추 이름 바꿈">', '<li>')), /짧은 글/);
   await throwsBy(() => relAttrs(mutate(app, '<li data-short="단추 이름 바꿈">', '<li data-short="단추 이름 바꿈" data-open="leave">')), /핵심 항목이 아닌/);
@@ -293,6 +301,19 @@ if (!JSDOM) {
     return W;
   }
   async function withBoot(fn, opt = {}) { const W = await boot(opt); try { return await fn(W); } finally { W.close(); } }
+
+  // ── 지금 판(real): 패치노트 첫 판이 앱의 판이고, 켠 판이면 자세히가 그 판의 핵심 이름, 짧은 글, 그 외 항목으로 나온다 ──
+  const RVER = /const APP_VERSION = '(\d+\.\d+\.\d+)';/.exec(real)[1], RN = notesOf(real, RVER);
+  async function realNotice(W) {
+    const key = RN.items.find((x) => x.key), others = RN.items.filter((x) => x !== key), d = W.doc.createElement('div');
+    d.innerHTML = W.ev(`ntPaneHtml(${JSON.stringify(REL(5, RVER))}, null, true)`);
+    assert.strictEqual(d.querySelector('h3').textContent, 'v' + RVER + ' ' + key.name, '지금 판 알림 제목이 그 판 핵심 이름이 아니다');
+    assert.strictEqual(d.querySelector('.nr-core p').textContent, key.short, '지금 판 핵심 글이 data-short 가 아니다');
+    assert.strictEqual(!!d.querySelector('#nsRelOpen'), !!key.open, '지금 판 [열기]가 data-open 과 다르다');
+    assert.deepStrictEqual([...d.querySelectorAll('.nr-item b')].map((b) => b.textContent), others.slice(0, 4).map((x) => x.name), '지금 판 그 외 항목이 패치노트와 다르다');
+  }
+  if (RN && real.includes('<div class="patch-ver" data-notice="1"><span class="pv-tag">v' + RVER + '</span>'))
+    test('(R) 지금 판의 새 버전 알림이 그 판 패치노트의 핵심, 짧은 글, 그 외 항목으로 나온다', () => withBoot(realNotice, { src: real, seed: { [MARK]: RVER } }));
 
   // ── 만들기 한 번, 표시는 성공 뒤, 만든 알림은 다른 알림처럼 알린다 ──
   async function ensureOnce(W) {

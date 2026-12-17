@@ -7,7 +7,20 @@
 
 ---
 
-## 🆕 2026-12-09, v0.33.0: 휴가 계산기, 알림 목록 정리와 지우기
+## 🆕 2026-12-17, v0.33.1: 창이 더 빨리 열림
+
+DB 구조 그대로 27(이관 조각 없음). 점검은 [docs/RELEASE-0.33.1-QA.md](docs/RELEASE-0.33.1-QA.md).
+
+- 화면 파일 분리([docs/WEB-SPLIT.md](docs/WEB-SPLIT.md)): html 한 장(약 2.4MB)에 있던 스타일과 스크립트를 `web/` 로 나누고, 관리 창, 근태 창, 다른 사람 일정 창이 자기 문서와 파일만 읽는다. `APP_VERSION` 은 `web/core.js` 로 옮겼다. 위젯 exe 는 `web\**` 를 모두 품고, 설치기는 브라우저용 html 옆에 `web\` 를 깐다.
+- 가끔 2초 늦던 것([docs/WEBVIEW-LOCAL-NAME.md](docs/WEBVIEW-LOCAL-NAME.md)): 브라우저가 앱 안 주소 `tcapp.local` 을 윈도우에 물었다. `widget/WebViewStart.cs` 가 실행 인자로 조회를 막고, 업데이트 직후 옛 브라우저 프로세스와 인자가 달라 나는 오류(0x8007139F)만 다시 시도한 뒤 옛 인자로 돌아간다. 출처가 같아 localStorage 는 이어진다.
+- 로딩 표시([docs/WINDOW-INPAGE.md](docs/WINDOW-INPAGE.md)): 근태 창의 "불러오는 중" 겹침을 따로 뜨는 세 창이 같이 쓴다. 늦을 때만 보인다. 시간 값은 `widget/AppWindow.cs` 한 곳.
+- 내 기록 잔디([docs/USAGE-GRASS.md](docs/USAGE-GRASS.md)): 마우스가 나가면 고른 칸이 없어진다. 시작 칸은 키보드 초점이 왔을 때만 고른다.
+- 달라진 동작 하나: 근태 창이나 다른 사람 일정 창을 열어도 메인 창 오른쪽 패널 폭의 저장값이 240 으로 돌아가지 않는다.
+- 시험과 개발 DB 의 회사 명부를 저장소 안 가짜 명부(`db/dummy-company-data`)로 바꿨다.
+
+---
+
+## 2026-12-09, v0.33.0: 휴가 계산기, 알림 목록 정리와 지우기
 
 DB 구조 26 → 27(이관 조각 `db/deploy/migrations/v27-leave.sql`). 기획은 [docs/LEAVE-CALC.md](docs/LEAVE-CALC.md), 알림은 [docs/NOTIFY-BELL.md](docs/NOTIFY-BELL.md).
 
