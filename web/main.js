@@ -9725,6 +9725,7 @@ function ugRender(){
   //  잔디 자리가 가로로 스크롤할 때(좁은 창): 올해는 오늘 열이 오른쪽 끝에 보이게, 지난해는 1월이 보이게 처음으로. 창이 넓으면 스크롤이 없어 그대로다
   const sc = grid.closest('.ug-scroll');
   if(sc) sc.scrollLeft = UG.cur ? Math.max(0, (Math.floor(UG.sel0 / 7) + 1) * UG_STEP - sc.clientWidth) : 0;
+  ugKbStart(grid);
 }
 //  칸 하나를 고른다(마우스 올림과 화살표 키). 고정 줄을 그 날로 바꾼다
 function ugSelect(i){
@@ -9734,6 +9735,10 @@ function ugSelect(i){
   UG.sel = i; el.classList.add('sel');
   ugShowInfo();
 }
+//  키보드로 쓰는 중인가(Tab 으로 초점이 왔다. 마우스로 누른 초점은 아니다)
+function ugKb(grid){ return grid.matches(':focus-visible'); }
+//  키보드 초점이 있는데 고른 칸이 없으면 시작 칸을 고른다. 초점이 왔을 때와, 읽는 동안 먼저 와 있던 초점을 위해 그린 뒤에 부른다
+function ugKbStart(grid){ if(UG.state === 'ok' && UG.sel < 0 && ugKb(grid)) ugSelect(UG.sel0); }
 //  고른 칸을 없앤다. 테두리와 고정 줄이 함께 비고, 줄 높이는 그대로다(.ug-foot)
 function ugUnselect(){
   const old = document.querySelector('#ugGrid .ug-c.sel'); if(old) old.classList.remove('sel');
@@ -9793,9 +9798,8 @@ function ugInit(){
     ugSelect(Number(el.dataset.i));
   });
   //  마우스가 잔디 밖으로 나가면 고른 칸을 없앤다(2026-12-17 사용자). 키보드로 쓰는 중이면 둔다. 고른 칸 테두리가 초점 표시라 없애면 초점이 어디인지 모른다
-  const kb = () => grid.matches(':focus-visible');
-  if(grid) grid.addEventListener('mouseleave', () => { if(!kb()) ugUnselect(); });
-  if(grid) grid.addEventListener('focus', () => { if(UG.state === 'ok' && UG.sel < 0 && kb()) ugSelect(UG.sel0); });
+  if(grid) grid.addEventListener('mouseleave', () => { if(!ugKb(grid)) ugUnselect(); });
+  if(grid) grid.addEventListener('focus', () => ugKbStart(grid));
   if(grid) grid.addEventListener('blur', ugUnselect);
   //  키보드: 잔디에 초점(Tab)을 두고 화살표로 날을 옮긴다. 옮긴 칸이 보이게 잔디 자리만 가로로 민다
   if(grid) grid.addEventListener('keydown', ev => {

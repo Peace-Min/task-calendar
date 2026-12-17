@@ -32,7 +32,7 @@ function checkRules(src) {
 }
 function checkStart(src) {
   assert.match(src, /ArgsMismatch = unchecked\(\(int\)0x8007139F\)/);
-  assert.match(src, /catch \(Exception ex\) when \(!last && ex\.HResult == ArgsMismatch\)/, '인자 충돌만, 마지막 전까지만 다시 시도해야 한다');
+  assert.match(src, /catch \(Exception ex\) when \(!last && \(ex\.HResult == ArgsMismatch \|\| ex\.InnerException\?\.HResult == ArgsMismatch\)\)/, '인자 충돌만, 마지막 전까지만 다시 시도해야 한다');
   assert.match(src, /last \? args : args \+ HostRules/, '마지막에는 옛 인자로 켜야 한다');
   assert.match(src, /bool last = n >= MaxRetry;/);
 }

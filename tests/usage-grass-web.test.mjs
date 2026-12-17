@@ -443,7 +443,7 @@ if (!JSDOM) {
   }
   test('(R) 마우스가 잔디 밖으로 나가면 고른 칸과 고정 줄이 없어진다', () => run(leaveReset));
   test('(M) 잔디 밖으로 나갈 때 선택 없애기를 빼면 검사가 잡는다', async () => {
-    await fails(leaveReset, mutate(app, "  if(grid) grid.addEventListener('mouseleave', () => { if(!kb()) ugUnselect(); });\n", ''), /고정 줄이 남는다/);
+    await fails(leaveReset, mutate(app, "  if(grid) grid.addEventListener('mouseleave', () => { if(!ugKb(grid)) ugUnselect(); });\n", ''), /고정 줄이 남는다/);
   });
   test('(M) 고정 줄 글자, 막대 기준을 깨면 검사가 잡는다', async () => {
     await fails(infoBars, mutate(app, "  if(!ugVal(o, 'all')) return s + ' 기록 없음';\n", ''), /기록 없음/);
@@ -603,6 +603,17 @@ if (!JSDOM) {
     assert.strictEqual(sel(), 3, '해 밖(앞해 12월 31일)으로 옮겼다');
   }
   test('(R) 키보드: 잔디는 Tab 자리, 화살표로 하루와 한 주를 옮기고 숨은 칸과 잔디 밖으로는 가지 않는다, 고정 줄 aria-live', () => run(keys));
+  //  읽는 동안 먼저 Tab 으로 들어온 초점(0.33.1 리뷰 P3): 다 읽으면 시작 칸이 보여야 초점이 어디인지 안다
+  async function keyEarly(W) {
+    await W.open();
+    W.el('ugGrid').focus(); await settle();
+    await W.reply('usageGrassGet', OK());
+    assert.ok(W.cells()[T].classList.contains('sel'), '읽는 동안 온 키보드 초점에 시작 칸이 없다');
+  }
+  test('(R) 읽는 동안 키보드 초점이 와 있으면 다 읽은 뒤 시작 칸을 고른다', () => run(keyEarly));
+  test('(M) 그린 뒤 시작 칸 고르기를 빼면 검사가 잡는다', async () => {
+    await fails(keyEarly, mutate(app, ' : 0;\n  ugKbStart(grid);\n', ' : 0;\n'), /시작 칸이 없다/);
+  });
   test('(M) 화살표 처리, 숨은 칸 건너뛰기, tabindex 를 깨면 키보드 검사가 잡는다', async () => {
     await fails(keys, mutate(app, "    const d = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[ev.key];", '    const d = 0;'), /화살표를 잡지/);
     await fails(keys, mutate(app, '{ const t = UG.g0 + j * UG_MS; if(t >= UG.lo && t <= UG.hi) return j; }', '{ return j; }'), /숨은 칸|잔디 밖|해 밖/);

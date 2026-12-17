@@ -32,7 +32,7 @@ namespace TaskCalendarWidget
                     if (n > 0) log("WebView2 다시 시도 " + n + "번 뒤 준비" + (last ? "(이름 규칙 없이)" : ""));
                     return env;
                 }
-                catch (Exception ex) when (!last && ex.HResult == ArgsMismatch)
+                catch (Exception ex) when (!last && (ex.HResult == ArgsMismatch || ex.InnerException?.HResult == ArgsMismatch))
                 {
                     if (n == 0) log("WebView2: 이전 브라우저 프로세스가 남아 있어 기다림");
                     await Task.Delay(RetryDelayMs);
