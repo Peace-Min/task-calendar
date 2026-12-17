@@ -28,6 +28,7 @@
      불투명 토큰으로 고정해 5개 테마 모두 .num.sun/.num.sat 이 AA(4.5:1) 이상: light/forest/contrast 4.58·5.23 · sepia 4.91·4.87 · dark 5.74·5.72 */
   --wknd-sun-bg:#faedee; --wknd-sat-bg:#eff1f6;
   --ok:#1f7a4d; --warn-text:#8a6400;   /* 상태 의미색(진행중=초록 / 주의=앰버) — 둘 다 흰 배경에서 텍스트 AA(5.3:1·5.4:1). 점·텍스트 공용 */
+  --greet:#f5b301;   /* 새 버전 알림과 패치노트의 인사 줄(li.greet). 바탕과 테두리에 섞어 쓴다. 글자는 --text */
   --rz-line:var(--faint);   /* 공용 표 머리의 끌 수 있는 경계 구분선(D4). 밝은 테마는 잘 보이게 --faint 그대로(사용자 의견), 테마마다 --faint 를 따른다 */
   --st-blue:#3554c4; --st-violet:#7344c2;   /* 상태 점 p1, p2(DATA-TABLE D3). 테마 accent 를 쓰지 않는다(숲 테마 accent 는 초록이라 진행과 겹친다). 흰 배경 텍스트 AA */
   --r-sm:6px; --r-md:10px; --r-lg:14px;
