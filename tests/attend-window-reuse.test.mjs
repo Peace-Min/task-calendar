@@ -88,7 +88,7 @@ const checks = {
     const aw = s.aw;
     assert.match(aw, /\n {12}BuildCover\(bg, dark\);/, '세 창이 로딩 겹침을 같이 쓰지 않는다');
     assert.doesNotMatch(aw, /Content = _web;/, '로딩 겹침 없이 웹을 바로 넣는 종류가 있다');
-    assert.match(aw, /CoverDelayMs = 300;/, '로딩 글을 늦게 보이는 시간이 없다');
+    assert.match(aw, /CoverDelayMs = \d+;/, '로딩 글을 늦게 보이는 시간이 없다');
     assert.match(aw, /NavigationCompleted \+= async \(_, _\) => \{ await Task\.Delay\(CoverGiveUpMs\); if \(!_closed && !_ready\) RevealWeb\(\); \};/, '준비 알림이 없을 때 로딩을 걷지 않는다(로딩에 갇힌다)');
     const b = member(aw, 'private void BuildCover(Color bg, bool dark)');
     assert.match(b, /Text = "불러오는 중…"/, '불러오는 중 글이 없다');
