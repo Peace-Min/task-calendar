@@ -310,6 +310,8 @@ if (!JSDOM) {
     assert.strictEqual(d.querySelector('h3').textContent, 'v' + RVER + ' ' + key.name, '지금 판 알림 제목이 그 판 핵심 이름이 아니다');
     assert.strictEqual(d.querySelector('.nr-core p').textContent, key.short, '지금 판 핵심 글이 data-short 가 아니다');
     assert.strictEqual(!!d.querySelector('#nsRelOpen'), !!key.open, '지금 판 [열기]가 data-open 과 다르다');
+    const g = W.ev(`(() => { const l = document.querySelector('#patchModal .patch-list li.greet'); return l && l.parentElement === document.querySelector('#patchModal .patch-list') ? l.textContent.trim() : ''; })()`);
+    assert.strictEqual(d.querySelector('.nr-greet')?.textContent || '', g, '지금 판 인사 줄이 패치노트와 다르다');
     assert.deepStrictEqual([...d.querySelectorAll('.nr-item b')].map((b) => b.textContent), others.slice(0, 4).map((x) => x.name), '지금 판 그 외 항목이 패치노트와 다르다');
   }
   if (RN && real.includes('<div class="patch-ver" data-notice="1"><span class="pv-tag">v' + RVER + '</span>'))
@@ -491,6 +493,22 @@ if (!JSDOM) {
     return d;
   }
   const LIS = `[...document.querySelectorAll('#patchModal .patch-list')[0].children]`;
+  async function relGreet(W) {
+    let d = paneOf(W, '');
+    assert.ok(!d.querySelector('.nr-greet'), '인사 줄이 없는 판에 인사 칸이 있다');
+    const names = [...d.querySelectorAll('.nr-item b')].map((b) => b.textContent), link = d.querySelector('#nsPatch').textContent;
+    d = paneOf(W, `const li = document.createElement('li'); li.className = 'greet'; li.textContent = '새해 <i>인사</i>'; ${LIS}[0].after(li)`);
+    const g = d.querySelector('.nr-greet');
+    assert.ok(g && g.previousElementSibling.classList.contains('nr-core'), '인사 줄이 핵심 상자 바로 아래가 아니다');
+    assert.ok(g.textContent === '새해 <i>인사</i>' && !g.querySelector('i'), '인사 글을 escape 하지 않았다');
+    assert.deepStrictEqual([...d.querySelectorAll('.nr-item b')].map((b) => b.textContent), names, '인사 줄을 항목으로 셌다');
+    assert.strictEqual(d.querySelector('#nsPatch').textContent, link, '인사 줄이 남은 수에 들었다');
+  }
+  test('(R) 인사 줄(li.greet): 있는 판에만 핵심 상자 바로 아래, 항목과 남은 수에 세지 않음, 글은 escape', () => withBoot(relGreet, { seed: { [MARK]: VER } }));
+  test('(M) 인사 줄을 항목으로 세거나 escape 를 빼면 (R) 이 잡는다', async () => {
+    await throwsBy(() => withBoot(relGreet, { seed: { [MARK]: VER }, src: mutate(APP_ON, " && !x.classList.contains('greet'))", ')') }), /항목으로 셌다/);
+    await throwsBy(() => withBoot(relGreet, { seed: { [MARK]: VER }, src: mutate(APP_ON, 'esc(notes.greet)', 'notes.greet') }), /escape/);
+  });
   async function relVariants(W) {
     let d = paneOf(W, `${LIS}[0].setAttribute('data-open', 'evil')`);
     assert.ok(d.querySelector('.nr-core') && !d.querySelector('#nsRelOpen'), '고정 표에 없는 이름인데 [열기]가 있다');

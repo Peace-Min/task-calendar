@@ -16,6 +16,7 @@ DB 구조 그대로 27(이관 조각 없음). 점검은 [docs/RELEASE-0.33.1-QA.
 - 로딩 표시([docs/WINDOW-INPAGE.md](docs/WINDOW-INPAGE.md)): 근태 창의 "불러오는 중" 겹침을 따로 뜨는 세 창이 같이 쓴다. 늦을 때만 보인다. 시간 값은 `widget/AppWindow.cs` 한 곳.
 - 내 기록 잔디([docs/USAGE-GRASS.md](docs/USAGE-GRASS.md)): 마우스가 나가면 고른 칸이 없어진다. 시작 칸은 키보드 초점이 왔을 때만 고른다.
 - 달라진 동작 하나: 근태 창이나 다른 사람 일정 창을 열어도 메인 창 오른쪽 패널 폭의 저장값이 240 으로 돌아가지 않는다.
+- 새 버전 알림에 인사 줄(선택, [docs/NOTIFY-BELL.md](docs/NOTIFY-BELL.md) 2.4): 패치노트 그 판 목록에 `li.greet` 를 두면 핵심 상자 바로 아래 금색 한 줄로 나온다. 없는 판에는 아무것도 없다.
 - 시험과 개발 DB 의 회사 명부를 저장소 안 가짜 명부(`db/dummy-company-data`)로 바꿨다.
 
 ---

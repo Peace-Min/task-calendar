@@ -873,6 +873,8 @@ body.vg-on #updateBanner{display:none !important}   /* 막힌 동안에는 상�
 .nr-core .tx{flex:1;min-width:0}
 .nr-core b{font-size:var(--fs-emph);color:var(--text);overflow-wrap:anywhere}
 .nr-core p{margin:4px 0 0;font-size:var(--fs-body);line-height:1.5;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
+.nr-greet,.patch-list li.greet{margin:8px 0;padding:10px 16px;border:1px solid color-mix(in srgb,#f5b301 70%,transparent);border-radius:10px;background-color:color-mix(in srgb,#f5b301 20%,var(--panel));font-size:var(--fs-body);font-weight:700;line-height:1.5;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
+.patch-list li.greet{list-style:none;margin-left:-20px;padding:9px 13px;border-radius:8px}
 .nr-kt{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:var(--fs-micro);font-weight:800;color:var(--on-accent);background-color:var(--accent-fill);vertical-align:2px}
 .nr-core .btn{flex:none}
 .nr-list{list-style:none;margin:0 0 12px;padding:0}

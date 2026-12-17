@@ -8645,7 +8645,7 @@ function ntRelVer(n){
   const m = /^v?(\d+\.\d+\.\d+)$/.exec(String((n && n.title) || '').trim());
   return m ? m[1] : '';
 }
-//  패치노트에서 그 판의 항목: { items: 모든 li(패치노트 순서), keys: 핵심 li 들, rest: 그 외 li 들 }. 그 판 구획이 없으면 null
+//  패치노트에서 그 판의 항목: { items: 모든 li(패치노트 순서, 인사 줄 빼고), keys: 핵심 li 들, rest: 그 외 li 들, greet: 인사 줄(li.greet, 없으면 빈 글) }. 그 판 구획이 없으면 null
 function ntRelNotes(ver){
   if(!ver) return null;
   const tag = [...document.querySelectorAll('#patchModal .patch-ver .pv-tag')].find(t => t.textContent.trim() === 'v' + ver);
@@ -8653,8 +8653,8 @@ function ntRelNotes(ver){
   let el = tag.closest('.patch-ver').nextElementSibling;
   while(el && !el.classList.contains('patch-list') && !el.classList.contains('patch-ver')) el = el.nextElementSibling;
   if(!el || !el.classList.contains('patch-list')) return null;
-  const items = [...el.children].filter(x => x.tagName === 'LI');
-  return { items, keys: items.filter(x => x.classList.contains('key')), rest: items.filter(x => !x.classList.contains('key')) };
+  const items = [...el.children].filter(x => x.tagName === 'LI' && !x.classList.contains('greet')), g = el.querySelector('li.greet');
+  return { greet: g ? g.textContent.trim() : '', items, keys: items.filter(x => x.classList.contains('key')), rest: items.filter(x => !x.classList.contains('key')) };
 }
 //  화면 제목(목록, 자세히, 카드, 토스트). 새 버전 알림은 "v0.33.0 휴가 계산기"(첫 핵심 항목의 굵은 이름), 찾지 못하면 "v0.33.0 새 버전".
 //  다른 종류는 title_snap 그대로
@@ -9123,6 +9123,7 @@ function ntRelHtml(n, K){
     h += '<div class="nr-core"><div class="tx"><b>' + esc(ntRelName(key)) + '<span class="nr-kt">핵심</span></b>' + (s ? '<p>' + esc(s) + '</p>' : '') + '</div>'
       + (ntRelAct(act) ? '<button type="button" class="btn primary" id="nsRelOpen" data-open="' + esc(act) + '">열기</button>' : '') + '</div>';
   }
+  if(notes.greet) h += '<p class="nr-greet">' + esc(notes.greet) + '</p>';   // 인사 줄은 핵심 상자 바로 아래(0.33.1). 적은 판에만 있다
   if(shown.length) h += '<ul class="nr-list">' + shown.map(li => { const s = ntRelShort(li);
     return '<li><button type="button" class="nr-item" data-pn="' + notes.items.indexOf(li) + '"><span class="tx"><b>' + esc(ntRelName(li)) + '</b>' + (s ? '<span class="d">' + esc(s) + '</span>' : '') + '</span><span class="go" aria-hidden="true">›</span></button></li>'; }).join('') + '</ul>';
   return ntHeadHtml(n, K, '') + '<div class="nr-rel" data-relver="' + esc(ver) + '">' + h
