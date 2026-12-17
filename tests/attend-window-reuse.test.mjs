@@ -86,13 +86,17 @@ const checks = {
   //  ③ 로딩 겹침
   cover(s) {
     const aw = s.aw;
-    assert.match(aw, /if \(kind\.ReuseOnClose\) BuildCover\(bg, dark\);\s*else Content = _web;/, '숨기는 종류만 로딩 겹침을 쓰지 않는다');
+    assert.match(aw, /\n {12}BuildCover\(bg, dark\);/, '세 창이 로딩 겹침을 같이 쓰지 않는다');
+    assert.doesNotMatch(aw, /Content = _web;/, '로딩 겹침 없이 웹을 바로 넣는 종류가 있다');
+    assert.match(aw, /CoverDelayMs = 300;/, '로딩 글을 늦게 보이는 시간이 없다');
+    assert.match(aw, /NavigationCompleted \+= async \(_, _\) => \{ await Task\.Delay\(CoverGiveUpMs\); if \(!_closed && !_ready\) RevealWeb\(\); \};/, '준비 알림이 없을 때 로딩을 걷지 않는다(로딩에 갇힌다)');
     const b = member(aw, 'private void BuildCover(Color bg, bool dark)');
     assert.match(b, /Text = "불러오는 중…"/, '불러오는 중 글이 없다');
     assert.match(b, /IsIndeterminate = true, Width = 150, Height = 3/, '흐르는 막대(메인 창 loadingBar 와 같은 크기)가 아니다');
     assert.match(b, /Color\.FromRgb\(0x37, 0x8A, 0xDD\)/, '막대 색이 메인 창과 다르다');
     assert.match(b, /_web\.Margin = new Thickness\(-30000, 0, 30000, 0\);/, '웹을 가리지 않는다(WebView2 가 겹침을 덮는다)');
     assert.match(b, /dark \?/, '다크 테마를 따르지 않는다');
+    assert.match(b, /Opacity = 0 \};\s*stack\.BeginAnimation\(OpacityProperty, new DoubleAnimation\(0, 1, TimeSpan\.Zero\) \{ BeginTime = TimeSpan\.FromMilliseconds\(CoverDelayMs\) \}\);/, '빨리 열릴 때 로딩 글이 번쩍인다');
     const r = member(aw, 'private void RevealWeb()');
     assert.match(r, /_cover\.Visibility = Visibility\.Collapsed;\s*_web\.Margin = new Thickness\(0\);/, '로딩 겹침을 걷고 웹을 보이지 않는다');
     assert.match(r, /_coverBar\.IsIndeterminate = false;/, '애니메이션을 멈추지 않는다');
@@ -152,5 +156,8 @@ test('(M) Closed 에서 참조 비우기를 빼면, 다시 열기의 null 과 Co
 test('(M) 로딩을 걷지 않거나 웹을 가리지 않으면, 로그를 빼면 잡는다', () => {
   assert.throws(() => checks.cover(with_('aw', mutate(src.aw, '            RevealWeb();\n            _host.TraceOpenReady(Kind);', '            _host.TraceOpenReady(Kind);'))), /로딩을 걷지 않는다/);
   assert.throws(() => checks.cover(with_('aw', mutate(src.aw, '            _web.Margin = new Thickness(-30000, 0, 30000, 0);\n', ''))), /웹을 가리지 않는다/);
+  assert.throws(() => checks.cover(with_('aw', mutate(src.aw, '            BuildCover(bg, dark);', '            if (kind.ReuseOnClose) BuildCover(bg, dark);'))), /같이 쓰지 않는다/);
+  assert.throws(() => checks.cover(with_('aw', mutate(src.aw, ', Opacity = 0 };', ' };'))), /번쩍인다/);
+  assert.throws(() => checks.cover(with_('aw', mutate(src.aw, 'if (!_closed && !_ready) RevealWeb();', ''))), /로딩에 갇힌다/);
   assert.throws(() => checks.logs(with_('main', mutate(src.main, 'Log($"{k.Name} 열기 요청 ({(first ? "첫 열기" : "다시 열기")})");', ''))), /열기 요청 로그가 없다/);
 });

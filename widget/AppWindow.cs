@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -110,7 +111,7 @@ namespace TaskCalendarWidget
         private bool _closeOk;               // 묻지 않고 닫는다(웹이 확인했다, 로그아웃, 앱 종료). AskBeforeClose 종류만 본다
         private bool _asking;                // 닫아도 되는지 웹에 묻는 중
         private bool _closed;                // 창이 닫혔다(Closed). 닫힌 창은 다시 쓰지 않는다(MainWindow.WinOf 가 참조를 비운다)
-        private Border? _cover;              // ReuseOnClose 종류: 웹이 준비되기 전 "불러오는 중" 겹침(WPF 로 그린다)
+        private Border? _cover;              // 웹이 준비되기 전 "불러오는 중" 겹침. 열람, 관리, 근태 창이 같이 쓴다(WPF 로 그린다)
         private ProgressBar? _coverBar;
 
         public WinKind Kind { get; }
@@ -146,8 +147,7 @@ namespace TaskCalendarWidget
             var bg = dark ? Color.FromRgb(0x0f, 0x14, 0x20) : Color.FromRgb(0xf3, 0xf4, 0xf7);   // 앱의 --bg(다크, 라이트)
             Background = new SolidColorBrush(bg);
             _web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(bg.R, bg.G, bg.B);
-            if (kind.ReuseOnClose) BuildCover(bg, dark);
-            else Content = _web;
+            BuildCover(bg, dark);
 
             SourceInitialized += (_, _) => SetDark(_dark);
             Loaded += async (_, _) => await InitAsync();
@@ -179,6 +179,11 @@ namespace TaskCalendarWidget
 
         //  처음 열 때의 로딩 표시. 웹이 준비되기 전에는 WebView2 를 창 밖으로 밀어 두고(HWND 가 WPF 겹침을 가린다) 메인 창 시작 표시(loadingBar)와 같은 모양을 보인다.
         //  ★ Visibility 로 숨기면 안 된다. 숨긴 웹은 화면 읽기가 열 배 가까이 느려진다(실측 2.2초 대 0.2초). 크기는 그대로 두고 자리만 민다.
+        //  글과 막대는 CoverDelayMs 가 지나도 준비되지 않았을 때만 보인다. 보통은 그 전에 열려 번쩍이지 않는다(그동안은 빈 바탕).
+        private const int CoverDelayMs = 300;
+        //  페이지를 다 읽고도 이만큼 준비 알림이 없으면(웹 오류) 겹침을 걷는다. 로딩 표시에 갇힌 창을 남기지 않는다.
+        private const int CoverGiveUpMs = 5000;
+
         private void BuildCover(Color bg, bool dark)
         {
             var text = new TextBlock
@@ -194,7 +199,8 @@ namespace TaskCalendarWidget
                 Background = new SolidColorBrush(dark ? Color.FromRgb(0x24, 0x30, 0x49) : Color.FromRgb(0xF1, 0xEF, 0xE8)),
                 HorizontalAlignment = HorizontalAlignment.Center,
             };
-            var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0 };
+            stack.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.Zero) { BeginTime = TimeSpan.FromMilliseconds(CoverDelayMs) });
             stack.Children.Add(text);
             stack.Children.Add(_coverBar);
             _cover = new Border { Background = new SolidColorBrush(bg), IsHitTestVisible = false, Child = stack };
@@ -248,6 +254,7 @@ namespace TaskCalendarWidget
                 //  웹이 이미 확인했으므로 다시 묻지 않는다(CloseNow).
                 core.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(CloseByUser));
                 core.ProcessFailed += (_, e) => OnProcessFailed(core, e.ProcessFailedKind);
+                core.NavigationCompleted += async (_, _) => { await Task.Delay(CoverGiveUpMs); if (!_closed && !_ready) RevealWeb(); };
                 core.SetVirtualHostNameToFolderMapping("tcapp.local", _appDir, CoreWebView2HostResourceAccessKind.Allow);
                 core.Navigate(Kind.Url);
             }
