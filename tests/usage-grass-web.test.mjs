@@ -296,7 +296,7 @@ if (!JSDOM) {
     assert.deepStrictEqual(W.hidden(), [0, 1, 2, 3].concat(AFTER), '1월 1일 앞 칸과 오늘 뒤의 칸만 숨지 않는다');
     assert.deepStrictEqual(DAYS.map((x) => W.lv(ix(x.d))), [1, 2, 3, 4, 2, 3], '전체 진하기(합 1~2, 3~5, 6~8, 9 이상)가 다르다');
     assert.strictEqual(W.lv(4), 0, '건수 없는 날이 빈칸이 아니다');
-    assert.ok(W.cells()[T].classList.contains('sel'), '처음 고른 칸이 오늘이 아니다');
+    assert.ok(!W.cells().some((c) => c.classList.contains('sel')), '열자마자 고른 칸이 있다');
     assert.strictEqual(W.qa('#ugMonths span')[0].textContent, '1월', '올해의 첫 달 이름이 1월이 아니다');
     assert.ok(W.qa('#ugMonths span').length >= 5, '달 이름이 없다');
     assert.ok(W.qa('#ugMonths span').every((s) => /^\d{1,2}월$/.test(s.textContent)), '달 이름 모양이 다르다');
@@ -305,7 +305,7 @@ if (!JSDOM) {
     assert.deepStrictEqual(W.years(), [['2026', 'true'], ['2025', 'false'], ['2000', 'false']], '연도 목록이 회신의 해만(최근 해가 위, 올해 골라짐)이 아니다');
     assert.strictEqual(W.el('ugMsg').classList.contains('hidden'), true, '성공인데 실패 줄이 보인다');
   }
-  test('(R) 열 때 올해를 연도 목록과 함께 읽고, 1월 1일이 든 주부터, 해 밖과 오늘 뒤는 숨김, 진하기 네 단계, 처음 고른 칸은 오늘, 연도 목록은 해만', () => run(grid));
+  test('(R) 열 때 올해를 연도 목록과 함께 읽고, 1월 1일이 든 주부터, 해 밖과 오늘 뒤는 숨김, 진하기 네 단계, 처음에는 고른 칸 없음, 연도 목록은 해만', () => run(grid));
   test('(M) 미래 칸, 단계 경계, 요청(올해, withYears), 연도 순서를 깨면 칸 검사가 잡는다', async () => {
     await fails(grid, mutate(app, "    if(t < UG.lo || t > UG.hi){ el.className = 'ug-c none'; continue; }\n", ''), /오늘 뒤/);
     await fails(grid, mutate(app, "if(k === 'all') return v <= 2 ? 1 : v <= 5 ? 2 : v <= 8 ? 3 : 4;", "if(k === 'all') return v <= 3 ? 1 : v <= 5 ? 2 : v <= 8 ? 3 : 4;"), /전체 진하기/);
@@ -329,12 +329,13 @@ if (!JSDOM) {
     assert.strictEqual(W.cells().length, 53 * 7, '2025 칸이 53주가 아니다');
     assert.deepStrictEqual(W.hidden(), [0, 1, 2, 368, 369, 370], '해 밖의 칸(2024-12-29~31, 2026-01-01~03)만 숨지 않는다');
     assert.deepStrictEqual([W.lv(i25('2025-01-01')), W.lv(i25('2025-06-10')), W.lv(i25('2025-12-31'))], [1, 2, 1], '그해 칸의 진하기가 다르다');
-    assert.strictEqual(W.info(), '2025년 12월 31일 (수) 근태 0건, 개인 1건, 과제 0건', '해를 고르면 처음 고정 줄이 그해 마지막 날이 아니다');
+    assert.strictEqual(W.info(), '', '해를 고르자마자 고정 줄에 날짜가 있다');
     assert.strictEqual(W.qa('#ugMonths span')[0].textContent, '1월', '해의 첫 달 이름이 1월이 아니다');
     assert.strictEqual(W.qa('#ugMonths span')[0].style.left, '0px');
     assert.deepStrictEqual(W.bars(), ['2일 50%', '2일 50%', '0일 0%'], '막대가 고른 해를 따르지 않는다');
     assert.match(W.el('ugGrid').getAttribute('aria-label'), /^내 기록, 2025년, 기록한 날 3일/, '요약 aria-label 이 고른 해가 아니다');
     //  해 밖 칸에 올려도 고정 줄은 그대로
+    W.cells()[i25('2025-12-31')].dispatchEvent(new W.w.MouseEvent('mouseover', { bubbles: true })); await settle();
     W.cells()[1].dispatchEvent(new W.w.MouseEvent('mouseover', { bubbles: true })); await settle();
     assert.strictEqual(W.info(), '2025년 12월 31일 (수) 근태 0건, 개인 1건, 과제 0건', '해 밖 칸에 올리자 고정 줄이 바뀌었다');
     //  54주에 걸치는 해(2000, 토요일 시작 윤년)
@@ -347,7 +348,7 @@ if (!JSDOM) {
     assert.deepStrictEqual(reqOf(W.pend('usageGrassGet')[0]), { year: 2026 });
     await W.reply('usageGrassGet', YR(2026, DAYS));
     assert.deepStrictEqual(W.hidden(), [0, 1, 2, 3].concat(AFTER), '올해의 1월 1일 앞과 오늘 뒤 칸이 숨지 않는다');
-    assert.strictEqual(W.info(), '2026년 12월 10일 (목) 근태 1건, 개인 2건, 과제 3건', '올해를 고르면 처음 고정 줄이 오늘이 아니다');
+    assert.strictEqual(W.info(), '', '올해를 고르자마자 고정 줄에 날짜가 있다');
     assert.deepStrictEqual(W.years().map((x) => x[1]), ['true', 'false', 'false']);
   }
   test('(R) 연도 고르기: { year } 로만 읽고 1월 1일~12월 31일(해 밖 칸 숨김, 54주 해, 올해는 오늘까지), 고정 줄과 막대와 요약이 그 해를 따른다', () => run(years));
@@ -367,7 +368,7 @@ if (!JSDOM) {
     assert.deepStrictEqual(reqOf(W.pend('usageGrassGet')[0]), { year: NOW_YEAR, withYears: true }, '다시 열어도 올해와 연도 목록을 읽지 않는다');
     await W.reply('usageGrassGet', OK());
     assert.strictEqual(W.cells().length, 371);
-    assert.strictEqual(W.info(), '2026년 12월 10일 (목) 근태 1건, 개인 2건, 과제 3건');
+    assert.strictEqual(W.info(), '');
     //  해 회신의 범위가 그해가 아니면 실패
     await W.pick('2025');
     await W.reply('usageGrassGet', YR(2025, [], { from: '2025-01-02' }));
@@ -410,7 +411,7 @@ if (!JSDOM) {
   // ── 고정 줄과 막대 ──
   async function infoBars(W) {
     await openOk(W);
-    assert.strictEqual(W.info(), '2026년 12월 10일 (목) 근태 1건, 개인 2건, 과제 3건', '처음 고정 줄이 오늘이 아니다');
+    assert.strictEqual(W.info(), '', '열자마자 고정 줄에 날짜가 있다');
     const over = (i) => { W.cells()[i].dispatchEvent(new W.w.MouseEvent('mouseover', { bubbles: true })); };
     over(4); await settle();
     assert.strictEqual(W.info(), '2026년 1월 1일 (목) 기록 없음', '건수 없는 날의 고정 줄이 "기록 없음" 이 아니다');
@@ -424,25 +425,25 @@ if (!JSDOM) {
     assert.deepStrictEqual(W.widths(), ['80%', '100%', '80%']);
     assert.match(W.el('ugGrid').getAttribute('aria-label'), /^내 기록, 2026년, 기록한 날 6일, 근태 4일, 개인 5일, 과제 4일$/, '잔디의 요약 aria-label 이 없다');
   }
-  test('(R) 고정 줄(처음은 오늘, 올린 칸, 기록 없음, 미래 칸은 그대로), 막대(쓴 날 수와 비율), 요약 aria-label', () => run(infoBars));
+  test('(R) 고정 줄(처음은 빈 줄, 올린 칸, 기록 없음, 미래 칸은 그대로), 막대(쓴 날 수와 비율), 요약 aria-label', () => run(infoBars));
   async function barsUneven(W) {
     await openOk(W, OK({ days: [{ d: '2026-12-08', att: 1, per: 9, prj: 0 }, { d: '2026-12-09', att: 1, per: 0, prj: 0 }, { d: '2026-12-10', att: 1, per: 0, prj: 0 }] }));
     assert.deepStrictEqual(W.bars(), ['3일 75%', '1일 25%', '0일 0%'], '막대가 건수로 센다(쓴 날 수여야 한다)');
     assert.deepStrictEqual(W.widths(), ['100%', '33%', '0%'], '막대 길이가 가장 큰 분류에 맞춘 비율이 아니다');
   }
   test('(R) 막대는 건수가 아니라 쓴 날 수다', () => run(barsUneven));
-  //  마우스가 잔디 밖으로 나가면 고른 칸이 처음 칸(오늘)으로 돌아온다(12/14 사용자 지적: 벗어나도 고른 날이 남았다)
+  //  마우스가 잔디 밖으로 나가면 고른 칸이 없어진다(12/17 사용자: 오늘로 돌아가는 것보다 선택이 사라지는 편이 자연스럽다)
   async function leaveReset(W) {
     await openOk(W);
     W.cells()[4].dispatchEvent(new W.w.MouseEvent('mouseover', { bubbles: true })); await settle();
     assert.strictEqual(W.info(), '2026년 1월 1일 (목) 기록 없음');
     W.el('ugGrid').dispatchEvent(new W.w.MouseEvent('mouseleave')); await settle();
-    assert.strictEqual(W.info(), '2026년 12월 10일 (목) 근태 1건, 개인 2건, 과제 3건', '잔디 밖으로 나가도 고른 날이 처음(오늘)으로 돌아오지 않는다');
-    assert.ok(W.cells()[T].classList.contains('sel') && !W.cells()[4].classList.contains('sel'), '나간 뒤 오늘 칸만 골라져 있지 않다');
+    assert.strictEqual(W.info(), '', '잔디 밖으로 나가도 고정 줄이 남는다');
+    assert.ok(!W.cells().some((c) => c.classList.contains('sel')), '나간 뒤에도 고른 칸이 있다');
   }
-  test('(R) 마우스가 잔디 밖으로 나가면 오늘로 돌아온다', () => run(leaveReset));
-  test('(M) 잔디 밖으로 나갈 때 되돌리기를 없애면 검사가 잡는다', async () => {
-    await fails(leaveReset, mutate(app, "  if(grid) grid.addEventListener('mouseleave', () => { if(UG.state === 'ok' && UG.sel0 >= 0) ugSelect(UG.sel0); });\n", ''), /처음\(오늘\)/);
+  test('(R) 마우스가 잔디 밖으로 나가면 고른 칸과 고정 줄이 없어진다', () => run(leaveReset));
+  test('(M) 잔디 밖으로 나갈 때 선택 없애기를 빼면 검사가 잡는다', async () => {
+    await fails(leaveReset, mutate(app, "  if(grid) grid.addEventListener('mouseleave', () => { if(!kb()) ugUnselect(); });\n", ''), /고정 줄이 남는다/);
   });
   test('(M) 고정 줄 글자, 막대 기준을 깨면 검사가 잡는다', async () => {
     await fails(infoBars, mutate(app, "  if(!ugVal(o, 'all')) return s + ' 기록 없음';\n", ''), /기록 없음/);
@@ -575,6 +576,13 @@ if (!JSDOM) {
     assert.strictEqual(W.el('ugInfo').getAttribute('aria-live'), 'polite', '고정 줄이 aria-live 가 아니다');
     const key = async (k) => { const e = new W.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); g.dispatchEvent(e); await settle(); return e.defaultPrevented; };
     const sel = () => W.cells().findIndex((c) => c.classList.contains('sel'));
+    assert.strictEqual(sel(), -1, '초점이 오기 전에 고른 칸이 있다');
+    g.focus(); await settle();
+    assert.strictEqual(sel(), T, '키보드 초점이 와도 시작 칸(오늘)이 없다');
+    g.dispatchEvent(new W.w.MouseEvent('mouseleave')); await settle();
+    assert.strictEqual(sel(), T, '키보드로 쓰는 중에 마우스가 나가자 고른 칸이 없어졌다');
+    g.blur(); await settle();
+    assert.strictEqual(sel(), -1, '초점이 떠나도 고른 칸이 남는다');
     assert.strictEqual(await key('ArrowLeft'), true, '화살표를 잡지 않는다(창이 굴러간다)');
     assert.strictEqual(sel(), T - 7, '왼쪽 화살표가 한 주 앞으로 가지 않는다');
     assert.strictEqual(W.info(), '2026년 12월 3일 (목) 기록 없음', '화살표로 옮긴 날이 고정 줄에 없다');
@@ -617,7 +625,7 @@ if (!JSDOM) {
   }
   test('(R) 좁은 창에서 올해는 오늘 열이 보이게 밀고 지난해는 처음으로 돌린다', () => run(scrollToday));
   test('(M) 밀기를 빼거나 지난해에도 오늘 자리로 밀면 검사가 잡는다', async () => {
-    await fails(scrollToday, mutate(app, '  if(sc) sc.scrollLeft = UG.cur ? Math.max(0, (Math.floor(UG.sel / 7) + 1) * UG_STEP - sc.clientWidth) : 0;', ''), /오늘 열이 보이게/);
+    await fails(scrollToday, mutate(app, '  if(sc) sc.scrollLeft = UG.cur ? Math.max(0, (Math.floor(UG.sel0 / 7) + 1) * UG_STEP - sc.clientWidth) : 0;', ''), /오늘 열이 보이게/);
     await fails(scrollToday, mutate(app, '  if(sc) sc.scrollLeft = UG.cur ?', '  if(sc) sc.scrollLeft = true ?'), /처음\(1월\)/);
   });
 

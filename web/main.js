@@ -9597,7 +9597,7 @@ const UG_MS = 86400000, UG_STEP = 13, UG_YEAR_MIN = 2000, UG_DOW = '일월화수
 const UG_KINDS = [['per', '개인'], ['prj', '과제'], ['att', '근태']];   // 화면 순서는 앱 탭과 같이 개인, 과제, 근태(12/11 사용자)
 //  range: 고른 해. shown: 칸에 그린 해. want: 읽는 중인 해, wy: 그 요청이 연도 목록도 받는가. who: 읽는 계정(loginId). gen: 읽기 차례(늦게 온 앞 해의 회신은 버린다)
 //  years: 연도 목록, yearsOk: 이 계정의 연도 목록을 받았는가(못 받았으면 다음 요청에 다시 청한다)
-//  g0: 첫 칸(일요일)의 UTC 0시 ms, n: 칸 수, lo, hi: 칠하는 날(1월 1일부터 12월 31일과 오늘 가운데 이른 날까지). cur: 오늘이 든 해인가. sel: 고른 칸 번호
+//  g0: 첫 칸(일요일)의 UTC 0시 ms, n: 칸 수, lo, hi: 칠하는 날(1월 1일부터 12월 31일과 오늘 가운데 이른 날까지). cur: 오늘이 든 해인가. sel: 고른 칸 번호(없으면 -1, 처음에는 없다), sel0: 칠하는 마지막 날(올해는 오늘). 키보드가 시작하는 칸
 const UG = { on: false, k: 'all', busy: false, want: 0, wy: false, who: '', gen: 0, range: 0, shown: 0, years: [], yearsOk: false, state: 'idle', g0: 0, n: 0, lo: 0, hi: 0, cur: false, map: null, sel: -1, sel0: -1 };
 //  올해(이 PC 시계). 호스트와 같은 PC 라 호스트의 올해와 같다. 칸은 회신의 from, to, today 로 깐다
 function ugYearNow(){ return new Date().getFullYear(); }
@@ -9645,7 +9645,7 @@ function ugApply(r, want, wy){
     if(!(d >= f && d <= hi)) continue;
     map[ugYmd(d)] = { att: num(x.att), per: num(x.per), prj: num(x.prj) };
   }
-  UG.g0 = g0; UG.n = n; UG.lo = f; UG.hi = hi; UG.cur = t <= e; UG.map = map; UG.state = 'ok'; UG.shown = want; UG.sel = UG.sel0 = (hi - g0) / UG_MS;
+  UG.g0 = g0; UG.n = n; UG.lo = f; UG.hi = hi; UG.cur = t <= e; UG.map = map; UG.state = 'ok'; UG.shown = want; UG.sel = -1; UG.sel0 = (hi - g0) / UG_MS;
   if(wy){ UG.years = ugYearList(r.years, t); UG.yearsOk = true; }
 }
 function ugStats(){
@@ -9724,7 +9724,7 @@ function ugRender(){
   ugPaint();
   //  잔디 자리가 가로로 스크롤할 때(좁은 창): 올해는 오늘 열이 오른쪽 끝에 보이게, 지난해는 1월이 보이게 처음으로. 창이 넓으면 스크롤이 없어 그대로다
   const sc = grid.closest('.ug-scroll');
-  if(sc) sc.scrollLeft = UG.cur ? Math.max(0, (Math.floor(UG.sel / 7) + 1) * UG_STEP - sc.clientWidth) : 0;
+  if(sc) sc.scrollLeft = UG.cur ? Math.max(0, (Math.floor(UG.sel0 / 7) + 1) * UG_STEP - sc.clientWidth) : 0;
 }
 //  칸 하나를 고른다(마우스 올림과 화살표 키). 고정 줄을 그 날로 바꾼다
 function ugSelect(i){
@@ -9732,6 +9732,12 @@ function ugSelect(i){
   const el = grid.children[i]; if(!el) return;   // 숨은 칸 거르기는 부르는 쪽(마우스 올림, ugStep)이 한다
   const old = grid.querySelector('.ug-c.sel'); if(old) old.classList.remove('sel');
   UG.sel = i; el.classList.add('sel');
+  ugShowInfo();
+}
+//  고른 칸을 없앤다. 테두리와 고정 줄이 함께 비고, 줄 높이는 그대로다(.ug-foot)
+function ugUnselect(){
+  const old = document.querySelector('#ugGrid .ug-c.sel'); if(old) old.classList.remove('sel');
+  UG.sel = -1;
   ugShowInfo();
 }
 //  화살표 키로 옮길 칸: 위아래는 하루, 왼쪽 오른쪽은 한 주. 숨은 칸(범위 밖, 오늘 뒤)은 건너뛰고, 더 갈 칸이 없으면 -1
@@ -9786,14 +9792,17 @@ function ugInit(){
     const el = ev.target.closest('.ug-c'); if(!el || UG.state !== 'ok' || el.classList.contains('none')) return;
     ugSelect(Number(el.dataset.i));
   });
-  //  마우스가 잔디 밖으로 나가면 고른 칸을 처음 칸(올해는 오늘, 지난해는 12/31)으로 되돌린다. 마우스 올림으로 고른 날이 남아 있지 않게
-  if(grid) grid.addEventListener('mouseleave', () => { if(UG.state === 'ok' && UG.sel0 >= 0) ugSelect(UG.sel0); });
+  //  마우스가 잔디 밖으로 나가면 고른 칸을 없앤다(2026-12-17 사용자). 키보드로 쓰는 중이면 둔다. 고른 칸 테두리가 초점 표시라 없애면 초점이 어디인지 모른다
+  const kb = () => grid.matches(':focus-visible');
+  if(grid) grid.addEventListener('mouseleave', () => { if(!kb()) ugUnselect(); });
+  if(grid) grid.addEventListener('focus', () => { if(UG.state === 'ok' && UG.sel < 0 && kb()) ugSelect(UG.sel0); });
+  if(grid) grid.addEventListener('blur', ugUnselect);
   //  키보드: 잔디에 초점(Tab)을 두고 화살표로 날을 옮긴다. 옮긴 칸이 보이게 잔디 자리만 가로로 민다
   if(grid) grid.addEventListener('keydown', ev => {
     const d = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[ev.key];
     if(!d || UG.state !== 'ok') return;
     ev.preventDefault();
-    const i = ugStep(UG.sel, d); if(i < 0) return;
+    const i = ugStep(UG.sel < 0 ? UG.sel0 : UG.sel, d); if(i < 0) return;
     ugSelect(i);
     const el = grid.children[i]; if(el && el.scrollIntoView) try{ el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }catch(_){}
   });
