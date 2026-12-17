@@ -164,6 +164,8 @@ if (!JSDOM) {
   const dayPayload = (X, uid) => ({ v: 1, date: X.ev('todayYmd()'), me: { userId: uid, loginId: 'u' + uid, name: '시험자' },
     saved: { status: '1', overtime: 0, content: '* 외근\n\n[알파] : 2\n- 한 일\n- 두 일\n\n[베타] : 1\n- 회신', sentAt: '' }, projects: PROJ });
   const openDay = (X, uid = 7) => X.ev('__attendWinOpen(' + JSON.stringify(dayPayload(X, uid)) + ')');
+  //  창을 닫고 새로 연다(근태 창은 닫으면 없어진다). 이 PC 저장은 이어진다
+  function reopen(X) { assert.deepStrictEqual(X.errors, []); const kv = Object.entries(X.evJSON('Object.assign({}, localStorage)')); X.close(); return boot((w) => { for (const [k, v] of kv) w.localStorage.setItem(k, v); }); }
   async function openWeek(X, uid = 7) {
     X.ev('__attendWinOpen(' + JSON.stringify({ v: 1, kind: 'week', mon: '2026-10-26', me: { userId: uid, loginId: 'u' + uid, name: '시험자' }, saved: null, projects: PROJ, refresh: false }) + ')');
     await tick(40);
@@ -318,7 +320,7 @@ if (!JSDOM) {
   });
 
   test('(B) 고치면 계정별로 바로 저장하고 목록 이름이 따라온다, 다른 계정은 제 칸, 다시 열면 읽는다, 고친 칸을 Ctrl+숫자로 넣는다', () => {
-    const X = boot();
+    let X = boot();
     try {
       openDay(X);
       btn(X, '#atEd', 'preset').click();
@@ -342,12 +344,12 @@ if (!JSDOM) {
       const ta = blk(X, 1); caret(ta, 0); ctrl(X, ta, 4);
       assert.strictEqual(ta.value, '\n  [가상 운용 지원]\n- 정기 점검- 회신', '고친 칸을 Ctrl+4 로 넣지 않았다');
       //  다른 계정은 제 칸(빈 9칸), 7번으로 돌아오면 저장값
-      X.ev('__attendWinHidden()'); openDay(X, 8);
+      X = reopen(X); openDay(X, 8);
       btn(X, '#atEd', 'preset').click();
       assert.deepStrictEqual(labels(X), Array(9).fill('~비어 있음'), '다른 계정이 7번 계정 칸을 썼다');
       setVal(X, pop(X).querySelector('.wp-text'), '팔번');
       assert.strictEqual(JSON.parse(X.ev("localStorage.getItem('tc_attPreset:8')")).slots[0].text, '팔번');
-      X.ev('__attendWinHidden()'); openDay(X, 7);
+      X = reopen(X); openDay(X, 7);
       btn(X, '#atEd', 'preset').click();
       assert.deepStrictEqual(labels(X).slice(0, 4), ['머리', '* 탭 줄', '짧은', '운용 지원'], '7번 계정 칸을 다시 읽지 않았다');
       assert.deepStrictEqual(X.errors, []);

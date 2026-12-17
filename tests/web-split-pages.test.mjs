@@ -920,7 +920,6 @@ if (!JSDOM) {
     ['__reportDailySaved', `__reportDailySaved({ date:'2026-12-15', status:'1', overtime:0 })`],
     ['__versionGate 막힘, 풀림', `__versionGate({ state:'needUpdate' }); __versionGate({ state:'ok' })`, 120],
     ['__winCloseRequest', `__winCloseRequest()`],
-    ['__attendWinHidden', `__attendWinHidden()`],
     ['__attendWinActivated', `__attendWinActivated()`],
   ];
   const AT_PROBE = `JSON.stringify({ title: document.title, atEd: !!document.getElementById('atEd') && !document.getElementById('atEd').classList.contains('hidden'),

@@ -9,7 +9,7 @@
 //   R5      주간 탭은 마지막에 보던 주간 화면(목록이면 목록, 다시 읽는다).
 //   R6      보내는 중이면 알림 하나로 막고, 불러오는 중이면 조용히 막는다.
 //   R7      메인 창이 넣는 대상: 주간 payload 는 일간 상태를, 일간 payload 는 주간 상태를 비우지 않는다. refresh 회신은 탭을 바꾸지 않고 ATW.ctx 를 고친다.
-//   R8      숨기기(__attendWinHidden)는 둘 다 비우고 탭을 처음 상태로.
+//   R8      닫으면 창이 없어진다. 쓰던 글은 두 쪽 모두 임시 저장에 남는다(closeBusy).
 //   R9      atEdShown 은 일간 탭일 때만 참.
 //   R10     탭 줄의 ← → 는 초점만 옮기고 전역 단축키로 새지 않는다.
 // ★ 회사 사이트에는 아무것도 보내지 않는다. chrome.webview.postMessage 와 hostRequest 를 가로채 보기만 한다.
@@ -33,14 +33,13 @@ test('(S) 탭 줄 #atwTabs: #atView 안, 감춘 채 시작, 탭 둘(일간 보�
   const tabs = [...m[1].matchAll(/<button type="button" class="pc-tab[^"]*" role="tab"[^>]*data-atwtab="(\w+)">([^<]+)<\/button>/g)].map((x) => [x[1], x[2]]);
   assert.deepStrictEqual(tabs, [['day', '일간 보고'], ['week', '주간 보고']]);
 });
-test('(S) CSS: 근태 창 허용 목록에 #atwTabs, 화면은 남은 높이를 채운다(height:100% 없음), 제목 글은 눈에서만 감추고 숨긴 창에서는 탭 줄도 안 보인다', () => {
+test('(S) CSS: 근태 창 허용 목록에 #atwTabs, 화면은 남은 높이를 채운다(height:100% 없음), 제목 글은 눈에서만 감춘다', () => {
   assert.ok(app.includes('html[data-attendwin] body > :not(#atwTabs):not(#atEd):not(#awEd):not(#awList)'), '근태 창 허용 목록에 #atwTabs 가 없다');
   assert.ok(!/html\[data-attendwin\] #atEd\{\s*height:100%/.test(app) && !app.includes('html[data-attendwin] #awEd,html[data-attendwin] #awList{height:100%}'), '화면이 height:100% 라 탭 줄만큼 넘친다');
   assert.ok(app.includes('html[data-attendwin] #atEd,html[data-attendwin] #awEd,html[data-attendwin] #awList{ flex:1 1 0; min-height:0; height:auto }'), '화면이 탭 줄 아래 남은 높이를 채우지 않는다');
   assert.ok(app.includes('html[data-attendwin] #atwTabs{ flex:none }'));
   assert.ok(/html\[data-attendwin\] #atEdTitle,html\[data-attendwin\] #awHead\{ position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect\(0 0 0 0\) \}/.test(app), '제목 글을 눈에서만 감추지 않는다(display:none 이면 화면 이름이 사라진다)');
   assert.ok(app.includes('html[data-attendwin] #awEd .aw-sep{ display:none }'), '주간 머리의 가름 선이 남았다');
-  assert.ok(app.includes('html.at-idle #atwTabs,html.at-idle #atEd'), '숨겨 둔 창에서 탭 줄이 보인다');
 });
 test('(S) 새 글과 주석에 엠 대시, en 대시, 낫표, 띄어 쓴 가운데 점이 없다', () => {
   const a = app.indexOf('//  근태 창의 화면 바꾸기(일간 보고, 주간 목록, 주간 편집)'), b = app.indexOf('//  주간 화면에서 일간과 같은 새로고침', a);
@@ -93,9 +92,10 @@ if (!JSDOM) {
     attend: '', attendOt: 0, source: { rows: [], hours: {}, fmt: { mkSpec: { kind: 'const', ch: '-' }, indent: 2 } }, projects: PROJ, refresh: false }, extra || {});
   const wpay = (mon, extra) => Object.assign({ v: 1, kind: 'week', mon, me: ME, saved: null, projects: PROJ, refresh: false }, extra || {});
 
-  function bootAttend(src = app) {
+  function bootAttend(src = app, keep = null) {
     const A = boot(src, ATTEND_URL, true);
     A.ev("(function(){ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k && (k.indexOf('tc_attWDraft:')===0 || k.indexOf('tc_attDraft:')===0)) localStorage.removeItem(k); } })()");
+    if (keep) for (const k of Object.keys(keep)) A.w.localStorage.setItem(k, keep[k]);   // 닫은 창이 남긴 임시 저장
     //  호스트 흉내: 주간 기록, 일간 기록은 비어 있다
     //  __holdOn 이면 주간 기록 읽기를 붙잡아 두고(__held), 시험이 손으로 푼다(경합 순서를 만든다)
     A.ev(`window.__calls = []; window.__holdOn = false; window.__held = [];
@@ -235,21 +235,22 @@ if (!JSDOM) {
         assert.strictEqual(A.ev('atEdShown()'), true);
       } finally { A.close(); }
     },
-    //  F1: 첫 대상 전(부팅 직후, 숨긴 뒤)에는 탭이 아무 일도 하지 않는다. 진짜 임시 저장이 그대로 남는다
+    //  F1: 첫 대상 전(부팅 직후)에는 탭이 아무 일도 하지 않는다. 진짜 임시 저장이 그대로 남는다
     async readyGate(src) {
-      const A = bootAttend(src);
+      let A = bootAttend(src);
       try {
         tab(A, 'week'); tab(A, 'day'); await tick(60);
         assert.deepStrictEqual(A.evJSON('__calls'), [], '첫 payload 전에 주간 탭이 무엇을 읽었다');
         assert.deepStrictEqual(A.posted.map((m) => m.cmd), ['attendWinReady'], '첫 payload 전에 탭이 무엇을 청했다');
         assert.strictEqual(A.ev('AWE.p'), null, '첫 payload 전에 주간을 열었다');
-        //  주간을 쓰고 숨긴다(임시 저장이 남는다). 숨긴 창은 다시 첫 대상을 기다린다
+        //  주간을 쓰고 닫는다(임시 저장이 남는다). 새로 연 창은 첫 대상을 기다린다
         open(A, wpay(MON)); await tick(60);
         input(A, '#awMeet', '진짜 주간 글');
-        A.ev('__attendWinHidden()');
+        assert.strictEqual(A.ev('__winCloseRequest()'), 'close');
         const KEY = `tc_attWDraft:7:${MON}`, saved = A.ev(`localStorage.getItem('${KEY}')`);
-        assert.ok(saved && saved.includes('진짜 주간 글'), '숨기며 주간 임시 저장을 남기지 않았다');
-        A.doc.documentElement.classList.remove('at-idle');   // 호스트가 대상 없이 창을 보였다고 쳐도
+        assert.ok(saved && saved.includes('진짜 주간 글'), '닫으며 주간 임시 저장을 남기지 않았다');
+        assert.deepStrictEqual(A.errors, []);
+        A.close(); A = bootAttend(src, { [KEY]: saved });
         const c0 = A.ev('__calls.length');
         tab(A, 'week'); await tick(60);
         assert.strictEqual(A.ev('__calls.length'), c0, '첫 대상 전에 주간 탭이 주를 읽었다');
@@ -284,7 +285,7 @@ if (!JSDOM) {
         assert.ok(A.ev(`localStorage.getItem('tc_attWDraft:7:${MON}')`).includes('닫기 주간 글'), '닫으며 숨은 주간 임시 저장을 쓰지 않았다');
       } finally { A.close(); }
     },
-    //  F3: 주 읽기를 붙잡아 둔 사이 메인 창이 다른 주를 넣거나 창을 숨기면, 늦게 끝난 읽기는 아무것도 열지 않는다
+    //  F3: 주 읽기를 붙잡아 둔 사이 메인 창이 다른 주를 넣으면, 늦게 끝난 읽기는 아무것도 열지 않는다
     async seqGuard(src) {
       const A = bootAttend(src);
       try {
@@ -298,16 +299,6 @@ if (!JSDOM) {
         assert.strictEqual(A.ev('AWE.mon'), OLD_MON, '늦게 끝난 주 읽기가 메인 창이 넣은 주를 덮었다');
         assert.ok(A.doc.title.includes('11/16~11/21'), '창 제목이 메인 창이 넣은 주가 아니다: ' + A.doc.title);
         assert.strictEqual(A.$('#awNext').disabled, false, '읽기가 끝났는데 ‹ › 이 잠겨 있다');
-        //  숨긴 뒤에 끝난 읽기
-        A.ev('__attendWinHidden()');
-        open(A, dpay(DAY_B));
-        A.ev('__holdOn = true');
-        tab(A, 'week');
-        A.ev('__attendWinHidden()');
-        A.ev('__holdOn = false; __held.splice(0).forEach(function(f){ f(); })'); await tick(80);
-        assert.strictEqual(A.ev('AWE.p'), null, '숨긴 뒤에 끝난 주 읽기가 주간 상태를 되살렸다');
-        assert.strictEqual(view(A), 'day');
-        assert.strictEqual(A.ev('ATW.wk'), '');
         assert.deepStrictEqual(A.errors, []);
       } finally { A.close(); }
     },
@@ -317,9 +308,9 @@ if (!JSDOM) {
   test('(A) R4: 주간으로 연 창에서 일간 탭은 오늘을 한 번만 청하고(두 번 눌러도), payload 가 와야 바뀐다. 8초 뒤엔 다시 청한다', () => checks.dayFirst(app));
   test('(A) R7: 일간이 살아 있을 때 메인 창의 주간 payload 는 일간 상태를 비우지 않고 주간 탭으로 바꾼다', () => checks.weekPayloadKeepsDay(app));
   test('(A) R9: atEdShown 은 일간 탭일 때만 참이다(주간 탭에서는 일간 payload 가 있어도 거짓)', () => checks.edShown(app));
-  test('(A) F1: 첫 payload 전(부팅 직후, 숨긴 뒤)에는 탭이 아무것도 읽거나 청하지 않고, 진짜 주간 임시 저장이 첫 payload 뒤에도 그대로다', () => checks.readyGate(app));
+  test('(A) F1: 첫 payload 전(부팅 직후)에는 탭이 아무것도 읽거나 청하지 않고, 진짜 주간 임시 저장이 첫 payload 뒤에도 그대로다', () => checks.readyGate(app));
   test('(A) F2b: 주간 탭에서 일간을 보내는 중, 일간 탭에서 주간을 보내는 중이면 닫기 판정이 busy 다. 닫을 때는 두 쪽 임시 저장을 다 쓴다', () => checks.closeBusy(app));
-  test('(A) F3: 늦게 끝난 주 읽기는 그 사이 메인 창이 넣은 주를 덮지 않고, 숨긴 뒤에 끝나면 주간을 되살리지 않는다', () => checks.seqGuard(app));
+  test('(A) F3: 늦게 끝난 주 읽기는 그 사이 메인 창이 넣은 주를 덮지 않는다', () => checks.seqGuard(app));
 
   test('(A) F2a: 주간 탭을 처음 눌러 읽는 사이 일간을 보내기 시작하면, 읽기가 끝나도 일간 화면 그대로이고 주는 숨은 채 열린다', async () => {
     const A = bootAttend();
@@ -579,36 +570,6 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
 
-  test('(A) R8: 숨기기는 두 편집 상태를 비우고 탭을 처음 상태(일간, 주간은 안 연 것)로 돌린다', async () => {
-    const A = bootAttend();
-    try {
-      open(A, dpay(DAY_A));
-      tab(A, 'week'); await tick(80);
-      assert.strictEqual(A.ev('ATW.wk'), 'wedit');
-      A.ev('__attendWinHidden()');
-      assert.strictEqual(A.ev('ATE.p'), null, '일간 상태가 남았다');
-      assert.strictEqual(A.ev('AWE.p'), null, '주간 상태가 남았다');
-      assert.strictEqual(view(A), 'day');
-      assert.strictEqual(A.ev('ATW.wk'), '', '주간 탭의 마지막 화면이 남았다');
-      assert.strictEqual(A.ev('ATW.pend'), null);
-      assert.strictEqual(A.ev('ATW.mem.day || ATW.mem.wedit || ATW.mem.wlist'), null, '초점과 스크롤 기억이 남았다');
-      assert.deepStrictEqual(sel(A).map((x) => x[1]), ['true', 'false'], '탭이 처음 상태가 아니다');
-      assert.strictEqual(A.doc.title, '근태 보고');
-      assert.ok(A.doc.documentElement.classList.contains('at-idle'));
-      //  숨긴 동안 탭을 눌러도 아무 일이 없다
-      const n0 = A.posted.length;
-      tab(A, 'week'); await tick(40);
-      assert.strictEqual(view(A), 'day');
-      assert.strictEqual(A.posted.length, n0);
-      //  다시 열면 넣은 대상으로 시작하고, 주간 탭은 처음 누르는 것이다(이번 주)
-      open(A, dpay(DAY_B));
-      assert.strictEqual(A.ev('ATE.date'), DAY_B);
-      tab(A, 'week'); await tick(80);
-      assert.strictEqual(A.ev('AWE.mon'), MON);
-      assert.deepStrictEqual(A.errors, []);
-    } finally { A.close(); }
-  });
-
   test('(A) R10: 탭 줄의 ← → 는 옆 탭으로 초점만 옮기고(고르지 않는다) 전역 단축키로 새지 않는다', async () => {
     const A = bootAttend();
     try {
@@ -654,7 +615,7 @@ if (!JSDOM) {
     await assert.rejects(() => checks.keepBoth(noFlush), /임시 저장/);
   });
   test('(M) F1 첫 대상 막기(ready)를 빼면, F2b 닫기 판정을 보이는 화면 기준으로 되돌리면, F3 순번 확인을 빼면 잡는다', async () => {
-    await assert.rejects(() => checks.readyGate(mutate(app, "if(!ATTENDWIN || !ATW.ready || document.documentElement", "if(!ATTENDWIN || document.documentElement")), /첫 payload 전에|첫 대상 전에/);
+    await assert.rejects(() => checks.readyGate(mutate(app, "if(!ATTENDWIN || !ATW.ready) return;", "if(!ATTENDWIN) return;")), /첫 payload 전에|첫 대상 전에/);
     await assert.rejects(() => checks.closeBusy(mutate(app, "  if(ATE.sending || AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }",
       "  if(ATW.view === 'day' ? ATE.sending : AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }")), /닫기를 허락했다/);
     await assert.rejects(() => checks.seqGuard(mutate(app, '  if(ATTENDWIN && seq !== ATW.seq){ awSyncNav(); return; }', '')), /덮었다|되살렸다|창 제목/);

@@ -45,7 +45,6 @@ test('(S) 정리 고리: 편집 닫기(일간, 주간), 화면 전환, 근태 �
   const body = (name) => { const i = app.indexOf('function ' + name + '('); assert.ok(i > 0, name + ' 가 없다'); return app.slice(i, app.indexOf('\n}', i)); };
   for (const f of ['atCloseEditor', 'awCloseEditor', 'atSyncScreen', 'atwSync']) assert.ok(body(f).includes('waReset();'), f + ' 가 작성 보조를 비우지 않는다');
   for (const f of ['atSetBusy', 'awSetBusy', 'atBlocksRender']) assert.ok(body(f).includes('waRefresh();'), f + ' 가 작성 보조 도구를 고치지 않는다');
-  assert.ok(/window\.__attendWinHidden = function\(\)\{[\s\S]*?try\{ waReset\(\); \}catch\(_\)\{\}[\s\S]*?\n\};/.test(app), '__attendWinHidden 이 작성 보조를 비우지 않는다');
   assert.ok(/function atEscape\(\)\{\n  if\(waPopEscape\(\)\) return true;/.test(app), 'Esc 가 문단 모양 창을 먼저 닫지 않는다');
   assert.ok(/function atInit\(\)\{\n  awInit\(\);[^\n]*\n  waInit\(\);/.test(app), 'atInit 이 waInit 을 부르지 않는다');
 });
@@ -406,6 +405,8 @@ if (!JSDOM) {
     saved: { status: '1', overtime: 0, content: content || '* 외근\n\n[알파] : 2\n- 한 일\n- 두 일\n\n[베타] : 1\n- 회신', sentAt: '' }, projects: PROJ });
   const openDay = (X, uid = 7, content) => X.ev('__attendWinOpen(' + JSON.stringify(dayPayload(X, uid, content)) + ')');
   const MON = '2026-10-26';
+  //  창을 닫고 새로 연다(근태 창은 닫으면 없어진다). 이 PC 저장은 이어진다
+  function reopen(X) { assert.deepStrictEqual(X.errors, []); const kv = Object.entries(X.evJSON('Object.assign({}, localStorage)')); X.close(); return boot((w) => { for (const [k, v] of kv) w.localStorage.setItem(k, v); }); }
   async function openWeek(X, uid = 7) {
     X.ev('__attendWinOpen(' + JSON.stringify({ v: 1, kind: 'week', mon: MON, me: { userId: uid, loginId: 'u' + uid, name: '시험자' }, saved: null, projects: PROJ, refresh: false }) + ')');
     await tick(40);
@@ -549,7 +550,7 @@ if (!JSDOM) {
   });
 
   test('(B) 문단 모양: 7줄, 같은 기호의 칸 수만 막는다, 바꾸면 보이는 일간 본문을 다시 쓰고 ATE 가 따라온다, 창 안 Ctrl+Z 는 표와 본문을 한 번에, Esc 는 창만 닫는다, 계정별 저장', () => {
-    const X = boot();
+    let X = boot();
     try {
       openDay(X);
       const ta = blk(X, 0), b1 = blk(X, 1), memo = X.$('#atBlocks textarea[data-memo]');
@@ -595,9 +596,9 @@ if (!JSDOM) {
       X.$('#atEd .wa-b').click(); pop(X).querySelector('[data-popx]').click();
       assert.strictEqual(pop(X).classList.contains('hidden'), true, '× 로 닫히지 않았다');
       //  다른 계정은 제 표
-      X.ev('__attendWinHidden()'); openDay(X, 8);
+      X = reopen(X); openDay(X, 8);
       assert.strictEqual(table(X), '-0 *2 -4 *6 -8 *10 -12', '다른 계정이 7번 계정 표를 썼다');
-      X.ev('__attendWinHidden()'); openDay(X, 7);
+      X = reopen(X); openDay(X, 7);
       assert.strictEqual(table(X), '□0 *2 -4 *6 -8 *10 -12', '7번 계정 표를 다시 읽지 않았다');
       assert.deepStrictEqual(X.errors, []);
     } finally { X.close(); }
@@ -647,9 +648,9 @@ if (!JSDOM) {
       assert.deepStrictEqual([prog.value, plan.value, meet.value], ['[알파]\n- 한 일\n   * 두 일', '   * 다음', '- 회의\n- '], '주간 칸을 새 표대로 다시 쓰지 않았다');
       assert.deepStrictEqual([X.ev('AWE.prog'), X.ev('AWE.plan')], [prog.value, plan.value]);
       assert.strictEqual(X.ev('awDirty()'), true);
-      X.ev('__attendWinHidden()');
-      assert.strictEqual(pop(X).classList.contains('hidden'), true, '숨길 때 문단 모양 창을 닫지 않았다');
-      assert.deepStrictEqual([X.ev('WAS.last'), X.doc.querySelectorAll('.wa-tgt').length], [null, 0], '숨길 때 고칠 본문을 비우지 않았다');
+      X.ev('waReset()');
+      assert.strictEqual(pop(X).classList.contains('hidden'), true, '비울 때 문단 모양 창을 닫지 않았다');
+      assert.deepStrictEqual([X.ev('WAS.last'), X.doc.querySelectorAll('.wa-tgt').length], [null, 0], '비울 때 고칠 본문이 남았다');
       await openWeek(X);
       caret(X.$('#awProg'), 0); X.$('#awEd .wa-b').click();
       assert.strictEqual(pop(X).classList.contains('hidden'), false);

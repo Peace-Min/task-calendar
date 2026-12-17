@@ -611,7 +611,7 @@ DB도 jsdom도 없이 `db/deploy/*.sql` **텍스트만** 읽어 재적용 가능
 어느 시험이 어느 문서로 도는지는 각 파일 머리 주석에 적었다(메인 문서로 통째 바꾼 40개는 머리에 "메인 창 문서(loadPageSource('main'))로 부팅" 줄이 있다).
 
 (가) 소스 글만 읽는 정적 시험(부팅하지 않거나, 앱과 무관한 작은 고정 문서만 띄운다). 합친 글이어도 뜻이 같고, "앱 어디에도 X 가 없다" 류 부재 검사는 오히려 모든 화면을 봐야 한다:
-admin-auth, attend-window-reuse, attendance-host, attendance-unrecorded, boot-retry, code-ids-app, code-tables, confirm-wrap, data-source, dev-dates-default,
+admin-auth, attend-window, attendance-host, attendance-unrecorded, boot-retry, code-ids-app, code-tables, confirm-wrap, data-source, dev-dates-default,
 dp-head-fixed-width, dt-cell-clip, feedback-modal, focus-restore, form-copy-1201, global-toggles-removal, guide-videos, harness-selftest, holiday, ime-wheel-guard,
 layout-stability, memo-link, netcus-week, netcus-weekly, pc-side-resize(함수를 떼어 고정 문서에서 돈다), pcf-range, peer-quiet-boot, project-calendar-host,
 project-dev-end, pure-logic, release-sql, report-format, report-wiring, schedule-image, text-fit(함수를 떼어 고정 문서에서 돈다), today-mark, uniqueness,

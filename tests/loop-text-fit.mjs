@@ -649,18 +649,13 @@ async function stabilityS1(scr, w, p, subbed) {
 }
 
 /* ── 근태 창 ── */
-const HIDDEN_JS = `(document.visibilityState === 'hidden' && document.documentElement.classList.contains('at-idle') && typeof ATE === 'object' && !ATE.p)`;
 const LOOP_KEYS_JS = `(function(){ const a = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('tc_attDraft:') === 0 && k.indexOf(':2099-') > 0) a.push(k); } return a; })()`;
 const DROP_KEYS_JS = `(function(){ const a = ${LOOP_KEYS_JS}; a.forEach(function(k){ localStorage.removeItem(k); });
   if (typeof __attDraftMem !== 'undefined') [...__attDraftMem.keys()].forEach(function(k){ if (k.indexOf(':2099-') > 0) __attDraftMem.delete(k); }); return a.length; })()`;
 async function attendTargets() { try { return (await pageTargets()).filter((x) => isAttendUrl(x.url)); } catch (_) { return []; } }
-async function isShown(t) {
-  let c = null;
-  try { c = (A && !A.closed && A.targetId === t.id) ? A : await Cdp.attach(t); return !(await c.ev(HIDDEN_JS)); } catch (_) { return false; } finally { if (c && c !== A) c.close(); }
-}
 async function attendPhase(byK, saved) {
   const scr = 's5-attend';
-  for (const t of await attendTargets()) if (await isShown(t)) { undecide(`[${scr}]`, '근태 창이 떠 있다(쓰던 글을 건드리지 않으려고 보지 않는다). 닫고 다시 돌리세요'); return; }
+  if ((await attendTargets()).length) { undecide(`[${scr}]`, '근태 창이 떠 있다(쓰던 글을 건드리지 않으려고 보지 않는다). 닫고 다시 돌리세요'); return; }
   const subs = SUB.map((k) => byK[k]);
   await M.ev(`(function(){ if (ATT.screen === 'wedit') ATT.screen = 'month'; ATT.kind = 'day'; return 1; })()`);
   await M.ev(`(pcSetTab('attend', { force: true }), 1)`);
@@ -704,21 +699,19 @@ async function attendPhase(byK, saved) {
   }
   await clearWidth(A);
 }
-//  근태 창을 닫는다(정리). 2099 임시 저장 키를 두 창에서 지우고, 글을 내려 놓고 window.close()(호스트가 숨긴다)
+//  근태 창을 닫는다(정리). 2099 임시 저장 키를 두 창에서 지우고, 글을 내려 놓고 window.close()
 async function closeAttend() {
   try { if (M && !M.closed) await M.ev(DROP_KEYS_JS); } catch (_) { }
   if (!A || A.closed) return;
   try { await clearWidth(A); } catch (_) { }
   try {
-    await A.ev(`(function(){ const hid = ${HIDDEN_JS};
-      if (!hid) { try { ATE.armed = false; ATE.sending = false; clearTimeout(ATE.wd); clearTimeout(ATE.timer); ATE.timer = null; ATE.p = null; } catch (_) {} }
+    await A.ev(`(function(){
+      { try { ATE.armed = false; ATE.sending = false; clearTimeout(ATE.wd); clearTimeout(ATE.timer); ATE.timer = null; ATE.p = null; } catch (_) {} }
       ${DROP_KEYS_JS}; try { delete window.__tf; } catch (_) {}
-      if (!hid) { try { window.close(); } catch (_) {} } return 1; })()`);
+      try { window.close(); } catch (_) {} return 1; })()`);
   } catch (_) { }
   await sleep(800);
-  let shownLeft = false;
-  for (const t of await attendTargets()) if (await isShown(t)) shownLeft = true;
-  ok('정리: 근태 창을 닫았고 2099 임시 저장 키가 없다', !shownLeft && (await M.J(LOOP_KEYS_JS)).length === 0);
+  ok('정리: 근태 창을 닫았고 2099 임시 저장 키가 없다', !(await attendTargets()).length && (await M.J(LOOP_KEYS_JS)).length === 0);
   A.close();
 }
 

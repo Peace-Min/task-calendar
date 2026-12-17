@@ -24,8 +24,8 @@
  *    W6e  주간 자동 가져오기(docs/ATTEND-SETTINGS.md 7.2): 설정 창 주간 분류에서 미사용을 고르고 처음 여는 주(2099-12-21)를 열면 자유 입력은 빈칸, 과제별은
  *         고정 과제 빈 과제만(지난주 보고를 읽지 않음). 이전 보고를 고르고 2099-12-28 을 열면 지난주(12-21) 주간 보고 읽기 하나만 흉내 기록으로 돌려주고
  *         (읽기 가로채기, DB 에 쓰지 않음) 가져오기 패널 주간 보고와 같은 규칙으로 두 입력 방식에 채운다. 일간 보고로 되돌리고 시험 주로 돌아온다
- *    W8   닫기: 고친 글이 있어도 __winCloseRequest() = close(묻지 않는다), [닫기]면 창이 숨겨지고(0.25.1, 대상은 남는다) 키는 남는다
- *    정리 근태 창 닫기(숨김)와 숨겨 둔 창의 기록기 걷기, 두 창의 2099 주간 임시 저장 키 삭제, 탭과 [일간][주간] 기억, 근태 보고 설정(tc_attSet)과 가져오기 출처 기억 되돌리기, 잔재 0 확인
+ *    W8   닫기: 고친 글이 있어도 __winCloseRequest() = close(묻지 않는다), [닫기]면 창이 없어지고 키는 남는다
+ *    정리 근태 창 닫기, 두 창의 2099 주간 임시 저장 키 삭제, 탭과 [일간][주간] 기억, 근태 보고 설정(tc_attSet)과 가져오기 출처 기억 되돌리기, 잔재 0 확인
  *
  *  ★ 실제로 회사에 보내지 않는다(두 겹, loop-attendance 와 같은 방식): 근태 창의 Platform.report.submitWeekly 를 가로채 payload 만 붙잡고,
  *    두 창의 hpost 를 감싸 'netcus' 로 시작하는 명령은 호스트로 넘기지 않고 기록만 한다. 회신은 __netcusResult 를 직접 불러 흉내 낸다.
@@ -140,21 +140,12 @@ let M = null;   // 메인 창
 let A = null;   // 근태 창
 
 async function attendTargets() { try { return (await pageTargets()).filter((x) => isAttendUrl(x.url)); } catch (_) { return []; } }
-//  근태 창은 닫으면 없애지 않고 숨겨 두었다가 다시 쓴다(0.25.1, AppWindow ReuseOnClose). 그래서 CDP 대상은 남는다.
-//    숨김 = 호스트가 Hide 직전에 __attendWinHidden 을 불러 화면을 비웠다(html.at-idle, ATE.p, AWE.p 없음)이고 문서가 hidden 이다.
-const HIDDEN_JS = `(document.visibilityState === 'hidden' && document.documentElement.classList.contains('at-idle') && typeof ATE === 'object' && !ATE.p && typeof AWE === 'object' && !AWE.p)`;
-async function isHiddenTarget(t) {
-  if (A && !A.closed && A.targetId === t.id) { try { return !!(await A.ev(HIDDEN_JS)); } catch (_) { return false; } }
-  let c = null;
-  try { c = await Cdp.attach(t); return !!(await c.ev(HIDDEN_JS)); } catch (_) { return false; } finally { if (c) c.close(); }
-}
-//  보이는(숨기지 않은) 근태 창 대상
-async function shownAttendTargets() { const out = []; for (const t of await attendTargets()) if (!(await isHiddenTarget(t))) out.push(t); return out; }
-//  근태 창 대상이 뜰 때까지 기다린다. gone 이면 보이는 근태 창이 없어질 때까지(숨겨졌거나 대상이 사라졌다) 기다린다.
+//  근태 창은 닫으면 없어진다(CDP 대상도 사라진다). 다시 열면 새 창이라 기록기를 다시 설치한다.
+//  근태 창 대상이 뜰 때까지 기다린다. gone 이면 없어질 때까지 기다린다.
 async function waitAttendTarget({ timeout = 20000, gone = false } = {}) {
   const t0 = Date.now();
   for (;;) {
-    const L = gone ? await shownAttendTargets() : await attendTargets();
+    const L = await attendTargets();
     if (gone ? !L.length : L.length) return gone ? true : L[0];
     if (Date.now() - t0 > timeout) return gone ? false : null;
     await sleep(200);
@@ -233,20 +224,19 @@ const setWeek = (list, meet) => A.ev(`(function(){
   put('awMeet', ${JSON.stringify(meet)});
   return 'ok'; })()`);
 const curWeek = () => A.J(`({ prog: AWE.prog, plan: AWE.plan, hrs: AWE.hrs.slice(), hours: awHoursFor(AWE.hrs, AWE.hours), meet: AWE.meet })`);
-//  근태 창을 강제로 닫는다(정리, 전제). window.close() 면 호스트가 숨긴다. 숨겨 둔 창은 페이지가 살아 있으므로
-//    이 루프의 기록기(__awLoopW)를 걷어 원래 hpost, hostRequest, submitDaily, submitWeekly 로 되돌린다.
+//  근태 창을 강제로 닫는다(정리, 전제).
 async function forceCloseAttend() {
   for (const t of await attendTargets()) {
     try {
       if (!A || A.closed || A.targetId !== t.id) { if (A) A.close(); A = await Cdp.attach(t); }
-      await A.ev(`(function(){ const hid = ${HIDDEN_JS};
-        if (!hid) {
+      await A.ev(`(function(){
+        {
           try { AWE.armed = false; AWE.sending = false; clearTimeout(AWE.wd); clearTimeout(AWE.timer); AWE.timer = null; AWE.p = null; } catch (_) {}
           try { ATE.armed = false; ATE.sending = false; clearTimeout(ATE.timer); ATE.timer = null; ATE.p = null; } catch (_) {}
         }
         ${LOOP_KEYS_JS}.forEach(function(k){ localStorage.removeItem(k); });
         const R = window.__awLoopW; if (R) { hpost = R.orig.hpost; hostRequest = R.orig.hostRequest; Platform.report.submitDaily = R.orig.submitDaily; Platform.report.submitWeekly = R.orig.submitWeekly; delete window.__awLoopW; }
-        if (!hid) { try { window.close(); } catch (_) {} } return 1; })()`).catch(() => 0);
+        try { window.close(); } catch (_) {} return 1; })()`).catch(() => 0);
     } catch (_) { /* 붙지 못했다 */ }
   }
   return await waitAttendTarget({ gone: true, timeout: 8000 });
@@ -295,12 +285,12 @@ async function main() {
   ok('O0 메인 창 netcus 명령 차단(hpost)과 보고서 전송 가로채기 설치', await M.ev(`!!window.__awLoop && hpost !== window.__awLoop.orig.hpost`));
   started = true;
   if ((await attendTargets()).length) {
-    if ((await shownAttendTargets()).length) note('근태 창이 떠 있어 닫는다(호스트가 숨긴다)');
-    ok('O0 근태 창은 숨김(떠 있던 창은 닫고, 숨겨 둔 창에 남은 기록기는 걷었다)', await forceCloseAttend());
+    note('근태 창이 떠 있어 닫는다');
+    ok('O0 떠 있던 근태 창을 닫았다', await forceCloseAttend());
   }
   const left0 = await dropLoopKeys(M);
   if (left0) note(`지난 실행의 2099 주간 임시 저장 키 ${left0}건을 지웠다`);
-  ok('O0 잔재 없음(보이는 근태 창 없음, 2099 키 없음)', !(await shownAttendTargets()).length && !(await loopKeys(M)).length);
+  ok('O0 잔재 없음(근태 창 없음, 2099 키 없음)', !(await attendTargets()).length && !(await loopKeys(M)).length);
 
   /* ── W1 [일간][주간] ── */
   head('W1 [일간][주간]: [주간]을 누르면 주간 목록이 보이고 reportWeeklyList 를 읽는다');
@@ -431,7 +421,7 @@ async function main() {
   await click(A, 'awSend'); await sleep(150);
   await A.ev(`window.__netcusResult(true, '주간보고 임시저장을 마쳤습니다. 제출은 인트라넷에서 하세요.(루프, 실제 전송 아님)'); 1`);
   await sleep(200);
-  ok('W6 성공 회신 흉내 = 창은 남고 고친 것 없음, 임시 저장은 아직 남는다(DB 저장 알림 전)', (await shownAttendTargets()).length === 1 && !(await A.ev('awDirty()')) && !!(await storedIn(M, KEY)));
+  ok('W6 성공 회신 흉내 = 창은 남고 고친 것 없음, 임시 저장은 아직 남는다(DB 저장 알림 전)', (await attendTargets()).length === 1 && !(await A.ev('awDirty()')) && !!(await storedIn(M, KEY)));
   //  2026-11-16 결함 고침: 보낸 모양({sig, s})을 기억해 DB 저장 알림 전에는 그 모양의 임시 저장을 지우지 않는다(그 사이 다시 열면 처음 여는 주로 열리던 결함)
   ok('W6 보낸 모양을 기억한다(__awSentSig 의 {sig, s}, awSentKeep), 임시 저장 쓰기를 다시 불러도 남는다', await A.ev(`(function(){ const x = __awSentSig.get(${JSON.stringify(W)}); if (!x || typeof x.sig !== 'string' || !x.s || x.sig !== awSig(awCur()) || !awSentKeep(${JSON.stringify(W)})) return false;
     awDraftFlushNow(); return localStorage.getItem(${JSON.stringify(KEY)}) !== null; })()`));
@@ -662,8 +652,7 @@ async function main() {
     ok('W8 쓰던 글이 있어도 __winCloseRequest() = close(창 X 는 묻지 않는다)', (await A.ev('window.__winCloseRequest()')) === 'close');
     const tid8 = A.targetId;
     await click(A, 'awClose').catch(() => 'closed');
-    //  0.25.1 부터 닫기는 창을 숨겨 두고 다음 열기에 다시 쓴다(대상은 남는다)
-    ok('W8 [닫기]면 근태 창이 숨겨졌다(같은 대상이 남고 화면을 비웠다)', (await waitAttendTarget({ gone: true, timeout: 8000 })) && (await attendTargets()).some((t) => t.id === tid8));
+    ok('W8 [닫기]면 근태 창이 없어졌다', (await waitAttendTarget({ gone: true, timeout: 8000 })) && !(await attendTargets()).some((t) => t.id === tid8));
     ok('W8 닫아도 임시 저장은 남는다', ((await storedIn(M, KEY8)) || {}).meet === '루프 닫기 시험');
   } else note('2099 주로 돌아가지 못해 닫기 지키기는 건너뛴다');
 }
@@ -690,10 +679,10 @@ try {
       if (srcKey) await M.ev(`(function(){ try { const v = ${JSON.stringify(src0)}; if (v == null) localStorage.removeItem(${JSON.stringify(srcKey)}); else localStorage.setItem(${JSON.stringify(srcKey)}, v); } catch (_) {} return 1; })()`);
       if (pcalKey && pcalRaw0 !== undefined) await M.ev(`(function(){ try { const v = ${JSON.stringify(pcalRaw0)}; if (v == null) localStorage.removeItem(${JSON.stringify(pcalKey)}); else localStorage.setItem(${JSON.stringify(pcalKey)}, v); } catch (_) {} return 1; })()`);
       healthyAtEnd = await M.waitFor(isHealthy, 20000, 300);
-      const left = { attend: (await shownAttendTargets()).length, keys: await loopKeys(M), tab: await M.ev('PCAL.tab'), kind: await M.ev(`localStorage.getItem('tc_attKind')`),
+      const left = { attend: (await attendTargets()).length, keys: await loopKeys(M), tab: await M.ev('PCAL.tab'), kind: await M.ev(`localStorage.getItem('tc_attKind')`),
         form: formKey ? await M.ev(`localStorage.getItem(${JSON.stringify(formKey)})`) : form0, src: srcKey ? await M.ev(`localStorage.getItem(${JSON.stringify(srcKey)})`) : src0 };
       cleaned = closedA && left.attend === 0 && left.keys.length === 0 && left.tab === tab0 && left.kind === kind0 && left.form === form0 && left.src === src0;
-      ok('정리: 보이는 근태 창 없음(숨김), 2099 주간 키 0, 탭과 [일간][주간] 기억, 근태 보고 설정과 가져오기 출처 기억이 처음 그대로', cleaned, JSON.stringify(left));
+      ok('정리: 근태 창 없음, 2099 주간 키 0, 탭과 [일간][주간] 기억, 근태 보고 설정과 가져오기 출처 기억이 처음 그대로', cleaned, JSON.stringify(left));
     } catch (e) {
       cleaned = false;
       F.push('정리 중 예외: ' + e.message); fail++;

@@ -41,8 +41,6 @@ namespace TaskCalendarWidget
         public string ActivatedFn { get; private init; } = "";      // 창이 앞으로 올 때 부르는 웹 함수(없으면 "")
         public bool GetsCatalog { get; private init; }              // 목록 갱신 알림(__applyProjects 등)을 메인 창과 함께 받는다
         public bool AskBeforeClose { get; private init; }           // 창을 닫기 전에 웹에 묻는다(저장 안 한 입력, ADMIN-WINDOW §2.2)
-        public bool ReuseOnClose { get; private init; }             // 닫기 = 숨기기(WINDOW-INPAGE). 다음 열기는 payload 만 넣고 바로 보인다. 처음 열 때는 웹이 준비될 때까지 "불러오는 중"을 보인다
-        public string HiddenFn { get; private init; } = "";          // 숨기기 직전에 부르는 웹 함수(화면 비우기). ReuseOnClose 종류만 쓴다
         public Func<WidgetSettings, PeerWindowBounds?> GetBounds { get; private init; } = _ => null;
         public Action<WidgetSettings, PeerWindowBounds> SetBounds { get; private init; } = (_, _) => { };
 
@@ -72,7 +70,7 @@ namespace TaskCalendarWidget
             TitleFollowsDocument = false, MinWidth = 720, MinHeight = 520, DefaultWidth = 1200, DefaultHeight = 860,
             ReqPrefix = MainWindow.AttendReqPrefix, ReadyCmd = "attendWinReady", AnyCmdWithoutReq = true,
             Commands = MainWindow.AttendWinCommands, OpenFn = "__attendWinOpen", ActivatedFn = "__attendWinActivated",
-            GetsCatalog = false, AskBeforeClose = true, ReuseOnClose = true, HiddenFn = "__attendWinHidden",
+            GetsCatalog = false, AskBeforeClose = true,
             GetBounds = s => s.Attend, SetBounds = (s, b) => s.Attend = b,
         };
         //  종류 등록. 새 종류는 여기에 더한다(번호 머리가 서로 겹치지 않아야 한다).
@@ -116,7 +114,6 @@ namespace TaskCalendarWidget
 
         public WinKind Kind { get; }
         public bool IsClosed => _closed;
-        public bool IsReady => _ready;
 
         //  닫히는 중이거나 없앤(Dispose) 창에서는 CoreWebView2 를 읽으면 던질 수 있다. 그때는 null(회신과 메시지 가르기가 버린다).
         public CoreWebView2? Core
@@ -252,7 +249,7 @@ namespace TaskCalendarWidget
                 core.NewWindowRequested += (_, e) => e.Handled = true;
                 //  웹의 window.close() = 창 닫기. 버전 관문 차단 카드의 [이 창 닫기](VERSION-GATE §3)와, 관리 창이 닫기를 확인한 뒤에 쓴다.
                 //  웹이 이미 확인했으므로 다시 묻지 않는다(CloseNow).
-                core.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(CloseByUser));
+                core.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(CloseNow));
                 core.ProcessFailed += (_, e) => OnProcessFailed(core, e.ProcessFailedKind);
                 core.NavigationCompleted += async (_, _) => { await Task.Delay(CoverGiveUpMs); if (!_closed && !_ready) RevealWeb(); };
                 core.SetVirtualHostNameToFolderMapping("tcapp.local", _appDir, CoreWebView2HostResourceAccessKind.Allow);
@@ -270,12 +267,6 @@ namespace TaskCalendarWidget
         private void OnProcessFailed(CoreWebView2 core, CoreWebView2ProcessFailedKind kind)
         {
             _host.WinLog(Kind.Name + " WebView2 프로세스 실패: " + kind);
-            //  숨겨 둔 창(ReuseOnClose)은 어떤 실패든 다시 읽지 않고 버린다. 다음 열기 때 새로 만든다(WINDOW-INPAGE §4).
-            if (Kind.ReuseOnClose && !IsVisible)
-            {
-                Dispatcher.BeginInvoke(new Action(CloseNow));
-                return;
-            }
             if (kind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
             {
                 Dispatcher.BeginInvoke(new Action(CloseNow));
@@ -309,36 +300,10 @@ namespace TaskCalendarWidget
             catch { ans = "close"; }
             finally { _asking = false; }
             if (ans.Contains("ask") || ans.Contains("busy")) return;
-            CloseByUser();
+            CloseNow();
         }
 
-        //  사용자가 닫았다(웹이 확인했다). ReuseOnClose 종류는 없애지 않고 숨긴다. 그 밖은 닫는다.
-        private void CloseByUser()
-        {
-            if (Kind.ReuseOnClose) HideForReuse();
-            else CloseNow();
-        }
-
-        //  숨기기. 자리를 먼저 남기고(숨기면 Closing 이 안 돈다), 웹 화면을 비운 뒤 Hide 한다. 실패하면 이 창을 버린다(다음 열기 때 새로 만든다).
-        private void HideForReuse()
-        {
-            if (_closed || !IsVisible) return;
-            try
-            {
-                SaveBounds();
-                if (Kind.HiddenFn.Length > 0) Js("window." + Kind.HiddenFn + " && window." + Kind.HiddenFn + "()");
-                _pending = "";
-                _host.WinHidden(Kind);
-                Hide();
-            }
-            catch (Exception ex)
-            {
-                _host.WinLog(Kind.Name + " 숨기기 실패, 창을 버림: " + ex.Message);
-                CloseNow();
-            }
-        }
-
-        //  묻지 않고 진짜로 닫는다(로그아웃, 계정 바뀜, 앱 종료, WebView2 실패, 처음 뜨기 전의 닫기). 숨겨 둔 근태 창도 여기서 닫힌다. 닫히면서 자리를 남긴다(Closing).
+        //  묻지 않고 닫는다(웹이 닫기를 확인한 뒤, 로그아웃, 계정 바뀜, 앱 종료, WebView2 실패). 닫히면서 자리를 남긴다(Closing).
         public void CloseNow()
         {
             _closeOk = true;
@@ -378,7 +343,6 @@ namespace TaskCalendarWidget
         //  Topmost 는 메인 창의 맨 앞에 띄우기를 따른다(켜고 끌 때는 MainWindow.SyncWinTopmost 가 맞춘다).
         public void BringToFront()
         {
-            if (!IsVisible) Show();
             if (WindowState == WindowState.Minimized) WindowState = _shownState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
             Topmost = _host.FrontActive;   // 메인 창이 맨 앞에 떠 있으면 이 창도 맨 위 띠에 둔다(메인 창 뒤에 깔리지 않게)
             Activate();

@@ -1178,6 +1178,58 @@ if (!JSDOM) {
   };
   const dbStore = (A, m) => A.ev(`__db[${JSON.stringify(m.sdate)}] = ${JSON.stringify({ periodStart: m.sdate, periodEnd: m.edate, subject: m.subject, content: m.content, endwork: m.endwork, plan: m.planwork, meeting: m.resultwork, composedAt: '2026-11-16T01:00:00.000Z',
     hours: (m.hours || []).filter((h) => h.hours > 0).map((h) => ({ name: h.name, projectUid: h.projectUid, hours: h.hours, catUid: h.catUid })) })}`);
+  //  근태 창은 닫으면 없어진다. 보낸 뒤 DB 기록 알림 전에 닫아도 보낸 표시가 임시 저장에 남아, 새 창은 보낸 그대로 열고 메인 창이 알림 때 지운다
+  async function sentThenClosed(src) {
+    let A = boot(src, ATTEND_URL, true), B = null;
+    const M = boot(src, 'https://tcapp.local/index.html', true);
+    try {
+      clearDrafts(A); clearDrafts(M); stubHost(A, REP); stubHost(M, REP);
+      await openNewA(A);
+      sendWeekly(A);
+      A.ev("__netcusResult(true, '주간보고 임시저장을 마쳤습니다. 제출은 인트라넷에서 하세요.')");
+      assert.strictEqual(A.ev('__winCloseRequest()'), 'close');
+      const raw = A.ev(`localStorage.getItem('${KEYA}')`), want = hoursRows(A);
+      assert.ok(raw, '닫으며 보낸 글의 임시 저장을 지웠다');
+      const again = (at) => { const o = JSON.parse(raw); if (at) o.sentAt = at; const X = boot(src, ATTEND_URL, true); clearDrafts(X); stubHost(X, '{ reportWeeklyList: { ok: true, rows: [] }, reportDailyList: { ok: true, rows: [] } }'); X.w.localStorage.setItem(KEYA, JSON.stringify(o)); return X; };
+      //  ① 알림 전에 새 창으로 다시 연다: 보낸 그대로, 고친 것 없음
+      B = again(); await openNewA(B);
+      assert.strictEqual(B.$('#awMeet').value, '  - 주간회의', '다시 연 창이 보낸 글이 아니다');
+      assert.deepStrictEqual(hoursRows(B), want);
+      assert.strictEqual(B.ev('awDirty()'), false, '다시 연 창이 보낸 글을 고친 글로 본다');
+      B.ev('awDraftFlushNow()');
+      assert.ok(B.ev(`localStorage.getItem('${KEYA}')`), '알림 전에 임시 저장을 지웠다');
+      B.ev(`__reportWeeklySaved({ periodStart: '${MON}' })`);
+      assert.strictEqual(B.ev(`localStorage.getItem('${KEYA}')`), null, '다시 연 창이 알림 뒤 임시 저장을 지우지 않는다');
+      B.close();
+      //  ② 다시 열고 고치면 남는다
+      B = again(); await openNewA(B);
+      input(B, '#awMeet', '보낸 뒤 고침'); B.ev('awDraftFlushNow()');
+      B.ev(`__reportWeeklySaved({ periodStart: '${MON}' })`);
+      assert.ok((B.ev(`localStorage.getItem('${KEYA}')`) || '').includes('보낸 뒤 고침'), '보낸 뒤 고친 글을 지웠다');
+      B.close();
+      //  ③ 알림이 끝내 안 온다(기록 실패): 기다림이 지나면 작성 중인 글이다
+      B = again(new Date(B0(A) - 60 * 60000).toISOString()); await openNewA(B);
+      assert.strictEqual(B.ev('awDirty()'), true, '기록되지 않은 글을 끝난 것으로 본다');
+      //  ④ 다시 열지 않아도 메인 창이 알림 때 지운다(목록에 작성 중으로 남지 않는다). 고친 글(보낸 표시 없음)은 남긴다
+      const who = M.ev('awWho()'), km = `tc_attWDraft:${who}:${MON}`;
+      M.w.localStorage.setItem(km, raw);
+      M.ev(`__reportWeeklySaved({ periodStart: '${MON}' })`);
+      assert.strictEqual(M.w.localStorage.getItem(km), null, '닫은 창이 보낸 임시 저장을 메인 창이 지우지 않는다');
+      const o = JSON.parse(raw); delete o.sentAt; M.w.localStorage.setItem(km, JSON.stringify(o));
+      M.ev(`__reportWeeklySaved({ periodStart: '${MON}' })`);
+      assert.ok(M.w.localStorage.getItem(km), '보내지 않은 글을 메인 창이 지웠다');
+      assert.deepStrictEqual([A.errors, B.errors, M.errors], [[], [], []]);
+    } finally { A.close(); M.close(); if (B) B.close(); }
+  }
+  const B0 = (X) => X.ev('Date.now()');
+  test('(A) 보낸 직후 창을 닫아도: 새 창은 보낸 그대로, 메인 창이 DB 기록 알림 때 임시 저장을 지운다. 고친 글과 기록 못 한 글은 남는다', () => sentThenClosed(app));
+  test('(M) 보낸 때를 임시 저장에 적지 않으면, 메인 창이 그것을 보지 않으면 잡는다', async () => {
+    const mut = (a, b) => { assert.strictEqual(app.split(a).length, 2, '변이 자리: ' + a); return app.replace(a, () => b); };
+    await assert.rejects(() => sentThenClosed(mut('    awDraftMarkSent(AWE.mon);\n', '')), /고친 글로 본다/);
+    await assert.rejects(() => sentThenClosed(mut('(dr.sentAt || (sig && awSig(dr) === sig))', '(sig && awSig(dr) === sig)')), /메인 창이 지우지 않는다/);
+    await assert.rejects(() => sentThenClosed(mut('if(dr && awSentWait(dr) &&', 'if(dr && dr.sentAt &&')), /끝난 것으로 본다/);
+  });
+
   test('(A) 결함 재현: 기본 목록에 없는 과제를 더해 보낸 주를 다시 열면(목록 행, ‹ ›, 창 다시 열기) 보낸 과제투입시간 그대로다', async () => {
     const A = bootAttend();
     try {
@@ -1292,7 +1344,7 @@ if (!JSDOM) {
     } finally { A.close(); }
   });
   test('변이 W4: 저장 알림의 모양 비교를 빼면(늘 지움) 보낸 뒤 고친 임시 저장이 사라진다', async () => {
-    const bad = mutate(app, '  if(sig && dr && awSig(dr) === sig) awDraftDel(mon);', '  if(dr) awDraftDel(mon);');
+    const bad = mutate(app, '  if(dr && (dr.sentAt || (sig && awSig(dr) === sig))) awDraftDel(mon);', '  if(dr) awDraftDel(mon);');
     const A = boot(bad, ATTEND_URL, true);
     try {
       clearDrafts(A); stubHost(A, REP);

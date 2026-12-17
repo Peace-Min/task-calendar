@@ -23,18 +23,18 @@
  *         같은 키)에 들어가고 블록 머리와 과제 추가 목록 핀, 선택 1개가 바로 같다. 블록 머리 핀으로 끄면 팝업 체크와 선택 0개가 같다. 블록은 그대로, 끝에 비움
  *    A4   임시 저장: 입력 뒤 2초 안에 tc_attDraft:<who>:2099-12-02 가 근태 창 저장소에 생기고({v:2, memo, blocks}) 메인 창에서도 보인다(같은 출처).
  *         메인 근태 달력의 그 칸에 ✎ 작성 중
- *    A5   닫기: 쓰던 글이 있어도 __winCloseRequest() = 'close', 묻는 창 없이 [닫기]면 창이 숨겨진다(키는 남는다, 2026-10-30).
- *         0.25.1 부터 근태 창은 닫으면 숨겨 두고 다시 쓴다(대상이 남는다, html.at-idle, 문서 hidden). 다시 열면 같은 창이 안내 없이 글을 되살리고,
+ *    A5   닫기: 쓰던 글이 있어도 __winCloseRequest() = 'close', 묻는 창 없이 [닫기]면 창이 닫힌다(키는 남는다, 2026-10-30).
+ *         닫으면 창이 없어진다(2026-12-17). 다시 열면 새 창이 안내 없이 글을 되살리고,
  *         처음 상태와 같아지면 키를 지운다
  *    A6   날짜 이동: › 가 호스트와 메인 창을 거쳐 같은 창에 2099-12-03 으로 돌아온다. 넘기기 전에 12-02 글을 바로 임시 저장한다
  *    A7   보내기(가로채기, 실제 전송 없음): 막는 블록(시간 범위 밖)은 보내지 않는다. 내용 있는 0시간은 막지 않고(구조 22) 근무시간 확인만 묻는다.
  *         근무시간 확인(정근, 야근, 반차, 휴가 8시간 + 초과가 합계와 다름)은 [취소]면 보내지 않고 [보내기]면 보낸다. payload(kind, date, 자유 메모와 블록 조립, &nbsp; 들여쓰기,
  *         시간 줄(과제 id, 공식 과제 uid, 내용), 빈 블록은 뺌, status 코드), 잠금, 연속 클릭 한 번,
  *         실패 회신 흉내 = 공통 안내와 창, 키 유지. 다시 보내고 __reportDailySaved 와 성공 회신 흉내 = 키 삭제, 창은 남고 쓰기 화면에 보낸 글(빈 블록 빠짐),
- *         고친 것이 없으니 닫기로 창 숨김
+ *         고친 것이 없으니 닫기로 창 닫힘
  *    A8   메인 창 무시: 메인 창이 보내지 않았을 때 __netcusResult 와 __netcusProgress 는 메인 창 근태 상태 줄(#atMsg, #awMsg), 대기 표지, 토스트를 건드리지 않는다
- *    A9   보고한 날: 이 달에 앱으로 보고한 날(DB, 읽기만)을 열면 바로 쓰기 화면에 DB 의 글을 되살린 블록과 자유 메모가 뜨고, 고치지 않았으면 Esc 로 숨겨진다. 없으면 건너뛴다
- *    정리 두 창의 2099 임시 저장 키 삭제, 근태 보고 설정(tc_attSet:<계정>) 되돌리기, 근태 창 닫기(숨김)와 숨겨 둔 창의 기록기 걷기, 탭과 탭 기억 되돌리기, 잔재 0 확인
+ *    A9   보고한 날: 이 달에 앱으로 보고한 날(DB, 읽기만)을 열면 바로 쓰기 화면에 DB 의 글을 되살린 블록과 자유 메모가 뜨고, 고치지 않았으면 Esc 로 닫힌다. 없으면 건너뛴다
+ *    정리 두 창의 2099 임시 저장 키 삭제, 근태 보고 설정(tc_attSet:<계정>) 되돌리기, 근태 창 닫기, 탭과 탭 기억 되돌리기, 잔재 0 확인
  *
  *  ★ 실제로 회사에 보내지 않는다(두 겹, loop-report-edit 와 같은 방식): 근태 창의 Platform.report.submitDaily 를 가로채 payload 만 붙잡고,
  *    두 창의 hpost 를 감싸 'netcus' 로 시작하는 명령은 호스트로 넘기지 않고 기록만 한다. 회신은 __netcusResult 를 직접 불러 흉내 낸다.
@@ -161,21 +161,12 @@ let M = null;   // 메인 창
 let A = null;   // 근태 창(열릴 때마다 새로 붙는다)
 
 async function attendTargets() { try { return (await pageTargets()).filter((x) => isAttendUrl(x.url)); } catch (_) { return []; } }
-//  근태 창은 닫으면 없애지 않고 숨겨 두었다가 다시 쓴다(0.25.1, AppWindow ReuseOnClose). 그래서 CDP 대상은 남는다.
-//    숨김 = 호스트가 Hide 직전에 __attendWinHidden 을 불러 화면을 비웠다(html.at-idle, ATE.p 없음)이고 문서가 hidden 이다.
-const HIDDEN_JS = `(document.visibilityState === 'hidden' && document.documentElement.classList.contains('at-idle') && typeof ATE === 'object' && !ATE.p)`;
-async function isHiddenTarget(t) {
-  if (A && !A.closed && A.targetId === t.id) { try { return !!(await A.ev(HIDDEN_JS)); } catch (_) { return false; } }
-  let c = null;
-  try { c = await Cdp.attach(t); return !!(await c.ev(HIDDEN_JS)); } catch (_) { return false; } finally { if (c) c.close(); }
-}
-//  보이는(숨기지 않은) 근태 창 대상
-async function shownAttendTargets() { const out = []; for (const t of await attendTargets()) if (!(await isHiddenTarget(t))) out.push(t); return out; }
-//  근태 창 대상이 뜰 때까지 기다린다. gone 이면 보이는 근태 창이 없어질 때까지(숨겨졌거나 대상이 사라졌다) 기다린다.
+//  근태 창은 닫으면 없어진다(CDP 대상도 사라진다). 다시 열면 새 창이라 기록기를 다시 설치한다.
+//  근태 창 대상이 뜰 때까지 기다린다. gone 이면 없어질 때까지 기다린다.
 async function waitAttendTarget({ timeout = 20000, gone = false } = {}) {
   const t0 = Date.now();
   for (;;) {
-    const L = gone ? await shownAttendTargets() : await attendTargets();
+    const L = await attendTargets();
     if (gone ? !L.length : L.length) return gone ? true : L[0];
     if (Date.now() - t0 > timeout) return gone ? false : null;
     await sleep(200);
@@ -260,17 +251,15 @@ const curBlocks = () => A.J(`({ memo: ATE.memo, blocks: ATE.blocks.map(function(
 const setSel = (id, v) => A.ev(`(function(){ const s = document.getElementById(${JSON.stringify(id)}); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`);
 const click = (C, id) => C.ev(`(function(){ const b = document.getElementById(${JSON.stringify(id)}); if (!b) return 'none'; if (b.disabled) return 'disabled'; b.click(); return 'ok'; })()`);
 const shown = (C, id) => C.ev(`(function(){ const e = document.getElementById(${JSON.stringify(id)}); if (!e || e.classList.contains('hidden')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`);
-//  근태 창을 강제로 닫는다(정리, 전제). 보내는 중 표지와 글을 내려 놓고 window.close()(호스트가 숨긴다). 임시 저장을 다시 쓰지 않게 ATE.p 를 비운다.
-//    숨겨 둔 창은 페이지가 살아 있으므로 이 루프의 기록기(__atLoopW)를 걷어 원래 hpost, toast, submitDaily 로 되돌린다.
+//  근태 창을 강제로 닫는다(정리, 전제). 보내는 중 표지와 글을 내려 놓고 window.close(). 임시 저장을 다시 쓰지 않게 ATE.p 를 비운다.
 async function forceCloseAttend() {
   for (const t of await attendTargets()) {
     try {
       if (!A || A.closed || A.targetId !== t.id) { if (A) A.close(); A = await Cdp.attach(t); }
-      await A.ev(`(function(){ const hid = ${HIDDEN_JS};
-        if (!hid) { try { ATE.armed = false; ATE.sending = false; clearTimeout(ATE.wd); clearTimeout(ATE.timer); ATE.timer = null; ATE.p = null; } catch (_) {} }
+      await A.ev(`(function(){ { try { ATE.armed = false; ATE.sending = false; clearTimeout(ATE.wd); clearTimeout(ATE.timer); ATE.timer = null; ATE.p = null; } catch (_) {} }
         ${LOOP_KEYS_JS}.forEach(function(k){ localStorage.removeItem(k); });
         const R = window.__atLoopW; if (R) { hpost = R.orig.hpost; toast = R.orig.toast; Platform.report.submitDaily = R.orig.submitDaily; delete window.__atLoopW; }
-        if (!hid) { try { window.close(); } catch (_) {} } return 1; })()`).catch(() => 0);
+        try { window.close(); } catch (_) {} return 1; })()`).catch(() => 0);
     } catch (_) { /* 붙지 못했다 */ }
   }
   return await waitAttendTarget({ gone: true, timeout: 8000 });
@@ -318,12 +307,12 @@ async function main() {
   ok('O0 메인 창 netcus 명령 차단(hpost)과 보고서 전송 가로채기 설치', await M.ev(`!!window.__atLoop && hpost !== window.__atLoop.orig.hpost`));
   started = true;
   if ((await attendTargets()).length) {
-    if ((await shownAttendTargets()).length) note('근태 창이 떠 있어 닫는다(호스트가 숨긴다)');
-    ok('O0 근태 창은 숨김(떠 있던 창은 닫고, 숨겨 둔 창에 남은 기록기는 걷었다)', await forceCloseAttend());
+    note('근태 창이 떠 있어 닫는다');
+    ok('O0 떠 있던 근태 창을 닫았다', await forceCloseAttend());
   }
   const left0 = await dropLoopKeys(M);
   if (left0) note(`지난 실행의 2099 임시 저장 키 ${left0}건을 지웠다`);
-  ok('O0 잔재 없음(보이는 근태 창 없음, 2099 키 없음)', !(await shownAttendTargets()).length && !(await loopKeys(M)).length);
+  ok('O0 잔재 없음(근태 창 없음, 2099 키 없음)', !(await attendTargets()).length && !(await loopKeys(M)).length);
 
   /* ── A1 근태 탭 ── */
   head('A1 근태 탭: 달력이 보이고 이번 달을 실제로 읽어 그린다, 미보고 표시 없음');
@@ -596,12 +585,11 @@ async function main() {
   const tid5 = A.targetId;
   await click(A, 'atClose').catch(() => 'closed');
   const gone5 = await waitAttendTarget({ gone: true, timeout: 8000 });
-  //  0.25.1 부터 닫기는 창을 숨겨 두고 다음 열기에 다시 쓴다(대상은 남는다). 숨기기 전에 화면을 비운다(at-idle, ATE.p 없음, 날짜 없음)
-  ok('A5 [닫기]면 근태 창이 숨겨졌다(같은 대상이 남고 화면을 비웠다)', gone5 && (await attendTargets()).some((t) => t.id === tid5) && (await A.ev(`ATE.date === '' && ATE.blocks.length === 0`)));
+  ok('A5 [닫기]면 근태 창이 없어졌다', gone5 && !(await attendTargets()).some((t) => t.id === tid5));
   const k5 = await storedIn(M, KEY);
   ok('A5 닫아도 임시 저장은 남는다', !!k5 && k5.memo === TXT4, JSON.stringify(k5));
   await M.ev(`atOpen(${JSON.stringify(D)})`);
-  ok('A5 다시 열었다(숨겨 둔 같은 창을 다시 쓴다, 화면 비움 걷힘)', !!(await attachAttend(D, 20000)) && A.targetId === tid5 && (await A.ev(`document.visibilityState === 'visible' && !document.documentElement.classList.contains('at-idle')`)));
+  ok('A5 다시 열었다(새 창)', !!(await attachAttend(D, 20000)) && A.targetId !== tid5 && (await A.ev(`document.visibilityState === 'visible'`)));
   vlog('근태 창 기록기:', await A.ev(INSTALL_A));
   ok('A5 되살림 안내 없이 연다(2026-10-29 사용자)', !(await A.ev(`!!document.getElementById('atRestore')`)));
   ok('A5 글이 되살아났다(자유 메모 칸)', (await A.ev(`ATE.memo === ${JSON.stringify(TXT4)} && document.querySelector('#atBlocks textarea[data-memo]').value === ${JSON.stringify(TXT4)}`)));
@@ -697,7 +685,7 @@ async function main() {
   ok('A7 실패 회신 흉내 = 공통 안내', f7.msg === FAIL_MSG && /\berr\b/.test(f7.cls), JSON.stringify(f7));
   ok('A7 호스트 원래 문구는 title 로만', f7.title === '시험 실패 회신(루프)');
   ok('A7 잠금이 풀리고 블록 그대로', !f7.send && !f7.ta && !f7.sending && f7.label === '보고' && same(await curBlocks(), { memo: SEND_MEMO, blocks: sendBlocks(P) }));
-  ok('A7 실패해도 창은 남고(보이는 근태 창 하나) 임시 저장도 남는다', (await shownAttendTargets()).length === 1 && ((await storedIn(M, KEY)) || {}).memo === SEND_MEMO);
+  ok('A7 실패해도 창은 남고(근태 창 하나) 임시 저장도 남는다', (await attendTargets()).length === 1 && ((await storedIn(M, KEY)) || {}).memo === SEND_MEMO);
   //  다시 보내기: 근태 코드와 초과시간
   ok('A7 근태 = 야근(2), 초과 +2시간', (await setSel('atStatus', '2')) === '2' && (await setSel('atOt', '2')) === '2');
   if (!(await interceptOkA())) throw new Error('전송 가로채기가 제자리에 없다. 실제 전송 위험이라 누르지 않는다');
@@ -714,10 +702,10 @@ async function main() {
   //  호스트의 DB 저장 알림 흉내(근태 창에서만): 그날 이전 보고 기억을 비운다(다음에 고르면 다시 읽는다). 창은 남는다.
   await A.ev(`(function(){ ATE.prev.date = ${JSON.stringify(D)}; ATE.prev.loading = false; return 1; })()`);
   await A.ev(`window.__reportDailySaved({ date: ${JSON.stringify(D)}, status: '2', overtime: 2 }); 1`);
-  ok('A7 __reportDailySaved 흉내: 그날 이전 보고 기억을 비우고 창은 남는다', (await A.ev(`ATE.prev.date === '' && ATE.sending === true`)) && (await shownAttendTargets()).length === 1);
+  ok('A7 __reportDailySaved 흉내: 그날 이전 보고 기억을 비우고 창은 남는다', (await A.ev(`ATE.prev.date === '' && ATE.sending === true`)) && (await attendTargets()).length === 1);
   await A.ev(`window.__netcusResult(true, '시험 회신(루프, 실제 전송 아님)'); 1`);
   await sleep(300);
-  ok('A7 성공 회신 흉내 = 근태 창은 닫히지도 숨지도 않는다', (await shownAttendTargets()).length === 1 && !A.closed);
+  ok('A7 성공 회신 흉내 = 근태 창은 닫히지 않는다', (await attendTargets()).length === 1 && !A.closed);
   ok('A7 성공 회신 = 임시 저장이 지워졌다', (await storedIn(M, KEY)) === null);
   const v7 = await A.J(`({ title: document.getElementById('atEdTitle').textContent, date: document.getElementById('atEdDate').textContent,
     st: document.getElementById('atStatus').value, ot: document.getElementById('atOt').value, label: document.getElementById('atSend').textContent,
@@ -729,9 +717,9 @@ async function main() {
     return r.memo === ATE.memo && JSON.stringify(r.blocks.map(function(b){ return [b.name, b.hours, b.text]; })) === JSON.stringify(ATE.blocks.map(function(b){ return [b.name, b.hours, b.text]; })); })()`));
   ok('A7 성공 문구', v7.msg === '시험 회신(루프, 실제 전송 아님)');
   ok('A7 성공 뒤 고친 것이 없다(__winCloseRequest = close)', !v7.dirty && (await A.ev('window.__winCloseRequest()')) === 'close');
-  ok('A7 고친 것이 없으면 닫기 단추가 창을 닫는다(숨긴다)', (await click(A, 'atClose').catch(() => 'closed')) !== 'disabled');
+  ok('A7 고친 것이 없으면 닫기 단추가 창을 닫는다', (await click(A, 'atClose').catch(() => 'closed')) !== 'disabled');
   const gone7 = await waitAttendTarget({ gone: true, timeout: 8000 });
-  ok('A7 근태 창이 숨겨졌다(보이는 근태 창 없음, 화면 비움)', gone7 && (await A.ev(`ATE.date === '' && !ATE.p`)));
+  ok('A7 근태 창이 닫혔다', gone7 && !(await attendTargets()).length);
   ok('A7 메인 창으로는 netcus 명령이 나가지 않았다', same(await M.J('__atLoop.blocked'), []));
 
   /* ── A8 메인 창 무시 ── */
@@ -754,8 +742,8 @@ async function main() {
   const toasts8 = (await sinceM(m8)).filter((x) => x.toast);
   ok('A8 토스트가 뜨지 않았다', !toasts8.length, JSON.stringify(toasts8));
 
-  /* ── A9 보고한 날(실제, 읽기만): 바로 쓰기 화면, 고치지 않았으면 Esc 로 숨겨진다 ── */
-  head('A9 보고한 날: 이 달에 앱으로 보고한 날을 열면 바로 쓰기 화면에 보고한 글이 뜨고, Esc 로 숨겨진다');
+  /* ── A9 보고한 날(실제, 읽기만): 바로 쓰기 화면, 고치지 않았으면 Esc 로 닫힌다 ── */
+  head('A9 보고한 날: 이 달에 앱으로 보고한 날을 열면 바로 쓰기 화면에 보고한 글이 뜨고, Esc 로 닫힌다');
   await M.ev(`(async function(){ ATT.anchor = todayYmd(); await atLoadMonth(); return 1; })()`);
   const R9 = await M.J(`(function(){ const a = Array.from(ATT.rows.values()).filter(function(r){ return atDecode(r.content).trim() && attDraftGet(r.date) == null; });
     a.sort(function(x, y){ return x.date < y.date ? -1 : 1; }); const r = a[a.length - 1]; if (!r) return null;
@@ -772,7 +760,7 @@ async function main() {
     ok('A9 내용 = DB 의 그날 보고를 되살린 블록과 자유 메모, 근태, 보낸 시각, 고친 것 없음', v9.memo === R9.memo && same(v9.blocks, R9.blocks) && v9.st === R9.status && v9.ot === R9.overtime && v9.state === '완료' && v9.sent === (R9.sent ? '보낸 시각 ' + R9.sent : '') && !v9.dirty,
       JSON.stringify({ st: [v9.st, R9.status], ot: [v9.ot, R9.overtime], sent: [v9.sent, R9.sent] }));
     await A.ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`).catch(() => 0);
-    ok('A9 고친 것이 없으면 Esc 로 근태 창이 숨겨졌다', await waitAttendTarget({ gone: true, timeout: 8000 }));
+    ok('A9 고친 것이 없으면 Esc 로 근태 창이 닫혔다', await waitAttendTarget({ gone: true, timeout: 8000 }));
   }
 }
 
@@ -799,10 +787,10 @@ try {
       if (pinKey && pinRaw0 !== undefined) await M.ev(`(function(){ try { const v = ${JSON.stringify(pinRaw0)}; if (v == null) localStorage.removeItem(${JSON.stringify(pinKey)}); else localStorage.setItem(${JSON.stringify(pinKey)}, v); } catch (_) {} return 1; })()`);
       if (pcalKey && pcalRaw0 !== undefined) await M.ev(`(function(){ try { const v = ${JSON.stringify(pcalRaw0)}; if (v == null) localStorage.removeItem(${JSON.stringify(pcalKey)}); else localStorage.setItem(${JSON.stringify(pcalKey)}, v); } catch (_) {} return 1; })()`);
       healthyAtEnd = await M.waitFor(isHealthy, 20000, 300);
-      const left = { attend: (await shownAttendTargets()).length, keys: await loopKeys(M), tab: await M.ev('PCAL.tab'),
+      const left = { attend: (await attendTargets()).length, keys: await loopKeys(M), tab: await M.ev('PCAL.tab'),
         pcal: pcalKey ? await M.ev(`localStorage.getItem(${JSON.stringify(pcalKey)})`) : null };
       cleaned = closedA && left.attend === 0 && left.keys.length === 0 && left.tab === tab0 && (pcalRaw0 === undefined || left.pcal === pcalRaw0);
-      ok('정리: 보이는 근태 창 없음(숨김), 2099 키 0, 탭과 탭 기억이 처음 그대로', cleaned, JSON.stringify({ ...left, pcal: left.pcal === pcalRaw0 ? 'same' : left.pcal }));
+      ok('정리: 근태 창 없음, 2099 키 0, 탭과 탭 기억이 처음 그대로', cleaned, JSON.stringify({ ...left, pcal: left.pcal === pcalRaw0 ? 'same' : left.pcal }));
     } catch (e) {
       cleaned = false;
       F.push('정리 중 예외: ' + e.message); fail++;

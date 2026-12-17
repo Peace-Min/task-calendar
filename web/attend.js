@@ -1883,7 +1883,7 @@ function atRequestClose(){
   atShowMonth();
 }
 //  닫아도 되는가(호스트 __winCloseRequest 와 닫기 단추). 'close' 닫아도 된다, 'busy' 보내는 중.
-//    근태 창 탭(docs/ATTEND-TABS.md) 뒤로는 일간과 주간이 같이 산다. 보이는 화면과 상관없이 어느 쪽이든 보내는 중이면 막고(숨기면 보고 결과를 받을 화면이 없다),
+//    근태 창 탭(docs/ATTEND-TABS.md) 뒤로는 일간과 주간이 같이 산다. 보이는 화면과 상관없이 어느 쪽이든 보내는 중이면 막고(닫으면 보고 결과를 받을 화면이 없다),
 //    닫을 때는 두 쪽의 쓰던 글을 모두 임시 저장에 쓴다.
 function atWinCloseCheck(){
   if(ATE.sending || AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 닫으세요', 'warn'); return 'busy'; }
@@ -1947,7 +1947,6 @@ function attendWinBoot(){
 //    refresh 회신은 탭을 바꾸지 않는다(주간 탭이면 과제 목록만). 그 밖의 일간 payload 는 주간 상태를 비우지 않고 일간 탭으로 바꿔 그 날짜를 연다.
 window.__attendWinOpen = function(o){
   if(!ATTENDWIN || !o || typeof o !== 'object') return;
-  document.documentElement.classList.remove('at-idle');
   //  첫 대상을 받았다: 이제 신원(ATW.ctx.me)을 알아 탭을 눌러도 된다(그 전에 누르면 임시 저장 키가 'me' 라 진짜 임시 저장을 지운다)
   if(o.kind === 'week' ? awNormPayload(o) : atNormPayload(o)) ATW.ready = true;
   if(o.kind === 'week'){ awWinOpen(o); return; }
@@ -1961,21 +1960,6 @@ window.__attendWinOpen = function(o){
   atwShow('day');
   atEdOpen(o);
   atwTitleSync();
-};
-//  호스트가 근태 창을 숨기기 직전에 부른다(WINDOW-INPAGE §3). 닫기 확인을 이미 지났다. 쓰던 글은 임시 저장에 남기고 편집 상태, 하위 팝업, 타이머를 비워
-//  다음에 다른 날짜가 깨끗이 열리게 한다. 다시 보일 때는 호스트가 새 payload 를 넣는다(__attendWinOpen).
-window.__attendWinHidden = function(){
-  if(!ATTENDWIN) return;
-  try{ if(!ATE.sending && atDirty()) atDraftFlushNow(); if(!AWE.sending && awDirty()) awDraftFlushNow(); }catch(_){}
-  try{ clearTimeout(AWE.pvT); AWE.pvT = null; clearTimeout(AWE.timer); AWE.timer = null; }catch(_){}
-  try{ atCloseEditor(); }catch(_){}
-  try{ awCloseEditor(); }catch(_){}
-  try{ ATE.prev = { date: '', content: null, loading: false, err: '', gen: ATE.prev.gen + 1 }; ATE.intra = false; ATE.armed = false; AWE.intra = false; }catch(_){}
-  try{ atpClose(false); closeOverlay(document.getElementById('confirmModal')); closeOverlay(document.getElementById('atsModal')); }catch(_){}
-  try{ waReset(); }catch(_){}
-  //  탭도 처음 상태(일간, 주간은 안 연 것)로 돌린다(docs/ATTEND-TABS.md R8)
-  //  순번을 올려 숨기기 전에 시작한 주 읽기(awGoWeek)가 끝나도 주간을 되살리지 않게 한다. 첫 대상을 다시 기다린다(ready)
-  try{ ATW.view = 'day'; ATW.wk = ''; ATW.pend = null; ATW.mem = { day: null, wlist: null, wedit: null }; ATW.ready = false; ATW.seq++; ATW.wkStale = false; atwSync(); document.title = '근태 보고'; document.documentElement.classList.add('at-idle'); }catch(_){}
 };
 window.__attendWinActivated = function(){ if(ATTENDWIN) atWinRefresh(); };
 
@@ -2110,14 +2094,15 @@ const AWE = { p: null, mon: '', base: null, subj: '', picked: '', prog: '', plan
 //  근태 창의 화면('day' 일간 보고 | 'wlist' 주간 목록 | 'wedit' 주간 편집)과 받은 신원, 과제 목록(주간 목록에서 다른 주를 열 때 쓴다).
 //  탭(docs/ATTEND-TABS.md): wk = 주간 탭의 마지막 화면('wlist' | 'wedit', '' 은 이 창에서 주간을 아직 안 엶),
 //    pend = 처음 여는 탭을 기다리는 중({ kind: 'day' | 'week', t: 누른 시각 }, 없으면 null), mem = 화면별로 떠날 때의 초점 칸과 스크롤({ el, top }).
-//    ready = 이 창이 첫 대상(payload)을 받았는가(받기 전에는 탭이 아무 일도 하지 않는다), seq = 주간 대상 순번(주 읽기를 시작할 때, 메인 창이 주간을 넣을 때,
-//    숨길 때 올린다. 늦게 끝난 awGoWeek 이 그 사이 들어온 대상을 덮지 않게), wkStale = 숨은 주간 편집이 받은 과제 목록을 아직 그리지 않았다(들어올 때 그린다).
+//    ready = 이 창이 첫 대상(payload)을 받았는가(받기 전에는 탭이 아무 일도 하지 않는다), seq = 주간 대상 순번(주 읽기를 시작할 때, 메인 창이 주간을 넣을 때 올린다. 늦게 끝난 awGoWeek 이 그 사이 들어온 대상을 덮지 않게), wkStale = 숨은 주간 편집이 받은 과제 목록을 아직 그리지 않았다(들어올 때 그린다).
 const ATW = { view: 'day', ctx: { me: null, projects: [] }, wk: '', pend: null, mem: { day: null, wlist: null, wedit: null }, ready: false, seq: 0, wkStale: false };
 const ATW_PEND_MS = 8000;   // 처음 여는 탭의 회신을 기다리는 시간. 넘으면 다시 누를 수 있다(R4)
 const __awDraftMem = new Map();            // 저장소가 막혔을 때만 쓰는 메모리본(일간 __attDraftMem 과 같다)
+const AW_SENT_WAIT_MS = 10 * 60000;
 const __awSentSig = new Map();             // 월요일 → { sig, s }: 폼을 채워 보낸 상태와 그 모양. DB 저장 알림이 오면 이 모양 그대로인 임시 저장만 지운다
 //  보낸 모양의 임시 저장을 DB 기록 알림 전에 지우지 않는다. 그 사이 다시 열면 기록이 아직 없어 처음 여는 주(일간 가져오기 기본 목록)로 열렸다(2026-11-16 사용자 결함).
 function awSentKeep(mon){ const x = __awSentSig.get(mon); return !!x && !!AWE.p && AWE.mon === mon && awSig(awCur()) === x.sig; }
+function awSentSet(mon, s){ __awSentSig.set(mon, { sig: awSig(s), s: Object.assign({}, s, { hrs: s.hrs.slice(), hours: Object.assign({}, s.hours), blk: awBlkCopy(s.blk) }) }); }
 
 //  날짜: 한 주 = 달력 한 줄(일~토), 회사 보고 기간 = 그 줄의 월~토, DB 키(period_start)는 월요일(§13.2, 공용 달력 docs/CALENDAR-COMMON.md).
 function awIsMon(s){ return atIsYmd(s) && calDow(s) === 1; }
@@ -2422,6 +2407,7 @@ function awCardColors(){
 function awDraftKey(mon){ return AW_DRAFT_PREFIX + awWho() + ':' + mon; }
 //  v3(docs/WEEKLY-BLOCKS.md §3) = v2 + form('free' | 'blk', 그 주를 쓰던 입력 방식) + blk(과제별 상태 { tasks:[{catUid, name, prog, todo, plan, hours}] } 또는 null).
 //    두 입력 방식의 상태를 따로 두고 회의내용(meet)은 같이 쓴다. v1, v2 는 그대로 읽고 자유 입력으로 연다(blk null).
+//    sentAt = 이 글 그대로 보낸 때. DB 기록 알림을 기다리는 동안만 쓰고, 글을 다시 저장하면 없어진다(awDraftPut). 근태 창은 닫으면 없어지므로 창 안 기억에만 두지 않는다.
 //  v2(결정 14) = { v:2, subj, picked, prog:'글', plan:'글', hrs:[과제명], hours:{과제명: 시간}, meet, savedAt }. 과제는 이름으로 저장한다.
 //  v1(결정 13 의 블록) = { v:1, prog:[{name, text}], plan:[...], hours, ... }: 블록을 `[과제명]` 글로 바꾸고, 진행사항 블록의 과제를 과제투입시간 목록으로 옮긴다.
 function awDraftNorm(o){
@@ -2429,7 +2415,7 @@ function awDraftNorm(o){
   const hours = {};
   if(o.hours && typeof o.hours === 'object') for(const k of Object.keys(o.hours)){ const n = Number(o.hours[k]); if(isFinite(n)) hours[k] = n; }
   const base = { v: 3, subj: o.picked ? String(o.subj == null ? '' : o.subj) : '', picked: String(o.picked || ''), hours,
-                 meet: String(o.meet == null ? '' : o.meet), savedAt: typeof o.savedAt === 'string' ? o.savedAt : '',
+                 meet: String(o.meet == null ? '' : o.meet), savedAt: typeof o.savedAt === 'string' ? o.savedAt : '', sentAt: typeof o.sentAt === 'string' ? o.sentAt : '',
                  form: o.v === 3 && o.form === 'blk' ? 'blk' : 'free', blk: o.v === 3 ? awBlkNorm(o.blk) : null };
   if(o.v === 2 || o.v === 3) return Object.assign(base, { prog: String(o.prog == null ? '' : o.prog), plan: String(o.plan == null ? '' : o.plan),
                                              hrs: (Array.isArray(o.hrs) ? o.hrs : []).filter(n => typeof n === 'string') });
@@ -2451,6 +2437,15 @@ function awDraftPut(mon, s){
   try{ localStorage.setItem(k, JSON.stringify(v)); __awDraftMem.delete(k); return v; }
   catch(_){ __awDraftMem.set(k, v); return null; }
 }
+//  보낸 글과 같은 임시 저장에 보낸 때를 적는다. 알림이 오면 어느 창이든(메인 창은 늘 있다) 지운다(__reportWeeklySaved).
+function awDraftMarkSent(mon){
+  if(PEER || !awIsMon(mon)) return;
+  const k = awDraftKey(mon), at = new Date().toISOString();
+  if(__awDraftMem.has(k)){ __awDraftMem.get(k).sentAt = at; return; }
+  try{ const o = JSON.parse(localStorage.getItem(k)); if(o){ o.sentAt = at; localStorage.setItem(k, JSON.stringify(o)); } }catch(_){}
+}
+//  DB 기록 알림을 아직 기다리는가. 호스트의 재시도(10, 30, 60초)가 끝날 만큼만 기다리고, 지나면 작성 중인 글로 본다(기록이 끝내 실패했다).
+function awSentWait(d){ return !!(d && d.sentAt) && Math.abs(Date.now() - Date.parse(d.sentAt)) < AW_SENT_WAIT_MS; }   // PC 시계가 조금 뒤로 맞춰져도 기다린다
 function awDraftDel(mon){
   if(PEER || !awIsMon(mon)) return;
   const k = awDraftKey(mon);
@@ -2860,6 +2855,8 @@ function awEdOpen(raw, opt){
   }
   //  처음 상태와 같은 임시 저장은 남길 까닭이 없다. 과제별 상태가 없는 임시 저장(v1, v2)은 자유 입력만 견준다
   if(dr && awSig(dr.blk ? dr : Object.assign({}, dr, { blk: AWE.base.blk })) === awSig(AWE.base)){ awDraftDel(p.mon); dr = null; }
+  //  보낸 창을 닫고 새로 열었다: 임시 저장에 적힌 보낸 때로 그 기억을 되살린다
+  if(dr && awSentWait(dr) && !__awSentSig.has(p.mon)) awSentSet(p.mon, dr);
   //  DB 기록 알림을 기다리는 보낸 모양 그대로면 그것이 처음 상태다(보낸 뒤 고친 것이 없다)
   { const x = __awSentSig.get(p.mon); if(dr && x && awSig(dr) === x.sig) AWE.base = Object.assign({}, dr, { hrs: dr.hrs.slice(), hours: Object.assign({}, dr.hours), blk: awBlkCopy(dr.blk) }); }
   //  입력 방식(W2): 임시 저장이 있으면 그 주를 쓰던 방식(v1, v2 는 자유 입력), 없으면 이 계정의 설정
@@ -3860,7 +3857,8 @@ function awOnNetcusResult(ok, msg, extra){
   AWE.armed = false; AWE.sending = false; clearTimeout(AWE.wd);
   if(ok === true){
     const s = awCur();
-    __awSentSig.set(AWE.mon, { sig: awSig(s), s: Object.assign({}, s, { hrs: s.hrs.slice(), hours: Object.assign({}, s.hours), blk: awBlkCopy(s.blk) }) });
+    awSentSet(AWE.mon, s);
+    awDraftMarkSent(AWE.mon);
     AWE.base = s;
     AWL.from = ''; AWL.to = '';   // 보내기 전에 읽은 목록 캐시는 이 주가 옛 기록(또는 없음)이다. 다음에 열 때 다시 읽는다
     awSetBusy(false);
@@ -3882,7 +3880,7 @@ window.__reportWeeklySaved = function(o){
   if(!awIsMon(mon)) return;
   //  임시 저장은 주 고르기로 정한 제목만 남긴다(awDraftNorm). 비교는 awEdOpen 처럼 보낸 제목을 채워서 한다(안 채우면 늘 달라 지우지 못했다)
   const sent = __awSentSig.get(mon), sig = sent ? sent.sig : '', d0 = awDraftGet(mon), dr = d0 && sent ? Object.assign({}, d0, { subj: d0.picked || sent.s.subj }) : d0;
-  if(sig && dr && awSig(dr) === sig) awDraftDel(mon);
+  if(dr && (dr.sentAt || (sig && awSig(dr) === sig))) awDraftDel(mon);   // sentAt: 보낸 창이 이미 닫혔어도 메인 창이 지운다
   if(sig) __awSentSig.delete(mon);
   if(AWE.p && AWE.mon === mon){
     if(sent) AWE.base = sent.s;   // DB 에 남은 것은 보낸 모양이다(알림 전에 다시 열어 처음 상태가 옛 기록이어도)
@@ -3967,7 +3965,7 @@ function atwTabsSync(){
 }
 //  창 제목(R3): 일간 '근태 보고 <날짜>', 주간 편집 '주간보고 <제목 (기간)>', 주간 목록 '주간보고'. 지금 보이는 화면 기준이다
 function atwTitleSync(){
-  if(!ATTENDWIN || document.documentElement.classList.contains('at-idle')) return;
+  if(!ATTENDWIN) return;
   if(ATW.view === 'day') document.title = ATE.p ? '근태 보고 ' + atDateLabel(ATE.date) : '근태 보고';
   else document.title = (ATW.view === 'wedit' && AWE.p) ? '주간보고 ' + awTitleText() : '주간보고';
 }
@@ -4006,7 +4004,7 @@ function atwEnter(v){
 //    처음 여는 탭(R4): 일간은 메인 창에 오늘을 청하고(payload 가 오면 __attendWinOpen 이 바꾼다), 주간은 이번 주 편집(목록의 [작성]과 같다).
 //    화면은 준비가 된 뒤에 바뀐다. 기다리는 동안 다시 눌러도 한 번만 청하고, ATW_PEND_MS 가 지나면 다시 누를 수 있다.
 function atwTab(kind){
-  if(!ATTENDWIN || !ATW.ready || document.documentElement.classList.contains('at-idle')) return;   // 첫 대상 전에는 신원을 몰라 열지 않는다
+  if(!ATTENDWIN || !ATW.ready) return;   // 첫 대상 전에는 신원을 몰라 열지 않는다
   const wk = kind === 'week';
   if(wk === (ATW.view !== 'day')) return;   // 이미 그 탭
   if(ATE.sending || AWE.sending){ toast('보고하는 중입니다. 끝난 뒤에 바꾸세요', 'warn'); return; }
@@ -4629,7 +4627,7 @@ function wpSlots(){
   return WPS.slots;
 }
 function wpSave(){ try{ localStorage.setItem(WP_KEY_PREFIX + WPS.who, JSON.stringify({ v: 1, slots: WPS.slots })); }catch(_){} }
-function waVis(el){ return !!el && el.isConnected && !el.closest('.hidden') && !document.documentElement.classList.contains('at-idle'); }
+function waVis(el){ return !!el && el.isConnected && !el.closest('.hidden'); }
 //  지금 보이는 편집 화면(일간 #atEd 또는 주간 #awEd). 없으면 null
 function waEd(){
   const d = document.getElementById('atEd'), w = document.getElementById('awEd');

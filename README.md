@@ -219,7 +219,7 @@ flowchart TB
 | **캘린더 DB** | `widget/CalendarDb.cs`, `CalendarWriteDb.cs`, `ReportDb.cs` | 캘린더 본체(`cal_*`)의 부팅 조회(단일 트랜잭션), 저장(차분/전량 교체), 보고 기록 |
 | **과제 캘린더** | `widget/ProjectCalendarDb.cs`, `ProjectCalendarHost.cs` | 과제 공용 일정과 관심 과제(`cal_project_watch`). 읽기와 쓰기 판정을 따로 둔다 |
 | **버전 관문** | `widget/DbGate.cs`, `GateHost.cs` | DB 구조 번호(지금 21)와 앱이 아는 번호가 같을 때만 동작 |
-| **근태 창, 관리 창, 열람 창** | `widget/AppWindow.cs` | 같은 HTML 을 모드로 띄우는 따로 뜨는 창(근태 창은 닫으면 숨겨 다시 씀) |
+| **근태 창, 관리 창, 열람 창** | `widget/AppWindow.cs` | 같은 HTML 을 모드로 띄우는 따로 뜨는 창(닫으면 없어지고 열 때마다 새로 만듦) |
 | **배포 구성** | `widget/DeployConfig.cs` | DB 접속, 업데이트 소스, `XmlRetired` 스위치의 **단일 소스**(빌드에 고정) |
 | **시작 알림** | `widget/Reminders.cs` (partial) | 호스트 타이머와 단계 계산, 테마별 Topmost 알림창, 영속/GC |
 | **HTML 서빙** | 가상 호스트 `https://tcapp.local` (`SetVirtualHostNameToFolderMapping`) | 실제 origin이라 **localStorage 영속**(테마, 패널 폭 등 이 PC 한정 UI 상태). 실패 시 `NavigateToString` 폴백 |

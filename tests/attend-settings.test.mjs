@@ -452,7 +452,7 @@ if (!JSDOM) {
     }
   });
 
-  test('(A) 근태 창: 설정 창은 body 바로 아래에 있고 일간 톱니로 열린다, 창을 숨기면 설정 창도 닫힌다', async () => {
+  test('(A) 근태 창: 설정 창은 body 바로 아래에 있고 일간 톱니로 열린다', async () => {
     const A = bootAttend(app, null);
     try {
       openA(A);
@@ -461,8 +461,6 @@ if (!JSDOM) {
       assert.ok(shown(A, '#atsModal') && A.$('#atsTabs .ats-t.on').dataset.atstab === 'daily', '근태 창에서 일간 톱니가 설정 창을 열지 않는다');
       A.$('#atsPane [data-atsval="prev"]').click();
       assert.deepStrictEqual(stored(A, '7'), { v: 1, values: { 'daily.auto': 'prev' } }, '근태 창 계정(7)에 저장하지 않았다');
-      A.ev('__attendWinHidden()'); await tick(200);
-      assert.ok(!shown(A, '#atsModal'), '근태 창을 숨겼는데 설정 창이 남았다');
       assert.deepStrictEqual(A.errors, []);
     } finally { await tick(); A.close(); }
   });
@@ -703,10 +701,6 @@ if (!JSDOM) {
         A.$('#atsPinBtn').click();
         A.$('#atsPinPop [data-popx]').click(); await tick(200);
         assert.ok(!A.$('#atsPinPop') && shown(A, '#atsModal') && A.doc.activeElement === A.$('#atsPinBtn'), '× 가 팝업만 닫고 단추로 돌아가지 않는다');
-        //  근태 창을 숨기면 팝업도 닫힌다
-        A.$('#atsPinBtn').click();
-        A.ev('__attendWinHidden()'); await tick(200);
-        assert.ok(!A.$('#atsPinPop') && !shown(A, '#atsModal'), '근태 창을 숨겼는데 팝업이 남았다');
         assert.deepStrictEqual(A.errors, []);
       } finally { await tick(); A.close(); }
     })();

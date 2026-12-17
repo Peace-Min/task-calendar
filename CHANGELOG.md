@@ -7,6 +7,13 @@
 
 ---
 
+## 다음 판(개발 중)
+
+DB 구조 그대로 27.
+
+- 근태 창 숨겨 두기를 없앴다(사용자, [docs/WINDOW-INPAGE.md](docs/WINDOW-INPAGE.md) 0절). 닫으면 없애고 열 때마다 새로 만든다. 세 창의 닫기가 같아졌다. 뺀 것: `WinKind.ReuseOnClose`, `HiddenFn`, `HideForReuse`, `CloseByUser`, 웹 `__attendWinHidden`, `html.at-idle`.
+- 주간 보고를 보낸 직후 창을 닫아도 되게, 보낸 때를 임시 저장에 적는다(`sentAt`). DB 기록 알림 때 메인 창이 지우고, 그 전에 다시 열면 보낸 그대로 연다.
+
 ## 🆕 2026-12-17, v0.33.1: 창이 더 빨리 열림
 
 DB 구조 그대로 27(이관 조각 없음). 점검은 [docs/RELEASE-0.33.1-QA.md](docs/RELEASE-0.33.1-QA.md).
