@@ -8563,7 +8563,7 @@ function pcInit(){
  *  ★ 지우기(2026-12-09): 내 목록에서만 지운다(호스트 noticeDelete, noticeDeleteAll, 내 받음 줄만). 확인 창 없음, 편집 잠금(guardEdit)이면 보내지 않는다. */
 const NOTICE_FIELDS = { date: '날짜', time: '시각', title: '제목', place: '장소' };
 //  frame: 'event' 일정 틀(과제, 일시, 장소, 참여자, 보낸 사람, 바뀐 내용), 'message' 메시지 틀(받는 사람, 보낸 사람, 본문 상자).
-//  act: 한 일(자세히 제목 아래 "박성봉 님이 나를 일정에 넣음", 카드 둘째 줄, 토스트 앞, 여러 건 카드의 종류별 수). 변경은 바뀐 칸 이름이 대신한다(ntDid).
+//  act: 한 일(자세히 제목 아래 "홍길동 님이 나를 일정에 넣음", 카드 둘째 줄, 토스트 앞, 여러 건 카드의 종류별 수). 변경은 바뀐 칸 이름이 대신한다(ntDid).
 //  mark, cls, bg, fg: 관리자 메시지만 목록 제목 앞, 카드, 토스트에 다는 작은 표시 "관리자". bg, fg 는 카드와 토스트용 고정 '#rrggbb', 화면 안은 테마 변수(.nb-tag.k-notice).
 //  go: [이 일정 달력에서 찾기]를 누를 수 있는 종류(일정이 살아 있을 때만). meOut: 참여자 칩 끝에 나를 취소선으로. gone: 일정 전체를 흐리게(늘 snap). adm: 관리자가 모두에게.
 //  release(새 버전 알림, NOTIFY-BELL 2.4): frame 'release' 는 앱에 든 패치노트(#patchModal)에서 그 판을 찾아 핵심 상자와 그 외 목록을 그린다.
@@ -8597,8 +8597,8 @@ const ntVisible = () => { try{ return document.visibilityState !== 'hidden'; }ca
 const ntNarrow = () => { try{ return !!(window.matchMedia && window.matchMedia('(max-width:720px)').matches); }catch(_){ return false; } };
 //  로그인 창, 버전 관문 카드, 부팅 전(연결 없음)에는 세지도 알리지도 않는다
 const ntGated = () => !currentUser || __gateOn || vgBlocked() || !bootOk;
-//  누가 무엇을 했는지 한 줄(2026-12-09): "박성봉 님이 나를 일정에 넣음", 변경은 바뀐 칸 이름("박성봉 님이 시각, 장소를 바꿈", 합친 알림은 합친 칸 전부),
-//  합친 알림의 다른 고친 사람은 "박성봉 님 외 1명이". 모르는 종류는 빈 글(보낸 사람 칸이 대신한다)
+//  누가 무엇을 했는지 한 줄(2026-12-09): "홍길동 님이 나를 일정에 넣음", 변경은 바뀐 칸 이름("홍길동 님이 시각, 장소를 바꿈", 합친 알림은 합친 칸 전부),
+//  합친 알림의 다른 고친 사람은 "홍길동 님 외 1명이". 모르는 종류는 빈 글(보낸 사람 칸이 대신한다)
 function ntDid(n){
   const K = ntKind(n); if(K.did) return K.did;   // 새 버전 알림: 사람 없이 "새 버전으로 바뀌었습니다"
   if(!K.act) return '';

@@ -706,17 +706,17 @@ if (!JSDOM) {
     await startup(W, 0);
     const d = (row) => W.ev(`ntDid(ntNorm(${JSON.stringify(row)}))`);
     const C = (...fs) => ({ snap: SNAP, changes: fs.map((f) => ({ f, from: 'a', to: 'b' })) });
-    assert.strictEqual(d(ROW(1, 'pe_added', { actor: '박성봉' })), '박성봉 님이 나를 일정에 넣음');
-    assert.strictEqual(d(ROW(2, 'pe_removed', { actor: '박성봉' })), '박성봉 님이 나를 일정에서 뺌');
-    assert.strictEqual(d(ROW(3, 'pe_deleted', { actor: '박성봉' })), '박성봉 님이 일정을 지움');
-    assert.strictEqual(d(ROW(4, 'broadcast', { actor: '박성봉', detail: { body: 'x' } })), '박성봉 님이 모두에게 보냄');
-    assert.strictEqual(d(ROW(5, 'pe_changed', { actor: '박성봉', detail: C('time', 'place') })), '박성봉 님이 시각, 장소를 바꿈', '바뀐 칸 이름(여럿이면 쉼표)과 조사가 다르다');
-    assert.strictEqual(d(ROW(6, 'pe_changed', { actor: '박성봉', detail: C('date') })), '박성봉 님이 날짜를 바꿈', '받침 없는 칸 이름의 조사가 "를" 이 아니다');
-    assert.strictEqual(d(ROW(7, 'pe_changed', { actor: '박성봉', detail: C('title') })), '박성봉 님이 제목을 바꿈', '받침 있는 칸 이름의 조사가 "을" 이 아니다');
-    assert.strictEqual(d(ROW(8, 'pe_changed', { actor: '박성봉', actorExtra: 2, detail: C('date', 'time', 'date', 'title', 'place') })), '박성봉 님 외 2명이 날짜, 시각, 제목, 장소를 바꿈', '합친 알림이 바뀐 칸 전부(같은 칸 한 번)와 외 n명이 아니다');
-    assert.strictEqual(d(ROW(9, 'pe_changed', { actor: '박성봉', detail: { snap: SNAP } })), '박성봉 님이 일정을 바꿈', '바뀐 칸이 없을 때 "일정을 바꿈" 이 아니다');
+    assert.strictEqual(d(ROW(1, 'pe_added', { actor: '홍길동' })), '홍길동 님이 나를 일정에 넣음');
+    assert.strictEqual(d(ROW(2, 'pe_removed', { actor: '홍길동' })), '홍길동 님이 나를 일정에서 뺌');
+    assert.strictEqual(d(ROW(3, 'pe_deleted', { actor: '홍길동' })), '홍길동 님이 일정을 지움');
+    assert.strictEqual(d(ROW(4, 'broadcast', { actor: '홍길동', detail: { body: 'x' } })), '홍길동 님이 모두에게 보냄');
+    assert.strictEqual(d(ROW(5, 'pe_changed', { actor: '홍길동', detail: C('time', 'place') })), '홍길동 님이 시각, 장소를 바꿈', '바뀐 칸 이름(여럿이면 쉼표)과 조사가 다르다');
+    assert.strictEqual(d(ROW(6, 'pe_changed', { actor: '홍길동', detail: C('date') })), '홍길동 님이 날짜를 바꿈', '받침 없는 칸 이름의 조사가 "를" 이 아니다');
+    assert.strictEqual(d(ROW(7, 'pe_changed', { actor: '홍길동', detail: C('title') })), '홍길동 님이 제목을 바꿈', '받침 있는 칸 이름의 조사가 "을" 이 아니다');
+    assert.strictEqual(d(ROW(8, 'pe_changed', { actor: '홍길동', actorExtra: 2, detail: C('date', 'time', 'date', 'title', 'place') })), '홍길동 님 외 2명이 날짜, 시각, 제목, 장소를 바꿈', '합친 알림이 바뀐 칸 전부(같은 칸 한 번)와 외 n명이 아니다');
+    assert.strictEqual(d(ROW(9, 'pe_changed', { actor: '홍길동', detail: { snap: SNAP } })), '홍길동 님이 일정을 바꿈', '바뀐 칸이 없을 때 "일정을 바꿈" 이 아니다');
     assert.strictEqual(d(ROW(10, 'pe_added', { actor: '' })), '알 수 없는 사람 님이 나를 일정에 넣음');
-    assert.strictEqual(d(ROW(11, 'zz_future', { actor: '박성봉' })), '', '모르는 종류에 한 줄이 생겼다');
+    assert.strictEqual(d(ROW(11, 'zz_future', { actor: '홍길동' })), '', '모르는 종류에 한 줄이 생겼다');
   }
   test('(R) 누가 무엇을 한 줄: 넣음, 뺌, 바꿈(바뀐 칸 이름과 조사, 합친 칸 전부, 외 n명), 지움, 모두에게 보냄, 모르는 종류는 없음', () => withBoot(didLine));
 
